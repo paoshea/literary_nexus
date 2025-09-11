@@ -5,14 +5,14 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Smartphone, Wifi, WifiOff, Zap, Trophy, Target, Star } from 'lucide-react';
 import { MobileQuickActions } from '@/components/mobile/MobileQuickActions';
-import { MobileCelebrationModal } from '@/components/mobile/MobileCelebrationModal';
 import { MobileProgressWidget } from '@/components/mobile/MobileProgressWidget';
 import { useMobileGamification } from '@/hooks/useMobileGamification';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { MobileCelebrationModal, CelebrationData } from '@/components/mobile/MobileCelebrationModal';
 
 export default function MobileGamificationDemo() {
-  const [celebrationData, setCelebrationData] = useState(null);
+  const [celebrationData, setCelebrationData] = useState<CelebrationData | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [progressData, setProgressData] = useState({
     currentStreak: 5,
@@ -55,42 +55,42 @@ export default function MobileGamificationDemo() {
     });
   };
 
-  const triggerTestCelebration = (type: string) => {
+  const triggerTestCelebration = (type: 'achievement' | 'level_up' | 'milestone' | 'streak') => {
     const celebrations = {
       achievement: {
-        type: 'achievement',
+        type: 'achievement' as const,  // Changed from generic string
         title: 'First Steps Unlocked!',
         description: 'You\'ve successfully added your first quote using the mobile interface.',
         points: 50,
-        tier: 'bronze',
+        tier: 'bronze' as const,  // Changed from generic string
         iconName: 'trophy'
       },
       level_up: {
-        type: 'level_up',
+        type: 'level_up' as const,
         title: 'Level Up!',
         description: 'Congratulations! You\'ve reached Level 4 and unlocked new features.',
         level: 4,
         points: 100,
-        tier: 'silver'
+        tier: 'silver' as const
       },
       milestone: {
-        type: 'milestone',
+        type: 'milestone' as const,
         title: 'Quote Master!',
         description: 'Amazing! You\'ve reached 25 total quotes.',
         points: 75,
-        tier: 'gold'
+        tier: 'gold' as const
       },
       streak: {
-        type: 'streak',
+        type: 'streak' as const,
         title: 'Week Warrior!',
         description: 'Incredible consistency! You\'ve maintained a 7-day quote streak.',
         streak: 7,
         points: 150,
-        tier: 'platinum'
+        tier: 'platinum' as const
       }
     };
 
-    setCelebrationData(celebrations[type]);
+  setCelebrationData(celebrations[type]); // Now TypeScript knows this is safe!
     setShowCelebration(true);
   };
 

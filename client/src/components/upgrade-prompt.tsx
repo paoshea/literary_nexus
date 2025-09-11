@@ -79,7 +79,7 @@ export function UpgradePrompt({
               </Badge>
             </CardTitle>
             <CardDescription>
-              {tierInfo.description}
+              Includes {tierInfo.features.length} premium features to enhance your experience
             </CardDescription>
           </CardHeader>
           

@@ -4418,7 +4418,7 @@ export default function PlatformSettings() {
   const [limits, setLimits] = useState<FoundingMemberLimits | null>(null);
   const [authorsLimit, setAuthorsLimit] = useState("");
   const [readersLimit, setReadersLimit] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [limitsLoading, setLimitsLoading] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [expandedCards, setExpandedCards] = useState<{[key: string]: boolean}>({});
   const [foundingMembers, setFoundingMembers] = useState<any[]>([]);
@@ -4429,7 +4429,7 @@ export default function PlatformSettings() {
   const isPlatformAdmin = user?.isPlatformAdmin;
 
   const testPublishingEndpoint = async (endpoint: string) => {
-    setLoading(true);
+    setLimitsLoading(true);
     try {
       let response;
       let endpointPath;
@@ -4480,7 +4480,7 @@ export default function PlatformSettings() {
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      setLimitsLoading(false);
     }
   };
 
@@ -4507,7 +4507,7 @@ export default function PlatformSettings() {
 
   const fetchLimits = async () => {
     try {
-      setLoading(true);
+      setLimitsLoading(true);
       const response = await apiRequest('GET', '/api/founding-members/limits');
       const data = await response.json();
       setLimits(data);
@@ -4520,7 +4520,7 @@ export default function PlatformSettings() {
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      setLimitsLoading(false);
     }
   };
 
@@ -4589,7 +4589,7 @@ export default function PlatformSettings() {
 
   // AI Favorites Backend Testing Function
   const runFavoritesTests = async () => {
-    setLoading(true);
+    setLimitsLoading(true);
     try {
       const results: any = {
         testsPassed: 0,
@@ -4742,7 +4742,7 @@ export default function PlatformSettings() {
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      setLimitsLoading(false);
     }
   };
 
@@ -4842,7 +4842,7 @@ export default function PlatformSettings() {
           </TabsList>
 
           <TabsContent value="settings">
-            {loading ? (
+            {limitsLoading ? (
               <div className="flex items-center justify-center py-12">
                 <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
               </div>
@@ -5053,10 +5053,10 @@ export default function PlatformSettings() {
               <CardContent className="space-y-4">
                 <Button 
                   onClick={runFavoritesTests}
-                  disabled={loading === 'favorites'}
+                  disabled={limitsLoading}
                   className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
                 >
-                  {loading === 'favorites' ? (
+                  {limitsLoading ? (
                     <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
                   ) : (
                     <Star className="h-4 w-4" />

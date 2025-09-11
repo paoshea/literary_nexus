@@ -23,6 +23,15 @@ interface SubscriptionStatusCardProps {
   compact?: boolean;
 }
 
+interface Subscription {
+  id: string;
+  status: 'active' | 'cancelled' | 'expired' | 'past_due';
+  planId: string;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  // Add other subscription properties as needed
+}
+
 export default function SubscriptionStatusCard({ 
   showUpgradePrompts = true, 
   compact = false 
@@ -35,7 +44,7 @@ export default function SubscriptionStatusCard({
     enabled: !!user,
   });
 
-  const { data: subscription } = useQuery({
+  const { data: subscription } = useQuery<Subscription>({
     queryKey: ['/api/subscription/current'],
     enabled: !!user,
   });
@@ -69,7 +78,7 @@ export default function SubscriptionStatusCard({
                 <Crown className="h-3 w-3 inline mr-1" />
                 {tierInfo.name}
               </div>
-              {subscription && (subscription as any)?.status === 'active' && (
+              {subscription?.status === 'active' && (
                 <Badge variant="default" className="h-5">
                   <CheckCircle className="h-3 w-3 mr-1" />
                   Active

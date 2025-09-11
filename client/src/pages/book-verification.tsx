@@ -48,9 +48,11 @@ export default function BookVerification() {
     },
   });
 
-  const isbnLookupMutation = useMutation({
-    mutationFn: (isbn: string) => 
-      apiRequest("GET", `/api/books/isbn/${isbn}`),
+    const isbnLookupMutation = useMutation({
+      mutationFn: async (isbn: string) => {
+        const response = await apiRequest("GET", `/api/books/isbn/${isbn}`);
+        return await response.json();
+      },
     onError: (error: any) => {
       if (error.message.includes("404")) {
         toast({

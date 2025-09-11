@@ -77,13 +77,13 @@ export function SubmissionWorkflowUI() {
   const [showSubmissionDialog, setShowSubmissionDialog] = useState(false);
 
   // Get author's books
-  const { data: authorBooks = [], isLoading: booksLoading } = useQuery({
+  const { data: authorBooks = [], isLoading: booksLoading } = useQuery<Book[]>({
     queryKey: ["/api/author/books"],
-    enabled: user?.isAuthor,
+    enabled: user?.isAuthor === true,
   });
 
   // Get submission history for selected book
-  const { data: submissionHistory = [] } = useQuery({
+  const { data: submissionHistory = [] } = useQuery<SubmissionHistory[]>({
     queryKey: ["/api/books", selectedBook?.id, "submission-history"],
     enabled: !!selectedBook?.id,
   });

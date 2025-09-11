@@ -1,3 +1,4 @@
+// client/src/components/gamification/NotificationCenter.tsx
 import { useState, useEffect } from 'react';
 import { Bell, Check, X, Settings, Clock, Star, Trophy, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,8 +20,8 @@ interface NotificationData {
   data?: any;
   priority: 'low' | 'normal' | 'high' | 'urgent';
   isRead: boolean;
-  createdAt: Date;
-  scheduledFor?: Date;
+  createdAt: Date | string;
+  scheduledFor?: Date | string;
 }
 
 interface NotificationSettings {
@@ -43,22 +44,22 @@ const notificationIcons = {
   daily_summary: Clock,
   weekly_highlight: Bell,
   monthly_report: Bell
-};
+} as const;
 
 const priorityColors = {
   low: 'text-gray-500',
   normal: 'text-blue-500',
   high: 'text-amber-500',
   urgent: 'text-red-500'
-};
+} as const;
 
 export function NotificationCenter() {
   const [isOpen, setIsOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const queryClient = useQueryClient();
 
-  // Fetch notifications
-  const { data: notifications = [], isLoading } = useQuery({
+  // Fetch notifications (typed)
+  const { data: notifications = [], isLoading } = useQuery<NotificationData[]>({
     queryKey: ['/api/notifications'],
     refetchInterval: 30000 // Poll every 30 seconds
   });
@@ -112,7 +113,7 @@ export function NotificationCenter() {
     }
   });
 
-  const unreadCount = notifications.filter((n: NotificationData) => !n.isRead).length;
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   const handleMarkAsRead = (notificationId: string) => {
     markAsReadMutation.mutate(notificationId);
@@ -128,9 +129,10 @@ export function NotificationCenter() {
     }
   };
 
-  const formatTimeAgo = (date: Date) => {
+  const formatTimeAgo = (date: Date | string) => {
     const now = new Date();
-    const diff = now.getTime() - new Date(date).getTime();
+    const d = new Date(date);
+    const diff = now.getTime() - d.getTime();
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(minutes / 60);
     const days = Math.floor(hours / 24);
@@ -246,7 +248,7 @@ export function NotificationCenter() {
                 </div>
               ) : (
                 <div className="divide-y">
-                  {notifications.map((notification: NotificationData) => {
+                  {notifications.map((notification) => {
                     const IconComponent = notificationIcons[notification.type];
                     const priorityColor = priorityColors[notification.priority];
 
@@ -261,7 +263,7 @@ export function NotificationCenter() {
                           <div className={`p-2 rounded-full bg-gray-100 dark:bg-gray-700 ${priorityColor}`}>
                             <IconComponent className="w-4 h-4" />
                           </div>
-                          
+
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between mb-1">
                               <h4 className={`text-sm font-medium ${!notification.isRead ? 'text-gray-900 dark:text-gray-100' : 'text-gray-700 dark:text-gray-300'}`}>
@@ -278,11 +280,11 @@ export function NotificationCenter() {
                                 </Button>
                               )}
                             </div>
-                            
+
                             <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
                               {notification.message}
                             </p>
-                            
+
                             <div className="flex items-center justify-between">
                               <Badge variant="outline" className="text-xs capitalize">
                                 {notification.type.replace('_', ' ')}

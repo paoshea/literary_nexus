@@ -26,6 +26,18 @@ interface DashboardSummary {
   lastUpdated: string;
 }
 
+interface AuthorData {
+  name: string;
+  count: number;
+  [key: string]: any; // Allow other properties
+}
+
+interface TierData {
+  name: string;
+  count: number;
+  [key: string]: any; // Allow other properties
+}
+
 interface UserAnalytics {
   totalUsers: number;
   activeUsers: number;
@@ -105,7 +117,11 @@ export default function PlatformOwnerDashboard() {
   // Dashboard summary with dynamic cards
   const { data: dashboardSummary, isLoading: isDashboardLoading, refetch: refetchDashboard } = useQuery({
     queryKey: ['/api/platform-admin/dashboard/summary'],
-    queryFn: () => apiRequest('GET', '/api/platform-admin/dashboard/summary') as Promise<{ data: DashboardSummary }>,
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/platform-admin/dashboard/summary');
+      const data = await response.json();
+      return { data };
+    },
     refetchInterval: isLiveMode ? 5000 : false, // Auto-refresh every 5 seconds in live mode
     enabled: true
   });
@@ -113,21 +129,30 @@ export default function PlatformOwnerDashboard() {
   // User analytics
   const { data: userAnalytics, isLoading: isUserLoading, refetch: refetchUsers } = useQuery({
     queryKey: ['/api/platform-admin/metrics/users/active'],
-    queryFn: () => apiRequest('GET', '/api/platform-admin/metrics/users/active') as Promise<{ data: UserAnalytics }>,
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/platform-admin/metrics/users/active');
+      return await response.json();
+    },
     refetchInterval: isLiveMode ? 10000 : false
   });
 
   // Content analytics
   const { data: contentAnalytics, isLoading: isContentLoading, refetch: refetchContent } = useQuery({
     queryKey: ['/api/platform-admin/metrics/content/live'],
-    queryFn: () => apiRequest('GET', '/api/platform-admin/metrics/content/live') as Promise<{ data: ContentAnalytics }>,
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/platform-admin/metrics/content/live');
+      return await response.json();
+    },
     refetchInterval: isLiveMode ? 10000 : false
   });
 
   // System health
   const { data: systemHealth, isLoading: isSystemLoading, refetch: refetchSystem } = useQuery({
     queryKey: ['/api/platform-admin/metrics/system/health'],
-    queryFn: () => apiRequest('GET', '/api/platform-admin/metrics/system/health') as Promise<{ data: SystemHealth }>,
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/platform-admin/metrics/system/health');
+      return await response.json();
+    },
     refetchInterval: isLiveMode ? 15000 : false
   });
 
@@ -444,7 +469,7 @@ export default function PlatformOwnerDashboard() {
                   <div>
                     <h3 className="text-lg font-semibold mb-3">User Distribution by Tier</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {userAnalytics.data.usersByTier.map((tier) => (
+                      {userAnalytics.data.usersByTier.map((tier: TierData) => (
                         <Card key={tier.tier} className="p-4">
                           <div className="flex justify-between items-center">
                             <div>
@@ -542,7 +567,7 @@ export default function PlatformOwnerDashboard() {
                     <div>
                       <h3 className="text-lg font-semibold mb-3">Most Active Authors</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {contentAnalytics.data.topAuthors.slice(0, 6).map((author) => (
+                        {contentAnalytics.data.topAuthors.slice(0, 6).map((author: AuthorData) => (
                           <Card key={author.userId} className="p-4">
                             <div className="flex justify-between items-center">
                               <div>

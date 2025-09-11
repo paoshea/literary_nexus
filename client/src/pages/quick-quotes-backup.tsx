@@ -53,7 +53,7 @@ export default function QuickQuotes() {
   // Fetch streak data for founding members
   const { data: streakData, refetch: refetchStreak } = useQuery({
     queryKey: ['/api/gamification/streak'],
-    enabled: !!user && isFoundingMember,
+    enabled: !!user && !!isFoundingMember,
     select: (data: any) => {
       return data && typeof data.currentStreak === 'number';
     }
@@ -398,7 +398,7 @@ export default function QuickQuotes() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <DynamicStreakCelebration />
+            <DynamicStreakCelebration streakData={streakData} />
           </CardContent>
         </Card>
       )}

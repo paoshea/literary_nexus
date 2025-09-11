@@ -141,7 +141,10 @@ export function QuickJournalSearch({
       onStorySelect(story);
     } else {
       // Route to appropriate editor based on template
-      const getEditorUrl = (template: string, storyId: number) => {
+      const getEditorUrl = (
+        template: JournalStory['template'] | 'modern' | 'vintage' | 'magazine',
+        storyId: string
+      ) => {
         switch (template) {
           case 'journal':
             return `/journal-library?edit=${storyId}`;
@@ -154,7 +157,7 @@ export function QuickJournalSearch({
             return `/photo-story-creation?edit=${storyId}`;
         }
       };
-      
+
       window.location.href = getEditorUrl(story.template || 'photo_story', story.id);
     }
     setIsOpen(false);

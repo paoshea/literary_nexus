@@ -48,7 +48,7 @@ export default function AITestingZone() {
           processingTime: Date.now() - startTime 
         };
       } catch (error) {
-        throw { error: error.message, processingTime: Date.now() - startTime };
+        throw { error: error instanceof Error ? error.message : String(error), processingTime: Date.now() - startTime };
       }
     },
     onSuccess: (data) => {
@@ -94,7 +94,7 @@ export default function AITestingZone() {
           processingTime: Date.now() - startTime 
         };
       } catch (error) {
-        throw { error: error.message, processingTime: Date.now() - startTime };
+        throw { error: error instanceof Error ? error.message : String(error), processingTime: Date.now() - startTime };
       }
     },
     onSuccess: (data) => {
@@ -140,7 +140,7 @@ export default function AITestingZone() {
           processingTime: Date.now() - startTime 
         };
       } catch (error) {
-        throw { error: error.message, processingTime: Date.now() - startTime };
+        throw { error: error instanceof Error ? error.message : String(error), processingTime: Date.now() - startTime };
       }
     },
     onSuccess: (data) => {

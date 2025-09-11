@@ -5,7 +5,7 @@ import { Trophy, Star, Target, Share2, X } from 'lucide-react';
 import { useMobileGamification } from '@/hooks/useMobileGamification';
 import { cn } from '@/lib/utils';
 
-interface CelebrationData {
+export interface CelebrationData {
   type: 'achievement' | 'level_up' | 'milestone' | 'streak';
   title: string;
   description: string;

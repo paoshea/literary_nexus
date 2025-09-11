@@ -106,7 +106,7 @@ export default function CollaborationRewards() {
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center space-x-4">
                   <Avatar className="h-16 w-16 border-4 border-white">
-                    <AvatarImage src={user?.profileImageUrl} />
+                    <AvatarImage src={user?.profileImageUrl || undefined} />
                     <AvatarFallback>{user?.firstName?.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div>

@@ -1,3 +1,4 @@
+// client/src/components/enhanced-chapter-creation.tsx
 import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +14,6 @@ import {
   BookOpen, 
   Calendar, 
   Image, 
-  Type, 
   Palette, 
   Move,
   GripVertical,
@@ -21,7 +21,6 @@ import {
   Edit3,
   Copy,
   FileText,
-  Mic,
   Download,
   Upload,
   Sparkles,
@@ -30,6 +29,13 @@ import {
   AlignRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+type ChapterStyle = {
+  textAlign: 'left' | 'center' | 'right';
+  fontSize: 'small' | 'medium' | 'large';
+  backgroundColor: string;
+  textColor: string;
+};
 
 interface StoryChapter {
   id: string;
@@ -40,12 +46,7 @@ interface StoryChapter {
   date?: string;
   endDate?: string;
   layout?: 'text-first' | 'image-first' | 'grid' | 'carousel';
-  style?: {
-    textAlign: 'left' | 'center' | 'right';
-    fontSize: 'small' | 'medium' | 'large';
-    backgroundColor: string;
-    textColor: string;
-  };
+  style?: ChapterStyle;
   audioNotes?: string[];
   metadata?: {
     wordCount: number;
@@ -82,6 +83,13 @@ const textStyles = {
   ]
 };
 
+const defaultStyle: ChapterStyle = {
+  textAlign: 'left',
+  fontSize: 'medium',
+  backgroundColor: '#ffffff',
+  textColor: '#000000'
+};
+
 export function EnhancedChapterCreation({
   chapters,
   onChaptersChange,
@@ -94,12 +102,7 @@ export function EnhancedChapterCreation({
     content: '',
     photos: [],
     layout: 'text-first',
-    style: {
-      textAlign: 'left',
-      fontSize: 'medium',
-      backgroundColor: '#ffffff',
-      textColor: '#000000'
-    }
+    style: { ...defaultStyle }
   });
   const [isCreating, setIsCreating] = useState(false);
   const [editingChapter, setEditingChapter] = useState<string | null>(null);
@@ -116,12 +119,7 @@ export function EnhancedChapterCreation({
       photos: newChapter.photos || [],
       order: chapters.length,
       layout: newChapter.layout || 'text-first',
-      style: newChapter.style || {
-        textAlign: 'left',
-        fontSize: 'medium',
-        backgroundColor: '#ffffff',
-        textColor: '#000000'
-      },
+      style: (newChapter.style ? { ...defaultStyle, ...newChapter.style } : { ...defaultStyle }),
       date: selectedTemplate === 'journal' ? new Date().toISOString().split('T')[0] : undefined,
       metadata: {
         wordCount: (newChapter.content || '').split(/\s+/).filter(word => word.length > 0).length,
@@ -136,12 +134,7 @@ export function EnhancedChapterCreation({
       content: '',
       photos: [],
       layout: 'text-first',
-      style: {
-        textAlign: 'left',
-        fontSize: 'medium',
-        backgroundColor: '#ffffff',
-        textColor: '#000000'
-      }
+      style: { ...defaultStyle }
     });
     setIsCreating(false);
   };
@@ -188,12 +181,12 @@ export function EnhancedChapterCreation({
     const result = Array.from(chapters);
     const [removed] = result.splice(startIndex, 1);
     result.splice(endIndex, 0, removed);
-    
+
     const reorderedChapters = result.map((chapter, index) => ({
       ...chapter,
       order: index
     }));
-    
+
     onChaptersChange(reorderedChapters);
   };
 
@@ -206,12 +199,7 @@ export function EnhancedChapterCreation({
       photos: [],
       order: chapters.length,
       layout: 'text-first',
-      style: {
-        textAlign: 'left',
-        fontSize: 'medium',
-        backgroundColor: '#ffffff',
-        textColor: '#000000'
-      },
+      style: { ...defaultStyle },
       metadata: {
         wordCount: text.split(/\s+/).filter(word => word.length > 0).length,
         estimatedReadTime: Math.ceil(text.split(/\s+/).length / 200),
@@ -260,7 +248,7 @@ export function EnhancedChapterCreation({
             Create structured content with customizable layouts and styling
           </p>
         </div>
-        
+
         <div className="flex flex-wrap gap-2">
           <input
             ref={fileInputRef}
@@ -272,7 +260,7 @@ export function EnhancedChapterCreation({
               if (file) importChapterFromFile(file);
             }}
           />
-          
+
           <Button
             variant="outline"
             size="sm"
@@ -281,7 +269,7 @@ export function EnhancedChapterCreation({
             <Upload className="w-4 h-4 mr-2" />
             Import
           </Button>
-          
+
           <Dialog open={isCreating} onOpenChange={setIsCreating}>
             <DialogTrigger asChild>
               <Button>
@@ -293,14 +281,14 @@ export function EnhancedChapterCreation({
               <DialogHeader>
                 <DialogTitle>Create New {getTemplateSpecificTitle()}</DialogTitle>
               </DialogHeader>
-              
+
               <Tabs defaultValue="content" className="w-full">
                 <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="content">Content</TabsTrigger>
                   <TabsTrigger value="layout">Layout</TabsTrigger>
                   <TabsTrigger value="style">Style</TabsTrigger>
                 </TabsList>
-                
+
                 <TabsContent value="content" className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="chapter-title">Title</Label>
@@ -311,7 +299,7 @@ export function EnhancedChapterCreation({
                       placeholder={`Enter ${getTemplateSpecificTitle().toLowerCase()} title...`}
                     />
                   </div>
-                  
+
                   {selectedTemplate === 'journal' && (
                     <div className="space-y-2">
                       <Label htmlFor="chapter-date">Date</Label>
@@ -323,7 +311,7 @@ export function EnhancedChapterCreation({
                       />
                     </div>
                   )}
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="chapter-content">Content</Label>
                     <Textarea
@@ -344,7 +332,7 @@ export function EnhancedChapterCreation({
                     </div>
                   </div>
                 </TabsContent>
-                
+
                 <TabsContent value="layout" className="space-y-4">
                   <div className="space-y-2">
                     <Label>Layout Style</Label>
@@ -374,7 +362,7 @@ export function EnhancedChapterCreation({
                       })}
                     </div>
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label>Photo Selection</Label>
                     <div className="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto">
@@ -417,7 +405,7 @@ export function EnhancedChapterCreation({
                     </div>
                   </div>
                 </TabsContent>
-                
+
                 <TabsContent value="style" className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -430,11 +418,11 @@ export function EnhancedChapterCreation({
                               key={align.id}
                               onClick={() => setNewChapter({
                                 ...newChapter,
-                                style: { ...newChapter.style, textAlign: align.id as "left" | "center" | "right" }
+                                style: { ...(newChapter.style ?? defaultStyle), textAlign: align.id as ChapterStyle['textAlign'] }
                               })}
                               className={cn(
                                 "p-2 border rounded transition-colors",
-                                newChapter.style?.textAlign === align.id
+                                (newChapter.style ?? defaultStyle).textAlign === align.id
                                   ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
                                   : "border-gray-300 dark:border-gray-600"
                               )}
@@ -445,14 +433,14 @@ export function EnhancedChapterCreation({
                         })}
                       </div>
                     </div>
-                    
+
                     <div className="space-y-2">
                       <Label>Font Size</Label>
                       <Select
-                        value={newChapter.style?.fontSize || 'medium'}
+                        value={(newChapter.style ?? defaultStyle).fontSize}
                         onValueChange={(value) => setNewChapter({
                           ...newChapter,
-                          style: { ...newChapter.style, fontSize: value as "small" | "medium" | "large" }
+                          style: { ...(newChapter.style ?? defaultStyle), fontSize: value as ChapterStyle['fontSize'] }
                         })}
                       >
                         <SelectTrigger>
@@ -468,7 +456,7 @@ export function EnhancedChapterCreation({
                       </Select>
                     </div>
                   </div>
-                  
+
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="bg-color">Background Color</Label>
@@ -476,42 +464,42 @@ export function EnhancedChapterCreation({
                         <input
                           id="bg-color"
                           type="color"
-                          value={newChapter.style?.backgroundColor || '#ffffff'}
+                          value={(newChapter.style ?? defaultStyle).backgroundColor}
                           onChange={(e) => setNewChapter({
                             ...newChapter,
-                            style: { ...newChapter.style, backgroundColor: e.target.value }
+                            style: { ...(newChapter.style ?? defaultStyle), backgroundColor: e.target.value }
                           })}
                           className="w-12 h-8 border rounded"
                         />
                         <Input
-                          value={newChapter.style?.backgroundColor || '#ffffff'}
+                          value={(newChapter.style ?? defaultStyle).backgroundColor}
                           onChange={(e) => setNewChapter({
                             ...newChapter,
-                            style: { ...newChapter.style, backgroundColor: e.target.value }
+                            style: { ...(newChapter.style ?? defaultStyle), backgroundColor: e.target.value }
                           })}
                           placeholder="#ffffff"
                         />
                       </div>
                     </div>
-                    
+
                     <div className="space-y-2">
                       <Label htmlFor="text-color">Text Color</Label>
                       <div className="flex gap-2">
                         <input
                           id="text-color"
                           type="color"
-                          value={newChapter.style?.textColor || '#000000'}
+                          value={(newChapter.style ?? defaultStyle).textColor}
                           onChange={(e) => setNewChapter({
                             ...newChapter,
-                            style: { ...newChapter.style, textColor: e.target.value }
+                            style: { ...(newChapter.style ?? defaultStyle), textColor: e.target.value }
                           })}
                           className="w-12 h-8 border rounded"
                         />
                         <Input
-                          value={newChapter.style?.textColor || '#000000'}
+                          value={(newChapter.style ?? defaultStyle).textColor}
                           onChange={(e) => setNewChapter({
                             ...newChapter,
-                            style: { ...newChapter.style, textColor: e.target.value }
+                            style: { ...(newChapter.style ?? defaultStyle), textColor: e.target.value }
                           })}
                           placeholder="#000000"
                         />
@@ -520,7 +508,7 @@ export function EnhancedChapterCreation({
                   </div>
                 </TabsContent>
               </Tabs>
-              
+
               <div className="flex justify-end gap-2 pt-4">
                 <Button variant="outline" onClick={() => setIsCreating(false)}>
                   Cancel
@@ -566,7 +554,7 @@ export function EnhancedChapterCreation({
                           {index + 1}
                         </Badge>
                       </div>
-                      
+
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <h4 className="font-medium text-gray-900 dark:text-gray-100 truncate">
@@ -579,7 +567,7 @@ export function EnhancedChapterCreation({
                             </Badge>
                           )}
                         </div>
-                        
+
                         <div className="flex items-center gap-4 text-xs text-gray-500">
                           <span>{chapter.metadata?.wordCount || 0} words</span>
                           <span>{chapter.metadata?.estimatedReadTime || 0} min read</span>
@@ -590,7 +578,7 @@ export function EnhancedChapterCreation({
                         </div>
                       </div>
                     </div>
-                    
+
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button
                         variant="ghost"
@@ -616,7 +604,7 @@ export function EnhancedChapterCreation({
                     </div>
                   </div>
                 </CardHeader>
-                
+
                 <CardContent className="pt-0">
                   <div className="space-y-3">
                     {chapter.content && (
@@ -624,7 +612,7 @@ export function EnhancedChapterCreation({
                         {chapter.content}
                       </div>
                     )}
-                    
+
                     {chapter.photos && chapter.photos.length > 0 && (
                       <div className="flex gap-2 overflow-x-auto">
                         {chapter.photos.slice(0, 4).map((photoId, idx) => {

@@ -9,7 +9,7 @@ export class AutoTagService {
     if (!source || source.trim() === '') return null;
 
     const normalizedSource = source.trim();
-    
+
     // Check if tag already exists
     const existingTag = await storage.searchTags(normalizedSource);
     if (existingTag.length > 0) {
@@ -63,14 +63,16 @@ export class AutoTagService {
   /**
    * Create a single theme tag
    */
-  async createThemeTag(theme: string): Promise<void> {
+  async createThemeTag(theme: string): Promise<any | null> {
+    if (!theme || theme.trim() === '') return null;
+
     const normalizedTheme = theme.toLowerCase().trim();
-    
+
     // Check if tag already exists
     const existingTag = await storage.searchTags(normalizedTheme);
     if (existingTag.length > 0) {
       console.log(`✓ Theme tag already exists: ${normalizedTheme}`);
-      return;
+      return existingTag[0];
     }
 
     // Create new theme tag
@@ -87,8 +89,10 @@ export class AutoTagService {
     try {
       const newTag = await storage.createTag(tagData);
       console.log(`✓ Created new theme tag: ${normalizedTheme} (ID: ${newTag.id})`);
+      return newTag;
     } catch (error) {
       console.error(`Failed to create theme tag: ${normalizedTheme}`, error);
+      return null;
     }
   }
 
@@ -134,14 +138,16 @@ export class AutoTagService {
   /**
    * Create author tag for custom authors
    */
-  async createAuthorTag(author: string): Promise<void> {
+  async createAuthorTag(author: string): Promise<any | null> {
+    if (!author || author.trim() === '') return null;
+
     const normalizedAuthor = author.trim();
-    
+
     // Check if tag already exists
     const existingTag = await storage.searchTags(normalizedAuthor);
     if (existingTag.length > 0) {
       console.log(`✓ Author tag already exists: ${normalizedAuthor}`);
-      return;
+      return existingTag[0];
     }
 
     // Create new author tag
@@ -158,8 +164,10 @@ export class AutoTagService {
     try {
       const newTag = await storage.createTag(tagData);
       console.log(`✓ Created new author tag: ${normalizedAuthor} (ID: ${newTag.id})`);
+      return newTag;
     } catch (error) {
       console.error(`Failed to create author tag: ${normalizedAuthor}`, error);
+      return null;
     }
   }
 
@@ -168,37 +176,37 @@ export class AutoTagService {
    */
   private categorizeSource(source: string): string {
     const sourceLower = source.toLowerCase();
-    
+
     // Book/Publication sources
     if (sourceLower.includes('book') || sourceLower.includes('novel') || 
         sourceLower.includes('magazine') || sourceLower.includes('journal')) {
       return 'publication';
     }
-    
+
     // Personal sources
     if (sourceLower.includes('personal') || sourceLower.includes('experience') ||
         sourceLower.includes('life') || sourceLower.includes('diary')) {
       return 'personal';
     }
-    
+
     // Speech/Talk sources
     if (sourceLower.includes('speech') || sourceLower.includes('talk') ||
         sourceLower.includes('interview') || sourceLower.includes('lecture')) {
       return 'speech';
     }
-    
+
     // Movie/Media sources
     if (sourceLower.includes('movie') || sourceLower.includes('film') ||
         sourceLower.includes('show') || sourceLower.includes('documentary')) {
       return 'media';
     }
-    
+
     // Website/Online sources
     if (sourceLower.includes('website') || sourceLower.includes('blog') ||
         sourceLower.includes('online') || sourceLower.includes('internet')) {
       return 'online';
     }
-    
+
     return 'source'; // Default category
   }
 
@@ -207,7 +215,7 @@ export class AutoTagService {
    */
   private getSourceColor(source: string): string {
     const category = this.categorizeSource(source);
-    
+
     const categoryColors = {
       publication: '#3B82F6', // Blue
       personal: '#10B981',    // Emerald
@@ -216,7 +224,7 @@ export class AutoTagService {
       online: '#8B5CF6',      // Purple
       source: '#6B7280'       // Gray
     };
-    
+
     return categoryColors[category as keyof typeof categoryColors] || '#6B7280';
   }
 
@@ -225,43 +233,43 @@ export class AutoTagService {
    */
   private getThemeColor(theme: string): string {
     const themeLower = theme.toLowerCase();
-    
+
     // Emotional/spiritual themes
     if (themeLower.includes('love') || themeLower.includes('peace') || 
         themeLower.includes('gratitude') || themeLower.includes('kindness')) {
       return '#EC4899'; // Pink
     }
-    
+
     // Growth/learning themes
     if (themeLower.includes('growth') || themeLower.includes('learning') || 
         themeLower.includes('wisdom') || themeLower.includes('education')) {
       return '#10B981'; // Emerald
     }
-    
+
     // Success/achievement themes
     if (themeLower.includes('success') || themeLower.includes('achievement') || 
         themeLower.includes('leadership') || themeLower.includes('motivation')) {
       return '#F59E0B'; // Amber
     }
-    
+
     // Courage/strength themes
     if (themeLower.includes('courage') || themeLower.includes('strength') || 
         themeLower.includes('perseverance') || themeLower.includes('determination')) {
       return '#EF4444'; // Red
     }
-    
+
     // Creativity/inspiration themes
     if (themeLower.includes('creativity') || themeLower.includes('inspiration') || 
         themeLower.includes('vision') || themeLower.includes('innovation')) {
       return '#8B5CF6'; // Purple
     }
-    
+
     // Mindfulness/reflection themes
     if (themeLower.includes('mindfulness') || themeLower.includes('reflection') || 
         themeLower.includes('meditation') || themeLower.includes('balance')) {
       return '#06B6D4'; // Cyan
     }
-    
+
     return '#6366F1'; // Default indigo
   }
 
@@ -274,7 +282,7 @@ export class AutoTagService {
       'shakespeare', 'einstein', 'gandhi', 'lincoln', 'churchill',
       'socrates', 'plato', 'aristotle', 'confucius', 'buddha'
     ];
-    
+
     const authorLower = author.toLowerCase().trim();
     return !wellKnownAuthors.some(known => authorLower.includes(known));
   }

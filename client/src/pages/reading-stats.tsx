@@ -38,7 +38,21 @@ export default function ReadingStats() {
   const goalProgress = (readingStats.booksRead / readingStats.readingGoal) * 100;
 
   // Get user's current reading progress
-  const { data: readingProgress = [], isLoading: progressLoading } = useQuery({
+  interface ReadingProgress {
+    id: number;
+    book: {
+      title: string;
+      author: any;
+      description?: string;
+    };
+    progressPercentage: number;
+    currentChapter: number;
+    totalChapters: number;
+    timeSpentMinutes: number;
+  }
+
+  // Get user's current reading progress
+  const { data: readingProgress = [], isLoading: progressLoading } = useQuery<ReadingProgress[]>({
     queryKey: ["/api/reading-progress"],
     enabled: !!user,
   });

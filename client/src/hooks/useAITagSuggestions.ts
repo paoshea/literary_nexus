@@ -26,6 +26,39 @@ interface UseAITagSuggestionsProps {
   userId?: string;
 }
 
+interface UseAITagSuggestionsReturn {
+  // Current suggestions data
+  suggestions: TagSuggestion[];
+  analysisDepth: 'shallow' | 'moderate' | 'deep';
+  processingTime: number;
+
+  // Loading states
+  isGenerating: boolean;
+  isAutoSaving: boolean;
+
+  // Error states
+  suggestionError: Error | null;
+  autoSaveError: Error | null;
+
+  // Success states
+  lastSuggestionTime: Date | null;
+  autoSaveSuccess: boolean;
+
+  // Analysis metadata
+  currentPhase: 'initial' | 'development' | 'completion';
+  nextUpdateThreshold: number;
+
+  // Statistics
+  stats: any; // You can define this more specifically if needed
+
+  // Actions
+  generateSuggestions: () => void;
+  acceptSuggestions: (tags: string[]) => void;
+  autoSaveTags: (tags: string[]) => void;
+  retryGeneration: (data: any) => void;
+  clearError: () => void;
+}
+
 export function useAITagSuggestions({
   contentType,
   contentId,
@@ -34,7 +67,7 @@ export function useAITagSuggestions({
   enabled = true,
   autoSaveMode = false,
   userId = ''
-}: UseAITagSuggestionsProps) {
+  }: UseAITagSuggestionsProps): UseAITagSuggestionsReturn {
   const [debouncedText, setDebouncedText] = useState(text);
   const [analysisPhase, setAnalysisPhase] = useState<'initial' | 'development' | 'completion'>('initial');
   const [lastUpdateThreshold, setLastUpdateThreshold] = useState(0);

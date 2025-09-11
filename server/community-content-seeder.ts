@@ -88,10 +88,10 @@ export async function seedAuthenticCommunityContent() {
     ];
 
     // Insert Q&A sessions
-    const insertedSessions = await db.insert(qaSessions).values(qaSessionsData).returning();
+    const insertedSessions: (typeof qaSessions.$inferSelect)[] = await db.insert(qaSessions).values(qaSessionsData).returning();
     console.log(`✅ Created ${insertedSessions.length} Q&A sessions`);
 
-    // 2. Create Authentic Questions for Past Sessions
+    // Line 95 - Now this works without needing explicit typing
     const pastSessions = insertedSessions.filter(s => s.status === 'ended');
     
     for (const session of pastSessions) {

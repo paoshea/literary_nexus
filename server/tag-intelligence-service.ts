@@ -584,13 +584,13 @@ Format as JSON array:
   private async getContentTags(contentId: string, contentType: string): Promise<string[]> {
     try {
       const contentTagsData = await db
-        .select({ tag: tags.name })
-        .from(contentTags)
-        .innerJoin(tags, eq(contentTags.tagId, tags.id))
-        .where(and(
-          eq(contentTags.contentId, parseInt(contentId)),
-          eq(contentTags.contentType, contentType)
-        ));
+      .select({ tag: tags.name })
+      .from(contentTags)
+      .innerJoin(tags, eq(contentTags.tagId, tags.id))
+      .where(and(
+        eq(contentTags.contentId, contentId),        // Fixed: removed parseInt()
+        eq(contentTags.contentType, contentType)
+      ));
 
       return contentTagsData.map((ct: { tag: string }) => ct.tag);
 

@@ -71,7 +71,7 @@ export default function AiChat({ personality }: AiChatProps) {
   });
 
   // Fetch conversation stats
-  const { data: stats } = useQuery({
+  const { data: stats } = useQuery<ConversationStats>({
     queryKey: ["/api/ai/stats", conversationId],
     enabled: !!conversationId,
   });
@@ -246,15 +246,15 @@ export default function AiChat({ personality }: AiChatProps) {
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
                 <div className="flex items-center gap-1">
                   <Zap className="w-4 h-4" />
-                  {(stats as any).totalTokens} tokens
+                  {stats.totalTokens} tokens
                 </div>
                 <div className="flex items-center gap-1">
                   <DollarSign className="w-4 h-4" />
-                  {formatCost((stats as any).totalCost)}
+                  {formatCost(stats.totalCost)}
                 </div>
                 <div className="flex items-center gap-1">
                   <Clock className="w-4 h-4" />
-                  {formatResponseTime((stats as any).averageResponseTime)} avg
+                  {formatResponseTime(stats.averageResponseTime)} avg
                 </div>
               </div>
             )}

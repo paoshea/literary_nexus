@@ -73,13 +73,18 @@ export function PersistentContinueReading({
   });
 
   // Fetch today's progress
-  const { data: todayProgress, isLoading: progressLoading } = useQuery({
+  const { data: todayProgress, isLoading: progressLoading } = useQuery<{
+    sessionsCount: number;
+    totalTimeMinutes: number;
+    pagesRead: number;
+    progressTowardGoal: number;
+    todayGoalMinutes: number;
+    currentStreak: number;
+  }>({
     queryKey: ['/api/reading/today-progress'],
-    enabled: isAuthenticated && !!user && showTodayProgress,
-    refetchInterval: 60000, // Update every minute
-    retry: false, // Don't retry on auth errors
+    enabled: isAuthenticated && user && showTodayProgress,
+    refetchInterval: 60000,
   });
-
   // Resume session mutation
   const resumeSessionMutation = useMutation({
     mutationFn: async (sessionData: { bookId: number; chapterId?: number; position: number }) => {

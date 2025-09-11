@@ -1,3 +1,4 @@
+// client/src/components/founding-club-initializer.tsx
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -5,7 +6,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 import { 
   Users, 
   Crown, 
@@ -23,9 +23,30 @@ export function FoundingClubInitializer() {
   const queryClient = useQueryClient();
 
   const initializeClubMutation = useMutation({
-    mutationFn: () => apiRequest('/api/book-clubs/initialize-founding-club', {
-      method: 'POST'
-    }),
+    mutationFn: async () => {
+      const res = await fetch('/api/book-clubs/initialize-founding-club', {
+        method: 'POST'
+      });
+
+      if (!res.ok) {
+        // Try to parse error payload; fall back to status text
+        let message = res.statusText || 'Failed to initialize founding club';
+        try {
+          const data = await res.json();
+          message = data?.message || data?.error || message;
+        } catch {
+          // ignore JSON parse errors
+        }
+        throw new Error(message);
+      }
+
+      // Parse response JSON if available; otherwise return empty object
+      try {
+        return await res.json();
+      } catch {
+        return {};
+      }
+    },
     onSuccess: () => {
       setIsInitialized(true);
       queryClient.invalidateQueries({ queryKey: ['/api/book-clubs'] });
@@ -38,7 +59,7 @@ export function FoundingClubInitializer() {
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to initialize founding club",
+        description: error?.message || "Failed to initialize founding club",
         variant: "destructive"
       });
     }
@@ -68,7 +89,7 @@ export function FoundingClubInitializer() {
           </div>
         </div>
       </CardHeader>
-      
+
       <CardContent className="space-y-6">
         {isInitialized && (
           <Alert className="border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950/20">
@@ -105,7 +126,7 @@ export function FoundingClubInitializer() {
                 </li>
               </ul>
             </div>
-            
+
             <div className="space-y-3">
               <h4 className="font-semibold flex items-center gap-2">
                 <Users className="h-4 w-4" />

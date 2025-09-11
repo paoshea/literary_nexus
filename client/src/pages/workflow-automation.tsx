@@ -352,7 +352,8 @@ export default function WorkflowAutomation() {
   const loadActiveWorkflows = async () => {
     try {
       const response = await apiRequest("GET", "/api/workflows/active");
-      setActiveWorkflows(response);
+      const workflowsData = await response.json();
+      setActiveWorkflows(workflowsData);
     } catch (error) {
       // Demo data for now
       setActiveWorkflows([

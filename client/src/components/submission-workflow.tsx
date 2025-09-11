@@ -41,7 +41,12 @@ export function SubmissionWorkflow({ book, userRole }: SubmissionWorkflowProps) 
   const [reviewComments, setReviewComments] = useState("");
   const queryClient = useQueryClient();
 
-  const { data: submissionHistory } = useQuery({
+  interface SubmissionHistoryEntry {
+    status: string;
+    timestamp: string;
+    comments?: string;
+  }
+  const { data: submissionHistory } = useQuery<SubmissionHistoryEntry[]>({
     queryKey: [`/api/books/${book.id}/submission-history`],
     enabled: !!book.id
   });

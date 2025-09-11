@@ -485,7 +485,7 @@ export default function BookReader() {
               <ScrollArea className="h-full">
                 <div className="p-4">
                   <h3 className="font-medium mb-3">Chapters</h3>
-                  {book.chapters.map((chapter, index) => (
+                  {book.chapters.map((chapter: any, index: number) => (
                     <Button
                       key={chapter.id}
                       variant={index === currentChapter ? "default" : "ghost"}

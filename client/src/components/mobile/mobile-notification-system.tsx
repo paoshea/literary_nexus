@@ -59,16 +59,16 @@ export function MobileNotificationSystem() {
   // Get current notification settings
   const { data: settings, isLoading } = useQuery({
     queryKey: ['/api/notifications/settings'],
-    queryFn: () => apiRequest('/api/notifications/settings')
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/notifications/settings');
+      return response.json();
+    }
   });
 
   // Update notification settings
   const updateSettingsMutation = useMutation({
     mutationFn: (newSettings: Partial<NotificationSettings>) =>
-      apiRequest('/api/notifications/settings', {
-        method: 'PUT',
-        body: JSON.stringify(newSettings)
-      }),
+      apiRequest('PUT', '/api/notifications/settings', newSettings),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/notifications/settings'] });
     }
@@ -98,7 +98,7 @@ export function MobileNotificationSystem() {
       console.error('Failed to request notification permission:', error);
     }
   };
-
+  
   const currentSettings: NotificationSettings = settings || {
     pushEnabled: false,
     soundEnabled: true,

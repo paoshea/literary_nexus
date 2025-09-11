@@ -38,6 +38,71 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 // Note: Using placeholder components - actual emoji picker and celebration components would be imported here
 import { motion } from 'framer-motion';
 
+// Placeholder EmojiPicker component
+const EmojiPicker = ({ onEmojiSelect, trigger }: { 
+  onEmojiSelect: (emoji: string) => void; 
+  trigger: React.ReactElement;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const emojis = ['😊', '😍', '🤔', '😢', '😡', '😴', '🤯', '😎', '🥳', '😇'];
+
+  return (
+    <div className="relative">
+      {React.cloneElement(trigger, {
+        onClick: () => setIsOpen(!isOpen)
+      })}
+
+      {isOpen && (
+        <div className="absolute top-full left-0 mt-2 p-3 bg-white dark:bg-gray-800 border rounded-lg shadow-lg z-50">
+          <div className="grid grid-cols-5 gap-2">
+            {emojis.map((emoji) => (
+              <button
+                key={emoji}
+                onClick={() => {
+                  onEmojiSelect(emoji);
+                  setIsOpen(false);
+                }}
+                className="text-lg hover:bg-gray-100 dark:hover:bg-gray-700 rounded p-1"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Placeholder AchievementCelebration component
+const AchievementCelebration = ({ achievements, onComplete }: {
+  achievements: any[];
+  onComplete: () => void;
+}) => {
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.8 }}
+        className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md mx-4 text-center"
+      >
+        <div className="text-6xl mb-4">🏆</div>
+        <h2 className="text-2xl font-bold mb-2">Achievement{achievements.length > 1 ? 's' : ''} Unlocked!</h2>
+        {achievements.map((achievement, index) => (
+          <div key={index} className="mb-3">
+            <p className="text-lg font-semibold">{achievement?.name || "New Achievement"}</p>
+            <p className="text-muted-foreground text-sm">{achievement?.description || "You've reached a new milestone!"}</p>
+          </div>
+        ))}
+        <Button onClick={onComplete} className="w-full">
+          Awesome!
+        </Button>
+      </motion.div>
+    </div>
+  );
+};
+
 interface ReadingStats {
   totalBooksRead: number;
   totalPagesRead: number;

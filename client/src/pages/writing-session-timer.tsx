@@ -167,8 +167,9 @@ export default function WritingSessionTimer() {
       };
       return apiRequest('POST', '/api/writing/sessions', sessionData);
     },
-    onSuccess: (response) => {
-      setCurrentSession(response);
+    onSuccess: async (response) => {
+      const sessionData = await response.json();
+      setCurrentSession(sessionData);
       startTimeRef.current = new Date();
       setTimerState("running");
       setIsSessionDialogOpen(false);

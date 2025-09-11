@@ -7,18 +7,21 @@ import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { Database, Brain, TestTube, CheckCircle } from 'lucide-react';
 
+interface TestResults {
+  prediction?: any;
+  [key: string]: any; // Allow other dynamic properties
+}
+
 export default function EnhancedPredictiveAnalyticsTest() {
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [testResults, setTestResults] = useState<any>(null);
+  const [testResults, setTestResults] = useState<TestResults | null>(null);
 
   // Seed data mutation
   const seedDataMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest('/api/seed-analytics-data', {
-        method: 'POST'
-      });
+      return apiRequest('POST', '/api/seed-analytics-data');
     },
     onSuccess: (data) => {
       toast({ 
@@ -35,10 +38,7 @@ export default function EnhancedPredictiveAnalyticsTest() {
   // Enhanced prediction test
   const testPredictionMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest('/api/predictive-analytics/enhanced', {
-        method: 'POST',
-        body: { type: 'revenue', timeframe: '6months' }
-      });
+      return apiRequest('POST', '/api/predictive-analytics/enhanced', { type: 'revenue', timeframe: '6months' });
     },
     onSuccess: (data) => {
       toast({ 

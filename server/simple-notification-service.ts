@@ -106,14 +106,14 @@ class SimpleNotificationService {
         emailSubject: '🎉 Sales Milestone Achieved!',
         emailTemplate: `
           <h2>Congratulations on Your Sales Milestone!</h2>
-          <p>Hi {{firstName}},</p>
+          <p>Hi \{{firstName\}},</p>
           <p>You've reached an important milestone:</p>
           <ul>
-            <li><strong>Revenue Milestone:</strong> ${{revenue}}</li>
-            <li><strong>Total Sales:</strong> {{salesCount}}</li>
-            <li><strong>Monthly Growth:</strong> {{growthPercentage}}%</li>
+            <li><strong>Revenue Milestone:</strong> $\{{revenue\}}</li>
+            <li><strong>Total Sales:</strong> \{{salesCount\}}</li>
+            <li><strong>Monthly Growth:</strong> \{{growthPercentage\}}%</li>
           </ul>
-          <p>Next milestone: ${{nextMilestone}}</p>
+          <p>Next milestone: $\{{nextMilestone\}}</p>
           <p>Your publishing journey is taking off!</p>
         `,
         inAppTitle: 'Sales Milestone',

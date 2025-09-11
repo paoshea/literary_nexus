@@ -12,7 +12,7 @@ export default function EffectsShowcase() {
   const [sparkleActive, setSparkleActive] = useState(false);
   const [confettiActive, setConfettiActive] = useState(false);
   const [sparkleOrigin, setSparkleOrigin] = useState({ x: 50, y: 50 });
-  const triggerConfetti = useConfettiOnMilestone();
+  const { triggerConfetti } = useConfettiOnMilestone();
   const { triggerCelebration, CelebrationComponent } = useFoundingMemberCelebration();
 
   const handleSparkleDemo = (event: React.MouseEvent) => {

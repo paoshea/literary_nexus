@@ -90,7 +90,7 @@ export async function seedBookClubs() {
     ];
 
     // Insert book clubs
-    const insertedClubs = await db.insert(bookClubs).values(sampleClubs).returning();
+    const insertedClubs: (typeof bookClubs.$inferSelect)[] = await db.insert(bookClubs).values(sampleClubs).returning();
     console.log(`✅ Created ${insertedClubs.length} book clubs`);
 
     // Add creator as admin member for each club

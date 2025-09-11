@@ -99,13 +99,13 @@ export default function ChapterCollaboration() {
   const [collaboratorId, setCollaboratorId] = useState('');
 
   // Fetch chapters with color information
-  const { data: chapters, isLoading, refetch } = useQuery({
+  const { data: chapters, isLoading, refetch } = useQuery<ChapterWithColors[]>({
     queryKey: ['/api/books', selectedBookId, 'chapters/colors'],
     enabled: !!selectedBookId,
   });
 
   // Fetch collaboration history for selected chapter
-  const { data: history } = useQuery({
+  const { data: history } = useQuery<CollaborationHistory[]>({
     queryKey: ['/api/chapters', selectedChapterId, 'history'],
     enabled: !!selectedChapterId,
   });

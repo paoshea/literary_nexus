@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { 
   qaSessions, qaParticipants, qaMessages, qaQuestions, 
-  forumPosts, forumReplies, books, users, bookClubs,
+  forumPosts, forumReplies, books, users, bookClubs, bookClubMemberships,
   readingProgress, bookReviews
 } from "@shared/schema";
 import { eq, count, sql, and, gte } from "drizzle-orm";
@@ -212,7 +212,7 @@ export class DataAuthenticityValidator {
     const [inactiveClubs] = await db
       .select({ count: count() })
       .from(bookClubs)
-      .where(sql`${bookClubs.memberCount} = 0 OR ${bookClubs.status} = 'inactive'`);
+      .where(sql`NOT EXISTS(SELECT 1 FROM ${bookClubMemberships} WHERE club_id = ${bookClubs.id} AND is_active = true) OR ${bookClubs.status} = 'inactive'`);
     
     if (inactiveClubs.count > 0) {
       issues.push(`Found ${inactiveClubs.count} inactive book clubs (need community engagement)`);

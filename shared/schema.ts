@@ -17,6 +17,101 @@ import { relations, sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export interface SessionSummary {
+  bookTitle: string;
+  bookAuthor: string;
+  duration: number;
+  pagesRead: number;
+  wordsRead: number;
+  averageWPM: number;
+  goalMet: boolean;
+  chapterProgress: {
+    current: number;
+    total: number;
+    percentage: number;
+  };
+}
+
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  unlockedAt: Date;
+  category: string;
+}
+
+export interface BookListResponse {
+  books: Array<{
+    id: number;
+    title: string;
+    author: string;
+    status: 'draft' | 'published' | 'archived';
+    category: string;
+    visibility: 'public' | 'private';
+  }>;
+  filter: (predicate: (book: any) => boolean) => BookListResponse['books'];
+}
+
+export interface NotificationResponse {
+  notifications: Array<{
+    id: string;
+    type: 'writing' | 'reading' | 'social' | 'achievement';
+    title: string;
+    message: string;
+    read: boolean;
+    createdAt: Date;
+    priority: 'low' | 'medium' | 'high';
+  }>;
+  filter: (predicate: (notification: any) => boolean) => NotificationResponse['notifications'];
+}
+
+export interface NotificationSettings {
+  pushEnabled: boolean;
+  soundEnabled: boolean;
+  vibrationEnabled: boolean;
+  badgeEnabled: boolean;
+  quietHours: {
+    enabled: boolean;
+    start: string;
+    end: string;
+  };
+  categories: {
+    writing: boolean;
+    reading: boolean;
+    social: boolean;
+    updates: boolean;
+    marketing: boolean;
+  };
+}
+
+export interface UserStats {
+  totalWords: number;
+  booksPublished: number;
+  currentStreak: number;
+  totalRevenue: number;
+  sessionsCount: number;
+  weeklyData: Array<{
+    date: string;
+    words: number;
+    minutes: number;
+  }>;
+}
+
+export interface ReadingStats {
+  todayGoalMinutes: number;
+  averageWPM: number;
+  pagesRead: number;
+  wordsRead: number;
+  duration: number;
+  goalMet: boolean;
+  chapterProgress: {
+    current: number;
+    total: number;
+    percentage: number;
+  };
+}
+
 // Session storage table (required for Replit Auth)
 export const sessions = pgTable(
   "sessions",
@@ -43,6 +138,7 @@ export const users = pgTable("users", {
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
   subscriptionTier: varchar("subscription_tier").default("free"), // free, reader, author, self_publisher, publisher
+  
   // AI Settings
   openaiApiKey: varchar("openai_api_key"),
   anthropicApiKey: varchar("anthropic_api_key"),

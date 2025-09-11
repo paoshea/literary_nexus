@@ -2,6 +2,27 @@ import { db } from "./db";
 import { bookClubs, bookClubMemberships, bookClubDiscussions, bookClubReplies, bookClubEvents, bookClubEventAttendees, bookClubActivities } from "@shared/schema";
 import { eq, and, or, desc, asc, count, sql, ilike } from "drizzle-orm";
 
+// Type for the custom club search results
+type ClubSearchResult = {
+  id: number;
+  name: string;
+  description: string | null;
+  category: string | null;
+  privacy: string;
+  maxMembers: number | null;
+  creatorId: string;
+  currentBookId: number | null;
+  readingSchedule: any;
+  guidelines: string | null;
+  status: string;
+  createdAt: Date;
+  memberCount: number;
+  activityScore: number;
+  isUserMember: boolean;
+  userRole: string;
+  lastActivityAt: string;
+};
+
 export class CompleteBookClubsService {
   
   // Advanced Club Discovery with Analytics
@@ -87,7 +108,7 @@ export class CompleteBookClubsService {
           break;
       }
 
-      const clubs = await query.limit(50);
+      const clubs: ClubSearchResult[] = await query.limit(50);
       
       // Post-process filtering for member count ranges
       return clubs.filter(club => {

@@ -213,13 +213,14 @@ export default function AIPersonalities() {
   const loadCollaborations = async () => {
     try {
       const response = await apiRequest("GET", "/api/ai-personalities/collaborations");
-      setCollaborations(response);
+      const collaborationsData = await response.json();
+      setCollaborations(collaborationsData);
     } catch (error) {
       // Demo data
       setCollaborations([
         {
           id: "collab-1",
-          title: "Mystery Novel Plot Development",
+          title: "Mystery Novel Plot Development", 
           type: "writing",
           participants: ["writing-mentor", "genre-specialist"],
           status: "active",
@@ -229,7 +230,7 @@ export default function AIPersonalities() {
         {
           id: "collab-2",
           title: "Short Story Collection Review",
-          type: "editing",
+          type: "editing", 
           participants: ["editor-extraordinaire"],
           status: "completed",
           startedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),

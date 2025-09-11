@@ -7,7 +7,7 @@ import {
   writingChallenges,
   achievements,
   userAchievements,
-  weeklyChallenges,
+  weeklyChallenge,
   activityLogs,
   writingMoodEntries
 } from "@shared/schema";
@@ -281,7 +281,7 @@ export async function seedMotivationData(userId: string) {
     ];
 
     for (const challenge of challenges) {
-      await db.insert(weeklyChallenges).values(challenge).onConflictDoNothing();
+      await db.insert(weeklyChallenge).values(challenge).onConflictDoNothing();
     }
 
     // Insert writing challenges

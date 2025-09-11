@@ -22,7 +22,12 @@ export function ThemeStatusIndicator() {
   return (
     <div className="text-center space-y-2">
       <div className="text-sm text-gray-600 dark:text-gray-400">
-        Active Theme: <span className="font-medium capitalize">{currentTheme.replace('-', ' ')}</span>
+        Active Theme: <span className="font-medium capitalize">
+          {typeof currentTheme === 'string' 
+            ? currentTheme.replace('-', ' ')
+            : currentTheme.name
+          }
+        </span>
       </div>
       <Badge variant="secondary" className={`${themeInfo.color} inline-flex items-center gap-1`}>
         <ThemeIcon className="w-3 h-3" />

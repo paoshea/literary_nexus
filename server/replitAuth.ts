@@ -80,18 +80,15 @@ async function upsertUser(
   if (isNewUser) {
     // Import notification service dynamically to avoid circular dependency
     const { notificationService } = await import('./notification-service');
-    
+
     try {
-      await notificationService.notifyNewUserSignup({
-        id: user.id,
-        email: user.email || '',
-        firstName: user.firstName || undefined,
-        lastName: user.lastName || undefined,
-        isFoundingAuthor: user.isFoundingAuthor || false,
-        foundingMemberNumber: user.foundingMemberNumber || undefined
-      }, 'platform_owner');
-    } catch (notificationError) {
-      console.error('Error sending new user notification:', notificationError);
+      await notificationService.notifyNewUserSignup(
+        parseInt(user.id), 
+        user.email || ''
+      );
+      console.log('New user signup notification sent successfully');
+    } catch (error) {
+      console.error('Failed to send signup notification:', error);
     }
   }
 }

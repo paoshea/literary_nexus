@@ -6,6 +6,13 @@ import { Link } from "wouter";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
+// Simple Book interface for typing
+interface Book {
+  id: string;
+  title: string;
+  [key: string]: any; // Allow other properties
+}
+
 export default function BookViewer() {
   const [, params] = useRoute("/book/:bookId/view");
   const bookId = params?.bookId;
@@ -25,7 +32,7 @@ export default function BookViewer() {
     enabled: !!bookId && format === 'html',
   });
 
-  const { data: book } = useQuery({
+  const { data: book } = useQuery<Book>({
     queryKey: [`/api/books/${bookId}`],
     enabled: !!bookId,
   });

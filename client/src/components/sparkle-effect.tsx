@@ -15,7 +15,7 @@ interface SparkleEffectProps {
   intensity?: 'low' | 'medium' | 'high';
   color?: string;
   duration?: number;
-  children: React.ReactNode;
+  children?: React.ReactNode; // ← Make optional with ?
 }
 
 export function SparkleEffect({ 
@@ -25,6 +25,7 @@ export function SparkleEffect({
   duration = 2000, 
   children 
 }: SparkleEffectProps) {
+  // State to manage sparkles
   const [sparkles, setSparkles] = useState<Sparkle[]>([]);
 
   const sparkleCount = {
@@ -70,7 +71,7 @@ export function SparkleEffect({
 
   return (
     <div className="relative inline-block">
-      {children}
+      {children || <div className="w-0 h-0" />} 
       {sparkles.map((sparkle) => (
         <div
           key={sparkle.id}

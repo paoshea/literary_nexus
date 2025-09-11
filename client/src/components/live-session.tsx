@@ -1,3 +1,4 @@
+// client/src/components/live-session.tsx
 import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -15,6 +16,14 @@ interface LiveSessionProps {
   sessionId: string;
   bookId?: number;
   isAuthor?: boolean;
+}
+
+interface LiveSessionData {
+  id: string;
+  title: string;
+  description?: string;
+  scheduledAt?: string;
+  status?: "scheduled" | "live" | "ended";
 }
 
 interface Question {
@@ -51,17 +60,51 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch session details
-  const { data: session } = useQuery({
+  // Fetch session details (typed)
+  const { data: session } = useQuery<LiveSessionData>({
     queryKey: ["/api/collaboration/sessions", sessionId],
     enabled: !!sessionId,
   });
 
-  // Fetch existing questions
-  const { data: existingQuestions } = useQuery({
+  // Fetch existing questions (typed)
+  const { data: existingQuestions } = useQuery<Question[]>({
     queryKey: ["/api/reader-questions", bookId],
     enabled: !!bookId,
   });
+
+  // Hydrate local list from fetched questions
+  useEffect(() => {
+    if (existingQuestions && existingQuestions.length) {
+      setQuestions(existingQuestions);
+    }
+  }, [existingQuestions]);
+
+  // --- declare before useEffect to avoid "used before declaration" ---
+  const handleWebSocketMessage = useCallback((message: any) => {
+    switch (message.type) {
+      case "session_participants":
+        setParticipants(message.participants as SessionParticipant[]);
+        break;
+      case "new_question":
+        setQuestions((prev) => [message.question as Question, ...prev]);
+        break;
+      case "question_answered":
+        setQuestions((prev) =>
+          prev.map((q) =>
+            q.id === message.questionId
+              ? { ...q, response: message.response, isAnswered: true }
+              : q
+          )
+        );
+        break;
+      case "typing_indicator":
+        // Handle typing indicators if desired
+        break;
+      default:
+        console.log("Unknown message type:", message.type);
+    }
+  }, []);
+  // -------------------------------------------------------------------
 
   // WebSocket connection
   useEffect(() => {
@@ -73,11 +116,13 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
 
     socket.onopen = () => {
       setIsConnected(true);
-      socket.send(JSON.stringify({
-        type: "join_session",
-        sessionId,
-        bookId
-      }));
+      socket.send(
+        JSON.stringify({
+          type: "join_session",
+          sessionId,
+          bookId,
+        })
+      );
     };
 
     socket.onmessage = (event) => {
@@ -103,40 +148,19 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
     return () => {
       socket.close();
     };
-  }, [sessionId, bookId]);
-
-  const handleWebSocketMessage = useCallback((message: any) => {
-    switch (message.type) {
-      case "session_participants":
-        setParticipants(message.participants);
-        break;
-      case "new_question":
-        setQuestions(prev => [message.question, ...prev]);
-        break;
-      case "question_answered":
-        setQuestions(prev => 
-          prev.map(q => 
-            q.id === message.questionId 
-              ? { ...q, response: message.response, isAnswered: true }
-              : q
-          )
-        );
-        break;
-      case "typing_indicator":
-        // Handle typing indicators
-        break;
-      default:
-        console.log("Unknown message type:", message.type);
-    }
-  }, []);
+  }, [sessionId, bookId, toast, handleWebSocketMessage]);
 
   // Submit question mutation
   const submitQuestionMutation = useMutation({
-    mutationFn: async (questionData: { question: string; context?: string; priority?: string }) => {
+    mutationFn: async (questionData: {
+      question: string;
+      context?: string;
+      priority?: string;
+    }) => {
       return apiRequest("POST", "/api/reader-questions", {
         ...questionData,
         bookId,
-        sessionId
+        sessionId,
       });
     },
     onSuccess: () => {
@@ -145,6 +169,7 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
         title: "Question Submitted",
         description: "Your question has been sent to the author",
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/reader-questions", bookId] });
     },
     onError: () => {
       toast({
@@ -152,15 +177,21 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
         description: "Failed to submit question",
         variant: "destructive",
       });
-    }
+    },
   });
 
   // Answer question mutation
   const answerQuestionMutation = useMutation({
-    mutationFn: async ({ questionId, response }: { questionId: number; response: string }) => {
+    mutationFn: async ({
+      questionId,
+      response,
+    }: {
+      questionId: number;
+      response: string;
+    }) => {
       return apiRequest("PUT", `/api/reader-questions/${questionId}`, {
         response,
-        isAnswered: true
+        isAnswered: true,
       });
     },
     onSuccess: () => {
@@ -170,6 +201,7 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
         title: "Response Sent",
         description: "Your response has been sent to the reader",
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/reader-questions", bookId] });
     },
     onError: () => {
       toast({
@@ -177,14 +209,14 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
         description: "Failed to send response",
         variant: "destructive",
       });
-    }
+    },
   });
 
   const handleSubmitQuestion = () => {
     if (!newQuestion.trim()) return;
     submitQuestionMutation.mutate({
       question: newQuestion,
-      priority: "normal"
+      priority: "normal",
     });
   };
 
@@ -192,7 +224,7 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
     if (!newResponse.trim()) return;
     answerQuestionMutation.mutate({
       questionId: question.id,
-      response: newResponse
+      response: newResponse,
     });
   };
 
@@ -269,7 +301,7 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
                   onChange={(e) => setNewQuestion(e.target.value)}
                   rows={3}
                 />
-                <Button 
+                <Button
                   onClick={handleSubmitQuestion}
                   disabled={!newQuestion.trim() || submitQuestionMutation.isPending}
                   className="w-full"
@@ -293,7 +325,7 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
                             {question.isAnswered ? "Answered" : "Pending"}
                           </Badge>
                         </div>
-                        
+
                         {question.context && (
                           <p className="text-sm text-muted-foreground italic">
                             Context: {question.context}
@@ -303,7 +335,7 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
                         {question.response && (
                           <div className="bg-muted p-3 rounded-md">
                             <p className="text-sm font-medium text-muted-foreground mb-1">
-                              Author's Response:
+                              Author&apos;s Response:
                             </p>
                             <p className="text-sm">{question.response}</p>
                           </div>
@@ -321,15 +353,15 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
                                   rows={2}
                                 />
                                 <div className="flex gap-2">
-                                  <Button 
+                                  <Button
                                     size="sm"
                                     onClick={() => handleAnswerQuestion(question)}
                                     disabled={!newResponse.trim() || answerQuestionMutation.isPending}
                                   >
                                     Send Response
                                   </Button>
-                                  <Button 
-                                    size="sm" 
+                                  <Button
+                                    size="sm"
                                     variant="outline"
                                     onClick={() => {
                                       setSelectedQuestion(null);
@@ -341,8 +373,8 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
                                 </div>
                               </div>
                             ) : (
-                              <Button 
-                                size="sm" 
+                              <Button
+                                size="sm"
                                 variant="outline"
                                 onClick={() => setSelectedQuestion(question)}
                               >

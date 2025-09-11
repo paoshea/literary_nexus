@@ -24,7 +24,7 @@ export function setupGoogleAuth(app: Express) {
       const profileImageUrl = profile.photos?.[0]?.value;
 
       if (!email) {
-        return done(new Error("No email provided by Google"), null);
+        return done(new Error("No email provided by Google"), false);
       }
 
       // Check if user already exists
@@ -49,7 +49,7 @@ export function setupGoogleAuth(app: Express) {
       }
     } catch (error) {
       console.error("Google OAuth error:", error);
-      return done(error, null);
+      return done(error, false);
     }
   }));
 

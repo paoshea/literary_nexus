@@ -100,19 +100,19 @@ export function CommunityEngagement() {
   const queryClient = useQueryClient();
 
   // Fetch community posts
-  const { data: posts = [] } = useQuery({
+  const { data: posts = [] } = useQuery<CommunityPost[]>({
     queryKey: ['/api/community/posts', filter, searchQuery],
     enabled: true,
   });
 
   // Fetch book clubs
-  const { data: bookClubs = [] } = useQuery({
+  const { data: bookClubs = [] } = useQuery<BookClub[]>({
     queryKey: ['/api/community/book-clubs'],
     enabled: activeTab === 'clubs',
   });
 
   // Fetch leaderboard
-  const { data: leaderboard = [] } = useQuery({
+  const { data: leaderboard = [] } = useQuery<LeaderboardEntry[]>({
     queryKey: ['/api/community/leaderboard'],
     enabled: activeTab === 'leaderboard',
   });

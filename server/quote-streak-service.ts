@@ -14,7 +14,7 @@ export class QuoteStreakService {
   async trackQuoteStreak(userId: number): Promise<QuoteStreak> {
     try {
       // Get user's quote history from photo stories
-      const userStories = await storage.getUserPhotoStories(userId);
+      const userStories = await storage.getUserPhotoStories(userId.toString());
       const quoteBooks = userStories.filter((story: any) => story.template === 'quote_book');
       
       // Collect all quotes with dates

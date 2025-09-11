@@ -648,7 +648,7 @@ export class RealTimeManager {
         userId,
         type: notification.type,
         title: notification.title,
-        content: notification.message,
+        message: notification.message,  // Changed from 'content' to 'message'
         metadata: notification.data
       });
     }

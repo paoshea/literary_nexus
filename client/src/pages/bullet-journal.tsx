@@ -140,16 +140,23 @@ export default function BulletJournal() {
       console.log('Creating entry:', data);
       return apiRequest('/api/bullet-journal/entries', 'POST', data);
     },
-    onSuccess: (data) => {
-      console.log('Entry created successfully:', data);
-      // Show AI reflection if generated
-      if (data.aiReflection) {
-        toast({
-          title: "✨ Nexus AI Reflection",
-          description: data.aiReflection,
-          duration: 8000,
-        });
+    onSuccess: async (response) => {
+      console.log('Entry created successfully:', response);
+      try {
+        const data = await response.json();
+
+        // Show AI reflection if generated
+        if (data.aiReflection) {
+          toast({
+            title: "✨ Nexus AI Reflection",
+            description: data.aiReflection,
+            duration: 8000,
+          });
+        }
+      } catch (error) {
+        console.log('Response does not contain JSON data');
       }
+
       queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/entries'] });
       queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/streak'] });
       queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/achievements'] });

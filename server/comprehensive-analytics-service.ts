@@ -163,7 +163,7 @@ class ComprehensiveAnalyticsService {
         const activeUsersResult = await db
           .select({ count: count() })
           .from(users)
-          .where(gte(users.lastLoginAt, last24Hours));
+          .where(gte(users.createdAt, last7Days));
         activeUsersCount = activeUsersResult[0]?.count || 0;
       } catch (error) {
         console.log('Note: lastLoginAt field not available for active users calculation');

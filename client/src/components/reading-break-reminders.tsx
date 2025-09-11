@@ -10,7 +10,7 @@ import {
   Clock, 
   Coffee, 
   Eye, 
-  Stretch,
+  StretchHorizontal,
   Heart,
   Brain,
   AlertCircle,
@@ -79,7 +79,7 @@ const breakTypes: BreakReminder[] = [
       'Drink a glass of water'
     ],
     benefits: ['Improves circulation', 'Reduces muscle tension', 'Boosts energy'],
-    icon: Stretch
+    icon: StretchHorizontal
   },
   {
     id: 'long',
@@ -109,7 +109,7 @@ export function ReadingBreakReminders({
   className = ""
 }: ReadingBreakRemindersProps) {
   const { toast } = useToast();
-  
+
   const [isEnabled, setIsEnabled] = useState(true);
   const [currentBreak, setCurrentBreak] = useState<BreakReminder | null>(null);
   const [breakTimer, setBreakTimer] = useState(0);
@@ -127,13 +127,13 @@ export function ReadingBreakReminders({
   useEffect(() => {
     if (sessionStartTime && isReading) {
       const nextTimes: Record<string, Date> = {};
-      
+
       breakTypes.forEach(breakType => {
         const nextTime = new Date(sessionStartTime);
         nextTime.setMinutes(nextTime.getMinutes() + breakType.interval);
         nextTimes[breakType.id] = nextTime;
       });
-      
+
       setNextBreakTimes(nextTimes);
     }
   }, [sessionStartTime, isReading]);
@@ -164,7 +164,7 @@ export function ReadingBreakReminders({
     if (isReading && isEnabled && !isOnBreak) {
       checkIntervalRef.current = setInterval(() => {
         const now = new Date();
-        
+
         // Check if any break is due
         for (const breakType of breakTypes) {
           const nextBreakTime = nextBreakTimes[breakType.id];
@@ -222,7 +222,7 @@ export function ReadingBreakReminders({
 
     setCurrentBreak(breakType);
     setBreakTimer(0);
-    
+
     // Update next break time
     const nextTime = new Date();
     nextTime.setMinutes(nextTime.getMinutes() + breakType.interval);
@@ -249,7 +249,7 @@ export function ReadingBreakReminders({
   const skipBreak = () => {
     setCurrentBreak(null);
     setBreakTimer(0);
-    
+
     // Mark as skipped in history
     setBreakHistory(prev => 
       prev.map((item, index) => 
@@ -261,7 +261,7 @@ export function ReadingBreakReminders({
   const completeBreak = () => {
     if (currentBreak) {
       setIsOnBreak(false);
-      
+
       // Mark as completed in history
       setBreakHistory(prev => 
         prev.map((item, index) => 
@@ -300,7 +300,7 @@ export function ReadingBreakReminders({
 
   const getTimeUntilNextBreak = () => {
     if (!nextBreakTimes || Object.keys(nextBreakTimes).length === 0) return null;
-    
+
     const now = new Date();
     const nextBreaks = Object.entries(nextBreakTimes)
       .map(([type, time]) => ({ type, time, diff: time.getTime() - now.getTime() }))
@@ -353,7 +353,7 @@ export function ReadingBreakReminders({
                 </div>
                 <div className="text-xs text-muted-foreground">Reading Time</div>
               </div>
-              
+
               {nextBreak && (
                 <div className="text-center p-3 bg-green-50 dark:bg-green-950/30 rounded-lg">
                   <div className="text-lg font-bold text-green-600">
@@ -373,7 +373,7 @@ export function ReadingBreakReminders({
               const IconComponent = breakType.icon;
               const nextTime = nextBreakTimes[breakType.id];
               const isUpcoming = nextTime && nextTime.getTime() - new Date().getTime() <= 300000; // 5 minutes
-              
+
               return (
                 <div
                   key={breakType.id}
@@ -417,7 +417,7 @@ export function ReadingBreakReminders({
                   <CardDescription>{currentBreak.description}</CardDescription>
                 </div>
               </CardHeader>
-              
+
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <h4 className="font-medium text-sm">Suggested exercises:</h4>
@@ -478,7 +478,7 @@ export function ReadingBreakReminders({
                   Break in Progress
                 </CardTitle>
               </CardHeader>
-              
+
               <CardContent className="space-y-4">
                 <div className="text-center">
                   <div className="text-3xl font-bold text-green-600 mb-2">
@@ -519,7 +519,7 @@ export function ReadingBreakReminders({
               Today's Break History
             </CardTitle>
           </CardHeader>
-          
+
           <CardContent>
             <div className="space-y-2">
               {breakHistory.slice(-5).map((item, index) => (

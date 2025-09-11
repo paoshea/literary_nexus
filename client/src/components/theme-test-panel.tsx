@@ -198,7 +198,7 @@ export function ThemeTestPanel() {
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div className="flex justify-between">
               <span>Active Theme:</span>
-              <span className="font-medium capitalize">{currentTheme.replace('-', ' ')}</span>
+              <span className="font-medium capitalize">{String(currentTheme).replace('-', ' ')}</span>
             </div>
             <div className="flex justify-between">
               <span>Base Theme:</span>
