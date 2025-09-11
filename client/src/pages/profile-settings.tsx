@@ -127,9 +127,9 @@ export default function ProfileSettings() {
   const preferencesForm = useForm({
     resolver: zodResolver(preferencesSchema),
     defaultValues: {
-      preferredAiProvider: "openai" as const,
-      themePreference: "light" as const,
-      language: "en" as const,
+      preferredAiProvider: "openai" as "openai" | "anthropic" | "deepseek",
+      themePreference: "light" as "light" | "dark" | "system", 
+      language: "en" as "en" | "es" | "fr" | "de",
       timezone: "UTC",
     },
   });
@@ -162,7 +162,7 @@ export default function ProfileSettings() {
       });
 
       preferencesForm.reset({
-        preferredAiProvider: (userSettings.preferredAiProvider ?? "openai") as "openai" | "anthropic" | "deepseek",
+        preferredAiProvider: userSettings.preferredAiProvider ?? "openai",
         themePreference: "light",
         language: "en",
         timezone: "UTC",
