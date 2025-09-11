@@ -34,14 +34,14 @@ export function getSession() {
   return session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
-    resave: true, // Force session save to fix inconsistency
-    saveUninitialized: true, // Create session immediately
+    resave: false, // Don't save if unmodified
+    saveUninitialized: false, // Don't create session until something stored
     name: 'connect.sid',
     cookie: {
-      httpOnly: false, // Allow JavaScript access for debugging
-      secure: false, // Must be false for development
+      httpOnly: true, // Prevent XSS attacks
+      secure: process.env.NODE_ENV === 'production', // HTTPS only in production
       maxAge: sessionTtl,
-      sameSite: 'none', // Allow cross-origin for Replit environment
+      sameSite: process.env.NODE_ENV === 'production' ? 'lax' : 'lax', // Secure default
       path: '/',
       domain: undefined,
     },
@@ -68,6 +68,9 @@ async function upsertUser(
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
+    username: claims["preferred_username"] || claims["email"] || claims["sub"],
+    displayName: claims["name"] || `${claims["first_name"] || ''} ${claims["last_name"] || ''}`.trim() || claims["email"],
+    avatar: claims["picture"] || claims["profile_image_url"],
   };
 
   // Check if this is a new user
@@ -83,7 +86,7 @@ async function upsertUser(
 
     try {
       await notificationService.notifyNewUserSignup(
-        parseInt(user.id), 
+        user.id, 
         user.email || ''
       );
       console.log('New user signup notification sent successfully');
@@ -91,6 +94,8 @@ async function upsertUser(
       console.error('Failed to send signup notification:', error);
     }
   }
+  
+  return user;
 }
 
 export async function setupAuth(app: Express) {
@@ -105,10 +110,14 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const user = {};
-    updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
-    verified(null, user);
+    try {
+      const user = await upsertUser(tokens.claims());
+      updateUserSession(user, tokens);
+      verified(null, user);
+    } catch (error) {
+      console.error('Authentication error:', error);
+      verified(error);
+    }
   };
 
   // Register strategies for all Replit domains

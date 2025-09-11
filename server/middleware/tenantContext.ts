@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { organizationService } from '../services/organizationService';
-import type { Organization, User } from '../../shared/schema';
+import type { Organization, User, AuthenticatedUser } from '../../shared/schema';
 
 export interface TenantRequest extends Request {
   tenant?: Organization;
@@ -9,22 +9,7 @@ export interface TenantRequest extends Request {
 }
 
 export interface AuthenticatedTenantRequest extends TenantRequest {
-  user: {
-    id: string;
-    email: string | null;
-    firstName?: string | null;
-    lastName?: string | null;
-    subscriptionTier?: string | null;
-    platformRole?: string | null;
-    isPlatformAdmin?: boolean | null;
-    isFoundingMember?: boolean;
-    isFoundingAuthor?: boolean | null;
-    isFoundingReader?: boolean | null;
-    foundingMemberNumber?: number | null;
-    password?: string | null;
-    stripeCustomerId?: string | null;
-    primaryOrganizationId?: number | null;
-  };
+  user: AuthenticatedUser;
 }
 
 /**
