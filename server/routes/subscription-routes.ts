@@ -29,18 +29,21 @@ subscriptionRoutes.get('/plans', generalRateLimit, async (req: Request, res: Res
 });
 
 // Authenticated endpoints
-subscriptionRoutes.get('/user-tier', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.get('/user-tier', isAuthenticated, async (req, res) => {
   try {
-    const user = req.user;
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+
+    const user = authReq.user;
     const subscription = await subscriptionBackend.getUserSubscription(user.id);
     const currentTier = user.subscriptionTier || 'free';
-    
-    res.json({ 
-      success: true, 
-      data: { 
-        tier: currentTier, 
-        subscription: subscription 
-      } 
+
+    res.json({
+      success: true,
+      data: {
+        tier: currentTier,
+        subscription: subscription,
+      },
     });
   } catch (error) {
     console.error('Error fetching user tier:', error);
@@ -48,17 +51,20 @@ subscriptionRoutes.get('/user-tier', isAuthenticated, async (req: AuthenticatedR
   }
 });
 
-subscriptionRoutes.post('/increment-usage', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.post('/increment-usage', isAuthenticated, async (req, res) => {
   try {
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+
     const { resourceType, amount = 1 } = req.body;
-    const user = req.user;
-    
+    const user = authReq.user;
+
     if (!resourceType) {
       return res.status(400).json({ success: false, error: 'Resource type is required' });
     }
 
     const result = await subscriptionBackend.incrementUsage(user.id, resourceType, amount);
-    
+
     if (!result) {
       return res.status(403).json({ success: false, error: 'Usage limit exceeded' });
     }
@@ -70,11 +76,14 @@ subscriptionRoutes.post('/increment-usage', isAuthenticated, async (req: Authent
   }
 });
 
-subscriptionRoutes.get('/usage/:resourceType', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.get('/usage/:resourceType', isAuthenticated, async (req, res) => {
   try {
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+
     const { resourceType } = req.params;
-    const user = req.user;
-    
+    const user = authReq.user;
+
     const usage = await subscriptionBackend.getUsageForUser(user.id, resourceType);
     res.json({ success: true, data: usage });
   } catch (error) {
@@ -83,9 +92,12 @@ subscriptionRoutes.get('/usage/:resourceType', isAuthenticated, async (req: Auth
   }
 });
 
-subscriptionRoutes.get('/usage', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.get('/usage', isAuthenticated, async (req, res) => {
   try {
-    const user = req.user;
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+
+    const user = authReq.user;
     const usage = await subscriptionBackend.getUsageForUser(user.id);
     res.json({ success: true, data: usage });
   } catch (error) {
@@ -94,11 +106,14 @@ subscriptionRoutes.get('/usage', isAuthenticated, async (req: AuthenticatedReque
   }
 });
 
-subscriptionRoutes.get('/payment-history', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.get('/payment-history', isAuthenticated, async (req, res) => {
   try {
-    const user = req.user;
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+
+    const user = authReq.user;
     const limit = parseInt(req.query.limit as string) || 10;
-    
+
     const paymentHistory = await subscriptionBackend.getPaymentHistory(user.id, limit);
     res.json({ success: true, data: paymentHistory });
   } catch (error) {
@@ -107,10 +122,13 @@ subscriptionRoutes.get('/payment-history', isAuthenticated, async (req: Authenti
   }
 });
 
-subscriptionRoutes.get('/analytics', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.get('/analytics', isAuthenticated, async (req, res) => {
   try {
-    const user = req.user;
-    
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+
+    const user = authReq.user;
+
     // Platform owners get platform-wide analytics, others get their own
     if (user.platformRole === 'platform_owner' && req.query.scope === 'platform') {
       const analytics = await subscriptionBackend.getSubscriptionAnalytics();
@@ -126,11 +144,14 @@ subscriptionRoutes.get('/analytics', isAuthenticated, async (req: AuthenticatedR
 });
 
 // Stripe integration endpoints
-subscriptionRoutes.post('/create-subscription', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.post('/create-subscription', isAuthenticated, async (req, res) => {
   try {
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+
     const { planId, paymentMethodId } = req.body;
-    const user = req.user;
-    
+    const user = authReq.user;
+
     if (!planId || !paymentMethodId) {
       return res.status(400).json({ success: false, error: 'Plan ID and payment method ID are required' });
     }
@@ -140,20 +161,20 @@ subscriptionRoutes.post('/create-subscription', isAuthenticated, async (req: Aut
       return res.status(404).json({ success: false, error: 'Plan not found' });
     }
 
-    // Create subscription
+    // Create subscription (mocked Stripe IDs)
     const subscription = await subscriptionBackend.createSubscription(
       user.id,
       planId,
-      `cus_${user.id}_${Date.now()}`, // Mock customer ID
-      `sub_${user.id}_${Date.now()}`  // Mock subscription ID
+      `cus_${user.id}_${Date.now()}`,
+      `sub_${user.id}_${Date.now()}`
     );
 
-    res.json({ 
-      success: true, 
-      data: { 
+    res.json({
+      success: true,
+      data: {
         subscription,
-        message: 'Subscription created successfully'
-      }
+        message: 'Subscription created successfully',
+      },
     });
   } catch (error) {
     console.error('Error creating subscription:', error);
@@ -161,11 +182,14 @@ subscriptionRoutes.post('/create-subscription', isAuthenticated, async (req: Aut
   }
 });
 
-subscriptionRoutes.post('/cancel-subscription', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.post('/cancel-subscription', isAuthenticated, async (req, res) => {
   try {
-    const user = req.user;
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+
+    const user = authReq.user;
     const subscription = await subscriptionBackend.getUserSubscription(user.id);
-    
+
     if (!subscription) {
       return res.status(404).json({ success: false, error: 'No active subscription found' });
     }
@@ -183,8 +207,7 @@ subscriptionRoutes.post('/cancel-subscription', isAuthenticated, async (req: Aut
 // Webhook endpoint (no authentication required, but should validate webhook signature in production)
 subscriptionRoutes.post('/webhook', async (req: Request, res: Response) => {
   try {
-    const sig = req.headers['stripe-signature'];
-    const event = req.body;
+    const event = req.body as any;
 
     // In production, validate the webhook signature here
     console.log('Received webhook event:', event.type);
@@ -217,10 +240,10 @@ if (process.env.NODE_ENV === 'development') {
   subscriptionRoutes.post('/seed-data', async (req: Request, res: Response) => {
     try {
       const result = await subscriptionSeeder.seedAll();
-      res.json({ 
-        success: true, 
+      res.json({
+        success: true,
         data: result,
-        message: 'Subscription data seeded successfully'
+        message: 'Subscription data seeded successfully',
       });
     } catch (error) {
       console.error('Error seeding subscription data:', error);

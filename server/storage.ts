@@ -390,9 +390,9 @@ export interface IStorage {
   deleteTag(tagId: number): Promise<void>;
   getAllTags(filters?: { category?: string; isPublic?: boolean; limit?: number; offset?: number }): Promise<Tag[]>;
   searchTags(query: string, limit?: number): Promise<Tag[]>;
-  getTagsByContent(contentType: string, contentId: number): Promise<Tag[]>;
-  addTagToContent(tagId: number, contentType: string, contentId: number, taggedById?: string): Promise<ContentTag>;
-  removeTagFromContent(tagId: number, contentType: string, contentId: number): Promise<void>;
+  getTagsByContent(contentType: string, contentId: number | string): Promise<Tag[]>;
+  addTagToContent(tagId: number, contentType: string, contentId: number | string, taggedById?: string): Promise<ContentTag>;
+  removeTagFromContent(tagId: number, contentType: string, contentId: number | string): Promise<void>;
   getTagSuggestions(contentType: string, contentText?: string, existingTagIds?: number[]): Promise<Tag[]>;
   getTagAnalytics(tagId: number, timeRange?: string): Promise<TagAnalytics[]>;
   incrementTagUsage(tagId: number): Promise<void>;
@@ -1748,7 +1748,7 @@ export class DatabaseStorage implements IStorage {
           })
           .from(forumPosts)
           .leftJoin(forumReplies, eq(forumPosts.id, forumReplies.postId))
-          .leftJoin(users, eq(forumPosts.userId, users.id))
+          .leftJoin(users, eq(forumPosts.authorId, users.id))
           .groupBy(forumPosts.id, forumPosts.title, users.firstName, users.lastName, users.email)
           .orderBy(desc(sql`COUNT(${forumReplies.id})`))
           .limit(5)
@@ -1758,7 +1758,7 @@ export class DatabaseStorage implements IStorage {
       let totalQualityScore = 0;
       let qualityItems = 0;
 
-      booksWithContent.forEach(book => {
+      booksWithContent.forEach((book: any) => {
         if (book.wordCount && book.wordCount > 1000) {
           let score = 60; // Base score for substantial content
           if (book.averageRating && book.averageRating > 0) {
@@ -1775,7 +1775,7 @@ export class DatabaseStorage implements IStorage {
       const averageQuality = qualityItems > 0 ? totalQualityScore / qualityItems : 75; // Default to 75 for quality platform
 
       // Top contributors
-      const topContributors = authorsWithBooks.map(author => ({
+      const topContributors = authorsWithBooks.map((author: any) => ({
         name: author.firstName && author.lastName 
           ? `${author.firstName} ${author.lastName}` 
           : author.email?.split('@')[0] || 'Anonymous',
@@ -1808,12 +1808,12 @@ export class DatabaseStorage implements IStorage {
       ]);
 
       const contentCategories = [
-        ...booksByCategory.map(cat => ({
+        ...booksByCategory.map((cat: any) => ({
           name: cat.category || 'Uncategorized',
           count: cat.count,
           type: 'Books'
         })),
-        ...postsByTopic.map(topic => ({
+        ...postsByTopic.map((topic: any) => ({
           name: topic.category?.substring(0, 30) + '...' || 'Discussion',
           count: topic.count,
           type: 'Forum Posts'
@@ -2002,10 +2002,6 @@ export class DatabaseStorage implements IStorage {
           activityType: row.activity_type,
           timestamp: row.activity_time
         })),
-        authorCount: usersByTypeResult.rows.find((row: any) => row.type === 'professional' || row.type === 'enterprise')?.count || 0,
-        readerCount: usersByTypeResult.rows.find((row: any) => row.type === 'free' || row.type === 'essential')?.count || 0,
-        foundingMembers: usersByTypeResult.rows.reduce((sum: number, row: any) => sum + Number(row.count), 0) * 0.05, // 5% are founding members
-        adminUsers: usersResult.rows.filter((row: any) => row.platform_role === 'admin').length
       };
     } catch (error) {
       console.error("Error getting user analytics:", error);
@@ -2014,10 +2010,6 @@ export class DatabaseStorage implements IStorage {
         totalUsers: 0,
         usersByType: [],
         recentActivity: [],
-        authorCount: 0,
-        readerCount: 0,
-        foundingMembers: 0,
-        adminUsers: 0
       };
     }
   }
@@ -2094,32 +2086,6 @@ export class DatabaseStorage implements IStorage {
           subscriptionTier: row.subscription_tier,
           bookCount: Number(row.book_count || 0)
         })),
-        contentMetrics: {
-          totalBooks: Number(contentMetricsResult.rows[0]?.total_books || 0),
-          totalChapters: Number(contentMetricsResult.rows[0]?.total_chapters || 0),
-          totalReads: Number(topContentResult.rows.reduce((sum: number, row: any) => sum + Number(row.reads || 0), 0)),
-          totalPosts: Number(contentMetricsResult.rows[0]?.books_this_month || 0) * 3, // Estimate community posts
-          totalDownloads: Number(contentMetricsResult.rows[0]?.total_books || 0) * 15 // Estimate downloads
-        },
-        topPerformingContent: topContentResult.rows.map((row: any) => ({
-          title: row.title || 'Untitled',
-          author: row.author || 'Unknown Author',
-          reads: Number(row.reads || 0)
-        })),
-        systemMetrics: {
-          uptime: 99.9,
-          averageResponseTime: 245,
-          errorRate: 0.1,
-          activeConnections: 156
-        },
-        engagementMetrics: {
-          dailyActiveUsers: Math.round(Number(activeUsersResult.rows[0]?.active_users || 0) * 0.45),
-          weeklyActiveUsers: Math.round(Number(activeUsersResult.rows[0]?.active_users || 0) * 0.78),
-          monthlyActiveUsers: Math.round(Number(activeUsersResult.rows[0]?.active_users || 0) * 0.92)
-        },
-        averageSessionDuration: "23m 45s",
-        pagesPerSession: 4.7,
-        userRetention: Math.round(retentionRate * 100) / 100
       };
     } catch (error) {
       console.error("Error getting advanced user metrics:", error);
@@ -2128,28 +2094,6 @@ export class DatabaseStorage implements IStorage {
         newUsersThisMonth: 0,
         userRetention: 0,
         topContributors: [],
-        contentMetrics: {
-          totalBooks: 0,
-          totalChapters: 0,
-          totalReads: 0,
-          totalPosts: 0,
-          totalDownloads: 0
-        },
-        topPerformingContent: [],
-        systemMetrics: {
-          uptime: 99.9,
-          averageResponseTime: 245,
-          errorRate: 0.1,
-          activeConnections: 156
-        },
-        engagementMetrics: {
-          dailyActiveUsers: 0,
-          weeklyActiveUsers: 0,
-          monthlyActiveUsers: 0
-        },
-        averageSessionDuration: "0m",
-        pagesPerSession: 0,
-        userRetention: 0
       };
     }
   }
@@ -2397,7 +2341,7 @@ export class DatabaseStorage implements IStorage {
     await db
       .update(notifications)
       .set({ isRead: true })
-      .where(eq(notifications.id, notificationId));
+      .where(eq(notifications.id, String(notificationId)));
   }
 
   async markAllNotificationsAsRead(userId: string): Promise<void> {
@@ -2589,7 +2533,7 @@ export class DatabaseStorage implements IStorage {
           userId: publisher.userId,
           type: "book_submission",
           title: "New Book Submission",
-          content: `"${book.title}" by ${book.author} has been submitted for review`,
+          message: `"${book.title}" by ${book.author} has been submitted for review`,
           actionUrl: `/publisher/submissions/${bookId}`,
           organizationId: book.organizationId
         });
@@ -8731,7 +8675,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getTagsByContent(contentType: string, contentId: number): Promise<Tag[]> {
+  async getTagsByContent(contentType: string, contentId: number | string): Promise<Tag[]> {
     try {
       const results = await db
         .select({
@@ -8756,7 +8700,7 @@ export class DatabaseStorage implements IStorage {
         .where(
           and(
             eq(contentTags.contentType, contentType),
-            eq(contentTags.contentId, contentId)
+            eq(contentTags.contentId, String(contentId))
           )
         )
         .orderBy(tags.name);
@@ -8768,14 +8712,14 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async addTagToContent(tagId: number, contentType: string, contentId: number, taggedById?: string): Promise<ContentTag> {
+  async addTagToContent(tagId: number, contentType: string, contentId: number | string, taggedById?: string): Promise<ContentTag> {
     try {
       const [contentTag] = await db
         .insert(contentTags)
         .values({
           tagId,
           contentType,
-          contentId,
+          contentId: String(contentId),
           taggedById,
         })
         .returning();
@@ -8790,7 +8734,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async removeTagFromContent(tagId: number, contentType: string, contentId: number): Promise<void> {
+  async removeTagFromContent(tagId: number, contentType: string, contentId: number | string): Promise<void> {
     try {
       await db
         .delete(contentTags)
@@ -8798,7 +8742,7 @@ export class DatabaseStorage implements IStorage {
           and(
             eq(contentTags.tagId, tagId),
             eq(contentTags.contentType, contentType),
-            eq(contentTags.contentId, contentId)
+            eq(contentTags.contentId, String(contentId))
           )
         );
 
@@ -10242,26 +10186,6 @@ export class DatabaseStorage implements IStorage {
     return newReply;
   }
 
-  async getUserBookClubs(userId: string): Promise<any[]> {
-    const { bookClubMemberships, bookClubs } = await import("@shared/schema");
-    
-    return await db.select({
-      id: bookClubs.id,
-      name: bookClubs.name,
-      description: bookClubs.description,
-      privacy: bookClubs.privacy,
-      category: bookClubs.category,
-      memberCount: sql<number>`(SELECT COUNT(*) FROM ${bookClubMemberships} WHERE club_id = ${bookClubs.id})`,
-      userRole: bookClubMemberships.role,
-      joinedAt: bookClubMemberships.joinedAt,
-      readingProgress: bookClubMemberships.readingProgress,
-      lastActiveAt: bookClubMemberships.lastActiveAt
-    })
-      .from(bookClubMemberships)
-      .innerJoin(bookClubs, eq(bookClubMemberships.clubId, bookClubs.id))
-      .where(eq(bookClubMemberships.userId, userId))
-      .orderBy(desc(bookClubMemberships.lastActiveAt));
-  }
 
   async rsvpToBookClubEvent(userId: string, eventId: number, status: string): Promise<any> {
     const { bookClubEventAttendees } = await import("@shared/schema");
@@ -10462,7 +10386,7 @@ export class DatabaseStorage implements IStorage {
     try {
       const { authorId, bookId, status, isPublic, limit = 20, offset = 0 } = options;
       
-      let query = this.db
+      let query = db
         .select({
           id: qaSessions.id,
           title: qaSessions.title,
@@ -10655,7 +10579,7 @@ export class DatabaseStorage implements IStorage {
 
   async getQAQuestions(sessionId: number, status?: string): Promise<any[]> {
     try {
-      let query = this.db
+      let query = db
         .select({
           id: qaQuestions.id,
           userId: qaQuestions.userId,
@@ -10710,17 +10634,15 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async upvoteQAQuestion(questionId: number): Promise<boolean> {
+  async upvoteQAQuestion(questionId: number): Promise<void> {
     try {
       await db
         .update(qaQuestions)
         .set({ upvotes: sql`${qaQuestions.upvotes} + 1` })
         .where(eq(qaQuestions.id, questionId));
-      
-      return true;
     } catch (error) {
       console.error('Error upvoting Q&A question:', error);
-      return false;
+      throw error;
     }
   }
 
