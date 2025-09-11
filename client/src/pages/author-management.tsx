@@ -43,59 +43,57 @@ import { Label } from "@/components/ui/label";
                         Activity
 } from "lucide-react";
 
-export default function AuthorManagement() {
-
 interface Author {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
-                        status: 'active' | 'pending' | 'suspended' | 'inactive';
-                        role: 'author' | 'senior_author' | 'editor' | 'admin';
-                        joinDate: string;
-                        lastActive: string;
-                        booksCount: number;
-                        totalWords: number;
-                        averageRating: number;
-                        collaborationScore: number;
-                        lifetimeMembership: boolean;
-                        foundingMemberNumber?: number;
-                        performance: {
-                          wordsWritten: number;
-                          booksPublished: number;
-                          collaborationsCompleted: number;
-                          averageDeadlineAdherence: number;
-                          qualityScore: number;
-                        };
-                        recentActivity: Array<{
-                          type: string;
-                          description: string;
-                          timestamp: string;
-                        }>;
-                      }
+  status: 'active' | 'pending' | 'suspended' | 'inactive';
+  role: 'author' | 'senior_author' | 'editor' | 'admin';
+  joinDate: string;
+  lastActive: string;
+  booksCount: number;
+  totalWords: number;
+  averageRating: number;
+  collaborationScore: number;
+  lifetimeMembership: boolean;
+  foundingMemberNumber?: number;
+  performance: {
+    wordsWritten: number;
+    booksPublished: number;
+    collaborationsCompleted: number;
+    averageDeadlineAdherence: number;
+    qualityScore: number;
+  };
+  recentActivity: Array<{
+    type: string;
+    description: string;
+    timestamp: string;
+  }>;
+}
 
-                      interface InviteAuthorData {
-                        email: string;
-                        firstName: string;
-                        lastName: string;
-                        role: string;
-                        message: string;
-                        permissions: {
-                          canCreateBooks: boolean;
-                          canCollaborate: boolean;
-                          canInviteOthers: boolean;
-                          canAccessAnalytics: boolean;
-                        };
-                      }
+interface InviteAuthorData {
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  message: string;
+  permissions: {
+    canCreateBooks: boolean;
+    canCollaborate: boolean;
+    canInviteOthers: boolean;
+    canAccessAnalytics: boolean;
+  };
+}
 
-                      interface OrganizationAnalytics {
-                        totalAuthors: number;
-                        activeProjects: number;
-                        averagePerformance: number; // percentage 0-100
-                        totalCollaborations: number;
-                      }
+interface OrganizationAnalytics {
+  totalAuthors: number;
+  activeProjects: number;
+  averagePerformance: number; // percentage 0-100
+  totalCollaborations: number;
+}
 
-                      export default function AuthorManagementPage() {
+export default function AuthorManagement() {
                         const { toast } = useToast();
                         const queryClient = useQueryClient();
 
