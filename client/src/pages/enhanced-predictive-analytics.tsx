@@ -821,16 +821,16 @@ export default function EnhancedPredictiveAnalytics() {
                 <div className="space-y-4">
                   <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                     <div className="text-sm font-medium text-green-800 dark:text-green-200">
-                      {modelsData.activeCount} AI model{modelsData.activeCount > 1 ? 's' : ''} configured
+                      {modelsData?.activeCount ?? 0} AI model{(modelsData?.activeCount ?? 0) > 1 ? 's' : ''} configured
                     </div>
-                    {modelsData.ensembleEnabled && (
+                    {modelsData?.ensembleEnabled && (
                       <div className="text-sm text-green-700 dark:text-green-300">
                         Ensemble predictions enabled for enhanced accuracy
                       </div>
                     )}
                   </div>
 
-                  {modelsData.models.map((model: any) => (
+                  {modelsData?.models?.map((model: any) => (
                     <div key={model.id} className={`flex items-center justify-between p-4 border rounded-lg ${
                       model.isActive ? 'bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800' : 
                       'bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-700'
