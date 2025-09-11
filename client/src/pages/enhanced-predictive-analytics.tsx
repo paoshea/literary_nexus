@@ -44,24 +44,73 @@ import {
 
 const CHART_COLORS = ['#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6'];
 
+/* ---------- Types to fix TS errors ---------- */
+
+interface SimpleAnalyticsData {
+  predictions?: Partial<Record<'revenue' | 'users' | 'engagement' | 'churn' | 'ltv' | string, number>>;
+  growth?: Partial<Record<'revenue' | 'users' | 'engagement' | 'churn' | 'ltv' | string, number>>;
+  confidence?: Partial<Record<'revenue' | 'users' | 'engagement' | 'churn' | 'ltv' | string, number>>;
+}
+
+interface ValidationData {
+  updated: string;   // ISO date string
+  accuracy: number;  // 0..1
+}
+
+interface ModelInfo {
+  id: string | number;
+  name: string;
+  status: string;
+  isActive: boolean;
+  description?: string;
+  provider?: string;
+  accuracy: number; // 0..1
+  cost: number;     // cost per 1K tokens
+  lastUsed?: string;
+}
+
+interface ModelsData {
+  activeCount: number;
+  ensembleEnabled?: boolean;
+  models: ModelInfo[];
+}
+
+interface PerformanceModelRow {
+  name: string;
+  version: string;
+  accuracy: number; // 0..1
+  f1Score: number;  // 0..1
+  dataPoints: number;
+}
+
+interface PerformanceData {
+  ensemble: {
+    averageAccuracy: number;   // 0..1
+    weightedAccuracy: number;  // 0..1
+    consensusStrength: number; // 0..1
+    disagreementRate: number;  // 0..1
+  };
+  models: PerformanceModelRow[];
+}
+
 export default function EnhancedPredictiveAnalytics() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [selectedMetric, setSelectedMetric] = useState('revenue');
   const [selectedTimeframe, setSelectedTimeframe] = useState('3months');
   const [selectedModel, setSelectedModel] = useState('enhanced');
   const [enhancedPrediction, setEnhancedPrediction] = useState<any>(null);
-  const [modelPerformance, setModelPerformance] = useState<any>(null);
+  const [modelPerformance, setModelPerformance] = useState<PerformanceData | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   // Fetch predictive analytics data
-  const { data: analyticsData, isLoading: analyticsLoading } = useQuery({
+  const { data: analyticsData, isLoading: analyticsLoading } = useQuery<SimpleAnalyticsData>({
     queryKey: ['/api/predictive-analytics', selectedTimeframe, selectedMetric],
     enabled: isAuthenticated,
   });
 
   // Fetch AI models data
-  const { data: modelsData, isLoading: modelsLoading } = useQuery({
+  const { data: modelsData, isLoading: modelsLoading } = useQuery<ModelsData>({
     queryKey: ['/api/predictive-analytics/models'],
     enabled: isAuthenticated,
   });
@@ -72,13 +121,13 @@ export default function EnhancedPredictiveAnalytics() {
   console.log('Enhanced Predictive Analytics - Is Authenticated:', isAuthenticated);
 
   // Fetch model performance data
-  const { data: performanceData, isLoading: performanceLoading } = useQuery({
+  const { data: performanceData, isLoading: performanceLoading } = useQuery<PerformanceData>({
     queryKey: ['/api/predictive-analytics/performance'],
     enabled: isAuthenticated,
   });
 
   // Fetch validation data
-  const { data: validationData, isLoading: validationLoading } = useQuery({
+  const { data: validationData, isLoading: validationLoading } = useQuery<ValidationData>({
     queryKey: ['/api/predictive-analytics/validation'],
     enabled: isAuthenticated,
   });
@@ -87,7 +136,7 @@ export default function EnhancedPredictiveAnalytics() {
   const enhancedPredictionMutation = useMutation({
     mutationFn: async (params: { type: string; timeframe: string }) => {
       console.log('Generating prediction with params:', params);
-      
+
       try {
         const response = await fetch('/api/predictive-analytics/generate', {
           method: 'POST',
@@ -122,7 +171,7 @@ export default function EnhancedPredictiveAnalytics() {
         toast({ title: "Generation Failed", description: "Received invalid prediction data. Please try again.", variant: "destructive" });
       }
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error('Prediction generation error:', error);
       const errorMessage = error?.message || error?.toString() || "Unknown error occurred";
       toast({ title: "Generation Failed", description: `Unable to generate prediction: ${errorMessage}`, variant: "destructive" });
@@ -155,13 +204,13 @@ export default function EnhancedPredictiveAnalytics() {
         title: "Analytics data seeded", 
         description: "Successfully generated comprehensive platform analytics data with 450 users, 1,247 books, and $18,750 revenue metrics." 
       });
-      
+
       // Refresh predictions after seeding
       queryClient.invalidateQueries({ queryKey: ['/api/predictive-analytics'] });
       queryClient.invalidateQueries({ queryKey: ['/api/predictive-analytics/validation'] });
       queryClient.invalidateQueries({ queryKey: ['/api/predictive-analytics/performance'] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error('Seeding error:', error);
       toast({ 
         title: "Seeding failed", 
@@ -181,10 +230,10 @@ export default function EnhancedPredictiveAnalytics() {
           timeframe: selectedTimeframe
         });
       }, 1000); // Delay to ensure all data is loaded
-      
+
       return () => clearTimeout(timer);
     }
-  }, [selectedMetric, selectedTimeframe, selectedModel, isAuthenticated]);
+  }, [selectedMetric, selectedTimeframe, selectedModel, isAuthenticated]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Update performance data
   useEffect(() => {
@@ -228,7 +277,7 @@ export default function EnhancedPredictiveAnalytics() {
             AI-powered machine learning forecasting with comprehensive validation
           </p>
         </div>
-        
+
         {/* Controls - Mobile First Design */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
           <Select value={selectedModel} onValueChange={setSelectedModel}>
@@ -253,7 +302,7 @@ export default function EnhancedPredictiveAnalytics() {
               <SelectItem value="ltv">Customer LTV</SelectItem>
             </SelectContent>
           </Select>
-          
+
           <Select value={selectedTimeframe} onValueChange={setSelectedTimeframe}>
             <SelectTrigger className="h-9 text-xs sm:text-sm">
               <SelectValue placeholder="Select timeframe" />
@@ -266,7 +315,7 @@ export default function EnhancedPredictiveAnalytics() {
               <SelectItem value="1year">1 Year</SelectItem>
             </SelectContent>
           </Select>
-          
+
           <Button 
             className="h-9 text-xs sm:text-sm"
             onClick={() => {
@@ -281,7 +330,7 @@ export default function EnhancedPredictiveAnalytics() {
             <Brain className="w-4 h-4 mr-2" />
             {enhancedPredictionMutation.isPending ? 'Generating...' : 'Generate Forecast'}
           </Button>
-          
+
           <Button 
             className="h-9 text-xs sm:text-sm"
             onClick={() => seedDataMutation.mutate()}
@@ -768,7 +817,7 @@ export default function EnhancedPredictiveAnalytics() {
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
                   <p className="text-muted-foreground">Loading AI models...</p>
                 </div>
-              ) : modelsData?.activeCount > 0 ? (
+              ) : (modelsData?.activeCount ?? 0) > 0 ? (
                 <div className="space-y-4">
                   <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                     <div className="text-sm font-medium text-green-800 dark:text-green-200">
@@ -780,7 +829,7 @@ export default function EnhancedPredictiveAnalytics() {
                       </div>
                     )}
                   </div>
-                  
+
                   {modelsData.models.map((model: any) => (
                     <div key={model.id} className={`flex items-center justify-between p-4 border rounded-lg ${
                       model.isActive ? 'bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800' : 
@@ -997,7 +1046,7 @@ export default function EnhancedPredictiveAnalytics() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items_center justify-between">
                       <span className="text-sm">Direction</span>
                       <Badge variant="outline">{enhancedPrediction.trendAnalysis.mediumTerm.trend}</Badge>
                     </div>

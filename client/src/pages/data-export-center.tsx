@@ -34,8 +34,8 @@ import {
   Copy,
   TrendingUp,
   TrendingDown,
-  Table,
-  Target
+  Target,
+  Table as TableIcon
 } from 'lucide-react';
 
 interface ExportTemplate {
@@ -97,14 +97,14 @@ export default function DataExportCenter() {
   });
 
   // Fetch export jobs
-  const { data: exportJobs = [], isLoading: jobsLoading } = useQuery({
+  const { data: exportJobs = [], isLoading: jobsLoading } = useQuery<ExportJob[]>({
     queryKey: ['/api/export/jobs'],
     enabled: isAuthenticated,
     refetchInterval: 5000, // Refresh every 5 seconds to update job status
   });
 
   // Fetch scheduled reports
-  const { data: scheduledReports = [], isLoading: reportsLoading } = useQuery({
+  const { data: scheduledReports = [], isLoading: reportsLoading } = useQuery<ScheduledReport[]>({
     queryKey: ['/api/export/scheduled-reports'],
     enabled: isAuthenticated,
   });
@@ -406,7 +406,7 @@ export default function DataExportCenter() {
                         </div>
                       </div>
                     ))}
-                    
+
                     {(templatesData?.publicTemplates || []).map((template: ExportTemplate) => (
                       <div
                         key={template.id}
@@ -582,7 +582,7 @@ export default function DataExportCenter() {
                       </div>
                     </div>
                   ))}
-                  
+
                   {(exportJobs || []).length === 0 && (
                     <div className="text-center py-8 text-muted-foreground">
                       No export jobs found. Create your first export above.
@@ -607,7 +607,7 @@ export default function DataExportCenter() {
                 {/* Create Scheduled Report Form */}
                 <div className="space-y-3 sm:space-y-4">
                   <h3 className="text-base sm:text-lg font-medium">Schedule New Report</h3>
-                  
+
                   <div className="space-y-3 sm:space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="reportName" className="text-sm">Report Name</Label>
@@ -652,7 +652,7 @@ export default function DataExportCenter() {
                 {/* Existing Scheduled Reports */}
                 <div className="space-y-3 sm:space-y-4">
                   <h3 className="text-base sm:text-lg font-medium">Active Schedules</h3>
-                  
+
                   <ScrollArea className="h-[350px] sm:h-[400px]">
                     <div className="space-y-3 pr-2">
                       {(scheduledReports || []).map((report: ScheduledReport) => (
@@ -678,7 +678,7 @@ export default function DataExportCenter() {
                           </div>
                         </div>
                       ))}
-                      
+
                       {(scheduledReports || []).length === 0 && (
                         <div className="text-center py-8 text-muted-foreground">
                           No scheduled reports yet.
@@ -719,7 +719,7 @@ export default function DataExportCenter() {
               {previewData?.title} - Generated at {new Date(previewData?.generatedAt).toLocaleString()}
             </DialogDescription>
           </DialogHeader>
-          
+
           {previewData && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -728,11 +728,11 @@ export default function DataExportCenter() {
                     <div className="flex items-center gap-2 mb-4">
                       {widget.type === 'chart' && <BarChart3 className="w-4 h-4" />}
                       {widget.type === 'metric' && <Target className="w-4 h-4" />}
-                      {widget.type === 'table' && <Table className="w-4 h-4" />}
+                      {widget.type === 'table' && <TableIcon className="w-4 h-4" />}
                       {widget.type === 'text' && <FileText className="w-4 h-4" />}
                       <h3 className="font-medium">{widget.title}</h3>
                     </div>
-                    
+
                     {/* Chart Widget Preview */}
                     {widget.type === 'chart' && widget.chartData && (
                       <div className="space-y-2">
@@ -750,7 +750,7 @@ export default function DataExportCenter() {
                         </div>
                       </div>
                     )}
-                    
+
                     {/* Metric Widget Preview */}
                     {widget.type === 'metric' && widget.metricData && (
                       <div className="text-center space-y-2">
@@ -769,7 +769,7 @@ export default function DataExportCenter() {
                         </div>
                       </div>
                     )}
-                    
+
                     {/* Table Widget Preview */}
                     {widget.type === 'table' && widget.tableData && (
                       <div className="space-y-2">
@@ -803,7 +803,7 @@ export default function DataExportCenter() {
                         </div>
                       </div>
                     )}
-                    
+
                     {/* Text Widget Preview */}
                     {widget.type === 'text' && (
                       <div className="space-y-2">
@@ -818,7 +818,7 @@ export default function DataExportCenter() {
                   </Card>
                 ))}
               </div>
-              
+
               <div className="flex justify-end gap-2 pt-4">
                 <Button variant="outline" onClick={() => setShowPreviewModal(false)}>
                   Close Preview
