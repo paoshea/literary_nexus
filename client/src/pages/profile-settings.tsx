@@ -162,7 +162,7 @@ export default function ProfileSettings() {
       });
 
       preferencesForm.reset({
-        preferredAiProvider: userSettings.preferredAiProvider ?? "openai",
+        preferredAiProvider: (userSettings.preferredAiProvider ?? "openai") as "openai" | "anthropic" | "deepseek",
         themePreference: "light",
         language: "en",
         timezone: "UTC",
