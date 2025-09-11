@@ -329,26 +329,26 @@ export class PaymentManagementService {
     const overages: UsageOverage[] = [];
 
     // Check AI generations
-    const aiUsage = await storage.getUsageTracking(userId, 'ai_generations', 'monthly', currentPeriodStart);
-    if (aiUsage && aiUsage.usage > plan.usageLimits.aiGenerations) {
-      const overage = aiUsage.usage - plan.usageLimits.aiGenerations;
+    const aiUsage = await storage.getUsageTracking(userId, 'monthly');
+    if (aiUsage && (aiUsage.aiQueriesUsed || 0) > plan.usageLimits.aiGenerations) {
+      const overage = (aiUsage.aiQueriesUsed || 0) - plan.usageLimits.aiGenerations;
       overages.push({
         resourceType: 'AI Generations',
         limit: plan.usageLimits.aiGenerations,
-        usage: aiUsage.usage,
+        usage: aiUsage.aiQueriesUsed || 0,
         overage,
         cost: overage * 0.10 // $0.10 per generation
       });
     }
 
     // Check storage usage
-    const storageUsage = await storage.getUsageTracking(userId, 'storage_gb', 'monthly', currentPeriodStart);
-    if (storageUsage && storageUsage.usage > plan.usageLimits.storageGB) {
-      const overage = storageUsage.usage - plan.usageLimits.storageGB;
+    const storageUsage = await storage.getUsageTracking(userId, 'monthly');
+    if (storageUsage && (storageUsage.storageUsed || 0) > plan.usageLimits.storageGB) {
+      const overage = (storageUsage.storageUsed || 0) - plan.usageLimits.storageGB;
       overages.push({
         resourceType: 'Storage',
         limit: plan.usageLimits.storageGB,
-        usage: storageUsage.usage,
+        usage: storageUsage.storageUsed || 0,
         overage,
         cost: overage * 2.00 // $2.00 per GB
       });

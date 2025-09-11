@@ -53,8 +53,8 @@ export class SubscriptionService {
       stripeSubscriptionId: stripeSubscription.id,
       status: stripeSubscription.status,
       billingPeriod: stripeSubscription.items.data[0]?.price.recurring?.interval || "monthly",
-      currentPeriodStart: new Date(stripeSubscription.currentPeriodStart * 1000),
-      currentPeriodEnd: new Date(stripeSubscription.currentPeriodEnd * 1000),
+      currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
+      currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
       cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
       trialStart: stripeSubscription.trial_start ? new Date(stripeSubscription.trial_start * 1000) : null,
       trialEnd: stripeSubscription.trial_end ? new Date(stripeSubscription.trial_end * 1000) : null,
@@ -63,7 +63,7 @@ export class SubscriptionService {
     await storage.createOrUpdateUserSubscription(user.id, subscriptionData);
 
     // Update user's subscription tier
-    await storage.updateUserSubscription(user.id, plan.name);
+    await storage.updateUserSubscriptionData(user.id, { planId: plan.id });
 
     // Initialize usage tracking for new subscription
     await this.initializeUsageTracking(user.id, plan.name);
@@ -97,8 +97,8 @@ export class SubscriptionService {
       planId: plan.id,
       status: stripeSubscription.status,
       billingPeriod: stripeSubscription.items.data[0]?.price.recurring?.interval || "monthly",
-      currentPeriodStart: new Date(stripeSubscription.currentPeriodStart * 1000),
-      currentPeriodEnd: new Date(stripeSubscription.currentPeriodEnd * 1000),
+      currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
+      currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
       cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
       canceledAt: stripeSubscription.canceled_at ? new Date(stripeSubscription.canceled_at * 1000) : null,
       updatedAt: new Date(),
@@ -108,7 +108,7 @@ export class SubscriptionService {
 
     // Update user's subscription tier if plan changed
     if (subscription.planId !== plan.id) {
-      await storage.updateUserSubscription(subscription.userId, plan.name);
+      await storage.updateUserSubscriptionData(subscription.userId, { planId: plan.id });
       await this.updateUsageLimits(subscription.userId, plan.name);
     }
 
@@ -279,7 +279,7 @@ export class SubscriptionService {
     const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
     // Get current usage for this month
-    let usage = await storage.getUsageTracking(userId, resourceType, "monthly", currentMonth);
+    let usage = await storage.getUsageTracking(userId, "monthly");
     
     if (!usage) {
       // Initialize usage tracking if not exists
