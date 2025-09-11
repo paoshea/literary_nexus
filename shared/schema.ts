@@ -32,14 +32,6 @@ export interface SessionSummary {
   };
 }
 
-export interface Achievement {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
-  unlockedAt: Date;
-  category: string;
-}
 
 export interface BookListResponse {
   books: Array<{

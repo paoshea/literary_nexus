@@ -16,12 +16,13 @@ export class PublishingEcosystemService {
   }) {
     try {
       // Create organization using existing infrastructure
+      // NOTE: storage.createOrganization does not accept `ownerId`, so we do not pass it here.
+      // If you need to associate an owner, do it via a separate membership call in your storage layer.
       const organization = await this.storage.createOrganization({
         name: data.name,
         type: 'publisher',
         slug: data.name.toLowerCase().replace(/\s+/g, '-'),
         billingEmail: `billing@${data.name.toLowerCase().replace(/\s+/g, '')}.com`,
-        ownerId: data.ownerId,
       });
 
       return { success: true, organization, tier: data.tier, monthlyFee: data.monthlyFee };
@@ -35,7 +36,7 @@ export class PublishingEcosystemService {
     try {
       const organization = await this.storage.getOrganization(organizationId);
       const members = await this.storage.getOrganizationMembers(organizationId);
-      
+
       // Get publishing metrics using existing analytics
       const publishingStats = {
         totalAuthors: members.length,
@@ -50,7 +51,7 @@ export class PublishingEcosystemService {
           organization,
           stats: publishingStats,
           recentActivity: members.slice(0, 5),
-        }
+        },
       };
     } catch (error) {
       console.error('Failed to get publisher dashboard:', error);
@@ -95,7 +96,7 @@ export class PublishingEcosystemService {
     try {
       // Use existing user analytics infrastructure
       const userBooks = await this.storage.getUserBooks(userId);
-      const analytics = await this.storage.getUserAnalytics(userId);
+      await this.storage.getUserAnalytics(userId); // kept for side-effects / parity
 
       const publishingReport = {
         totalBooks: userBooks.length,
@@ -153,12 +154,19 @@ export class PublishingEcosystemService {
         return { success: false, error: 'Book not found' };
       }
 
+      // `content` does not exist on book's type; defensively derive a usable length
+      const contentLength: number =
+        (book as any).content?.length ??
+        (book as any).wordCount ??
+        ((book as any).description ? String((book as any).description).length : 0) ??
+        0;
+
       const analysis = {
         currentPrice,
         recommendedPrice: this.calculateOptimalPrice(currentPrice, genre || 'fiction'),
         priceFactors: {
           genreAverage: this.getGenreAveragePrice(genre || 'fiction'),
-          lengthFactor: this.calculateLengthFactor(book.content?.length || 0),
+          lengthFactor: this.calculateLengthFactor(contentLength),
           marketPosition: Math.random() * 100,
         },
         expectedImpact: {
@@ -275,8 +283,8 @@ export class PublishingEcosystemService {
     return baseRecommendations;
   }
 
-  private getSeasonalTrends(genre: string): any {
-    const seasonalData = {
+  private getSeasonalTrends(genre: string): { peak: string; low: string } {
+    const seasonalData: Record<string, { peak: string; low: string }> = {
       romance: { peak: 'February, December', low: 'September' },
       mystery: { peak: 'October, January', low: 'June' },
       fantasy: { peak: 'Year-round', low: 'None' },
@@ -286,7 +294,7 @@ export class PublishingEcosystemService {
   }
 
   private getGenreAveragePrice(genre: string): number {
-    const genrePricing = {
+    const genrePricing: Record<string, number> = {
       romance: 3.99,
       mystery: 4.99,
       fantasy: 5.99,
@@ -295,7 +303,7 @@ export class PublishingEcosystemService {
       self_help: 7.99,
       biography: 6.99,
     };
-    return genrePricing[genre.toLowerCase()] || 4.99;
+    return genrePricing[genre.toLowerCase()] ?? 4.99;
   }
 
   private calculateRecommendedPrice(genre: string): number {
@@ -342,12 +350,14 @@ export class PublishingEcosystemService {
   }
 
   private createExecutiveSummary(user: any, books: any[], goals: any): string {
-    return `Publishing business for ${user?.firstName || 'Author'} with ${books.length} published works. Target: ${goals?.revenueGoal || 'sustainable income'} through ${goals?.strategy || 'consistent publishing'}.`;
+    return `Publishing business for ${user?.firstName || 'Author'} with ${books.length} published works. Target: ${
+      goals?.revenueGoal || 'sustainable income'
+    } through ${goals?.strategy || 'consistent publishing'}.`;
   }
 
   private createMarketAnalysis(books: any[]): any {
     return {
-      primaryGenres: books.map(b => b.genre).filter(Boolean),
+      primaryGenres: books.map((b) => b.genre).filter(Boolean),
       marketSize: 'Growing digital market with $2.3B annual revenue',
       trends: ['Increased audiobook consumption', 'Series popularity', 'Direct-to-reader sales'],
       opportunities: ['Underserved niches', 'International markets', 'Multi-format publishing'],
