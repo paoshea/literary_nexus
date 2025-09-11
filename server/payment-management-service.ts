@@ -12,7 +12,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 }
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: '2023-10-16',
+  apiVersion: '2025-07-30.basil',
 });
 
 export interface SubscriptionPlan {
@@ -109,7 +109,6 @@ export class PaymentManagementService {
       status: 'pending',
       stripeCustomerId,
       stripeSubscriptionId: stripeSubscription.id,
-      billingCycle,
       currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
       currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000)
     });

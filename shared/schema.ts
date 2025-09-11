@@ -138,6 +138,7 @@ export const users = pgTable("users", {
   preferredAiProvider: varchar("preferred_ai_provider").default("openai"), // 'openai', 'anthropic', 'deepseek'
   aiUsageEnabled: boolean("ai_usage_enabled").default(true),
   // Founding Member Program
+  isFoundingMember: boolean("is_founding_member").default(false),
   isFoundingAuthor: boolean("is_founding_author").default(false),
   isFoundingReader: boolean("is_founding_reader").default(false),
   foundingMemberNumber: integer("founding_member_number"),
@@ -210,6 +211,7 @@ export const books = pgTable("books", {
   totalRevenue: decimal("total_revenue", { precision: 10, scale: 2 }).default("0"),
   averageRating: decimal("average_rating", { precision: 3, scale: 2 }),
   reviewCount: integer("review_count").default(0),
+  bookViews: integer("book_views").default(0),
   isFeatured: boolean("is_featured").default(false),
   marketplaceStatus: varchar("marketplace_status").default("draft"), // 'draft', 'published', 'unpublished'
   createdAt: timestamp("created_at").defaultNow(),
@@ -594,7 +596,12 @@ export const userSubscriptions = pgTable("user_subscriptions", {
   currentPeriodStart: timestamp("current_period_start"),
   currentPeriodEnd: timestamp("current_period_end"),
   cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false),
+  trialStart: timestamp("trial_start"),
   trialEnd: timestamp("trial_end"),
+  gracePeriodEnd: timestamp("grace_period_end"),
+  canceledAt: timestamp("canceled_at"),
+  failedPaymentCount: integer("failed_payment_count").default(0),
+  lastPaymentDate: timestamp("last_payment_date"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
@@ -2034,6 +2041,9 @@ export type InsertUserSubscription = typeof userSubscriptions.$inferInsert;
 
 export type UsageTracking = typeof usageTracking.$inferSelect;
 export type InsertUsageTracking = typeof usageTracking.$inferInsert;
+
+// Resource type union for consistent usage tracking
+export type ResourceType = 'aiQueries' | 'booksPublished' | 'storageUsed' | 'readerEngagements';
 
 export type SubscriptionEvent = typeof subscriptionEvents.$inferSelect;
 export type InsertSubscriptionEvent = typeof subscriptionEvents.$inferInsert;

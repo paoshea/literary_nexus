@@ -22,7 +22,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 }
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2023-10-16",
+  apiVersion: "2025-07-30.basil",
 });
 
 export class SubscriptionService {
@@ -58,7 +58,6 @@ export class SubscriptionService {
       cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
       trialStart: stripeSubscription.trial_start ? new Date(stripeSubscription.trial_start * 1000) : null,
       trialEnd: stripeSubscription.trial_end ? new Date(stripeSubscription.trial_end * 1000) : null,
-      metadata: stripeSubscription.metadata,
     };
 
     await storage.createOrUpdateUserSubscription(user.id, subscriptionData);
@@ -102,7 +101,6 @@ export class SubscriptionService {
       currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
       cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
       canceledAt: stripeSubscription.canceled_at ? new Date(stripeSubscription.canceled_at * 1000) : null,
-      metadata: stripeSubscription.metadata,
       updatedAt: new Date(),
     };
 
@@ -506,7 +504,7 @@ export class SubscriptionService {
     endOfDay.setDate(endOfDay.getDate() + 1);
 
     // Get all active plans
-    const plans = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.isActive, true));
+    const plans = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.active, true));
 
     for (const plan of plans) {
       // Count new subscriptions for this day
