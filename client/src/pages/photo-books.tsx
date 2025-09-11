@@ -169,6 +169,40 @@ interface CollaborationInvite {
   expiresAt: string;
 }
 
+interface StorageInfo {
+  used: number;
+  total: number;
+  percentage: number;
+  plan: string;
+  nextPlan?: string | null;
+  upgradePrice?: string | null;
+  foundingMemberBenefits?: {
+    storage: string;
+    photoBooks: string;
+    sharing: string;
+    formats: string;
+    specialFeatures: string[];
+  } | null;
+  features?: {
+    current: {
+      storage: string;
+      photoBooks: string;
+      sharing: string;
+      formats: string;
+    };
+    next?: {
+      storage: string;
+      photoBooks: string;
+      sharing: string;
+      formats: string;
+    } | null;
+  };
+  breakdown?: {
+    photoBooks: number;
+    other: number;
+  };
+}
+
 export default function PhotoBooks() {
   const [selectedPhotoBook, setSelectedPhotoBook] = useState<PhotoBook | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -246,7 +280,7 @@ export default function PhotoBooks() {
     enabled: !!selectedPhotoBook,
   });
 
-  const { data: storageInfo } = useQuery({
+  const { data: storageInfo } = useQuery<StorageInfo>({
     queryKey: ['/api/photo-books/storage'],
   });
 
