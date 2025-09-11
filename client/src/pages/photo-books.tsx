@@ -1257,7 +1257,7 @@ export default function PhotoBooks() {
                     <PopoverContent className="w-auto p-0" align="start">
                       <CalendarComponent
                         mode="single"
-                        selected={dateRange.start}
+                        selected={dateRange.start || undefined}
                         onSelect={(date) => setDateRange(prev => ({ ...prev, start: date || null }))}
                         initialFocus
                       />
@@ -1273,7 +1273,7 @@ export default function PhotoBooks() {
                     <PopoverContent className="w-auto p-0" align="start">
                       <CalendarComponent
                         mode="single"
-                        selected={dateRange.end}
+                        selected={dateRange.end || undefined}
                         onSelect={(date) => setDateRange(prev => ({ ...prev, end: date || null }))}
                         initialFocus
                       />
