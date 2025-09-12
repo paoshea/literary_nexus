@@ -1267,9 +1267,9 @@ export default function PlatformAdmin() {
                 <CardTitle>Reaction Trends (Last 30 Days)</CardTitle>
               </CardHeader>
               <CardContent>
-                {emojiAnalytics?.dailyTrends?.length ? (
+                {(emojiAnalytics as any)?.dailyTrends?.length ? (
                   <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={emojiAnalytics.dailyTrends}>
+                    <LineChart data={(emojiAnalytics as any).dailyTrends}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="date" />
                       <YAxis />
@@ -1295,9 +1295,9 @@ export default function PlatformAdmin() {
                 <CardTitle>Most Reacted Quotes</CardTitle>
               </CardHeader>
               <CardContent>
-                {emojiAnalytics?.topQuotes?.length ? (
+                {(emojiAnalytics as any)?.topQuotes?.length ? (
                   <div className="space-y-3">
-                    {emojiAnalytics.topQuotes.map((quote: any, index: number) => (
+                    {(emojiAnalytics as any).topQuotes.map((quote: any, index: number) => (
                       <div key={index} className="p-3 border rounded-lg">
                         <p className="text-sm font-medium line-clamp-2">"{quote.text}"</p>
                         <div className="flex items-center justify-between mt-2">
@@ -1328,9 +1328,9 @@ export default function PlatformAdmin() {
                 <CardTitle>Most Active Reactors</CardTitle>
               </CardHeader>
               <CardContent>
-                {emojiAnalytics?.topReactors?.length ? (
+                {(emojiAnalytics as any)?.topReactors?.length ? (
                   <div className="space-y-3">
-                    {emojiAnalytics.topReactors.map((reactor: any, index: number) => (
+                    {(emojiAnalytics as any).topReactors.map((reactor: any, index: number) => (
                       <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
                         <div className="flex items-center gap-3">
                           <Badge variant="outline">#{index + 1}</Badge>
@@ -1361,12 +1361,12 @@ export default function PlatformAdmin() {
               <CardTitle>Emoji Reaction Distribution</CardTitle>
             </CardHeader>
             <CardContent>
-              {emojiAnalytics?.emojiDistribution?.length ? (
+              {(emojiAnalytics as any)?.emojiDistribution?.length ? (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <ResponsiveContainer width="100%" height={300}>
                     <PieChart>
                       <Pie
-                        data={emojiAnalytics.emojiDistribution}
+                        data={(emojiAnalytics as any).emojiDistribution}
                         cx="50%"
                         cy="50%"
                         labelLine={false}
@@ -1375,7 +1375,7 @@ export default function PlatformAdmin() {
                         fill="#8884d8"
                         dataKey="count"
                       >
-                        {emojiAnalytics.emojiDistribution.map((entry: any, index: number) => (
+                        {(emojiAnalytics as any).emojiDistribution.map((entry: any, index: number) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
@@ -1385,7 +1385,7 @@ export default function PlatformAdmin() {
                   
                   <div className="space-y-2">
                     <h4 className="font-semibold">Emoji Meanings & Usage</h4>
-                    {emojiAnalytics.emojiDistribution.map((emoji: any, index: number) => (
+                    {(emojiAnalytics as any).emojiDistribution.map((emoji: any, index: number) => (
                       <div key={index} className="flex items-center justify-between p-2 border rounded">
                         <div className="flex items-center gap-2">
                           <span className="text-lg">{emoji.emoji}</span>
@@ -1424,7 +1424,7 @@ export default function PlatformAdmin() {
                   <div>
                     <p className="text-sm text-blue-700">New Features</p>
                     <p className="text-2xl font-bold text-blue-800">
-                      {platformEnhancements?.features?.count || 0}
+                      {(platformEnhancements as any)?.features?.count || 0}
                     </p>
                   </div>
                   <div className="p-2 bg-blue-100 rounded-lg">
@@ -1440,7 +1440,7 @@ export default function PlatformAdmin() {
                   <div>
                     <p className="text-sm text-green-700">Bug Fixes</p>
                     <p className="text-2xl font-bold text-green-800">
-                      {platformEnhancements?.bugFixes?.count || 0}
+                      {(platformEnhancements as any)?.bugFixes?.count || 0}
                     </p>
                   </div>
                   <div className="p-2 bg-green-100 rounded-lg">
@@ -1456,7 +1456,7 @@ export default function PlatformAdmin() {
                   <div>
                     <p className="text-sm text-purple-700">Performance</p>
                     <p className="text-2xl font-bold text-purple-800">
-                      {platformEnhancements?.performance?.improvements || 0}
+                      {(platformEnhancements as any)?.performance?.improvements || 0}
                     </p>
                   </div>
                   <div className="p-2 bg-purple-100 rounded-lg">
@@ -1472,7 +1472,7 @@ export default function PlatformAdmin() {
                   <div>
                     <p className="text-sm text-orange-700">Security Updates</p>
                     <p className="text-2xl font-bold text-orange-800">
-                      {platformEnhancements?.security?.updates || 0}
+                      {(platformEnhancements as any)?.security?.updates || 0}
                     </p>
                   </div>
                   <div className="p-2 bg-orange-100 rounded-lg">
@@ -1494,7 +1494,7 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {platformEnhancements?.features?.recent?.map((feature: any, index: number) => (
+                  {(platformEnhancements as any)?.features?.recent?.map((feature: any, index: number) => (
                     <div key={index} className="border-l-4 border-blue-500 pl-4 py-2">
                       <div className="font-medium">{feature.title}</div>
                       <div className="text-sm text-muted-foreground">{feature.description}</div>
@@ -1518,7 +1518,7 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {platformEnhancements?.bugFixes?.recent?.map((fix: any, index: number) => (
+                  {(platformEnhancements as any)?.bugFixes?.recent?.map((fix: any, index: number) => (
                     <div key={index} className="border-l-4 border-green-500 pl-4 py-2">
                       <div className="font-medium">{fix.title}</div>
                       <div className="text-sm text-muted-foreground">{fix.description}</div>
@@ -1552,21 +1552,21 @@ export default function PlatformAdmin() {
                 <div className="space-y-2">
                   <div className="text-sm font-medium">System Uptime</div>
                   <div className="text-2xl font-bold text-green-600">
-                    {platformEnhancements?.health?.uptime || '99.9%'}
+                    {(platformEnhancements as any)?.health?.uptime || '99.9%'}
                   </div>
                   <div className="text-xs text-muted-foreground">Last 30 days</div>
                 </div>
                 <div className="space-y-2">
                   <div className="text-sm font-medium">Average Response Time</div>
                   <div className="text-2xl font-bold text-blue-600">
-                    {platformEnhancements?.health?.responseTime || '120ms'}
+                    {(platformEnhancements as any)?.health?.responseTime || '120ms'}
                   </div>
                   <div className="text-xs text-muted-foreground">API endpoints</div>
                 </div>
                 <div className="space-y-2">
                   <div className="text-sm font-medium">Error Rate</div>
                   <div className="text-2xl font-bold text-orange-600">
-                    {platformEnhancements?.health?.errorRate || '0.1%'}
+                    {(platformEnhancements as any)?.health?.errorRate || '0.1%'}
                   </div>
                   <div className="text-xs text-muted-foreground">Last 24 hours</div>
                 </div>
@@ -1588,7 +1588,7 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  ${revenueAnalytics?.totalRevenue?.toLocaleString() || '0'}
+                  ${(revenueAnalytics as any)?.totalRevenue?.toLocaleString() || '0'}
                 </div>
                 <p className="text-xs text-muted-foreground">All-time platform revenue</p>
               </CardContent>
@@ -1601,7 +1601,7 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {revenueAnalytics?.totalActiveSubscriptions || 0}
+                  {(revenueAnalytics as any)?.totalActiveSubscriptions || 0}
                 </div>
                 <p className="text-xs text-muted-foreground">Current paying subscribers</p>
               </CardContent>
@@ -1614,10 +1614,10 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {revenueAnalytics?.monthlyRevenue?.length >= 2 
-                    ? `${(((revenueAnalytics.monthlyRevenue[revenueAnalytics.monthlyRevenue.length - 1]?.revenue || 0) - 
-                          (revenueAnalytics.monthlyRevenue[revenueAnalytics.monthlyRevenue.length - 2]?.revenue || 0)) / 
-                          Math.max(1, revenueAnalytics.monthlyRevenue[revenueAnalytics.monthlyRevenue.length - 2]?.revenue || 1) * 100).toFixed(1)}%`
+                  {(revenueAnalytics as any)?.monthlyRevenue?.length >= 2 
+                    ? `${((((revenueAnalytics as any).monthlyRevenue[(revenueAnalytics as any).monthlyRevenue.length - 1]?.revenue || 0) - 
+                          ((revenueAnalytics as any).monthlyRevenue[(revenueAnalytics as any).monthlyRevenue.length - 2]?.revenue || 0)) / 
+                          Math.max(1, (revenueAnalytics as any).monthlyRevenue[(revenueAnalytics as any).monthlyRevenue.length - 2]?.revenue || 1) * 100).toFixed(1)}%`
                     : '0%'
                   }
                 </div>
@@ -1632,7 +1632,7 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  ${revenueAnalytics?.totalActiveSubscriptions 
+                  ${(revenueAnalytics as any)?.totalActiveSubscriptions 
                     ? ((revenueAnalytics.totalRevenue || 0) / revenueAnalytics.totalActiveSubscriptions).toFixed(2)
                     : '0.00'
                   }
@@ -1648,9 +1648,9 @@ export default function PlatformAdmin() {
                 <CardTitle>Monthly Revenue Trend</CardTitle>
               </CardHeader>
               <CardContent>
-                {revenueAnalytics?.monthlyRevenue?.length ? (
+                {(revenueAnalytics as any)?.monthlyRevenue?.length ? (
                   <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={revenueAnalytics.monthlyRevenue}>
+                    <LineChart data={(revenueAnalytics as any).monthlyRevenue}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="month" />
                       <YAxis />
@@ -1678,11 +1678,11 @@ export default function PlatformAdmin() {
                 <CardTitle>Subscription Breakdown</CardTitle>
               </CardHeader>
               <CardContent>
-                {revenueAnalytics?.subscriptionBreakdown?.length ? (
+                {(revenueAnalytics as any)?.subscriptionBreakdown?.length ? (
                   <ResponsiveContainer width="100%" height={300}>
                     <PieChart>
                       <Pie
-                        data={revenueAnalytics.subscriptionBreakdown.filter(item => item.tier !== 'free')}
+                        data={(revenueAnalytics as any).subscriptionBreakdown.filter((item: any) => item.tier !== 'free')}
                         cx="50%"
                         cy="50%"
                         labelLine={false}
@@ -1691,7 +1691,7 @@ export default function PlatformAdmin() {
                         fill="#8884d8"
                         dataKey="count"
                       >
-                        {revenueAnalytics.subscriptionBreakdown.map((entry, index) => (
+                        {(revenueAnalytics as any).subscriptionBreakdown.map((entry: any, index: number) => (
                           <Cell key={`cell-${index}`} fill={['#0088FE', '#00C49F', '#FFBB28'][index % 3]} />
                         ))}
                       </Pie>
@@ -1712,7 +1712,7 @@ export default function PlatformAdmin() {
               <CardTitle>Subscription Details</CardTitle>
             </CardHeader>
             <CardContent>
-              {revenueAnalytics?.subscriptionBreakdown?.length ? (
+              {(revenueAnalytics as any)?.subscriptionBreakdown?.length ? (
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1723,8 +1723,8 @@ export default function PlatformAdmin() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {revenueAnalytics.subscriptionBreakdown.map((tier: any) => {
-                      const totalSubscribers = revenueAnalytics.subscriptionBreakdown.reduce((sum: number, t: any) => sum + (t.count || 0), 0);
+                    {(revenueAnalytics as any).subscriptionBreakdown.map((tier: any) => {
+                      const totalSubscribers = (revenueAnalytics as any).subscriptionBreakdown.reduce((sum: number, t: any) => sum + (t.count || 0), 0);
                       const percentage = totalSubscribers > 0 ? ((tier.count || 0) / totalSubscribers * 100).toFixed(1) : '0';
                       
                       return (
@@ -1830,7 +1830,7 @@ export default function PlatformAdmin() {
                 <div className="flex items-center space-x-3">
                   <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                   <div className="flex-1">
-                    <p className="text-sm font-medium">New user registration: {stats?.totalUsers || 0} total users</p>
+                    <p className="text-sm font-medium">New user registration: {(stats as any)?.totalUsers || 0} total users</p>
                     <p className="text-xs text-muted-foreground">4 hours ago</p>
                   </div>
                 </div>
