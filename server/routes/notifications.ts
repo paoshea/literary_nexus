@@ -1,11 +1,42 @@
 import { Router } from 'express';
 import { DatabaseStorage } from '../storage';
-import { notifications, userNotificationSettings } from '../../shared/schema';
-import { eq, desc, and, sql } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
+import { z } from 'zod';
+import { insertNotificationSchema, insertUserNotificationSettingsSchema } from '../../shared/schema';
 
 const router = Router();
 const storage = new DatabaseStorage();
+
+// Validation middleware
+const validateRequest = (schema: z.ZodSchema) => {
+  return (req: any, res: any, next: any) => {
+    try {
+      schema.parse(req.body);
+      next();
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          error: 'Validation failed',
+          details: error.errors.map(err => ({
+            field: err.path.join('.'),
+            message: err.message
+          }))
+        });
+      }
+      return res.status(500).json({ error: 'Internal validation error' });
+    }
+  };
+};
+
+// Query parameter validation schemas
+const notificationQuerySchema = z.object({
+  limit: z.string().optional().transform(val => val ? parseInt(val) : 20),
+  offset: z.string().optional().transform(val => val ? parseInt(val) : 0)
+});
+
+const notificationIdSchema = z.object({
+  id: z.string().min(1, 'Notification ID is required')
+});
 
 // Get user notifications
 router.get('/api/notifications', async (req, res) => {
@@ -15,20 +46,23 @@ router.get('/api/notifications', async (req, res) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    const limit = parseInt(req.query.limit as string) || 20;
-    const offset = parseInt(req.query.offset as string) || 0;
+    // Validate query parameters
+    const { limit, offset } = notificationQuerySchema.parse(req.query);
 
-    const userNotifications = await storage.db
-      .select()
-      .from(notifications)
-      .where(eq(notifications.userId, user.id))
-      .orderBy(desc(notifications.createdAt))
-      .limit(limit)
-      .offset(offset);
+    const userNotifications = await storage.getUserNotifications(user.id, limit, offset);
 
     res.json(userNotifications);
   } catch (error) {
     console.error('Error fetching notifications:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        error: 'Invalid query parameters',
+        details: error.errors.map(err => ({
+          field: err.path.join('.'),
+          message: err.message
+        }))
+      });
+    }
     res.status(500).json({ error: 'Failed to fetch notifications' });
   }
 });
@@ -41,13 +75,9 @@ router.get('/api/notifications/settings', async (req, res) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    let settings = await storage.db
-      .select()
-      .from(userNotificationSettings)
-      .where(eq(userNotificationSettings.userId, user.id))
-      .limit(1);
+    let settings = await storage.getUserNotificationSettings(user.id);
 
-    if (settings.length === 0) {
+    if (!settings) {
       // Create default settings
       const defaultSettings = {
         userId: user.id,
@@ -62,10 +92,10 @@ router.get('/api/notifications/settings', async (req, res) => {
         preferredTime: '09:00'
       };
 
-      await storage.db.insert(userNotificationSettings).values(defaultSettings);
-      res.json(defaultSettings);
+      settings = await storage.createUserNotificationSettings(defaultSettings);
+      res.json(settings);
     } else {
-      res.json(settings[0]);
+      res.json(settings);
     }
   } catch (error) {
     console.error('Error fetching notification settings:', error);
@@ -74,25 +104,30 @@ router.get('/api/notifications/settings', async (req, res) => {
 });
 
 // Update user notification settings
-router.put('/api/notifications/settings', async (req, res) => {
+router.put('/api/notifications/settings', validateRequest(insertUserNotificationSettingsSchema), async (req, res) => {
   try {
     const user = req.user as any;
     if (!user) {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    const updateData = req.body;
-    delete updateData.userId; // Prevent userId modification
-    delete updateData.id; // Prevent id modification
+    // Validate the parsed request body
+    const validatedData = insertUserNotificationSettingsSchema.parse(req.body);
 
-    await storage.db
-      .update(userNotificationSettings)
-      .set({ ...updateData, updatedAt: new Date() })
-      .where(eq(userNotificationSettings.userId, user.id));
+    await storage.updateUserNotificationSettings(user.id, validatedData);
 
     res.json({ success: true });
   } catch (error) {
     console.error('Error updating notification settings:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: error.errors.map(err => ({
+          field: err.path.join('.'),
+          message: err.message
+        }))
+      });
+    }
     res.status(500).json({ error: 'Failed to update notification settings' });
   }
 });
@@ -105,19 +140,24 @@ router.post('/api/notifications/:id/read', async (req, res) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    const notificationId = req.params.id;
+    // Validate notification ID parameter
+    const { id: notificationId } = notificationIdSchema.parse({ id: req.params.id });
 
-    await storage.db
-      .update(notifications)
-      .set({ isRead: true })
-      .where(and(
-        eq(notifications.id, notificationId),
-        eq(notifications.userId, user.id)
-      ));
+    // Use storage interface method to mark notification as read with user verification
+    await storage.markNotificationAsRead(notificationId, user.id);
 
     res.json({ success: true });
   } catch (error) {
     console.error('Error marking notification as read:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        error: 'Invalid notification ID',
+        details: error.errors.map(err => ({
+          field: err.path.join('.'),
+          message: err.message
+        }))
+      });
+    }
     res.status(500).json({ error: 'Failed to mark notification as read' });
   }
 });
@@ -130,10 +170,7 @@ router.post('/api/notifications/mark-all-read', async (req, res) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    await storage.db
-      .update(notifications)
-      .set({ isRead: true })
-      .where(eq(notifications.userId, user.id));
+    await storage.markAllNotificationsAsRead(user.id);
 
     res.json({ success: true });
   } catch (error) {
@@ -143,30 +180,41 @@ router.post('/api/notifications/mark-all-read', async (req, res) => {
 });
 
 // Create a new notification (internal use)
-router.post('/api/notifications', async (req, res) => {
+router.post('/api/notifications', validateRequest(insertNotificationSchema), async (req, res) => {
   try {
     const user = req.user as any;
     if (!user) {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
+    // Validate and transform the request body
+    const validatedData = insertNotificationSchema.parse(req.body);
+    
     const notificationData = {
       id: uuidv4(),
-      userId: req.body.userId || user.id,
-      type: req.body.type,
-      title: req.body.title,
-      message: req.body.message,
-      data: req.body.data ? JSON.stringify(req.body.data) : null,
-      priority: req.body.priority || 'normal',
-      scheduledFor: req.body.scheduledFor || null,
-      isRead: false,
-      createdAt: new Date()
+      userId: validatedData.userId || user.id,
+      type: validatedData.type,
+      title: validatedData.title,
+      message: validatedData.message,
+      data: validatedData.data ? JSON.stringify(validatedData.data) : null,
+      priority: validatedData.priority || 'normal',
+      scheduledFor: validatedData.scheduledFor || null,
+      isRead: false
     };
 
-    await storage.db.insert(notifications).values(notificationData);
-    res.json({ success: true, notification: notificationData });
+    const notification = await storage.createNotification(notificationData);
+    res.json({ success: true, notification });
   } catch (error) {
     console.error('Error creating notification:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: error.errors.map(err => ({
+          field: err.path.join('.'),
+          message: err.message
+        }))
+      });
+    }
     res.status(500).json({ error: 'Failed to create notification' });
   }
 });
@@ -179,15 +227,9 @@ router.get('/api/notifications/unread-count', async (req, res) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    const result = await storage.db
-      .select({ count: sql<number>`count(*)` })
-      .from(notifications)
-      .where(and(
-        eq(notifications.userId, user.id),
-        eq(notifications.isRead, false)
-      ));
+    const count = await storage.getUnreadNotificationCount(user.id);
 
-    res.json({ count: result[0]?.count || 0 });
+    res.json({ count });
   } catch (error) {
     console.error('Error fetching unread count:', error);
     res.status(500).json({ error: 'Failed to fetch unread count' });

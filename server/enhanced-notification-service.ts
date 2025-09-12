@@ -16,8 +16,8 @@ import {
   type InsertNotificationTemplate,
   type InsertNotificationDelivery,
   type InsertWritingGoal
-} from '@shared/schema';
-import { eq, and, gte, lte, desc, sum, count, sql } from 'drizzle-orm';
+} from '../shared/schema';
+import { eq, and, gte, lte, lt, desc, sum, count, sql } from 'drizzle-orm';
 
 interface NotificationTrigger {
   userId: string;
@@ -259,14 +259,17 @@ class EnhancedNotificationService {
     tomorrow.setDate(tomorrow.getDate() + 1);
 
     // Get today's analytics
+    const todayStr = today.toISOString().split('T')[0];
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    
     const [todaysAnalytics] = await db
       .select()
       .from(userAnalytics)
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          sql`${userAnalytics.date} >= ${today.toISOString().split('T')[0]}`,
-          sql`${userAnalytics.date} < ${tomorrow.toISOString().split('T')[0]}`
+          gte(userAnalytics.date, todayStr),
+          lt(userAnalytics.date, tomorrowStr)
         )
       );
 
@@ -385,6 +388,8 @@ class EnhancedNotificationService {
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
 
+    const weekAgoStr = weekAgo.toISOString().split('T')[0];
+    
     const weeklyStats = await db
       .select({
         totalWords: sum(userAnalytics.wordsWritten),
@@ -395,7 +400,7 @@ class EnhancedNotificationService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          sql`${userAnalytics.date} >= ${weekAgo.toISOString().split('T')[0]}`
+          gte(userAnalytics.date, weekAgoStr)
         )
       );
 
@@ -443,13 +448,15 @@ class EnhancedNotificationService {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
+    const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split('T')[0];
+    
     const recentAnalytics = await db
       .select()
       .from(userAnalytics)
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, thirtyDaysAgo)
+          gte(userAnalytics.date, thirtyDaysAgoStr)
         )
       )
       .orderBy(desc(userAnalytics.date));
@@ -481,6 +488,8 @@ class EnhancedNotificationService {
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
 
+    const weekAgoStr = weekAgo.toISOString().split('T')[0];
+    
     const [weeklyStats] = await db
       .select({
         totalWords: sum(userAnalytics.wordsWritten)
@@ -489,7 +498,7 @@ class EnhancedNotificationService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, weekAgo)
+          gte(userAnalytics.date, weekAgoStr)
         )
       );
 
@@ -575,6 +584,8 @@ class EnhancedNotificationService {
     monthStart.setDate(1);
     monthStart.setHours(0, 0, 0, 0);
 
+    const monthStartStr = monthStart.toISOString().split('T')[0];
+    
     const monthlyStats = await db
       .select({
         totalRevenue: sum(userAnalytics.revenue),
@@ -584,7 +595,7 @@ class EnhancedNotificationService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          sql`${userAnalytics.date} >= ${monthStart.toISOString().split('T')[0]}`
+          gte(userAnalytics.date, monthStartStr)
         )
       );
 
@@ -668,13 +679,13 @@ class EnhancedNotificationService {
 
       // Track delivery
       await db.insert(notificationDelivery).values({
-        notificationId: notification.id,
         userId: trigger.userId,
-        templateId: templateData.id,
+        templateKey: trigger.templateKey,
         deliveryMethod: emailSent ? 'both' : 'in_app',
-        emailDelivered: emailSent,
-        inAppViewed: false,
-        deliveredAt: new Date()
+        status: emailSent ? 'sent' : 'pending',
+        personalizedData: trigger.personalizedData,
+        sentAt: new Date(),
+        metadata: trigger.metadata || {}
       });
     }
   }
@@ -691,45 +702,12 @@ class EnhancedNotificationService {
     return personalizedContent;
   }
 
-
-  private async calculateWeeklyGoalProgress(userId: string): Promise<number> {
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
-
-    const weeklyGoals = await db
-      .select()
-      .from(writingGoals)
-      .where(
-        and(
-          eq(writingGoals.userId, userId),
-          eq(writingGoals.goalType, 'weekly_words')
-        )
-      );
-
-    if (weeklyGoals.length === 0) return 0;
-
-    const weeklyStats = await db
-      .select({ totalWords: sum(userAnalytics.wordsWritten) })
-      .from(userAnalytics)
-      .where(
-        and(
-          eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, weekAgo)
-        )
-      );
-
-    const wordsWritten = weeklyStats[0]?.totalWords || 0;
-    const goal = weeklyGoals[0].targetValue;
-    
-    return Math.round((Number(wordsWritten) / goal) * 100);
-  }
-
   /**
    * Check revenue milestones for self-publishing authors
    */
   async checkRevenueMilestones(userId: string, newRevenue: number): Promise<void> {
     const user = await storage.getUser(userId);
-    if (!user || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+    if (!user || !user.subscriptionTier || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
       return;
     }
 
@@ -776,7 +754,7 @@ class EnhancedNotificationService {
    */
   async checkDailySalesGoals(userId: string): Promise<void> {
     const user = await storage.getUser(userId);
-    if (!user || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+    if (!user || !user.subscriptionTier || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
       return;
     }
 
@@ -830,7 +808,7 @@ class EnhancedNotificationService {
    */
   async sendWeeklySalesReport(userId: string): Promise<void> {
     const user = await storage.getUser(userId);
-    if (!user || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+    if (!user || !user.subscriptionTier || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
       return;
     }
 
@@ -878,7 +856,7 @@ class EnhancedNotificationService {
       5000: "Successful Author - $5,000 monthly achievement!",
       10000: "Professional Publisher - Five-figure monthly income!"
     };
-    return achievements[milestone] || "Outstanding revenue milestone reached!";
+    return achievements[milestone as keyof typeof achievements] || "Outstanding revenue milestone reached!";
   }
 
   private async generateWeeklySalesInsights(userId: string, stats: any): Promise<string[]> {
@@ -907,12 +885,6 @@ class EnhancedNotificationService {
     return insights;
   }
 
-  private async generateNextWeekGoal(userId: string, currentWeekWords: number): Promise<string> {
-    const avgWeekly = currentWeekWords;
-    const suggested = Math.round(avgWeekly * 1.1); // 10% increase
-    return `Aim for ${suggested} words next week to maintain your growth momentum!`;
-  }
-
   private async calculateMonthlyGrowth(userId: string): Promise<number> {
     const thisMonth = new Date();
     thisMonth.setDate(1);
@@ -928,15 +900,15 @@ class EnhancedNotificationService {
         .from(userAnalytics)
         .where(and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, thisMonth),
-          lte(userAnalytics.date, thisMonthEnd)
+          sql`${userAnalytics.date} >= ${thisMonth.toISOString().split('T')[0]}`,
+          sql`${userAnalytics.date} < ${thisMonthEnd.toISOString().split('T')[0]}`
         )),
       db.select({ revenue: sum(userAnalytics.revenue) })
         .from(userAnalytics)
         .where(and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, lastMonth),
-          lte(userAnalytics.date, thisMonth)
+          sql`${userAnalytics.date} >= ${lastMonth.toISOString().split('T')[0]}`,
+          sql`${userAnalytics.date} < ${thisMonth.toISOString().split('T')[0]}`
         ))
     ]);
 
@@ -951,16 +923,16 @@ class EnhancedNotificationService {
     const existing = await db
       .select()
       .from(notificationDelivery)
-      .innerJoin(notifications, eq(notificationDelivery.notificationId, notifications.id))
       .where(
         and(
           eq(notificationDelivery.userId, userId),
-          gte(notificationDelivery.deliveredAt, monthStart)
+          eq(notificationDelivery.templateKey, 'self_publisher_sales_milestone'),
+          sql`${notificationDelivery.sentAt} >= ${monthStart.toISOString().split('T')[0]}`
         )
       );
 
     return existing.some((record: any) => 
-      record.notifications.metadata?.milestone === milestone
+      record.metadata?.milestone === milestone
     );
   }
 
@@ -1110,11 +1082,11 @@ class EnhancedNotificationService {
           </div>
           <div class="content">
             <div class="milestone">
-              <div class="revenue">${{revenue}}</div>
+              <div class="revenue">{{revenue}}</div>
               <p>Earned this month</p>
               <p><strong>{{salesCount}}</strong> sales • <strong>{{growthPercentage}}%</strong> growth</p>
             </div>
-            <p>Next milestone: ${{nextMilestone}} - You're on track to achieve it!</p>
+            <p>Next milestone: {{nextMilestone}} - You're on track to achieve it!</p>
             <a href="{{baseUrl}}/analytics/sales" class="cta">View Sales Dashboard</a>
           </div>
         </div>

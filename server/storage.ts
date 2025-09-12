@@ -99,6 +99,7 @@ import {
   chapterInvitations,
   notificationDelivery,
   userAnalytics,
+  userNotificationSettings,
   notificationTemplates,
   aiCustomFields,
   aiFavorites,
@@ -230,7 +231,7 @@ import {
   type InsertUserAnalytics,
   type InsertNotificationTemplate,
   type InsertNotificationDelivery,
-} from "@shared/schema";
+} from "../shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, lt, sum, avg, isNotNull, ne, gt, not } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -368,9 +369,14 @@ export interface IStorage {
   // Notification operations
   createNotification(notification: InsertNotification): Promise<Notification>;
   getUserNotifications(userId: string, limit?: number, offset?: number): Promise<Notification[]>;
-  markNotificationAsRead(notificationId: number): Promise<void>;
+  markNotificationAsRead(notificationId: string, userId?: string): Promise<void>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
   getUnreadNotificationCount(userId: string): Promise<number>;
+  
+  // User notification settings operations
+  getUserNotificationSettings(userId: string): Promise<any>;
+  createUserNotificationSettings(settings: any): Promise<any>;
+  updateUserNotificationSettings(userId: string, updates: any): Promise<any>;
 
   // Submission workflow operations
   submitBookForReview(bookId: number, authorId: string): Promise<Book>;
@@ -647,7 +653,7 @@ export interface IStorage {
   getDashboardData(dashboardId: string): Promise<any>;
   recordDashboardView(dashboardId: string, userId: string): Promise<void>;
   createNotification(notificationData: any): Promise<any>;
-  markNotificationAsRead(notificationId: number, userId: string): Promise<any>;
+  markNotificationAsRead(notificationId: string, userId: string): Promise<any>;
 
   // Bullet Journal Operations
   createBulletJournalEntry(entry: InsertBulletJournalEntry): Promise<BulletJournalEntry[]>;
@@ -754,6 +760,8 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  public db = db;
+  
   // User operations
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
@@ -2337,11 +2345,18 @@ export class DatabaseStorage implements IStorage {
       .offset(offset);
   }
 
-  async markNotificationAsRead(notificationId: number): Promise<void> {
+  async markNotificationAsRead(notificationId: string, userId?: string): Promise<void> {
+    const whereConditions = [eq(notifications.id, notificationId)];
+    
+    // Add user verification if userId is provided for security
+    if (userId) {
+      whereConditions.push(eq(notifications.userId, userId));
+    }
+    
     await db
       .update(notifications)
       .set({ isRead: true })
-      .where(eq(notifications.id, String(notificationId)));
+      .where(and(...whereConditions));
   }
 
   async markAllNotificationsAsRead(userId: string): Promise<void> {
@@ -2364,6 +2379,34 @@ export class DatabaseStorage implements IStorage {
       ));
     
     return result[0]?.count || 0;
+  }
+
+  // User notification settings operations
+  async getUserNotificationSettings(userId: string): Promise<any> {
+    const settings = await db
+      .select()
+      .from(userNotificationSettings)
+      .where(eq(userNotificationSettings.userId, userId))
+      .limit(1);
+    
+    return settings[0] || null;
+  }
+
+  async createUserNotificationSettings(settings: any): Promise<any> {
+    const [result] = await db
+      .insert(userNotificationSettings)
+      .values(settings)
+      .returning();
+    return result;
+  }
+
+  async updateUserNotificationSettings(userId: string, updates: any): Promise<any> {
+    const [result] = await db
+      .update(userNotificationSettings)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(userNotificationSettings.userId, userId))
+      .returning();
+    return result;
   }
 
   // Profile Settings operations
@@ -9649,7 +9692,7 @@ export class DatabaseStorage implements IStorage {
 
   // Book Clubs Management System - Enhanced Implementation
   async createBookClub(club: any): Promise<any> {
-    const { bookClubs, bookClubMemberships, bookClubActivities } = await import("@shared/schema");
+    const { bookClubs, bookClubMemberships, bookClubActivities } = await import("../shared/schema");
     
     const [newClub] = await db.insert(bookClubs).values(club).returning();
     
@@ -9678,7 +9721,7 @@ export class DatabaseStorage implements IStorage {
 
   async getBookClubs(userId?: string | null, filters?: { category?: string; privacy?: string; search?: string }): Promise<any[]> {
     try {
-      const { bookClubs, bookClubMemberships } = await import("@shared/schema");
+      const { bookClubs, bookClubMemberships } = await import("../shared/schema");
       
       let query = db.select({
         id: bookClubs.id,
@@ -9730,7 +9773,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBookClub(clubId: number, userId?: string): Promise<any> {
-    const { bookClubs, bookClubMemberships, books } = await import("@shared/schema");
+    const { bookClubs, bookClubMemberships, books } = await import("../shared/schema");
     
     const [club] = await db.select({
       id: bookClubs.id,
@@ -9761,7 +9804,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async joinBookClub(userId: string, clubId: number): Promise<any> {
-    const { bookClubMemberships, bookClubActivities } = await import("@shared/schema");
+    const { bookClubMemberships, bookClubActivities } = await import("../shared/schema");
     
     // Check if already a member
     const existing = await db.select()
@@ -9801,7 +9844,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async leaveBookClub(userId: string, clubId: number): Promise<void> {
-    const { bookClubMemberships, bookClubActivities } = await import("@shared/schema");
+    const { bookClubMemberships, bookClubActivities } = await import("../shared/schema");
     
     const membership = await db.select()
       .from(bookClubMemberships)
@@ -9825,7 +9868,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBookClubsStats(userId?: string): Promise<any> {
-    const { bookClubs, bookClubMemberships, bookClubActivities } = await import("@shared/schema");
+    const { bookClubs, bookClubMemberships, bookClubActivities } = await import("../shared/schema");
     
     try {
       // Get total clubs count
@@ -9865,7 +9908,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBookClubMembers(clubId: number): Promise<any[]> {
-    const { bookClubMemberships } = await import("@shared/schema");
+    const { bookClubMemberships } = await import("../shared/schema");
     
     return await db.select({
       id: bookClubMemberships.id,
@@ -9891,7 +9934,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createBookClubDiscussion(discussion: any): Promise<any> {
-    const { bookClubDiscussions, bookClubActivities } = await import("@shared/schema");
+    const { bookClubDiscussions, bookClubActivities } = await import("../shared/schema");
     
     const [newDiscussion] = await db.insert(bookClubDiscussions).values(discussion).returning();
     
@@ -9911,7 +9954,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBookClubDiscussions(clubId: number, type?: string): Promise<any[]> {
-    const { bookClubDiscussions } = await import("@shared/schema");
+    const { bookClubDiscussions } = await import("../shared/schema");
     
     let query = db.select({
       id: bookClubDiscussions.id,
@@ -9946,7 +9989,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createBookClubEvent(event: any): Promise<any> {
-    const { bookClubEvents, bookClubActivities } = await import("@shared/schema");
+    const { bookClubEvents, bookClubActivities } = await import("../shared/schema");
     
     const [newEvent] = await db.insert(bookClubEvents).values(event).returning();
     
@@ -9967,7 +10010,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBookClubEvents(clubId: number, upcoming?: boolean): Promise<any[]> {
-    const { bookClubEvents, bookClubEventAttendees } = await import("@shared/schema");
+    const { bookClubEvents, bookClubEventAttendees } = await import("../shared/schema");
     
     let query = db.select({
       id: bookClubEvents.id,
@@ -10004,7 +10047,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateEventRSVP(eventId: number, userId: string, status: string): Promise<any> {
-    const { bookClubEventAttendees } = await import("@shared/schema");
+    const { bookClubEventAttendees } = await import("../shared/schema");
     
     // Upsert RSVP status
     const [rsvp] = await db.insert(bookClubEventAttendees).values({
@@ -10020,7 +10063,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateBookClubReadingProgress(userId: string, clubId: number, progress: number): Promise<void> {
-    const { bookClubMemberships } = await import("@shared/schema");
+    const { bookClubMemberships } = await import("../shared/schema");
     
     await db.update(bookClubMemberships)
       .set({ readingProgress: progress, lastActiveAt: new Date() })
@@ -10028,7 +10071,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBookClubAnalytics(clubId: number): Promise<any> {
-    const { bookClubMemberships, bookClubActivities, bookClubDiscussions, bookClubEvents } = await import("@shared/schema");
+    const { bookClubMemberships, bookClubActivities, bookClubDiscussions, bookClubEvents } = await import("../shared/schema");
     
     try {
       // Get member count
@@ -10083,7 +10126,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserBookClubActivities(userId: string, limit: number = 50): Promise<any[]> {
-    const { bookClubActivities, bookClubs } = await import("@shared/schema");
+    const { bookClubActivities, bookClubs } = await import("../shared/schema");
     
     return await db.select({
       id: bookClubActivities.id,
@@ -10101,7 +10144,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBookClubDiscussion(discussionId: number): Promise<any> {
-    const { bookClubDiscussions, bookClubReplies } = await import("@shared/schema");
+    const { bookClubDiscussions, bookClubReplies } = await import("../shared/schema");
     
     const [discussion] = await db.select({
       id: bookClubDiscussions.id,
@@ -10153,7 +10196,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createDiscussionReply(reply: any): Promise<any> {
-    const { bookClubReplies, bookClubActivities, bookClubDiscussions } = await import("@shared/schema");
+    const { bookClubReplies, bookClubActivities, bookClubDiscussions } = await import("../shared/schema");
     
     const [newReply] = await db.insert(bookClubReplies).values(reply).returning();
     
@@ -10188,7 +10231,7 @@ export class DatabaseStorage implements IStorage {
 
 
   async rsvpToBookClubEvent(userId: string, eventId: number, status: string): Promise<any> {
-    const { bookClubEventAttendees } = await import("@shared/schema");
+    const { bookClubEventAttendees } = await import("../shared/schema");
     
     // Check if already RSVP'd
     const existing = await db.select()
@@ -10215,7 +10258,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserBookClubs(userId: string): Promise<any[]> {
-    const { bookClubs, bookClubMemberships } = await import("@shared/schema");
+    const { bookClubs, bookClubMemberships } = await import("../shared/schema");
     
     return await db.select({
       id: bookClubs.id,

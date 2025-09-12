@@ -17,8 +17,8 @@ import {
   type InsertNotificationTemplate,
   type InsertNotificationDelivery,
   type InsertWritingGoal
-} from '@shared/schema';
-import { eq, and, gte, lte, desc, sum, count, sql, avg } from 'drizzle-orm';
+} from '../shared/schema';
+import { eq, and, gte, lte, lt, desc, sum, count, sql, avg } from 'drizzle-orm';
 
 interface NotificationTrigger {
   userId: string;
@@ -747,13 +747,13 @@ class TierSpecificNotificationService {
 
       // Track delivery
       await db.insert(notificationDelivery).values({
-        notificationId: notification.id,
         userId: trigger.userId,
-        templateId: templateData.id,
+        templateKey: trigger.templateKey,
         deliveryMethod: emailSent ? 'both' : 'in_app',
-        emailDelivered: emailSent,
-        inAppViewed: false,
-        deliveredAt: new Date()
+        status: emailSent ? 'sent' : 'pending',
+        personalizedData: trigger.personalizedData,
+        sentAt: new Date(),
+        metadata: trigger.metadata || {}
       });
     }
   }
@@ -794,6 +794,7 @@ class TierSpecificNotificationService {
   private async calculateReadingStreak(userId: string): Promise<number> {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split('T')[0];
 
     const recentAnalytics = await db
       .select()
@@ -801,7 +802,7 @@ class TierSpecificNotificationService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          sql`${userAnalytics.date} >= ${thirtyDaysAgo.toISOString().split('T')[0]}`
+          gte(userAnalytics.date, thirtyDaysAgoStr)
         )
       )
       .orderBy(desc(userAnalytics.date));
@@ -829,6 +830,7 @@ class TierSpecificNotificationService {
   private async getRecentBooksCompleted(userId: string, days: number): Promise<number> {
     const daysAgo = new Date();
     daysAgo.setDate(daysAgo.getDate() - days);
+    const daysAgoStr = daysAgo.toISOString().split('T')[0];
 
     const [result] = await db
       .select({ count: count() })
@@ -836,7 +838,7 @@ class TierSpecificNotificationService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          sql`${userAnalytics.date} >= ${daysAgo.toISOString().split('T')[0]}`,
+          gte(userAnalytics.date, daysAgoStr),
           sql`${userAnalytics.booksCompleted} > 0`
         )
       );
@@ -869,18 +871,19 @@ class TierSpecificNotificationService {
   private async getAuthorWeeklyMetrics(userId: string): Promise<any> {
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
+    const weekAgoStr = weekAgo.toISOString().split('T')[0];
 
     const [weeklyStats] = await db
       .select({
         revenue: sum(userAnalytics.revenue),
         salesCount: sum(userAnalytics.salesCount),
-        views: sum(userAnalytics.bookViews)
+        views: count(userAnalytics.id) // Replace bookViews with count of analytics records
       })
       .from(userAnalytics)
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          sql`${userAnalytics.date} >= ${weekAgo.toISOString().split('T')[0]}`
+          gte(userAnalytics.date, weekAgoStr)
         )
       );
 
@@ -1063,6 +1066,8 @@ class TierSpecificNotificationService {
     twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
+    const twoWeeksAgoStr = twoWeeksAgo.toISOString().split('T')[0];
+    const weekAgoStr = weekAgo.toISOString().split('T')[0];
 
     const [prevWeekStats] = await db
       .select({
@@ -1072,8 +1077,8 @@ class TierSpecificNotificationService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          sql`${userAnalytics.date} >= ${twoWeeksAgo.toISOString().split('T')[0]}`,
-          sql`${userAnalytics.date} < ${weekAgo.toISOString().split('T')[0]}`
+          gte(userAnalytics.date, twoWeeksAgoStr),
+          lt(userAnalytics.date, weekAgoStr)
         )
       );
 
@@ -1083,26 +1088,33 @@ class TierSpecificNotificationService {
   private async getTopPerformingBook(userId: string): Promise<string> {
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
+    const weekAgoStr = weekAgo.toISOString().split('T')[0];
 
-    const [topBook] = await db
+    // Since userAnalytics doesn't have bookId, get revenue data only
+    const [topRevenue] = await db
       .select({
-        bookId: userAnalytics.bookId,
         revenue: sum(userAnalytics.revenue)
       })
       .from(userAnalytics)
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          sql`${userAnalytics.date} >= ${weekAgo.toISOString().split('T')[0]}`
+          gte(userAnalytics.date, weekAgoStr)
         )
       )
-      .groupBy(userAnalytics.bookId)
       .orderBy(desc(sum(userAnalytics.revenue)))
       .limit(1);
 
-    if (topBook?.bookId) {
-      const book = await storage.getBook(topBook.bookId);
-      return book?.title || 'Unknown Book';
+    // Get the user's most recent book instead
+    const userBooks = await db
+      .select()
+      .from(books)
+      .where(eq(books.authorUserId, userId))
+      .orderBy(desc(books.createdAt))
+      .limit(1);
+
+    if (userBooks.length > 0) {
+      return userBooks[0].title;
     }
 
     return 'No sales this week';
@@ -1231,7 +1243,7 @@ class TierSpecificNotificationService {
           <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 8px; margin: 20px 0;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
               <div style="text-align: center;">
-                <div style="font-size: 24px; font-weight: 700; color: #FFD700;">${{weeklyRevenue}}</div>
+                <div style="font-size: 24px; font-weight: 700; color: #FFD700;">\${{weeklyRevenue}}</div>
                 <div style="font-size: 14px; opacity: 0.8;">Revenue</div>
               </div>
               <div style="text-align: center;">
@@ -1350,8 +1362,8 @@ class TierSpecificNotificationService {
           <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 8px; margin: 20px 0; text-align: left;">
             <h3 style="margin: 0 0 15px 0; font-size: 18px;">Optimization Details:</h3>
             <p style="margin: 0 0 10px 0; font-size: 14px;">Current Margin: {{currentMargin}}%</p>
-            <p style="margin: 0 0 10px 0; font-size: 14px;">Optimized Price: ${{optimizedPrice}}</p>
-            <p style="margin: 0; font-size: 14px;">Expected Additional Revenue: ${{expectedRevenue}}</p>
+            <p style="margin: 0 0 10px 0; font-size: 14px;">Optimized Price: \${{optimizedPrice}}</p>
+            <p style="margin: 0; font-size: 14px;">Expected Additional Revenue: \${{expectedRevenue}}</p>
           </div>
           <div style="margin-top: 30px;">
             <a href="{{actionUrl}}" style="display: inline-block; background: #FFD700; color: #333; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px;">Optimize Pricing</a>
@@ -1393,7 +1405,7 @@ class TierSpecificNotificationService {
           <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 8px; margin: 20px 0;">
             <div style="display: flex; justify-content: space-between;">
               <div>
-                <div style="font-size: 24px; font-weight: 700; color: #FFD700;">${{totalRevenue}}</div>
+                <div style="font-size: 24px; font-weight: 700; color: #FFD700;">\${{totalRevenue}}</div>
                 <div style="font-size: 14px; opacity: 0.8;">Total Revenue</div>
               </div>
               <div>
@@ -1548,7 +1560,7 @@ class TierSpecificNotificationService {
           <div style="font-size: 48px; margin-bottom: 20px;">💰</div>
           <h1 style="margin: 0 0 20px 0; font-size: 28px; font-weight: 700;">Revenue Milestone Achieved!</h1>
           <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <h2 style="margin: 0 0 10px 0; font-size: 32px; color: #FFD700;">${{revenue}} MRR</h2>
+            <h2 style="margin: 0 0 10px 0; font-size: 32px; color: #FFD700;">$${"{"}{revenue}} MRR</h2>
             <p style="margin: 0; font-size: 18px; opacity: 0.9;">{{growthRate}}% month-over-month growth</p>
           </div>
           <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 8px; margin: 20px 0;">

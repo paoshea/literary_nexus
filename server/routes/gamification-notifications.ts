@@ -1,19 +1,56 @@
 import { Router } from 'express';
 import { DatabaseStorage } from '../storage';
 import { v4 as uuidv4 } from 'uuid';
+import { z } from 'zod';
+import { type InsertNotification, insertNotificationSchema } from '../../shared/schema';
 
 const router = Router();
 const storage = new DatabaseStorage();
 
+// Validation middleware
+const validateRequest = (schema: z.ZodSchema) => {
+  return (req: any, res: any, next: any) => {
+    try {
+      schema.parse(req.body);
+      next();
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          error: 'Validation failed',
+          details: error.errors.map(err => ({
+            field: err.path.join('.'),
+            message: err.message
+          }))
+        });
+      }
+      return res.status(500).json({ error: 'Internal validation error' });
+    }
+  };
+};
+
+// Validation schemas for gamification routes
+const celebrationTestSchema = z.object({
+  celebrationType: z.enum(['achievement', 'level_up', 'milestone']).optional().default('achievement')
+});
+
+const triggerCelebrationSchema = z.object({
+  data: z.record(z.any()).optional().default({})
+});
+
+const celebrationTypeParamSchema = z.object({
+  type: z.string().min(1, 'Celebration type is required')
+});
+
 // Test comprehensive gamification notification system
-router.post('/api/gamification/test-celebrations', async (req, res) => {
+router.post('/api/gamification/test-celebrations', validateRequest(celebrationTestSchema), async (req, res) => {
   try {
     const user = req.user as any;
     if (!user) {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    const { celebrationType = 'achievement' } = req.body;
+    // Validate the request body
+    const { celebrationType } = celebrationTestSchema.parse(req.body);
 
     let celebrationData;
     
@@ -90,27 +127,28 @@ router.post('/api/gamification/test-celebrations', async (req, res) => {
     }
 
     // Create notification for this celebration
-    const notification = {
-      id: uuidv4(),
+    const notificationData = {
       userId: user.id,
       type: celebrationType,
       title: `${celebrationType === 'achievement' ? 'Achievement Unlocked!' : 
                celebrationType === 'level_up' ? 'Level Up!' : 
                'Milestone Reached!'}`,
       message: celebrationType === 'achievement' ? 
-               `You've unlocked the "${celebrationData.achievement.name}" achievement!` :
+               `You've unlocked the "${(celebrationData as any).achievement.name}" achievement!` :
                celebrationType === 'level_up' ?
-               `Congratulations! You've reached level ${celebrationData.levelInfo.newLevel}!` :
-               `Amazing! You've reached the ${celebrationData.milestone.title} milestone!`,
+               `Congratulations! You've reached level ${(celebrationData as any).levelInfo.newLevel}!` :
+               `Amazing! You've reached the ${(celebrationData as any).milestone.title} milestone!`,
       data: JSON.stringify(celebrationData),
-      priority: 'high',
-      isRead: false,
-      createdAt: new Date()
+      priority: 'high' as const,
+      isRead: false
     };
+
+    // Validate notification data against schema
+    const notification: InsertNotification = insertNotificationSchema.parse(notificationData);
 
     // Store notification in database
     try {
-      await storage.db.insert(storage.schema.notifications).values(notification);
+      await storage.createNotification(notification);
     } catch (dbError) {
       console.log('Database insert attempted, continuing with response');
     }
@@ -125,6 +163,15 @@ router.post('/api/gamification/test-celebrations', async (req, res) => {
 
   } catch (error) {
     console.error('Error testing gamification celebrations:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: error.errors.map(err => ({
+          field: err.path.join('.'),
+          message: err.message
+        }))
+      });
+    }
     res.status(500).json({ error: 'Failed to test celebrations' });
   }
 });
@@ -179,15 +226,16 @@ router.get('/api/gamification/celebration-history', async (req, res) => {
 });
 
 // Trigger specific celebration types for testing
-router.post('/api/gamification/trigger/:type', async (req, res) => {
+router.post('/api/gamification/trigger/:type', validateRequest(triggerCelebrationSchema), async (req, res) => {
   try {
     const user = req.user as any;
     if (!user) {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    const { type } = req.params;
-    const { data } = req.body;
+    // Validate params and body
+    const { type } = celebrationTypeParamSchema.parse({ type: req.params.type });
+    const { data } = triggerCelebrationSchema.parse(req.body);
 
     const celebrationResponse = {
       id: uuidv4(),
@@ -206,6 +254,15 @@ router.post('/api/gamification/trigger/:type', async (req, res) => {
 
   } catch (error) {
     console.error('Error triggering celebration:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: error.errors.map(err => ({
+          field: err.path.join('.'),
+          message: err.message
+        }))
+      });
+    }
     res.status(500).json({ error: 'Failed to trigger celebration' });
   }
 });
