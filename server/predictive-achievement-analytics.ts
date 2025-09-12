@@ -3,8 +3,8 @@ import {
   enhancedAchievementProgress,
   userAchievements,
   achievements,
-  readingSessions,
-  writingSessions,
+  readingSessions as readingSessionsTable,
+  writingSessions as writingSessionsTable,
   readingMoodEntries,
   userReadingStats,
   writingGoals,
@@ -145,21 +145,21 @@ export class PredictiveAchievementAnalytics {
   // Build comprehensive user behavior pattern
   private async buildUserBehaviorPattern(userId: string): Promise<UserBehaviorPattern> {
     // Get reading data
-    const readingSessions = await db
+    const readingSessionRows = await db
       .select()
-      .from(readingSessions)
+      .from(readingSessionsTable)
       .where(and(
-        eq(readingSessions.userId, userId),
-        gte(readingSessions.sessionStart, new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)) // 60 days
+        eq(readingSessionsTable.userId, userId),
+        gte(readingSessionsTable.sessionStart, new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)) // 60 days
       ));
 
     // Get writing data
-    const writingSessions = await db
+    const writingSessionRows = await db
       .select()
-      .from(writingSessions)
+      .from(writingSessionsTable)
       .where(and(
-        eq(writingSessions.userId, userId),
-        gte(writingSessions.startTime, new Date(Date.now() - 60 * 24 * 60 * 60 * 1000))
+        eq(writingSessionsTable.userId, userId),
+        gte(writingSessionsTable.startTime, new Date(Date.now() - 60 * 24 * 60 * 60 * 1000))
       ));
 
     // Get mood data
@@ -173,20 +173,20 @@ export class PredictiveAchievementAnalytics {
 
     // Analyze reading patterns
     const readingPatterns = {
-      averageSessionLength: this.calculateAverageSessionLength(readingSessions),
-      preferredTimes: this.analyzePreferredTimes(readingSessions.map(s => s.sessionStart)),
-      consistencyScore: this.calculateConsistencyScore(readingSessions.map(s => s.sessionStart)),
+      averageSessionLength: this.calculateAverageSessionLength(readingSessionRows),
+      preferredTimes: this.analyzePreferredTimes(readingSessionRows.map(s => s.sessionStart)),
+      consistencyScore: this.calculateConsistencyScore(readingSessionRows.map(s => s.sessionStart)),
       moodTrends: this.analyzeMoodTrends(moodEntries),
       genrePreferences: [] // Would analyze from user's book history
     };
 
     // Analyze writing patterns
     const writingPatterns = {
-      averageWordsPerSession: this.calculateAverageWords(writingSessions),
-      productivityTimes: this.analyzePreferredTimes(writingSessions.map(s => s.startTime)),
-      streakTendency: this.calculateStreakTendency(writingSessions.map(s => s.startTime)),
+      averageWordsPerSession: this.calculateAverageWords(writingSessionRows),
+      productivityTimes: this.analyzePreferredTimes(writingSessionRows.map(s => s.startTime)),
+      streakTendency: this.calculateStreakTendency(writingSessionRows.map(s => s.startTime)),
       goalAchievementRate: await this.calculateGoalAchievementRate(userId),
-      creativityIndicators: this.calculateCreativityScore(writingSessions)
+      creativityIndicators: this.calculateCreativityScore(writingSessionRows)
     };
 
     return {
@@ -199,7 +199,7 @@ export class PredictiveAchievementAnalytics {
         collaborationTendency: 0.6
       },
       motivationalProfile: {
-        primaryDrivers: this.identifyMotivationalDrivers(moodEntries, readingSessions),
+        primaryDrivers: this.identifyMotivationalDrivers(moodEntries, readingSessionRows),
         responseToRewards: 0.8,
         challengeAcceptanceRate: 0.6,
         perfectionism: 0.4
