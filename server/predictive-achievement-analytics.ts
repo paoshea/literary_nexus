@@ -277,8 +277,16 @@ Provide detailed analysis as JSON with:
 - successFactors (array with factor, strength, leverage)
 - adjustmentSuggestions (if likelihood < 60%)`;
 
-    const response = await aiService.generateContent(prompt, 'Claude-3-5-Sonnet', 'system');
-    const aiPrediction = JSON.parse(response);
+    const response = await aiService.generateContent(
+      { id: 'system', isFoundingAuthor: true } as any, // Fallback user for system calls
+      { 
+        draftText: prompt,
+        expansionType: 'continue_story',
+        styleOptions: { tone: 'maintain_original', perspective: 'maintain_original', voice: 'maintain_original' },
+        targetLength: 'double'
+      }
+    );
+    const aiPrediction = JSON.parse(response.generatedContent);
 
     return {
       goalId: goalDetails.id,
