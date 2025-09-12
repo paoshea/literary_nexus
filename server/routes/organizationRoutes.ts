@@ -219,10 +219,10 @@ router.post('/invite', isAuthenticated, requireTenantAccess, requireRole(['owner
     const { email, role } = inviteSchema.parse(req.body);
     
     const result = await organizationService.inviteUser(
-      req.tenant!.id,
+      authReq.tenant!.id,
       email,
       role,
-      req.user.id
+      authReq.user.id
     );
 
     if (result.success) {
@@ -250,9 +250,9 @@ router.delete('/members/:userId', isAuthenticated, requireTenantAccess, requireR
     const { userId } = req.params;
     
     await organizationService.removeUser(
-      req.tenant!.id,
+      authReq.tenant!.id,
       userId,
-      req.user.id
+      authReq.user.id
     );
 
     res.json({ 
@@ -277,10 +277,10 @@ router.put('/members/:userId/role', isAuthenticated, requireTenantAccess, requir
     const { role } = roleSchema.parse(req.body);
     
     const updated = await organizationService.updateUserRole(
-      req.tenant!.id,
+      authReq.tenant!.id,
       userId,
       role,
-      req.user.id
+      authReq.user.id
     );
 
     res.json({ 
@@ -360,12 +360,12 @@ router.get('/api/info', isAuthenticated, requireTenantAccess, requireAPIAccess, 
     res.json({
       success: true,
       data: {
-        organizationId: req.tenant!.id,
-        organizationName: req.tenant!.name,
-        subscriptionTier: req.tenant!.subscriptionTier,
+        organizationId: authReq.tenant!.id,
+        organizationName: authReq.tenant!.name,
+        subscriptionTier: authReq.tenant!.subscriptionTier,
         apiVersion: '1.0',
-        userRole: req.userRole,
-        permissions: req.userPermissions
+        userRole: authReq.userRole,
+        permissions: authReq.userPermissions
       }
     });
   } catch (error: any) {
@@ -387,7 +387,7 @@ router.post('/webhook/configure', isAuthenticated, requireTenantAccess, requireR
     const webhookConfig = webhookSchema.parse(req.body);
     
     // Update organization settings with webhook configuration
-    const currentSettings = req.tenant!.settings as any || {};
+    const currentSettings = authReq.tenant!.settings as any || {};
     const updatedSettings = {
       ...currentSettings,
       integrations: {
@@ -399,9 +399,9 @@ router.post('/webhook/configure', isAuthenticated, requireTenantAccess, requireR
     };
 
     const updated = await organizationService.updateOrganizationSettings(
-      req.tenant!.id,
+      authReq.tenant!.id,
       updatedSettings,
-      req.user.id
+      authReq.user.id
     );
 
     res.json({
@@ -434,7 +434,7 @@ router.get('/billing/plans', async (req: any, res: Response) => {
 router.get('/billing', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
   const authReq = req as AuthenticatedTenantRequest;
   try {
-    const billing = await enterpriseBillingService.getOrganizationBilling(req.tenant!.id);
+    const billing = await enterpriseBillingService.getOrganizationBilling(authReq.tenant!.id);
     res.json({ success: true, data: billing });
   } catch (error: any) {
     console.error('Error fetching billing info:', error);
@@ -453,9 +453,9 @@ router.post('/billing/subscribe', isAuthenticated, requireTenantAccess, requireR
     const { planId } = subscriptionSchema.parse(req.body);
     
     const result = await enterpriseBillingService.createOrganizationSubscription(
-      req.tenant!.id,
+      authReq.tenant!.id,
       planId,
-      req.user.id
+      authReq.user.id
     );
 
     res.json({
@@ -483,9 +483,9 @@ router.put('/billing/subscription', isAuthenticated, requireTenantAccess, requir
     const { planId } = updateSchema.parse(req.body);
     
     const subscription = await enterpriseBillingService.updateOrganizationSubscription(
-      req.tenant!.id,
+      authReq.tenant!.id,
       planId,
-      req.user.id
+      authReq.user.id
     );
 
     res.json({
@@ -510,8 +510,8 @@ router.delete('/billing/subscription', isAuthenticated, requireTenantAccess, req
     const { immediate } = cancelSchema.parse(req.body);
     
     const subscription = await enterpriseBillingService.cancelOrganizationSubscription(
-      req.tenant!.id,
-      req.user.id,
+      authReq.tenant!.id,
+      authReq.user.id,
       immediate
     );
 
@@ -530,7 +530,7 @@ router.delete('/billing/subscription', isAuthenticated, requireTenantAccess, req
 router.get('/billing/usage', isAuthenticated, requireTenantAccess, async (req: Request, res: Response) => {
   const authReq = req as AuthenticatedTenantRequest;
   try {
-    const usage = await enterpriseBillingService.checkUsageLimits(req.tenant!.id);
+    const usage = await enterpriseBillingService.checkUsageLimits(authReq.tenant!.id);
     res.json({ success: true, data: usage });
   } catch (error: any) {
     console.error('Error checking usage:', error);
@@ -552,7 +552,7 @@ router.post('/api-keys/generate', isAuthenticated, requireTenantAccess, requireR
     const apiKey = `bb_${Math.random().toString(36).substring(2)}${Date.now().toString(36)}`;
     
     // Get current settings
-    const currentSettings = req.tenant!.settings as any || {};
+    const currentSettings = authReq.tenant!.settings as any || {};
     const currentApiKeys = currentSettings.integrations?.apiKeys || {};
     
     // Add new API key
@@ -568,9 +568,9 @@ router.post('/api-keys/generate', isAuthenticated, requireTenantAccess, requireR
     };
 
     const updated = await organizationService.updateOrganizationSettings(
-      req.tenant!.id,
+      authReq.tenant!.id,
       updatedSettings,
-      req.user.id
+      authReq.user.id
     );
 
     res.json({
@@ -591,7 +591,7 @@ router.delete('/api-keys/:keyName', isAuthenticated, requireTenantAccess, requir
     const { keyName } = req.params;
     
     // Get current settings
-    const currentSettings = req.tenant!.settings as any || {};
+    const currentSettings = authReq.tenant!.settings as any || {};
     const currentApiKeys = currentSettings.integrations?.apiKeys || {};
     
     // Remove the API key
@@ -606,9 +606,9 @@ router.delete('/api-keys/:keyName', isAuthenticated, requireTenantAccess, requir
     };
 
     const updated = await organizationService.updateOrganizationSettings(
-      req.tenant!.id,
+      authReq.tenant!.id,
       updatedSettings,
-      req.user.id
+      authReq.user.id
     );
 
     res.json({
