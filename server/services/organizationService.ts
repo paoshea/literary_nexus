@@ -48,7 +48,7 @@ export interface OrganizationSettings {
   };
   integrations?: {
     webhookUrl?: string;
-    apiKeys?: Record<string, string>;
+    // SECURITY: apiKeys removed - use secure organizationApiKeys table instead
   };
 }
 

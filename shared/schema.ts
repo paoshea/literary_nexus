@@ -518,6 +518,34 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Secure API keys for organization integrations
+export const organizationApiKeys = pgTable("organization_api_keys", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  name: varchar("name").notNull(), // User-friendly name for the key
+  description: text("description"), // Optional description
+  keyPrefix: varchar("key_prefix", { length: 8 }).notNull(), // First 8 chars for identification
+  keyHash: varchar("key_hash", { length: 128 }).notNull(), // HMAC-SHA256 hash of the key
+  salt: varchar("salt", { length: 32 }).notNull(), // Per-tenant salt for hashing
+  permissions: jsonb("permissions").default({}), // Scoped permissions for this key
+  status: varchar("status").notNull().default("active"), // 'active', 'revoked', 'expired'
+  expiresAt: timestamp("expires_at"), // Optional expiration date
+  lastUsedAt: timestamp("last_used_at"), // Track usage for monitoring
+  lastUsedFrom: varchar("last_used_from"), // IP address of last usage
+  usageCount: integer("usage_count").default(0), // Track total usage
+  createdBy: varchar("created_by").notNull().references(() => users.id),
+  revokedBy: varchar("revoked_by").references(() => users.id),
+  revokedAt: timestamp("revoked_at"),
+  revokeReason: text("revoke_reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_organization_api_keys_org").on(table.organizationId),
+  index("idx_organization_api_keys_prefix").on(table.keyPrefix),
+  index("idx_organization_api_keys_status").on(table.status),
+  unique().on(table.organizationId, table.name) // Unique names per organization
+]);
+
 // Chapters for multi-format book creation
 export const chapters = pgTable("chapters", {
   id: serial("id").primaryKey(),
@@ -2386,6 +2414,7 @@ export const organizationsRelations = relations(organizations, ({ many }) => ({
   liveSessions: many(liveSessions),
   notifications: many(notifications),
   primaryUsers: many(users),
+  apiKeys: many(organizationApiKeys),
 }));
 
 export const organizationMembershipsRelations = relations(organizationMemberships, ({ one }) => ({
@@ -2400,6 +2429,23 @@ export const organizationMembershipsRelations = relations(organizationMembership
   inviter: one(users, {
     fields: [organizationMemberships.invitedBy],
     references: [users.id],
+  }),
+}));
+
+export const organizationApiKeysRelations = relations(organizationApiKeys, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [organizationApiKeys.organizationId],
+    references: [organizations.id],
+  }),
+  createdByUser: one(users, {
+    fields: [organizationApiKeys.createdBy],
+    references: [users.id],
+    relationName: "apiKeysCreated",
+  }),
+  revokedByUser: one(users, {
+    fields: [organizationApiKeys.revokedBy],
+    references: [users.id],
+    relationName: "apiKeysRevoked",
   }),
 }));
 
@@ -3347,6 +3393,24 @@ export const insertOrganizationMembershipSchema = createInsertSchema(organizatio
   createdAt: true,
 });
 
+export const insertOrganizationApiKeySchema = createInsertSchema(organizationApiKeys, {
+  permissions: z.record(z.any()).optional(),
+  expiresAt: z.date().optional(),
+}).omit({
+  id: true,
+  keyHash: true,
+  salt: true,
+  keyPrefix: true,
+  lastUsedAt: true,
+  lastUsedFrom: true,
+  usageCount: true,
+  revokedBy: true,
+  revokedAt: true,
+  revokeReason: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({
   id: true,
   createdAt: true,
@@ -4006,6 +4070,8 @@ export const insertRealtimeNotificationSchema = createInsertSchema(realtimeNotif
 // Removed remaining duplicates - using schemas at end of file
 export type Organization = typeof organizations.$inferSelect;
 export type OrganizationMembership = typeof organizationMemberships.$inferSelect;
+export type OrganizationApiKey = typeof organizationApiKeys.$inferSelect;
+export type InsertOrganizationApiKey = z.infer<typeof insertOrganizationApiKeySchema>;
 // Duplicate types removed - definitions exist at line 1380-1387
 export type DemoSession = typeof demoSessions.$inferSelect;
 export type SelfPublishingAnalytics = typeof selfPublishingAnalytics.$inferSelect;

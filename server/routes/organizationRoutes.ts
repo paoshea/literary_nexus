@@ -1,7 +1,10 @@
 import { Router, Response, Request } from 'express';
 import { z } from 'zod';
+import { randomBytes } from 'crypto';
+import Stripe from 'stripe';
 import { organizationService } from '../services/organizationService';
 import { enterpriseBillingService } from '../services/enterpriseBillingService';
+import { apiKeyService } from '../api-key-service';
 import { 
   resolveTenant, 
   requireTenantAccess, 
@@ -9,9 +12,40 @@ import {
   requireRole,
   requireAPIAccess,
   getTenantBranding,
-  type AuthenticatedTenantRequest 
+  type AuthenticatedTenantRequest,
+  type TenantRequest 
 } from '../middleware/tenantContext';
 import { isAuthenticated, type AuthenticatedRequest } from '../middleware/auth';
+import { 
+  authenticateApiKey, 
+  requireApiPermission, 
+  authenticateAndAuthorizeApi,
+  type ApiKeyRequest 
+} from '../middleware/apiKeyAuth';
+
+// SECURITY: Validate required Stripe environment variables
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('STRIPE_SECRET_KEY environment variable is required for organization billing');
+}
+
+// SECURITY: Strict webhook secret validation with development fallback
+const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
+const IS_DEVELOPMENT = process.env.NODE_ENV === 'development';
+
+if (!WEBHOOK_SECRET) {
+  if (IS_DEVELOPMENT) {
+    console.warn('🚨 SECURITY WARNING: STRIPE_WEBHOOK_SECRET not set in development mode.');
+    console.warn('🚨 Webhook signature verification will be DISABLED in development.');
+    console.warn('🚨 This is insecure and MUST be set in production!');
+  } else {
+    throw new Error('STRIPE_WEBHOOK_SECRET environment variable is REQUIRED in production for webhook security');
+  }
+}
+
+// Initialize Stripe with security configuration
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: '2025-07-30.basil',
+});
 
 const router = Router();
 
@@ -115,8 +149,8 @@ router.put('/settings', isAuthenticated, requireTenantAccess, requireRole(['owne
         storageGB: z.number().optional()
       }).optional(),
       integrations: z.object({
-        webhookUrl: z.string().url().optional(),
-        apiKeys: z.record(z.string()).optional()
+        webhookUrl: z.string().url().optional()
+        // SECURITY: apiKeys removed - use secure /api-keys endpoints instead
       }).optional()
     });
 
@@ -295,9 +329,10 @@ router.put('/members/:userId/role', isAuthenticated, requireTenantAccess, requir
 });
 
 // Get tenant branding for white-label
-router.get('/branding', async (req: any, res: Response) => {
+router.get('/branding', async (req: Request, res: Response) => {
+  const tenantReq = req as TenantRequest;
   try {
-    const branding = getTenantBranding(req);
+    const branding = getTenantBranding(tenantReq);
     res.json({ 
       success: true, 
       data: branding 
@@ -309,10 +344,11 @@ router.get('/branding', async (req: any, res: Response) => {
 });
 
 // Platform admin routes
-router.get('/admin/all', isAuthenticated, async (req: any, res: Response) => {
+router.get('/admin/all', isAuthenticated, async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedRequest;
   try {
     // Check if user is platform admin
-    if (req.user.platformRole !== 'platform_owner' && !req.user.isPlatformAdmin) {
+    if (authReq.user.platformRole !== 'platform_owner' && !authReq.user.isPlatformAdmin) {
       return res.status(403).json({ error: 'Platform admin access required' });
     }
 
@@ -325,10 +361,11 @@ router.get('/admin/all', isAuthenticated, async (req: any, res: Response) => {
 });
 
 // Update organization subscription (platform admin only)
-router.put('/:organizationId/subscription', isAuthenticated, async (req: any, res: Response) => {
+router.put('/:organizationId/subscription', isAuthenticated, async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedRequest;
   try {
     // Check if user is platform admin
-    if (req.user.platformRole !== 'platform_owner' && !req.user.isPlatformAdmin) {
+    if (authReq.user.platformRole !== 'platform_owner' && !authReq.user.isPlatformAdmin) {
       return res.status(403).json({ error: 'Platform admin access required' });
     }
 
@@ -350,6 +387,144 @@ router.put('/:organizationId/subscription', isAuthenticated, async (req: any, re
   } catch (error: any) {
     console.error('Error updating organization subscription:', error);
     res.status(400).json({ error: error.message || 'Failed to update subscription' });
+  }
+});
+
+// Secure API Key Management Routes
+router.post('/api-keys', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
+  try {
+    const createKeySchema = z.object({
+      name: z.string().min(1).max(100),
+      description: z.string().optional(),
+      permissions: z.record(z.record(z.boolean())).default({}),
+      expiresAt: z.string().transform(str => str ? new Date(str) : undefined).optional()
+    });
+
+    const data = createKeySchema.parse(req.body);
+    
+    const result = await apiKeyService.generateApiKey(
+      authReq.tenant!.id,
+      data.name,
+      data.description,
+      data.permissions,
+      authReq.user.id,
+      data.expiresAt
+    );
+
+    res.json({
+      success: true,
+      data: {
+        apiKey: result.apiKey, // Only shown once!
+        keyRecord: {
+          id: result.keyRecord.id,
+          name: result.keyRecord.name,
+          description: result.keyRecord.description,
+          keyPrefix: result.keyRecord.keyPrefix,
+          permissions: result.keyRecord.permissions,
+          status: result.keyRecord.status,
+          expiresAt: result.keyRecord.expiresAt,
+          createdAt: result.keyRecord.createdAt
+        }
+      },
+      message: 'API key created successfully. Store the key securely - it will not be shown again!'
+    });
+  } catch (error: any) {
+    console.error('Error creating API key:', error);
+    res.status(400).json({ 
+      error: error.message || 'Failed to create API key' 
+    });
+  }
+});
+
+router.get('/api-keys', isAuthenticated, requireTenantAccess, requirePermission('api', 'read'), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
+  try {
+    const keys = await apiKeyService.getOrganizationApiKeys(authReq.tenant!.id);
+    
+    res.json({
+      success: true,
+      data: keys // Note: keyHash and salt are already excluded by the service
+    });
+  } catch (error: any) {
+    console.error('Error fetching API keys:', error);
+    res.status(500).json({ error: 'Failed to fetch API keys' });
+  }
+});
+
+router.put('/api-keys/:keyId', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
+  try {
+    const updateKeySchema = z.object({
+      name: z.string().min(1).max(100).optional(),
+      description: z.string().optional(),
+      permissions: z.record(z.record(z.boolean())).optional(),
+      expiresAt: z.string().transform(str => str ? new Date(str) : undefined).optional()
+    });
+
+    const keyId = parseInt(req.params.keyId);
+    const updates = updateKeySchema.parse(req.body);
+    
+    const updated = await apiKeyService.updateApiKey(keyId, updates);
+
+    res.json({
+      success: true,
+      data: {
+        id: updated.id,
+        name: updated.name,
+        description: updated.description,
+        keyPrefix: updated.keyPrefix,
+        permissions: updated.permissions,
+        status: updated.status,
+        expiresAt: updated.expiresAt,
+        updatedAt: updated.updatedAt
+      },
+      message: 'API key updated successfully'
+    });
+  } catch (error: any) {
+    console.error('Error updating API key:', error);
+    res.status(400).json({ 
+      error: error.message || 'Failed to update API key' 
+    });
+  }
+});
+
+router.delete('/api-keys/:keyId', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
+  try {
+    const keyId = parseInt(req.params.keyId);
+    const revokeReason = req.body.reason || 'Revoked by user';
+    
+    await apiKeyService.revokeApiKey(keyId, authReq.user.id, revokeReason);
+
+    res.json({
+      success: true,
+      message: 'API key revoked successfully'
+    });
+  } catch (error: any) {
+    console.error('Error revoking API key:', error);
+    res.status(400).json({ 
+      error: error.message || 'Failed to revoke API key' 
+    });
+  }
+});
+
+// API Key Authentication Routes (for external API access)
+router.get('/api/authenticate', authenticateApiKey(), async (req: Request, res: Response) => {
+  const apiReq = req as ApiKeyRequest;
+  try {
+    res.json({
+      success: true,
+      data: {
+        organizationId: apiReq.apiKey!.organizationId,
+        keyName: apiReq.apiKey!.keyRecord.name,
+        permissions: apiReq.apiKey!.permissions,
+        authenticated: true
+      }
+    });
+  } catch (error: any) {
+    console.error('Error in API authentication:', error);
+    res.status(500).json({ error: 'Authentication verification failed' });
   }
 });
 
@@ -420,7 +595,7 @@ router.post('/webhook/configure', isAuthenticated, requireTenantAccess, requireR
 // ===============================
 
 // Get available enterprise plans
-router.get('/billing/plans', async (req: any, res: Response) => {
+router.get('/billing/plans', async (req: Request, res: Response) => {
   try {
     const plans = enterpriseBillingService.getAvailablePlans();
     res.json({ success: true, data: plans });
@@ -538,106 +713,97 @@ router.get('/billing/usage', isAuthenticated, requireTenantAccess, async (req: R
   }
 });
 
-// Generate API key
-router.post('/api-keys/generate', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), requireAPIAccess, async (req: Request, res: Response) => {
-  const authReq = req as AuthenticatedTenantRequest;
+// SECURITY: Insecure API key routes removed - use /api-keys endpoints with secure hashed storage
+
+// SECURITY: Strict Stripe webhook handler for organizations with signature verification
+router.post('/billing/webhook', async (req: Request, res: Response) => {
+  const requestId = randomBytes(8).toString('hex');
+  const clientIP = req.ip || req.connection.remoteAddress || 'unknown';
+  
   try {
-    const keySchema = z.object({
-      name: z.string().min(1).max(50)
-    });
-
-    const { name } = keySchema.parse(req.body);
-    
-    // Generate a secure API key
-    const apiKey = `bb_${Math.random().toString(36).substring(2)}${Date.now().toString(36)}`;
-    
-    // Get current settings
-    const currentSettings = authReq.tenant!.settings as any || {};
-    const currentApiKeys = currentSettings.integrations?.apiKeys || {};
-    
-    // Add new API key
-    const updatedSettings = {
-      ...currentSettings,
-      integrations: {
-        ...currentSettings.integrations,
-        apiKeys: {
-          ...currentApiKeys,
-          [name]: apiKey
-        }
-      }
-    };
-
-    const updated = await organizationService.updateOrganizationSettings(
-      authReq.tenant!.id,
-      updatedSettings,
-      authReq.user.id
-    );
-
-    res.json({
-      success: true,
-      data: { name, key: apiKey },
-      message: 'API key generated successfully'
-    });
-  } catch (error: any) {
-    console.error('Error generating API key:', error);
-    res.status(400).json({ error: error.message || 'Failed to generate API key' });
-  }
-});
-
-// Revoke API key
-router.delete('/api-keys/:keyName', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), requireAPIAccess, async (req: Request, res: Response) => {
-  const authReq = req as AuthenticatedTenantRequest;
-  try {
-    const { keyName } = req.params;
-    
-    // Get current settings
-    const currentSettings = authReq.tenant!.settings as any || {};
-    const currentApiKeys = currentSettings.integrations?.apiKeys || {};
-    
-    // Remove the API key
-    delete currentApiKeys[keyName];
-    
-    const updatedSettings = {
-      ...currentSettings,
-      integrations: {
-        ...currentSettings.integrations,
-        apiKeys: currentApiKeys
-      }
-    };
-
-    const updated = await organizationService.updateOrganizationSettings(
-      authReq.tenant!.id,
-      updatedSettings,
-      authReq.user.id
-    );
-
-    res.json({
-      success: true,
-      message: 'API key revoked successfully'
-    });
-  } catch (error: any) {
-    console.error('Error revoking API key:', error);
-    res.status(400).json({ error: error.message || 'Failed to revoke API key' });
-  }
-});
-
-// Stripe webhook handler for organizations
-router.post('/billing/webhook', async (req: any, res: Response) => {
-  try {
+    // SECURITY: Extract and validate webhook signature
     const sig = req.headers['stripe-signature'] as string;
     
-    // Note: In production, verify the webhook signature with Stripe
-    // const event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
+    if (!sig) {
+      console.error(`[SECURITY][${requestId}] Webhook signature missing from ${clientIP}`);
+      return res.status(400).json({ 
+        error: 'Missing stripe signature header',
+        code: 'SIGNATURE_MISSING' 
+      });
+    }
+
+    // SECURITY: Strict signature verification in production, warning in development
+    let event: Stripe.Event;
     
-    // For now, accept the event directly
-    const event = req.body;
+    if (WEBHOOK_SECRET) {
+      // PRODUCTION: Strict signature verification - fail closed on any error
+      try {
+        event = stripe.webhooks.constructEvent(req.body, sig, WEBHOOK_SECRET);
+        console.log(`[SECURITY][${requestId}] Webhook signature verified successfully for event ${event.type} from ${clientIP}`);
+      } catch (verificationError: any) {
+        // SECURITY CRITICAL: Log all signature verification failures for monitoring
+        console.error(`[SECURITY ALERT][${requestId}] Webhook signature verification FAILED from ${clientIP}:`, {
+          error: verificationError.message,
+          signature: sig.substring(0, 20) + '...',
+          body_length: req.body?.length || 0,
+          user_agent: req.headers['user-agent'],
+          timestamp: new Date().toISOString()
+        });
+        
+        return res.status(400).json({ 
+          error: 'Webhook signature verification failed',
+          code: 'SIGNATURE_INVALID',
+          message: 'This webhook request could not be verified as authentic'
+        });
+      }
+    } else {
+      // DEVELOPMENT ONLY: Accept webhook but log security warning
+      console.warn(`[SECURITY WARNING][${requestId}] Processing UNVERIFIED webhook from ${clientIP} (development mode)`);
+      console.warn(`[SECURITY WARNING][${requestId}] THIS IS INSECURE - Set STRIPE_WEBHOOK_SECRET in production!`);
+      
+      event = req.body as Stripe.Event;
+      
+      // Basic structure validation even without signature verification
+      if (!event.id || !event.type || !event.data) {
+        console.error(`[SECURITY][${requestId}] Invalid webhook event structure from ${clientIP}`);
+        return res.status(400).json({ 
+          error: 'Invalid webhook event structure',
+          code: 'EVENT_INVALID' 
+        });
+      }
+    }
+
+    // SECURITY: Log successful webhook processing attempt
+    console.log(`[SECURITY][${requestId}] Processing authenticated webhook event:`, {
+      eventId: event.id,
+      eventType: event.type,
+      clientIP,
+      timestamp: new Date().toISOString()
+    });
     
+    // Process the verified webhook event
     await enterpriseBillingService.handleWebhook(event);
     
-    res.json({ received: true });
-  } catch (error: any) {
-    console.error('Webhook error:', error);
-    res.status(400).json({ error: 'Webhook handler failed' });
+    console.log(`[SECURITY][${requestId}] Webhook processed successfully for event ${event.type}`);
+    res.status(200).json({ 
+      received: true, 
+      eventId: event.id,
+      eventType: event.type 
+    });
+    
+  } catch (processingError: any) {
+    // SECURITY: Log processing errors (but don't expose internals)
+    console.error(`[SECURITY][${requestId}] Webhook processing error from ${clientIP}:`, {
+      error: processingError.message,
+      stack: processingError.stack,
+      timestamp: new Date().toISOString()
+    });
+    
+    res.status(500).json({ 
+      error: 'Webhook processing failed',
+      code: 'PROCESSING_ERROR',
+      requestId  // Include request ID for support tracking
+    });
   }
 });
 

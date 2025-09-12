@@ -191,14 +191,17 @@ export class EnterpriseBillingService {
         subscriptionTier: plan.name.toLowerCase().replace(' ', '_'),
         subscriptionStatus: subscription.status,
         settings: {
-          ...organization.settings,
+          ...(organization.settings as object || {}),
           features: plan.features,
           limits: plan.limits,
         },
       })
       .where(eq(organizations.id, organizationId));
 
-    const clientSecret = (subscription.latest_invoice as Stripe.Invoice)?.payment_intent?.client_secret;
+    const latestInvoice = subscription.latest_invoice as any;
+    const clientSecret = typeof latestInvoice?.payment_intent === 'string' 
+      ? latestInvoice.payment_intent 
+      : latestInvoice?.payment_intent?.client_secret;
     if (!clientSecret) {
       throw new Error('Failed to get payment intent client secret');
     }
@@ -256,7 +259,7 @@ export class EnterpriseBillingService {
         subscriptionTier: newPlan.name.toLowerCase().replace(' ', '_'),
         subscriptionStatus: updatedSubscription.status,
         settings: {
-          ...organization.settings,
+          ...(organization.settings as object || {}),
           features: newPlan.features,
           limits: newPlan.limits,
         },
@@ -459,7 +462,7 @@ export class EnterpriseBillingService {
     const members = await organizationService.getOrganizationMembers(organizationId);
     const authorCount = members.filter(m => ['author', 'admin', 'owner'].includes(m.role)).length;
     
-    const usage = {
+    const usage: { [key: string]: number } = {
       authors: authorCount,
       books: 0, // Would get from books table
       readers: members.filter(m => m.role === 'reader').length,
@@ -477,11 +480,12 @@ export class EnterpriseBillingService {
     let withinLimits = true;
 
     for (const check of checks) {
-      if (check.limit > 0 && usage[check.key] >= check.limit) {
+      const usageValue = usage[check.key] || 0;
+      if (check.limit > 0 && usageValue >= check.limit) {
         withinLimits = false;
-        warnings.push(`${check.key} limit exceeded: ${usage[check.key]}/${check.limit}`);
-      } else if (check.limit > 0 && usage[check.key] >= check.limit * 0.8) {
-        warnings.push(`${check.key} approaching limit: ${usage[check.key]}/${check.limit}`);
+        warnings.push(`${check.key} limit exceeded: ${usageValue}/${check.limit}`);
+      } else if (check.limit > 0 && usageValue >= check.limit * 0.8) {
+        warnings.push(`${check.key} approaching limit: ${usageValue}/${check.limit}`);
       }
     }
 

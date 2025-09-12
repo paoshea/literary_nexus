@@ -55,21 +55,25 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
         break;
 
       case "invoice.payment_succeeded":
-        const successfulInvoice = event.data.object as Stripe.Invoice;
-        if (successfulInvoice.payment_intent) {
-          const paymentIntent = await stripe.paymentIntents.retrieve(
-            successfulInvoice.payment_intent as string
-          );
+        const successfulInvoice = event.data.object as any;
+        // Safely handle payment_intent which may be null, undefined, or a string
+        const successPaymentIntentId = typeof successfulInvoice.payment_intent === 'string' 
+          ? successfulInvoice.payment_intent 
+          : null;
+        if (successPaymentIntentId) {
+          const paymentIntent = await stripe.paymentIntents.retrieve(successPaymentIntentId);
           await subscriptionService.handlePaymentSucceeded(paymentIntent);
         }
         break;
 
       case "invoice.payment_failed":
-        const failedInvoice = event.data.object as Stripe.Invoice;
-        if (failedInvoice.payment_intent) {
-          const paymentIntent = await stripe.paymentIntents.retrieve(
-            failedInvoice.payment_intent as string
-          );
+        const failedInvoice = event.data.object as any;
+        // Safely handle payment_intent which may be null, undefined, or a string
+        const failedPaymentIntentId = typeof failedInvoice.payment_intent === 'string' 
+          ? failedInvoice.payment_intent 
+          : null;
+        if (failedPaymentIntentId) {
+          const paymentIntent = await stripe.paymentIntents.retrieve(failedPaymentIntentId);
           await subscriptionService.handlePaymentFailed(paymentIntent);
         }
         break;
