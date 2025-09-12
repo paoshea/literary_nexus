@@ -110,7 +110,7 @@ export class EnhancedCollaborationAI {
       
     } catch (error) {
       console.error('Error analyzing collaboration session:', error);
-      throw new Error(`Failed to analyze session: ${error.message}`);
+      throw new Error(`Failed to analyze session: ${(error as Error).message}`);
     }
   }
   
@@ -159,7 +159,7 @@ ${recentEdits.map(edit => `User ${edit.userId}: "${edit.content}" at ${edit.posi
         }]
       });
       
-      const conflicts = JSON.parse(response.content[0].text);
+      const conflicts = JSON.parse((response.content[0] as Anthropic.TextBlock).text);
       
       // Store conflict insights
       for (const conflict of conflicts) {
@@ -217,7 +217,7 @@ ${writingSamples[id] || 'No sample available'}
         }]
       });
       
-      const suggestions = JSON.parse(response.content[0].text);
+      const suggestions = JSON.parse((response.content[0] as Anthropic.TextBlock).text);
       
       // Store suggestions
       for (const suggestion of suggestions) {
@@ -277,7 +277,7 @@ Content: "${edit.content}"
         }]
       });
       
-      const recommendations = JSON.parse(response.content[0].text);
+      const recommendations = JSON.parse((response.content[0] as Anthropic.TextBlock).text);
       
       // Store merge recommendations
       for (const rec of recommendations) {
@@ -316,30 +316,30 @@ Content: "${edit.content}"
         .limit(50);
       
       const conflictResolutions = insights
-        .filter(i => i.insightType === 'conflict_resolution')
-        .map(i => ({
+        .filter((i: typeof collaborationInsights.$inferSelect) => i.insightType === 'conflict_resolution')
+        .map((i: typeof collaborationInsights.$inferSelect) => ({
           ...JSON.parse(i.content),
           confidence: i.confidence,
           generatedAt: i.generatedAt
         }));
       
       const styleAnalyses = insights
-        .filter(i => i.insightType === 'style_analysis')
-        .map(i => ({
+        .filter((i: typeof collaborationInsights.$inferSelect) => i.insightType === 'style_analysis')
+        .map((i: typeof collaborationInsights.$inferSelect) => ({
           ...JSON.parse(i.content),
           confidence: i.confidence,
           generatedAt: i.generatedAt
         }));
       
       const suggestions = insights
-        .filter(i => i.insightType === 'suggestion')
-        .map(i => ({
+        .filter((i: typeof collaborationInsights.$inferSelect) => i.insightType === 'suggestion')
+        .map((i: typeof collaborationInsights.$inferSelect) => ({
           ...JSON.parse(i.content),
           confidence: i.confidence,
           generatedAt: i.generatedAt
         }));
       
-      const recentActivity = insights.slice(0, 10).map(insight => ({
+      const recentActivity = insights.slice(0, 10).map((insight: typeof collaborationInsights.$inferSelect) => ({
         type: insight.insightType,
         content: insight.content,
         confidence: insight.confidence,

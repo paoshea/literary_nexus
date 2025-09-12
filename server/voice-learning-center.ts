@@ -93,7 +93,7 @@ export class VoiceLearningCenter {
         }]
       });
       
-      const guide = JSON.parse((response.content[0] as any).text);
+      const guide = JSON.parse((response.content[0] as Anthropic.TextBlock).text);
       
       // Update user progress
       await this.updateLearningProgress(userId, 'pronunciation', {
@@ -110,7 +110,7 @@ export class VoiceLearningCenter {
       
     } catch (error) {
       console.error('Error in pronunciation learning:', error);
-      throw new Error(`Failed to generate pronunciation guide: ${(error as any).message}`);
+      throw new Error(`Failed to generate pronunciation guide: ${(error as Error).message}`);
     }
   }
   
@@ -148,7 +148,7 @@ export class VoiceLearningCenter {
         }]
       });
       
-      const comprehensionResult = JSON.parse((response.content[0] as any).text);
+      const comprehensionResult = JSON.parse((response.content[0] as Anthropic.TextBlock).text);
       
       // Update comprehension progress
       await this.updateLearningProgress(userId, 'comprehension', {
@@ -167,7 +167,7 @@ export class VoiceLearningCenter {
       
     } catch (error) {
       console.error('Error processing voice query:', error);
-      throw new Error(`Failed to process voice query: ${error.message}`);
+      throw new Error(`Failed to process voice query: ${(error as Error).message}`);
     }
   }
   
@@ -192,7 +192,7 @@ export class VoiceLearningCenter {
         }]
       });
       
-      const enhancedContent = response.content[0].text;
+      const enhancedContent = (response.content[0] as Anthropic.TextBlock).text;
       
       // Save annotation to database
       const [annotation] = await db.insert(bookAnnotations).values({
@@ -219,7 +219,7 @@ export class VoiceLearningCenter {
       
     } catch (error) {
       console.error('Error processing voice annotation:', error);
-      throw new Error(`Failed to process voice annotation: ${error.message}`);
+      throw new Error(`Failed to process voice annotation: ${(error as Error).message}`);
     }
   }
   
@@ -252,11 +252,11 @@ export class VoiceLearningCenter {
         }`,
         messages: [{
           role: 'user',
-          content: `Book title: ${book.title}\nContent preview: ${(book.content || '').slice(0, 1000)}`
+          content: `Book title: ${book.title}\nDescription: ${(book.description || '').slice(0, 1000)}`
         }]
       });
       
-      const qaData = JSON.parse(response.content[0].text);
+      const qaData = JSON.parse((response.content[0] as Anthropic.TextBlock).text);
       
       const session: QASession = {
         id: `qa_${userId}_${Date.now()}`,
@@ -279,7 +279,7 @@ export class VoiceLearningCenter {
       
     } catch (error) {
       console.error('Error starting voice Q&A session:', error);
-      throw new Error(`Failed to start Q&A session: ${error.message}`);
+      throw new Error(`Failed to start Q&A session: ${(error as Error).message}`);
     }
   }
   
@@ -299,34 +299,34 @@ export class VoiceLearningCenter {
       }
       
       const pronunciationScores = progress
-        .filter(p => p.contentType === 'pronunciation')
-        .map(p => p.accuracyScore || 0);
+        .filter((p: typeof voiceLearningProgress.$inferSelect) => p.contentType === 'pronunciation')
+        .map((p: typeof voiceLearningProgress.$inferSelect) => p.accuracyScore || 0);
       
       const comprehensionScores = progress
-        .filter(p => p.contentType === 'comprehension')
-        .map(p => p.accuracyScore || 0);
+        .filter((p: typeof voiceLearningProgress.$inferSelect) => p.contentType === 'comprehension')
+        .map((p: typeof voiceLearningProgress.$inferSelect) => p.accuracyScore || 0);
       
       const fluencyScores = progress
-        .filter(p => p.contentType === 'fluency')
-        .map(p => p.accuracyScore || 0);
+        .filter((p: typeof voiceLearningProgress.$inferSelect) => p.contentType === 'fluency')
+        .map((p: typeof voiceLearningProgress.$inferSelect) => p.accuracyScore || 0);
       
       const avgPronunciation = pronunciationScores.length > 0 
-        ? pronunciationScores.reduce((a, b) => a + b, 0) / pronunciationScores.length 
+        ? pronunciationScores.reduce((a: number, b: number) => a + b, 0) / pronunciationScores.length 
         : 0;
       
       const avgComprehension = comprehensionScores.length > 0 
-        ? comprehensionScores.reduce((a, b) => a + b, 0) / comprehensionScores.length 
+        ? comprehensionScores.reduce((a: number, b: number) => a + b, 0) / comprehensionScores.length 
         : 0;
       
       const avgFluency = fluencyScores.length > 0 
-        ? fluencyScores.reduce((a, b) => a + b, 0) / fluencyScores.length 
+        ? fluencyScores.reduce((a: number, b: number) => a + b, 0) / fluencyScores.length 
         : 0;
       
       // Determine trend
-      const recentScores = progress.slice(0, 5).map(p => p.accuracyScore || 0);
-      const olderScores = progress.slice(5).map(p => p.accuracyScore || 0);
-      const recentAvg = recentScores.reduce((a, b) => a + b, 0) / recentScores.length;
-      const olderAvg = olderScores.length > 0 ? olderScores.reduce((a, b) => a + b, 0) / olderScores.length : recentAvg;
+      const recentScores = progress.slice(0, 5).map((p: typeof voiceLearningProgress.$inferSelect) => p.accuracyScore || 0);
+      const olderScores = progress.slice(5).map((p: typeof voiceLearningProgress.$inferSelect) => p.accuracyScore || 0);
+      const recentAvg = recentScores.reduce((a: number, b: number) => a + b, 0) / recentScores.length;
+      const olderAvg = olderScores.length > 0 ? olderScores.reduce((a: number, b: number) => a + b, 0) / olderScores.length : recentAvg;
       
       let progressTrend: 'improving' | 'stable' | 'declining' = 'stable';
       if (recentAvg > olderAvg + 5) progressTrend = 'improving';
@@ -385,15 +385,15 @@ export class VoiceLearningCenter {
       const recentBooks = await db.select({
         title: books.title,
         id: books.id,
-        content: books.content
+        description: books.description
       })
       .from(books)
       .limit(5);
       
-      return recentBooks.map(book => ({
+      return recentBooks.map((book: { title: string | null; id: number; description: string | null }) => ({
         title: book.title,
         id: book.id,
-        preview: (book.content || '').slice(0, 200)
+        preview: (book.description || '').slice(0, 200)
       }));
       
     } catch (error) {

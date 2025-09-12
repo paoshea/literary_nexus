@@ -208,7 +208,7 @@ export class AIPersonalitiesEngine {
       
     } catch (error) {
       console.error('Error creating personality:', error);
-      throw new Error(`Failed to create personality: ${error.message}`);
+      throw new Error(`Failed to create personality: ${(error as Error).message}`);
     }
   }
   
@@ -236,7 +236,7 @@ export class AIPersonalitiesEngine {
       
     } catch (error) {
       console.error('Error creating personality from template:', error);
-      throw new Error(`Failed to create personality from template: ${error.message}`);
+      throw new Error(`Failed to create personality from template: ${(error as Error).message}`);
     }
   }
   
@@ -280,7 +280,7 @@ User's Latest Message: ${userMessage}`
         }]
       });
       
-      const assistantResponse = response.content[0].text;
+      const assistantResponse = (response.content[0] as Anthropic.TextBlock).text;
       
       // Store conversation
       await this.storeConversation(context.personalityId, context.userId, context.contextType, {
@@ -303,7 +303,7 @@ User's Latest Message: ${userMessage}`
       
     } catch (error) {
       console.error('Error generating personality response:', error);
-      throw new Error(`Failed to generate response: ${error.message}`);
+      throw new Error(`Failed to generate response: ${(error as Error).message}`);
     }
   }
   
@@ -344,7 +344,7 @@ ${feedback.suggestions ? `Suggestions: ${feedback.suggestions.join(', ')}` : ''}
         }]
       });
       
-      const improvements = JSON.parse(response.content[0].text);
+      const improvements = JSON.parse((response.content[0] as Anthropic.TextBlock).text);
       
       // Store learning data
       await db.insert(personalityLearningData).values({
@@ -389,19 +389,19 @@ ${feedback.suggestions ? `Suggestions: ${feedback.suggestions.join(', ')}` : ''}
       // Calculate metrics
       const totalConversations = conversations.length;
       const satisfactionRatings = conversations
-        .filter(c => c.satisfactionScore)
-        .map(c => c.satisfactionScore);
+        .filter((c: typeof personalityConversations.$inferSelect) => c.satisfactionScore)
+        .map((c: typeof personalityConversations.$inferSelect) => c.satisfactionScore);
       
       const averageSatisfaction = satisfactionRatings.length > 0 
-        ? satisfactionRatings.reduce((a, b) => a! + b!, 0)! / satisfactionRatings.length 
+        ? satisfactionRatings.reduce((a: number, b: number | null) => a + (b || 0), 0) / satisfactionRatings.length 
         : 0;
       
-      const contextTypes = conversations.reduce((acc, conv) => {
+      const contextTypes = conversations.reduce((acc: Record<string, number>, conv: typeof personalityConversations.$inferSelect) => {
         acc[conv.contextType || 'general'] = (acc[conv.contextType || 'general'] || 0) + 1;
         return acc;
       }, {} as Record<string, number>);
       
-      const learningInsights = learningData.map(ld => ({
+      const learningInsights = learningData.map((ld: typeof personalityLearningData.$inferSelect) => ({
         type: ld.learningType,
         insights: ld.processedInsights,
         createdAt: ld.createdAt

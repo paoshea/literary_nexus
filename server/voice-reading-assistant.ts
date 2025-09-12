@@ -39,7 +39,7 @@ export interface ReadingSession {
     percentage?: number;
   };
   voiceEnabled: boolean;
-  settingsn: {
+  settings: {
     speed: number;
     voice: string;
     autoScroll: boolean;
@@ -116,7 +116,7 @@ export class VoiceReadingAssistant {
         }]
       });
       
-      const parsed = JSON.parse(response.content[0].text);
+      const parsed = JSON.parse((response.content[0] as Anthropic.TextBlock).text);
       
       // Execute command
       const executionResult = await this.executeCommand(userId, parsed.action, parsed.parameters || {});
@@ -177,7 +177,7 @@ export class VoiceReadingAssistant {
         }]
       });
       
-      const enhancedNote = response.content[0].text;
+      const enhancedNote = (response.content[0] as Anthropic.TextBlock).text;
       
       // Create bookmark
       const [bookmark] = await db.insert(voiceBookmarks).values({
@@ -202,7 +202,7 @@ export class VoiceReadingAssistant {
       
     } catch (error) {
       console.error('Error creating voice bookmark:', error);
-      throw new Error(`Failed to create voice bookmark: ${error.message}`);
+      throw new Error(`Failed to create voice bookmark: ${(error as Error).message}`);
     }
   }
   
@@ -258,7 +258,7 @@ User question: ${query}`
         }]
       });
       
-      return response.content[0].text;
+      return (response.content[0] as Anthropic.TextBlock).text;
       
     } catch (error) {
       console.error('Error getting reading assistance:', error);
@@ -366,7 +366,7 @@ User question: ${query}`
         .orderBy(desc(voiceBookmarks.createdAt))
         .limit(50);
       
-      return bookmarks.map(bookmark => ({
+      return bookmarks.map((bookmark: typeof voiceBookmarks.$inferSelect) => ({
         id: bookmark.id,
         userId: bookmark.userId,
         bookId: bookmark.bookId,
@@ -395,16 +395,16 @@ User question: ${query}`
         .limit(100);
       
       const totalCommands = commands.length;
-      const averageAccuracy = commands.reduce((sum, cmd) => sum + (parseFloat(cmd.accuracy?.toString() || '0') || 0), 0) / totalCommands;
+      const averageAccuracy = commands.reduce((sum: number, cmd: typeof voiceCommands.$inferSelect) => sum + (parseFloat(cmd.accuracy?.toString() || '0') || 0), 0) / totalCommands;
       
-      const commandTypes = commands.reduce((acc, cmd) => {
+      const commandTypes = commands.reduce((acc: Record<string, number>, cmd: typeof voiceCommands.$inferSelect) => {
         const context = cmd.context as any;
         const action = context?.action || 'unknown';
         acc[action] = (acc[action] || 0) + 1;
         return acc;
       }, {} as Record<string, number>);
       
-      const recentActivity = commands.slice(0, 10).map(cmd => ({
+      const recentActivity = commands.slice(0, 10).map((cmd: typeof voiceCommands.$inferSelect) => ({
         command: cmd.command,
         accuracy: cmd.accuracy,
         executedAt: cmd.executedAt

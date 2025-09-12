@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { db } from './db';
-import { voiceProfiles, voiceLearningProgress, audiobooks, users } from '@shared/schema';
+import { voiceProfiles, voiceLearningProgress, audiobooks, users, books } from '@shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
 
 /*
@@ -51,6 +51,12 @@ export interface LanguageResult {
 }
 
 export interface AudioResult {
+  audioBuffer: Buffer;
+  duration: number;
+  format: string;
+}
+
+export interface AudioBufferResult {
   audioBuffer: Buffer;
   duration: number;
   format: string;
@@ -145,14 +151,14 @@ export class VoiceAIEngine {
       
     } catch (error) {
       console.error('Error generating audiobook:', error);
-      throw new Error(`Failed to generate audiobook: ${error.message}`);
+      throw new Error(`Failed to generate audiobook: ${(error as Error).message}`);
     }
   }
   
   /**
    * Real-time text synthesis for immediate voice output
    */
-  async synthesizeText(text: string, voiceProfile: VoiceProfile): Promise<AudioBuffer> {
+  async synthesizeText(text: string, voiceProfile: VoiceProfile): Promise<AudioBufferResult> {
     try {
       console.log(`🎵 Synthesizing text with voice profile: ${voiceProfile.voiceName}`);
       
@@ -171,11 +177,15 @@ export class VoiceAIEngine {
       };
       
       // Return a mock buffer (in production, this would be actual audio data)
-      return Buffer.from(JSON.stringify(audioMetadata));
+      return {
+        audioBuffer: Buffer.from(JSON.stringify(audioMetadata)),
+        duration: audioMetadata.duration,
+        format: audioMetadata.format
+      };
       
     } catch (error) {
       console.error('Error synthesizing text:', error);
-      throw new Error(`Failed to synthesize text: ${error.message}`);
+      throw new Error(`Failed to synthesize text: ${(error as Error).message}`);
     }
   }
   
@@ -215,7 +225,7 @@ export class VoiceAIEngine {
       
     } catch (error) {
       console.error('Error creating custom voice:', error);
-      throw new Error(`Failed to create custom voice: ${error.message}`);
+      throw new Error(`Failed to create custom voice: ${(error as Error).message}`);
     }
   }
   
@@ -239,7 +249,7 @@ export class VoiceAIEngine {
         }]
       });
       
-      const result = JSON.parse(response.content[0].text);
+      const result = JSON.parse((response.content[0] as Anthropic.TextBlock).text);
       
       return {
         language: result.language || 'en',
@@ -274,7 +284,7 @@ export class VoiceAIEngine {
         }]
       });
       
-      const translatedText = response.content[0].text;
+      const translatedText = (response.content[0] as Anthropic.TextBlock).text;
       
       // Generate audio for translated text
       const audioMetadata = {
@@ -294,7 +304,7 @@ export class VoiceAIEngine {
       
     } catch (error) {
       console.error('Error translating and narrating:', error);
-      throw new Error(`Failed to translate and narrate: ${error.message}`);
+      throw new Error(`Failed to translate and narrate: ${(error as Error).message}`);
     }
   }
   
@@ -314,7 +324,7 @@ export class VoiceAIEngine {
         }]
       });
       
-      const segments = JSON.parse(response.content[0].text);
+      const segments = JSON.parse((response.content[0] as Anthropic.TextBlock).text);
       return Array.isArray(segments) ? segments : [content];
       
     } catch (error) {
@@ -336,7 +346,7 @@ export class VoiceAIEngine {
         }]
       });
       
-      return response.content[0].text;
+      return (response.content[0] as Anthropic.TextBlock).text;
       
     } catch (error) {
       console.error('Error optimizing text for speech:', error);
@@ -385,7 +395,7 @@ export class VoiceAIEngine {
         .set({
           generationStatus: 'failed',
           metadata: {
-            error: error.message,
+            error: (error as Error).message,
             failedAt: new Date().toISOString()
           }
         })
