@@ -19157,7 +19157,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               messages: [{ role: 'user', content: aiPrompt }]
             });
             
-            newQuote.reflection = response.content[0].text.trim();
+            const first = response.content[0];
+            newQuote.reflection = (first && 'text' in first) ? first.text.trim() : '';
             console.log('🤖 Generated Nexus One reflection for founding member');
           }
         } catch (aiError) {

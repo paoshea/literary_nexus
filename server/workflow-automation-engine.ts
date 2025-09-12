@@ -533,7 +533,8 @@ export class WorkflowAutomationEngine {
       }]
     });
     
-    const analysis = response.content[0].text;
+    const first = response.content[0];
+    const analysis = (first && 'text' in first) ? first.text : JSON.stringify(first);
     
     return {
       stepId: step.id,
@@ -552,13 +553,13 @@ export class WorkflowAutomationEngine {
     const script = (step.inputData as any)?.automationScript;
     
     // Simulate automated action execution
-    const actions = {
+    const actions: Record<string, () => unknown> = {
       formatForPublishing: () => ({ formatted: true, platforms: ['epub', 'pdf', 'web'] }),
       setupDistribution: () => ({ channels: ['kindle', 'apple_books', 'google_play'], metadata_complete: true }),
       deployCampaign: () => ({ platforms: ['social_media', 'email', 'blog'], scheduled: true })
     };
     
-    const actionResult = actions[script] ? actions[script]() : { message: 'Action executed' };
+    const actionResult = actions[script]?.() ?? { message: 'Action executed' };
     
     return {
       stepId: step.id,
