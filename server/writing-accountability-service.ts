@@ -218,7 +218,7 @@ Provide JSON response with:
           draftText: prompt,
           expansionType: 'continue_story',
           styleOptions: { tone: 'maintain_original', perspective: 'maintain_original', voice: 'maintain_original' },
-          targetLength: 'medium'
+          targetLength: 'double'
         }
       );
       return JSON.parse(response.generatedContent);
@@ -380,7 +380,7 @@ Provide detailed analysis as JSON with:
           draftText: prompt,
           expansionType: 'continue_story',
           styleOptions: { tone: 'maintain_original', perspective: 'maintain_original', voice: 'maintain_original' },
-          targetLength: 'medium'
+          targetLength: 'double'
         }
       );
       return JSON.parse(response.generatedContent);
