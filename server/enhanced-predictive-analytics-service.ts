@@ -185,8 +185,7 @@ class EnhancedPredictiveAnalyticsService {
       const businessInsights = await this.generateBusinessInsights(
         mlPrediction, 
         trendAnalysis, 
-        trainingData,
-        user
+        trainingData
       );
       
       // Step 6: Calculate comprehensive confidence scores
