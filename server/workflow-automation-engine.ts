@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { db } from './db';
-import { workflowDefinitions, workflowExecutions, workflowSteps, books, chapters, users } from '@shared/schema';
+import { workflowDefinitions, workflowExecutions, workflowSteps, books, chapters, users, type WorkflowStep } from '@shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
 
 /*
@@ -63,6 +63,8 @@ export interface StepResult {
   errorMessage?: string;
   aiInsights?: any;
 }
+
+// Use the database-generated WorkflowStep type to avoid implicit any
 
 /**
  * Workflow Automation Engine - Intelligent publishing and content workflows
@@ -479,7 +481,7 @@ export class WorkflowAutomationEngine {
         .where(eq(workflowSteps.executionId, executionId))
         .orderBy(workflowSteps.stepNumber);
       
-      const completedSteps = steps.filter(s => s.status === 'completed').length;
+      const completedSteps = steps.filter((s: WorkflowStep) => s.status === 'completed').length;
       const progress = Math.round((completedSteps / steps.length) * 100);
       
       return {
@@ -495,7 +497,7 @@ export class WorkflowAutomationEngine {
         completedAt: execution.completedAt || undefined,
         metadata: {
           ...execution.executionData as any,
-          steps: steps.map(s => ({
+          steps: steps.map((s: WorkflowStep) => ({
             stepNumber: s.stepNumber,
             stepName: s.stepName,
             status: s.status,
@@ -607,7 +609,7 @@ export class WorkflowAutomationEngine {
         eq(workflowSteps.status, 'completed')
       ));
     
-    const completedStepNumbers = completedSteps.map(s => s.stepNumber);
+    const completedStepNumbers = completedSteps.map((s: WorkflowStep) => s.stepNumber);
     return dependencies.every(dep => completedStepNumbers.includes(dep));
   }
   
@@ -616,8 +618,8 @@ export class WorkflowAutomationEngine {
       .from(workflowSteps)
       .where(eq(workflowSteps.executionId, executionId));
     
-    const completedSteps = steps.filter(s => s.status === 'completed').length;
-    const currentStep = Math.max(...steps.filter(s => s.status !== 'pending').map(s => s.stepNumber), 0);
+    const completedSteps = steps.filter((s: WorkflowStep) => s.status === 'completed').length;
+    const currentStep = Math.max(...steps.filter((s: WorkflowStep) => s.status !== 'pending').map((s: WorkflowStep) => s.stepNumber), 0);
     
     await db.update(workflowExecutions)
       .set({
