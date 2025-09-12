@@ -1243,9 +1243,9 @@ export default function PlatformAdmin() {
                 <CardTitle>Most Popular Emoji Reactions</CardTitle>
               </CardHeader>
               <CardContent>
-                {emojiAnalytics?.topEmojis?.length ? (
+                {(emojiAnalytics as any)?.topEmojis?.length ? (
                   <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={emojiAnalytics.topEmojis}>
+                    <BarChart data={(emojiAnalytics as any).topEmojis}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="emoji" />
                       <YAxis />
