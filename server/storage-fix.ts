@@ -117,12 +117,13 @@ export class FixedDatabaseStorage {
       });
 
       // Get mood trends (last 7 days)
+      const sevenDaysAgoString = sevenDaysAgo.toISOString().split('T')[0]; // Convert to YYYY-MM-DD format
       const moodEntries = await db
         .select()
         .from(writingMoodEntries)
         .where(and(
           eq(writingMoodEntries.userId, userId),
-          gte(writingMoodEntries.date, sevenDaysAgo)
+          gte(writingMoodEntries.date, sevenDaysAgoString)
         ))
         .orderBy(desc(writingMoodEntries.date));
 
