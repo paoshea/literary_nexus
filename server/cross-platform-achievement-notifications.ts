@@ -1,11 +1,10 @@
 import { db } from "./db";
 import {
-  enhancedNotifications,
   users,
   readingCompanionMatches,
   writingAccountabilityPartnerships,
   bookClubs,
-  bookClubMembers,
+  bookClubMemberships,
 } from "@shared/schema";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { enhancedNotificationService } from "./enhanced-notification-service";
@@ -566,9 +565,9 @@ export class CrossPlatformAchievementNotifications {
 
   private async getUserBookClubs(userId: string): Promise<string[]> {
     const memberships = await db
-      .select({ bookClubId: bookClubMembers.bookClubId })
-      .from(bookClubMembers)
-      .where(eq(bookClubMembers.userId, userId));
+      .select({ bookClubId: bookClubMemberships.clubId })
+      .from(bookClubMemberships)
+      .where(eq(bookClubMemberships.userId, userId));
     
     return memberships.map(m => m.bookClubId.toString());
   }
@@ -585,9 +584,9 @@ export class CrossPlatformAchievementNotifications {
   private async shareWithBookClub(clubId: string, notification: CrossPlatformNotification): Promise<void> {
     // Get book club members and notify them
     const members = await db
-      .select({ userId: bookClubMembers.userId })
-      .from(bookClubMembers)
-      .where(eq(bookClubMembers.bookClubId, parseInt(clubId)));
+      .select({ userId: bookClubMemberships.userId })
+      .from(bookClubMemberships)
+      .where(eq(bookClubMemberships.clubId, parseInt(clubId)));
 
     for (const member of members) {
       if (member.userId !== notification.userId) {
