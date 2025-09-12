@@ -110,6 +110,17 @@ export class UsageLimitService {
         };
       }
 
+      // Check if user is a Founding Member - they also have unlimited AI access
+      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.lifetimeMembership);
+      if (isFoundingMember) {
+        console.log(`🌟 Founding member unlimited AI access granted for user ${userId}`);
+        return {
+          allowed: true,
+          currentUsage: 0,
+          limit: -1
+        };
+      }
+
       const subscription = await storage.getUserSubscription(userId);
       
       if (!subscription) {

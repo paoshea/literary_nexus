@@ -19129,7 +19129,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Prepare quote data
       const finalAuthor = author === 'Custom' ? customAuthor : author;
-      const newQuote = {
+      const newQuote: any = {
         id: Date.now(),
         text: quoteText,
         author: finalAuthor,
@@ -19137,7 +19137,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         theme: theme || 'inspiration',
         reflection: reflection || '',
         addedAt: new Date().toISOString(),
-        addedBy: userId
+        addedBy: userId,
+        aiReflectionFailed: false,
+        aiFailureMessage: undefined
       };
       
       // Add AI reflection for founding members if reflection is empty
@@ -19162,7 +19164,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log('🤖 Generated Nexus One reflection for founding member');
           }
         } catch (aiError) {
-          console.log('AI reflection generation failed, continuing without reflection');
+          console.log('AI reflection generation failed, continuing without reflection:', aiError);
+          // Add a flag to indicate AI failure for frontend handling
+          newQuote.aiReflectionFailed = true;
+          newQuote.aiFailureMessage = "Our AI assistant is currently taking a mental health break 🧘‍♂️. Consider adding your own personal reflection to make this quote truly yours!";
         }
       }
       
