@@ -573,7 +573,7 @@ export class CrossPlatformAchievementNotifications {
       .from(bookClubMemberships)
       .where(eq(bookClubMemberships.userId, userId));
     
-    return memberships.map(m => m.bookClubId.toString());
+    return memberships.map((m: any) => m.bookClubId.toString());
   }
 
   private async getUserWritingPartners(userId: string): Promise<string[]> {
@@ -582,7 +582,7 @@ export class CrossPlatformAchievementNotifications {
       .from(writingAccountabilityPartnerships)
       .where(sql`${writingAccountabilityPartnerships.authorId} = ${userId} OR ${writingAccountabilityPartnerships.partnerId} = ${userId}`);
     
-    return partnerships.map(p => p.authorId === userId ? p.partnerId : p.authorId);
+    return partnerships.map((p: any) => p.authorId === userId ? p.partnerId : p.authorId);
   }
 
   private async shareWithBookClub(clubId: string, notification: CrossPlatformNotification): Promise<void> {
