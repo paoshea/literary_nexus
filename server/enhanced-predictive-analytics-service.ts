@@ -436,11 +436,11 @@ class EnhancedPredictiveAnalyticsService {
       const activeUsers = users.filter(user => new Date(user.created_at) < weekEnd);
       
       let weeklyRevenue = 0;
-      const tierRevenue = {};
+      const tierRevenue: Record<string, number> = {};
       
       for (const tier of Object.keys(tierPricing)) {
         const tierUsers = activeUsers.filter(u => u.tier === tier).length;
-        const tierRev = tierUsers * tierPricing[tier];
+        const tierRev = tierUsers * tierPricing[tier as keyof typeof tierPricing];
         tierRevenue[tier] = tierRev;
         weeklyRevenue += tierRev;
       }
@@ -583,7 +583,7 @@ class EnhancedPredictiveAnalyticsService {
       '1year': 2.8
     };
     
-    const multiplier = timeMultipliers[timeframe] || 1.1;
+    const multiplier = timeMultipliers[timeframe as keyof typeof timeMultipliers] || 1.1;
     const projection = Math.max(1, avgUsers * (1 + growth) * multiplier);
     
     console.log('Final user projection:', projection);
