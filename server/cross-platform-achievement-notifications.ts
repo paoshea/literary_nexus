@@ -446,7 +446,8 @@ export class CrossPlatformAchievementNotifications {
     
     type TierKey = keyof typeof tierPriority;
     const tier = achievementData.tier as TierKey;
-    return tierPriority[tier] || 'medium';
+    const fallback: 'medium' = 'medium';
+    return tierPriority[tier] ?? fallback;
   }
 
   private determinePlatforms(preferences: NotificationPreferences, achievementData: any): any {
