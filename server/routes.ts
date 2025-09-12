@@ -18134,8 +18134,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           foundingMemberNumber: null,
           stripeCustomerId: null,
           stripeSubscriptionId: null,
-          emailNotifications: true,
-          twitterHandle: null
+          emailNotifications: true
         };
       }
       
