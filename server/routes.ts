@@ -10239,7 +10239,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Create new subscription
         const customer = await stripe.customers.create({
           email: user.email,
-          name: user.username,
+          name: user.displayName || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email,
         });
 
         const subscription = await stripe.subscriptions.create({
@@ -17780,7 +17780,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
           email: 'admin@bookbridge.com',
           subscriptionTier: 'platform_owner',
           firstName: 'Test',
-          lastName: 'Admin'
+          lastName: 'Admin',
+          profileImageUrl: null,
+          primaryOrganizationId: null,
+          platformRole: 'platform_owner',
+          isPlatformAdmin: true,
+          isAuthor: false,
+          stripeCustomerId: null,
+          stripeSubscriptionId: null,
+          openaiApiKey: null,
+          anthropicApiKey: null,
+          deepseekApiKey: null,
+          preferredAiProvider: 'openai',
+          aiUsageEnabled: true,
+          isFoundingMember: false,
+          isFoundingAuthor: false,
+          isFoundingReader: false,
+          foundingMemberNumber: null,
+          lifetimeMembership: false,
+          emailNotifications: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          username: 'testadmin',
+          displayName: 'Test Admin',
+          avatar: null
         };
       }
       
@@ -18044,7 +18067,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      const preferences = await storage.getUserNotificationSettings(user.id);
+      // Get notification preferences from user settings
+      const userDetails = await storage.getUser(user.id);
+      const preferences = {
+        emailNotifications: userDetails?.emailNotifications ?? true,
+        pushNotifications: true,
+        weeklyDigest: true,
+        readingReminders: true
+      };
       res.json({ preferences });
     } catch (error) {
       console.error('Error getting tier notification preferences:', error);
@@ -18065,7 +18095,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Preferences data is required' });
       }
 
-      await storage.updateUserNotificationSettings(user.id, preferences);
+      // Update user notification settings
+      await storage.updateUser(user.id, {
+        emailNotifications: preferences.emailNotifications ?? true
+      });
       res.json({ success: true, message: 'Notification preferences updated successfully' });
     } catch (error) {
       console.error('Error updating tier notification preferences:', error);

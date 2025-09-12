@@ -183,12 +183,12 @@ export function setupPlatformAnalyticsAPI(app: Express) {
         booksCreatedThisWeek: booksCreatedThisWeek[0]?.count || 0,
         chaptersCreatedThisWeek: chaptersCreatedThisWeek[0]?.count || 0,
         estimatedWordsToday: (chaptersCreatedToday[0]?.count || 0) * 500, // Estimate 500 words per chapter
-        booksByStatus: booksByStatus.map(status => ({
+        booksByStatus: booksByStatus.map((status: any) => ({
           status: status.status || 'draft',
           count: status.count,
           percentage: Math.round((status.count / (totalBooks[0]?.count || 1)) * 100)
         })),
-        topAuthors: topAuthors.map(author => ({
+        topAuthors: topAuthors.map((author: any) => ({
           userId: author.authorUserId,
           name: author.author,
           bookCount: author.bookCount
