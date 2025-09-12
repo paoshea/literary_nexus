@@ -1010,34 +1010,6 @@ Generate insights in this JSON format:
   /**
    * Helper methods for statistical analysis
    */
-  private calculateStatisticalFallback(trainingData: any, type: string, timeframe: string): MLModelPrediction {
-    const recentData = trainingData.revenue.slice(-8);
-    const avgGrowth = this.calculateGrowthRate(recentData);
-    const baseValue = recentData[recentData.length - 1]?.revenue || 0;
-    
-    const multiplier = this.getTimeframeMultiplier(timeframe);
-    const predictedValue = baseValue * (1 + avgGrowth) ** multiplier;
-
-    return {
-      value: Math.round(predictedValue),
-      confidence: 0.75,
-      factors: [
-        { name: "Historical Growth", impact: 0.6, importance: 0.8 },
-        { name: "Seasonal Trends", impact: 0.3, importance: 0.6 },
-        { name: "Market Conditions", impact: 0.1, importance: 0.4 }
-      ],
-      seasonality: {
-        trend: avgGrowth > 0 ? 'increasing' : avgGrowth < 0 ? 'decreasing' : 'stable',
-        cyclical: true,
-        seasonalFactors: [
-          { period: "Q1", multiplier: 1.1 },
-          { period: "Q2", multiplier: 0.9 },
-          { period: "Q3", multiplier: 0.8 },
-          { period: "Q4", multiplier: 1.2 }
-        ]
-      }
-    };
-  }
 
   private generateHistoricalValidation(type: string, timeframe: string): HistoricalValidation[] {
     const validations: HistoricalValidation[] = [];
