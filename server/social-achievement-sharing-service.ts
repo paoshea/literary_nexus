@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { storage } from "./storage";
 import {
   enhancedAchievementProgress,
   userAchievements,
@@ -154,7 +155,8 @@ export class SocialAchievementSharingService {
 
     // Notify accountability partners
     for (const partnerId of partnerIds) {
-      await enhancedNotificationService.createNotification(partnerId, {
+      await storage.createNotification({
+        userId: partnerId,
         type: 'partner_achievement',
         title: '🎉 Partner Achievement!',
         message: `${share.celebrationMessage}`,
