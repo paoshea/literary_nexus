@@ -131,7 +131,7 @@ class WritingAnalyticsSeeder {
     // Insert comprehensive user analytics entries
     const analyticsEntries: InsertUserAnalytics[] = dailyEntries.map(entry => ({
       userId,
-      date: entry.date,
+      date: entry.date.toISOString().split('T')[0], // Convert Date to YYYY-MM-DD string
       wordsWritten: entry.wordsWritten,
       chaptersCompleted: entry.chaptersCompleted,
       readingTime: entry.readingTime,
