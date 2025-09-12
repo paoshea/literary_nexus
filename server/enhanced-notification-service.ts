@@ -53,6 +53,24 @@ interface SalesAnalyticsData {
 class EnhancedNotificationService {
   
   /**
+   * Passthrough method for creating notifications directly
+   * Used by other services that need simple notification creation
+   */
+  async createNotification(userId: string, payload: {
+    type: string;
+    title: string;
+    message: string;
+    actionUrl?: string;
+    priority?: string;
+    metadata?: Record<string, any>;
+  }): Promise<any> {
+    return await storage.createNotification({
+      userId,
+      ...payload
+    });
+  }
+  
+  /**
    * Initialize notification templates for all subscription tiers
    */
   async initializeNotificationTemplates(): Promise<void> {
