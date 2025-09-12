@@ -1126,7 +1126,7 @@ export default function PlatformAdmin() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {foundingMembersData.allMembers.map((member: any) => (
+                    {foundingMembersData?.allMembers?.map((member: any) => (
                       <TableRow key={member.id}>
                         <TableCell>
                           <Badge variant="outline">#{member.foundingMemberNumber}</Badge>
