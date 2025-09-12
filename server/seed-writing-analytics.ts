@@ -137,8 +137,8 @@ class WritingAnalyticsSeeder {
       readingTime: entry.readingTime,
       booksCompleted: entry.booksCompleted,
       commentsReceived: Math.floor(Math.random() * 5),
-      averageRating: entry.wordsWritten > 0 ? Math.round((4.0 + Math.random() * 1.0) * 10) / 10 : 0,
-      readerRetention: entry.wordsWritten > 0 ? Math.round(75 + Math.random() * 20) : 0,
+      averageRating: entry.wordsWritten > 0 ? (Math.round((4.0 + Math.random() * 1.0) * 10) / 10).toString() : '0',
+      readerRetention: entry.wordsWritten > 0 ? (Math.round(75 + Math.random() * 20)).toString() : '0',
       revenue: entry.revenue,
       salesCount: entry.salesCount,
       salesRevenue: entry.revenue,
@@ -228,10 +228,10 @@ class WritingAnalyticsSeeder {
         userId,
         goalType: 'daily_words',
         targetValue: pattern.baseWordsPerDay,
-        currentValue: Math.round(totalWords / dailyEntries.length),
-        targetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
-        isCompleted: false,
-        description: 'Daily writing target',
+        currentProgress: Math.round(totalWords / dailyEntries.length),
+        deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+        isActive: true,
+        metadata: { description: 'Daily writing target' },
         createdAt: new Date(),
         updatedAt: new Date()
       },
@@ -239,10 +239,10 @@ class WritingAnalyticsSeeder {
         userId,
         goalType: 'weekly_sessions',
         targetValue: 5,
-        currentValue: Math.round(totalSessions / 17), // ~17 weeks of data
-        targetDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
-        isCompleted: false,
-        description: 'Weekly writing sessions',
+        currentProgress: Math.round(totalSessions / 17), // ~17 weeks of data
+        deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
+        isActive: true,
+        metadata: { description: 'Weekly writing sessions' },
         createdAt: new Date(),
         updatedAt: new Date()
       },
@@ -250,10 +250,10 @@ class WritingAnalyticsSeeder {
         userId,
         goalType: 'monthly_chapters',
         targetValue: 4,
-        currentValue: Math.round(totalChapters / 4), // 4 months of data
-        targetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
-        isCompleted: totalChapters >= 16,
-        description: 'Monthly chapter completion goal',
+        currentProgress: Math.round(totalChapters / 4), // 4 months of data
+        deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+        isActive: totalChapters < 16,
+        metadata: { description: 'Monthly chapter completion goal', isCompleted: totalChapters >= 16 },
         createdAt: new Date(),
         updatedAt: new Date()
       }
@@ -321,7 +321,12 @@ class WritingAnalyticsSeeder {
         wordsWritten: 0,
         sessionsCount: 0,
         averageSessionLength: 0,
-        chaptersCompleted: 0
+        chaptersCompleted: 0,
+        readingTime: Math.round(15 + Math.random() * 45), // Still might read
+        booksCompleted: Math.random() > 0.99 ? 1 : 0, // Rare book completion
+        engagementScore: Math.round(Math.random() * 10), // Low engagement
+        revenue: 0,
+        salesCount: 0
       };
     }
     
