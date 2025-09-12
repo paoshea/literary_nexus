@@ -1112,7 +1112,7 @@ export default function PlatformAdmin() {
               </div>
             </CardHeader>
             <CardContent>
-              {foundingMembersData?.allMembers?.length > 0 ? (
+              {(foundingMembersData?.allMembers?.length || 0) > 0 ? (
                 <Table>
                   <TableHeader>
                     <TableRow>
