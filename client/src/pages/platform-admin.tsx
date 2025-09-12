@@ -1180,7 +1180,7 @@ export default function PlatformAdmin() {
                   <div>
                     <p className="text-sm text-pink-700">Total Reactions</p>
                     <p className="text-2xl font-bold text-pink-800">
-                      {emojiAnalytics?.totalReactions?.toLocaleString() || '0'}
+                      {(emojiAnalytics as any)?.totalReactions?.toLocaleString() || '0'}
                     </p>
                   </div>
                   <div className="text-2xl">❤️</div>
