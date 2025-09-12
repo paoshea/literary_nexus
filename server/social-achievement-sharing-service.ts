@@ -126,7 +126,7 @@ export class SocialAchievementSharingService {
       .where(sql`${writingAccountabilityPartnerships.authorId} = ${userId} OR ${writingAccountabilityPartnerships.partnerId} = ${userId}`)
       .where(eq(writingAccountabilityPartnerships.status, 'active'));
 
-    const partnerIds = partnerships.map(p => 
+    const partnerIds = partnerships.map((p: any) => 
       p.authorId === userId ? p.partnerId : p.authorId
     );
 
@@ -258,7 +258,8 @@ export class SocialAchievementSharingService {
       });
 
       // Send notification
-      await enhancedNotificationService.createNotification(participant.userId, {
+      await storage.createNotification({
+        userId: participant.userId,
         type: 'group_milestone',
         title: '🚀 Group Milestone Achieved!',
         message,
@@ -289,7 +290,8 @@ export class SocialAchievementSharingService {
     // For now, just send a notification to the original achiever
     const share = await this.getSocialShare(shareId);
     if (share) {
-      await enhancedNotificationService.createNotification(share.userId, {
+      await storage.createNotification({
+        userId: share.userId,
         type: 'achievement_reaction',
         title: '❤️ Achievement Reaction',
         message: `Someone ${reaction} your achievement: ${share.achievementName}${message ? ` - "${message}"` : ''}`,
@@ -361,14 +363,15 @@ export class SocialAchievementSharingService {
       .select({ userId: bookClubMemberships.userId })
       .from(bookClubMemberships)
       .where(and(
-        eq(bookClubMemberships.bookClubId, parseInt(bookClubId)),
-        eq(bookClubMemberships.status, 'active')
+        eq(bookClubMemberships.clubId, parseInt(bookClubId)),
+        eq(bookClubMemberships.isActive, true)
       ));
 
     // Notify each member
     for (const member of members) {
       if (member.userId !== share.userId) { // Don't notify the achiever
-        await enhancedNotificationService.createNotification(member.userId, {
+        await storage.createNotification({
+          userId: member.userId,
           type: 'book_club_achievement',
           title: '📚 Club Member Achievement!',
           message: share.celebrationMessage,
@@ -390,10 +393,11 @@ export class SocialAchievementSharingService {
     const members = await db
       .select({ userId: bookClubMemberships.userId })
       .from(bookClubMemberships)
-      .where(eq(bookClubMemberships.bookClubId, parseInt(bookClubId)));
+      .where(eq(bookClubMemberships.clubId, parseInt(bookClubId)));
 
     for (const member of members) {
-      await enhancedNotificationService.createNotification(member.userId, {
+      await storage.createNotification({
+        userId: member.userId,
         type: 'book_club_milestone',
         title: '🎉 Club Milestone Celebration!',
         message: `Your book club has achieved an amazing milestone! ${celebration.celebrationData.clubMilestone?.description}`,
