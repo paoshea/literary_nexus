@@ -422,7 +422,9 @@ Provide compatibility analysis as JSON with:
   private findDominantMoods(moodEntries: ReadingMoodEntry[]): string[] {
     const moodCounts: Record<string, number> = {};
     moodEntries.forEach(entry => {
-      moodCounts[entry.mood] = (moodCounts[entry.mood] || 0) + 1;
+      if (entry.mood) { // Guard against null/undefined mood values
+        moodCounts[entry.mood] = (moodCounts[entry.mood] || 0) + 1;
+      }
     });
     
     return Object.entries(moodCounts)
