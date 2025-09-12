@@ -111,7 +111,6 @@ export class SocialGamificationService {
       
       // Create notification for recipient
       await this.storage.createNotification({
-        id: `notif_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         userId: recipientId,
         type: "friend_request",
         title: "New Friend Request",
@@ -170,9 +169,9 @@ export class SocialGamificationService {
           const userStats = await this.storage.getUserGamificationStats(friendId);
           friends.push({
             id: friendId,
-            username: friendUser.username || 'Unknown',
-            displayName: friendUser.displayName || friendUser.username || 'Unknown',
-            avatar: friendUser.avatar,
+            username: `${friendUser.firstName || ''} ${friendUser.lastName || ''}`.trim() || 'Unknown',
+            displayName: `${friendUser.firstName || ''} ${friendUser.lastName || ''}`.trim() || 'Unknown',
+            avatar: friendUser.profileImageUrl || undefined,
             level: userStats?.level || 1,
             achievements: userStats?.totalAchievements || 0,
             mutualFriends: 0, // Calculate mutual friends
@@ -200,9 +199,9 @@ export class SocialGamificationService {
             id: activity.id,
             friend: {
               id: activity.friendId,
-              username: friend.username || 'Unknown',
-              displayName: friend.displayName || friend.username || 'Unknown',
-              avatar: friend.avatar
+              username: `${friend.firstName || ''} ${friend.lastName || ''}`.trim() || 'Unknown',
+              displayName: `${friend.firstName || ''} ${friend.lastName || ''}`.trim() || 'Unknown',
+              avatar: friend.profileImageUrl || undefined
             },
             activityType: activity.activityType,
             activityData: activity.activityData,
@@ -333,7 +332,7 @@ export class SocialGamificationService {
   // Community Challenges
   async getActiveChallenges(userId: string): Promise<CommunityChallengeSummary[]> {
     try {
-      const challenges = await this.storage.getActiveCommunityLengthes();
+      const challenges = await this.storage.getActiveCommunityChallenge();
       const summaries: CommunityChallengeSummary[] = [];
 
       for (const challenge of challenges) {
@@ -372,7 +371,7 @@ export class SocialGamificationService {
 
   async joinChallenge(challengeId: string, userId: string, teamId?: string): Promise<{ success: boolean; message: string }> {
     try {
-      const challenge = await this.storage.getCommunityLengthById(challengeId);
+      const challenge = await this.storage.getCommunityChallengeById(challengeId);
       if (!challenge) {
         return { success: false, message: "Challenge not found" };
       }
@@ -391,7 +390,7 @@ export class SocialGamificationService {
       await this.storage.createChallengeParticipant(participant);
       
       // Update challenge participant count
-      await this.storage.updateCommunityLengthParticipantCount(challengeId, 1);
+      await this.storage.updateCommunityChallengeParticipantCount(challengeId, 1);
 
       return { success: true, message: "Successfully joined challenge" };
     } catch (error) {
@@ -507,4 +506,6 @@ export class SocialGamificationService {
   }
 }
 
-export const socialGamificationService = new SocialGamificationService(DatabaseStorage.getInstance());
+import { storage } from './storage';
+
+export const socialGamificationService = new SocialGamificationService(storage);

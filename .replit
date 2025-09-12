@@ -15,8 +15,8 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 33157
-externalPort = 3000
+localPort = 45091
+externalPort = 3001
 
 [workflows]
 runButton = "Start Dev Server"
@@ -49,3 +49,4 @@ task = "shell.exec"
 args = "npm run dev"
 
 [agent]
+integrations = ["javascript_stripe:1.0.0"]

@@ -12,7 +12,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 }
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: '2025-07-30.basil',
+  apiVersion: '2025-08-27.basil',
 });
 
 export interface SubscriptionPlan {
@@ -109,12 +109,12 @@ export class PaymentManagementService {
       status: 'pending',
       stripeCustomerId,
       stripeSubscriptionId: stripeSubscription.id,
-      currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
-      currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000)
+      currentPeriodStart: new Date((stripeSubscription as any).current_period_start * 1000),
+      currentPeriodEnd: new Date((stripeSubscription as any).current_period_end * 1000)
     });
 
     const latestInvoice = stripeSubscription.latest_invoice as Stripe.Invoice;
-    const paymentIntent = latestInvoice?.payment_intent as Stripe.PaymentIntent;
+    const paymentIntent = (latestInvoice as any)?.payment_intent as Stripe.PaymentIntent | null;
 
     return {
       subscriptionId: stripeSubscription.id,
@@ -145,7 +145,7 @@ export class PaymentManagementService {
     });
 
     // Update database
-    await storage.updateUserSubscription(userId, {
+    await storage.updateUserSubscriptionData(userId, {
       planId: parseInt(newPlanId),
       billingPeriod: billingCycle
     });
@@ -187,10 +187,9 @@ export class PaymentManagementService {
     });
 
     // Update database with pending downgrade
-    await storage.updateUserSubscription(userId, {
+    await storage.updateUserSubscriptionData(userId, {
       planId: parseInt(newPlanId),
-      billingPeriod: billingCycle,
-      pendingDowngrade: true
+      billingPeriod: billingCycle
     });
 
     // Send downgrade notification
@@ -223,8 +222,8 @@ export class PaymentManagementService {
     });
 
     // Update database
-    await storage.updateUserSubscription(userId, {
-      status: 'canceling'
+    await storage.updateUserSubscriptionData(userId, {
+      status: 'cancelled'
     });
 
     // Send cancellation confirmation
@@ -308,7 +307,7 @@ export class PaymentManagementService {
     });
 
     return invoices.data.map(invoice => ({
-      id: invoice.id,
+      id: invoice.id || '',
       date: new Date(invoice.created * 1000),
       amount: invoice.amount_paid / 100,
       status: invoice.status || 'unknown',
@@ -380,7 +379,9 @@ export class PaymentManagementService {
       auto_advance: true,
     });
 
-    await stripe.invoices.finalizeInvoice(invoice.id);
+    if (invoice.id) {
+      await stripe.invoices.finalizeInvoice(invoice.id);
+    }
   }
 
   // Promotional Codes

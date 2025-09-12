@@ -21,7 +21,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 }
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2025-07-30.basil",
+  apiVersion: "2025-08-27.basil",
 });
 
 export class SubscriptionBackend {
@@ -194,21 +194,23 @@ export class SubscriptionBackend {
 
       // Get current usage for this resource type
       let currentUsage = 0;
-      switch (resourceType) {
-        case 'aiQueries':
-          currentUsage = usage.aiQueriesUsed || 0;
-          break;
-        case 'booksPublished':
-          currentUsage = usage.booksPublished || 0;
-          break;
-        case 'storageUsed':
-          currentUsage = usage.storageUsed || 0;
-          break;
-        case 'readerEngagements':
-          currentUsage = usage.readerEngagements || 0;
-          break;
-        default:
-          return false;
+      if (usage) {
+        switch (resourceType) {
+          case 'aiQueries':
+            currentUsage = usage.aiQueriesUsed || 0;
+            break;
+          case 'booksPublished':
+            currentUsage = usage.booksPublished || 0;
+            break;
+          case 'storageUsed':
+            currentUsage = usage.storageUsed || 0;
+            break;
+          case 'readerEngagements':
+            currentUsage = usage.readerEngagements || 0;
+            break;
+          default:
+            return false;
+        }
       }
 
       // Get plan limits
@@ -240,10 +242,12 @@ export class SubscriptionBackend {
           break;
       }
 
-      await db
-        .update(usageTracking)
-        .set(updateData)
-        .where(eq(usageTracking.id, usage.id));
+      if (usage) {
+        await db
+          .update(usageTracking)
+          .set(updateData)
+          .where(eq(usageTracking.id, usage.id));
+      }
 
       return true;
     } catch (error) {
@@ -254,7 +258,7 @@ export class SubscriptionBackend {
 
   // Get plan limits based on plan features
   private getPlanLimits(plan: SubscriptionPlan): { [key: string]: number } {
-    const features = plan.features || {};
+    const features = (plan.features as any) || {};
     return {
       aiQueries: features.aiQueries || 0,
       booksPublished: plan.maxBooks || 0,
@@ -363,9 +367,9 @@ export class SubscriptionBackend {
   async isUserSubscriptionActive(userId: string): Promise<boolean> {
     try {
       const subscription = await this.getUserSubscription(userId);
-      return subscription?.status === 'active' && 
-             subscription.currentPeriodEnd && 
-             new Date(subscription.currentPeriodEnd) > new Date();
+      return !!(subscription?.status === 'active' && 
+               subscription.currentPeriodEnd && 
+               new Date(subscription.currentPeriodEnd) > new Date());
     } catch (error) {
       console.error('Error checking subscription status:', error);
       return false;

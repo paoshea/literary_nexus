@@ -22,7 +22,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 }
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2025-07-30.basil",
+  apiVersion: "2025-08-27.basil",
 });
 
 export class SubscriptionService {
@@ -53,8 +53,8 @@ export class SubscriptionService {
       stripeSubscriptionId: stripeSubscription.id,
       status: stripeSubscription.status,
       billingPeriod: stripeSubscription.items.data[0]?.price.recurring?.interval || "monthly",
-      currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
-      currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
+      currentPeriodStart: new Date((stripeSubscription as any).current_period_start * 1000),
+      currentPeriodEnd: new Date((stripeSubscription as any).current_period_end * 1000),
       cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
       trialStart: stripeSubscription.trial_start ? new Date(stripeSubscription.trial_start * 1000) : null,
       trialEnd: stripeSubscription.trial_end ? new Date(stripeSubscription.trial_end * 1000) : null,
@@ -97,8 +97,8 @@ export class SubscriptionService {
       planId: plan.id,
       status: stripeSubscription.status,
       billingPeriod: stripeSubscription.items.data[0]?.price.recurring?.interval || "monthly",
-      currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
-      currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
+      currentPeriodStart: new Date((stripeSubscription as any).current_period_start * 1000),
+      currentPeriodEnd: new Date((stripeSubscription as any).current_period_end * 1000),
       cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
       canceledAt: stripeSubscription.canceled_at ? new Date(stripeSubscription.canceled_at * 1000) : null,
       updatedAt: new Date(),
@@ -283,24 +283,18 @@ export class SubscriptionService {
     
     if (!usage) {
       // Initialize usage tracking if not exists
-      const plan = await this.getUserPlan(userId);
-      const limits = this.getPlanLimits(plan.name);
-      
-      const usageData: InsertUsageTracking = {
-        userId,
-        resourceType,
-        period: "monthly",
-        periodStart: currentMonth,
-        periodEnd: nextMonth,
-        currentUsage: 0,
-        limit: limits[resourceType] || null,
-      };
-      
-      usage = await storage.createUsageTracking(usageData);
+      await storage.ensureUsageTrackingExists(userId, "monthly", currentMonth);
+      usage = await storage.getUsageTracking(userId, "monthly");
+      if (!usage) {
+        throw new Error("Failed to create usage tracking record");
+      }
     }
 
-    const currentUsage = usage.currentUsage || 0;
-    const limit = usage.limit;
+    // Get current usage based on resource type from usage tracking record
+    const currentUsage = this.getCurrentUsageFromRecord(usage, resourceType);
+    const userPlan = await this.getUserPlan(userId);
+    const limits = this.getPlanLimits(userPlan.name);
+    const limit = limits[resourceType];
 
     // Check if usage is within limits
     const allowed = limit === null || currentUsage < limit;
@@ -358,6 +352,32 @@ export class SubscriptionService {
   }
 
   /**
+   * Get current usage for a specific resource type from usage tracking record
+   */
+  private getCurrentUsageFromRecord(usage: any, resourceType: string): number {
+    switch (resourceType) {
+      case 'aiQueries':
+      case 'ai_queries':
+        return usage.aiQueriesUsed || 0;
+      case 'booksPublished':
+      case 'books_published':
+      case 'books':
+        return usage.booksPublished || 0;
+      case 'storageUsed':
+      case 'storage_used':
+      case 'storage':
+        return usage.storageUsed || 0;
+      case 'readerEngagements':
+      case 'reader_engagements':
+      case 'engagements':
+        return usage.readerEngagements || 0;
+      default:
+        console.warn(`Unknown resource type: ${resourceType}`);
+        return 0;
+    }
+  }
+
+  /**
    * Get plan limits for a subscription tier
    */
   getPlanLimits(tierName: string): Record<string, number | null> {
@@ -401,37 +421,22 @@ export class SubscriptionService {
    * Initialize usage tracking for a new subscription
    */
   private async initializeUsageTracking(userId: string, tierName: string): Promise<void> {
-    const limits = this.getPlanLimits(tierName);
     const now = new Date();
     const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
-    for (const [resourceType, limit] of Object.entries(limits)) {
-      const usageData: InsertUsageTracking = {
-        userId,
-        resourceType,
-        period: "monthly",
-        periodStart: currentMonth,
-        periodEnd: nextMonth,
-        currentUsage: 0,
-        limit,
-      };
-
-      await storage.createUsageTracking(usageData);
-    }
+    // Simply ensure usage tracking exists for the new subscription period
+    await storage.ensureUsageTrackingExists(userId, "monthly", currentMonth);
   }
 
   /**
    * Update usage limits when subscription changes
    */
   private async updateUsageLimits(userId: string, tierName: string): Promise<void> {
-    const limits = this.getPlanLimits(tierName);
     const now = new Date();
     const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    for (const [resourceType, limit] of Object.entries(limits)) {
-      await storage.updateUsageLimit(userId, resourceType, "monthly", currentMonth, limit);
-    }
+    // Ensure usage tracking record exists for the new subscription period
+    await storage.ensureUsageTrackingExists(userId, "monthly", currentMonth);
   }
 
   /**

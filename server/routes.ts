@@ -1838,7 +1838,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
       }
 
-      const notificationId = parseInt(req.params.notificationId);
+      const notificationId = req.params.notificationId;
       await storage.markNotificationAsRead(notificationId);
       res.json({ success: true });
     } catch (error) {
@@ -16891,7 +16891,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             metadata: data || {}
           };
 
-          await notificationService.notifyPlatformEvent(eventData.type, eventData.userId);
+          await notificationService.notifyPlatformEvent(eventData.userId, eventData.type, eventData);
         }
       } catch (emailError) {
         console.error('Error sending email notification:', emailError);
@@ -16913,7 +16913,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { notificationId } = req.params;
-      const notification = await storage.markNotificationAsRead(parseInt(notificationId));
+      const notification = await storage.markNotificationAsRead(notificationId);
       
       res.json(notification);
     } catch (error) {
@@ -18135,9 +18135,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           stripeCustomerId: null,
           stripeSubscriptionId: null,
           emailNotifications: true,
-          bio: null,
-          location: null,
-          website: null,
           twitterHandle: null
         };
       }
@@ -18466,9 +18463,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const aiReflection = await aiService.generateContent(user!, {
           draftText: reflectionPrompt,
           expansionType: 'creative_writing',
+          targetLength: 'short',
           styleOptions: {
             tone: 'casual' as const,
             complexity: 'simple' as const,
+            perspective: 'third' as const,
+            tense: 'present' as const,
+            voice: 'active' as const
           }
         });
         
@@ -22091,7 +22092,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
       const { userId } = req.params;
       
       // Get favorites from storage with correct parameters
-      const favorites = await storage.getAiFavorites(userId, null, 10);
+      const favorites = await storage.getAiFavorites(userId, '', 10);
       
       res.json(favorites);
     } catch (error) {
@@ -22266,8 +22267,8 @@ This AI-generated continuation demonstrates understanding of your context and pr
   app.get('/api/ai/schema-verify', async (req, res) => {
     try {
       // Check if tables exist by attempting to query them
-      const customFields = await storage.getAiCustomFields('1', 5);
-      const favorites = await storage.getAiFavorites('1', undefined, 5);
+      const customFields = await storage.getAiCustomFields('1', '5');
+      const favorites = await storage.getAiFavorites('1', '', 5);
       
       res.json({ 
         tablesExist: true, 

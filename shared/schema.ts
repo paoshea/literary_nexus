@@ -1644,6 +1644,21 @@ export const readingSessionParticipants = pgTable("reading_session_participants"
   unique().on(table.sessionId, table.userId)
 ]);
 
+// Collaborative Document Type Exports
+export type CollaborativeDocument = typeof collaborativeDocuments.$inferSelect;
+export type DocumentCollaborator = typeof documentCollaborators.$inferSelect;
+export type DocumentEdit = typeof documentEdits.$inferSelect;
+export type DocumentComment = typeof documentComments.$inferSelect;
+export type LiveReadingSession = typeof liveReadingSessions.$inferSelect;
+export type ReadingSessionParticipant = typeof readingSessionParticipants.$inferSelect;
+
+export type InsertCollaborativeDocument = typeof collaborativeDocuments.$inferInsert;
+export type InsertDocumentCollaborator = typeof documentCollaborators.$inferInsert;
+export type InsertDocumentEdit = typeof documentEdits.$inferInsert;
+export type InsertDocumentComment = typeof documentComments.$inferInsert;
+export type InsertLiveReadingSession = typeof liveReadingSessions.$inferInsert;
+export type InsertReadingSessionParticipant = typeof readingSessionParticipants.$inferInsert;
+
 // Motivational milestone tracking
 export const motivationMilestones = pgTable("motivation_milestones", {
   id: serial("id").primaryKey(),
@@ -5414,5 +5429,36 @@ export type OnboardingReminder = typeof onboardingReminders.$inferSelect;
 export type InsertReaderOnboardingProgress = z.infer<typeof insertReaderOnboardingProgressSchema>;
 export type InsertOnboardingStep = z.infer<typeof insertOnboardingStepSchema>;
 export type InsertOnboardingReminder = z.infer<typeof insertOnboardingReminderSchema>;
+
+// Publishing-related Type Definitions and Schemas
+export const insertPublishingProjectSchema = createInsertSchema(publishingProjects);
+export const insertServiceProviderSchema = createInsertSchema(serviceProviders);
+export const insertServiceBookingSchema = createInsertSchema(serviceBookings);
+export const insertQueryLetterSchema = createInsertSchema(queryLetters);
+export const insertLiteraryAgentSchema = createInsertSchema(literaryAgents);
+export const insertQuerySubmissionSchema = createInsertSchema(querySubmissions);
+export const insertMarketIntelligenceSchema = createInsertSchema(marketIntelligence);
+export const insertPublishingMetricsSchema = createInsertSchema(publishingMetrics);
+export const insertRevenueAnalyticsSchema = createInsertSchema(revenueAnalytics);
+
+export type PublishingProject = typeof publishingProjects.$inferSelect;
+export type ServiceProvider = typeof serviceProviders.$inferSelect;
+export type ServiceBooking = typeof serviceBookings.$inferSelect;
+export type QueryLetter = typeof queryLetters.$inferSelect;
+export type LiteraryAgent = typeof literaryAgents.$inferSelect;
+export type QuerySubmission = typeof querySubmissions.$inferSelect;
+export type MarketIntelligence = typeof marketIntelligence.$inferSelect;
+export type PublishingMetrics = typeof publishingMetrics.$inferSelect;
+export type RevenueAnalytics = typeof revenueAnalytics.$inferSelect;
+
+export type InsertPublishingProject = z.infer<typeof insertPublishingProjectSchema>;
+export type InsertServiceProvider = z.infer<typeof insertServiceProviderSchema>;
+export type InsertServiceBooking = z.infer<typeof insertServiceBookingSchema>;
+export type InsertQueryLetter = z.infer<typeof insertQueryLetterSchema>;
+export type InsertLiteraryAgent = z.infer<typeof insertLiteraryAgentSchema>;
+export type InsertQuerySubmission = z.infer<typeof insertQuerySubmissionSchema>;
+export type InsertMarketIntelligence = z.infer<typeof insertMarketIntelligenceSchema>;
+export type InsertPublishingMetrics = z.infer<typeof insertPublishingMetricsSchema>;
+export type InsertRevenueAnalytics = z.infer<typeof insertRevenueAnalyticsSchema>;
 
 

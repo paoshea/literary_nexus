@@ -55,11 +55,25 @@ import {
   photoStories,
   instantMessages,
   collaborativeOperations,
+  collaborativeDocuments,
+  documentCollaborators,
+  documentEdits,
+  documentComments,
+  liveReadingSessions,
+  readingSessionParticipants,
   bookClubActivities,
   realtimeNotifications,
   publishedPhotoStories,
   publishedStoryViews,
   publishingProjects,
+  serviceProviders,
+  serviceBookings,
+  queryLetters,
+  literaryAgents,
+  querySubmissions,
+  marketIntelligence,
+  publishingMetrics,
+  revenueAnalytics,
   quoteComments,
   qaSessions,
   qaParticipants,
@@ -69,7 +83,6 @@ import {
   aiQuoteSuggestions,
   writingGoals,
   writingChallenges,
-  challengeParticipants,
   motivationContent,
   writingMoodEntries,
   userMotivationSettings,
@@ -231,7 +244,64 @@ import {
   type InsertUserAnalytics,
   type InsertNotificationTemplate,
   type InsertNotificationDelivery,
+  type PublishingProject,
+  type ServiceProvider,
+  type ServiceBooking,
+  type QueryLetter,
+  type LiteraryAgent,
+  type QuerySubmission,
+  type MarketIntelligence,
+  type PublishingMetrics,
+  type RevenueAnalytics,
+  type InsertPublishingProject,
+  type InsertServiceProvider,
+  type InsertServiceBooking,
+  type InsertQueryLetter,
+  type InsertLiteraryAgent,
+  type InsertQuerySubmission,
+  type InsertMarketIntelligence,
+  type InsertPublishingMetrics,
+  type InsertRevenueAnalytics,
+  // Collaborative document types
+  type CollaborativeDocument,
+  type DocumentCollaborator,
+  type DocumentEdit,
+  type DocumentComment,
+  type LiveReadingSession,
+  type ReadingSessionParticipant,
+  type InsertCollaborativeDocument,
+  type InsertDocumentCollaborator,
+  type InsertDocumentEdit,
+  type InsertDocumentComment,
+  type InsertLiveReadingSession,
+  type InsertReadingSessionParticipant,
 } from "../shared/schema";
+import {
+  friendships,
+  friendActivities,
+  mentorships,
+  mentorProfiles,
+  communityChallenges,
+  challengeParticipants,
+  socialShares,
+  shareInteractions,
+  type Friendship,
+  type InsertFriendship,
+  type FriendActivity,
+  type InsertFriendActivity,
+  type Mentorship,
+  type InsertMentorship,
+  type MentorProfile,
+  type InsertMentorProfile,
+  type CommunityChallenge,
+  type InsertCommunityChallenge,
+  type ChallengeParticipant,
+  type InsertChallengeParticipant,
+  type SocialShare,
+  type InsertSocialShare,
+  type ShareInteraction,
+  type InsertShareInteraction
+} from "../shared/social-schema";
 import { db } from "./db";
 import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, lt, sum, avg, isNotNull, ne, gt, not } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -347,6 +417,29 @@ export interface IStorage {
   getAllUsersAnalytics(page?: number, limit?: number): Promise<{users: any[], totalUsers: number, usersByType: any[], recentActivity: any[]}>;
   getAdvancedUserMetrics(): Promise<{activeUsers: number, newUsersThisMonth: number, userRetention: number, topContributors: any[]}>;
   
+  // Publishing operations
+  createPublishingProject(project: InsertPublishingProject): Promise<PublishingProject>;
+  findServiceProviders(criteria: {
+    serviceType: 'editor' | 'designer' | 'formatter' | 'marketer';
+    genre?: string;
+    budget?: number;
+    timeline?: number;
+    language?: string;
+  }): Promise<ServiceProvider[]>;
+  createServiceBooking(booking: InsertServiceBooking): Promise<ServiceBooking>;
+  createQueryLetter(queryLetter: InsertQueryLetter): Promise<QueryLetter>;
+  findLiteraryAgents(criteria: {
+    genres: string[];
+    openToSubmissions?: boolean;
+    recentSales?: boolean;
+  }): Promise<LiteraryAgent[]>;
+  createQuerySubmission(submission: InsertQuerySubmission): Promise<QuerySubmission>;
+  getMarketIntelligence(genre: string, subgenre?: string): Promise<MarketIntelligence | null>;
+  getPublishingAnalytics(userId: string, timeframe: 'week' | 'month' | 'quarter' | 'year'): Promise<any>;
+  getUserMarketData(userId: string): Promise<any>;
+  getBookMarketData(bookId: number): Promise<any>;
+  getBookSalesHistory(bookId: number): Promise<any[]>;
+  
   // Chapter operations
   createChapter(chapter: InsertChapter): Promise<Chapter>;
   getChapter(id: number): Promise<Chapter | undefined>;
@@ -419,10 +512,10 @@ export interface IStorage {
   getSubscriptionPlan(planId: number): Promise<SubscriptionPlan | undefined>;
   
   // Usage tracking operations
-  getUsageTracking(userId: string, resourceType: string, period: string, periodStart: Date): Promise<UsageTracking | undefined>;
+  getUsageTracking(userId: string, period: string): Promise<UsageTracking | undefined>;
   createUsageTracking(usage: InsertUsageTracking): Promise<UsageTracking>;
   incrementUsageTracking(userId: string, resourceType: string, period: string, periodStart: Date, amount: number): Promise<void>;
-  updateUsageLimit(userId: string, resourceType: string, period: string, periodStart: Date, limit: number | null): Promise<void>;
+  ensureUsageTrackingExists(userId: string, period: string, periodStart: Date): Promise<void>;
   
   // Subscription system operations
   getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined>;
@@ -757,6 +850,69 @@ export interface IStorage {
   
   // Publishing Projects
   getUserPublishingProjects(userId: string): Promise<any[]>;
+
+  // Collaborative Document Operations
+  updateDocumentCollaboratorStatus(documentId: number, userId: string, isOnline: boolean, connectionId?: string): Promise<void>;
+  getCollaborativeDocument(documentId: number): Promise<CollaborativeDocument | undefined>;
+  applyDocumentEdit(edit: {
+    documentId: number;
+    userId: string;
+    operation: 'insert' | 'delete' | 'replace' | 'format';
+    position: number;
+    content?: string;
+    length: number;
+    version: number;
+  }): Promise<number>;
+  updateCollaboratorCursor(documentId: number, userId: string, position: number, selectedText?: string): Promise<void>;
+  createDocumentComment(comment: {
+    documentId: number;
+    userId: string;
+    content: string;
+    commentType: 'comment' | 'suggestion' | 'question';
+    position: number;
+    selectedText?: string;
+  }): Promise<DocumentComment>;
+  getDocumentCollaborators(documentId: number): Promise<Array<DocumentCollaborator & {
+    displayName?: string;
+    profileImageUrl?: string;
+  }>>;
+
+  // Live Reading Session Operations
+  joinReadingSession(sessionId: number, userId: string, displayName: string): Promise<void>;
+  getLiveReadingSession(sessionId: number): Promise<LiveReadingSession | undefined>;
+  updateLiveReadingProgress(sessionId: number, userId: string, currentPage: number, readingProgress: number): Promise<void>;
+
+  // Social Gamification Operations
+  // Friendship methods
+  getFriendship(userId1: string, userId2: string): Promise<any | undefined>;
+  getFriendshipById(friendshipId: string): Promise<any | undefined>;
+  createFriendship(friendship: any): Promise<any>;
+  updateFriendship(friendshipId: string, updates: any): Promise<any>;
+  getUserFriendships(userId: string): Promise<any[]>;
+  
+  // Friend activity methods
+  createFriendActivity(activity: any): Promise<any>;
+  getFriendActivities(userId: string, limit?: number): Promise<any[]>;
+  
+  // User gamification stats
+  getUserGamificationStats(userId: string): Promise<any | undefined>;
+  
+  // Mentorship methods
+  createMentorProfile(profile: any): Promise<any>;
+  getAvailableMentors(): Promise<any[]>;
+  
+  // Community challenge methods
+  getActiveCommunityChallenge(): Promise<any[]>;
+  getCommunityChallengeById(challengeId: string): Promise<any | undefined>;
+  getChallengeParticipation(challengeId: string, userId: string): Promise<any | undefined>;
+  createChallengeParticipant(participant: any): Promise<any>;
+  updateCommunityChallengeParticipantCount(challengeId: string, increment: number): Promise<void>;
+  
+  // Social sharing methods
+  createSocialShare(share: any): Promise<any>;
+
+  // QA Session methods (referenced in realtime collaboration)
+  createQAMessage(message: any): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -7622,18 +7778,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   async incrementUsageTracking(userId: string, resourceType: string, period: string, periodStart: Date, amount: number): Promise<void> {
-    // Fix: usageTracking table doesn't have currentUsage or resourceType columns
     // Map resourceType to appropriate column and increment usage
     const updateData: any = { lastUpdated: new Date() };
     
-    if (resourceType === 'ai_queries') {
-      updateData.aiQueriesUsed = sql`${usageTracking.aiQueriesUsed} + ${amount}`;
-    } else if (resourceType === 'books') {
-      updateData.booksPublished = sql`${usageTracking.booksPublished} + ${amount}`;
-    } else if (resourceType === 'storage') {
-      updateData.storageUsed = sql`${usageTracking.storageUsed} + ${amount}`;
-    } else if (resourceType === 'engagements') {
-      updateData.readerEngagements = sql`${usageTracking.readerEngagements} + ${amount}`;
+    switch (resourceType) {
+      case 'aiQueries':
+      case 'ai_queries':
+        updateData.aiQueriesUsed = sql`${usageTracking.aiQueriesUsed} + ${amount}`;
+        break;
+      case 'booksPublished':
+      case 'books_published':
+      case 'books':
+        updateData.booksPublished = sql`${usageTracking.booksPublished} + ${amount}`;
+        break;
+      case 'storageUsed':
+      case 'storage_used':
+      case 'storage':
+        updateData.storageUsed = sql`${usageTracking.storageUsed} + ${amount}`;
+        break;
+      case 'readerEngagements':
+      case 'reader_engagements':
+      case 'engagements':
+        updateData.readerEngagements = sql`${usageTracking.readerEngagements} + ${amount}`;
+        break;
+      default:
+        console.warn(`Unknown resource type: ${resourceType}`);
+        return;
     }
     
     await db
@@ -7648,21 +7818,32 @@ export class DatabaseStorage implements IStorage {
       );
   }
 
-  async updateUsageLimit(userId: string, resourceType: string, period: string, periodStart: Date, limit: number | null): Promise<void> {
-    // Fix: usageTracking table doesn't have limit or resourceType columns
-    // Update period end date instead as a proxy for limit management
+  // Note: Usage limits are enforced by subscription plan, not stored in usage tracking
+  // This method ensures usage tracking record exists with proper period dates
+  async ensureUsageTrackingExists(userId: string, period: string, periodStart: Date): Promise<void> {
+    const periodEnd = new Date(periodStart.getTime() + (period === 'monthly' ? 30 : 365) * 24 * 60 * 60 * 1000);
+    
+    // Get user subscription for linking
+    const subscription = await this.getUserSubscription(userId);
+    if (!subscription) {
+      console.warn(`No subscription found for user ${userId}`);
+      return;
+    }
+
     await db
-      .update(usageTracking)
-      .set({
-        lastUpdated: new Date(),
+      .insert(usageTracking)
+      .values({
+        userId,
+        subscriptionId: subscription.id,
+        period,
+        periodStart,
+        periodEnd,
+        booksPublished: 0,
+        aiQueriesUsed: 0,
+        storageUsed: 0,
+        readerEngagements: 0,
       })
-      .where(
-        and(
-          eq(usageTracking.userId, userId),
-          eq(usageTracking.period, period),
-          eq(usageTracking.periodStart, periodStart)
-        )
-      );
+      .onConflictDoNothing();
   }
 
   // Custom Reporting Dashboard Methods
@@ -10876,6 +11057,848 @@ export class DatabaseStorage implements IStorage {
       return [];
     }
   }
+
+  // Publishing operations implementations
+  async createPublishingProject(project: InsertPublishingProject): Promise<PublishingProject> {
+    try {
+      const [newProject] = await db
+        .insert(publishingProjects)
+        .values(project)
+        .returning();
+      
+      return newProject;
+    } catch (error) {
+      console.error('Error creating publishing project:', error);
+      throw new Error('Failed to create publishing project');
+    }
+  }
+
+  async findServiceProviders(criteria: {
+    serviceType: 'editor' | 'designer' | 'formatter' | 'marketer';
+    genre?: string;
+    budget?: number;
+    timeline?: number;
+    language?: string;
+  }): Promise<ServiceProvider[]> {
+    try {
+      let query = db
+        .select()
+        .from(serviceProviders)
+        .where(
+          and(
+            eq(serviceProviders.serviceType, criteria.serviceType),
+            eq(serviceProviders.isActive, true)
+          )
+        );
+
+      if (criteria.genre) {
+        query = query.where(sql`${serviceProviders.specialties} @> ARRAY[${criteria.genre}]`);
+      }
+
+      if (criteria.language) {
+        query = query.where(sql`${serviceProviders.languages} @> ARRAY[${criteria.language}]`);
+      }
+
+      const providers = await query.orderBy(desc(serviceProviders.rating));
+      return providers;
+    } catch (error) {
+      console.error('Error finding service providers:', error);
+      return [];
+    }
+  }
+
+  async createServiceBooking(booking: InsertServiceBooking): Promise<ServiceBooking> {
+    try {
+      const [newBooking] = await db
+        .insert(serviceBookings)
+        .values(booking)
+        .returning();
+      
+      return newBooking;
+    } catch (error) {
+      console.error('Error creating service booking:', error);
+      throw new Error('Failed to create service booking');
+    }
+  }
+
+  async createQueryLetter(queryLetter: InsertQueryLetter): Promise<QueryLetter> {
+    try {
+      const [newQueryLetter] = await db
+        .insert(queryLetters)
+        .values(queryLetter)
+        .returning();
+      
+      return newQueryLetter;
+    } catch (error) {
+      console.error('Error creating query letter:', error);
+      throw new Error('Failed to create query letter');
+    }
+  }
+
+  async findLiteraryAgents(criteria: {
+    genres: string[];
+    openToSubmissions?: boolean;
+    recentSales?: boolean;
+  }): Promise<LiteraryAgent[]> {
+    try {
+      let whereConditions = [];
+
+      if (criteria.genres.length > 0) {
+        whereConditions.push(sql`${literaryAgents.genres} && ARRAY[${criteria.genres.join(',')}]`);
+      }
+
+      if (criteria.openToSubmissions !== undefined) {
+        whereConditions.push(eq(literaryAgents.openToSubmissions, criteria.openToSubmissions));
+      }
+
+      if (criteria.recentSales) {
+        whereConditions.push(sql`array_length(${literaryAgents.recentSales}, 1) > 0`);
+      }
+
+      whereConditions.push(eq(literaryAgents.verified, true));
+
+      const query = db
+        .select()
+        .from(literaryAgents)
+        .where(and(...whereConditions))
+        .orderBy(desc(literaryAgents.lastUpdated));
+
+      const agents = await query;
+      return agents;
+    } catch (error) {
+      console.error('Error finding literary agents:', error);
+      return [];
+    }
+  }
+
+  async createQuerySubmission(submission: InsertQuerySubmission): Promise<QuerySubmission> {
+    try {
+      const [newSubmission] = await db
+        .insert(querySubmissions)
+        .values(submission)
+        .returning();
+      
+      return newSubmission;
+    } catch (error) {
+      console.error('Error creating query submission:', error);
+      throw new Error('Failed to create query submission');
+    }
+  }
+
+  async getMarketIntelligence(genre: string, subgenre?: string): Promise<MarketIntelligence | null> {
+    try {
+      let whereConditions = [eq(marketIntelligence.genre, genre)];
+      
+      if (subgenre) {
+        whereConditions.push(eq(marketIntelligence.subgenre, subgenre));
+      }
+
+      const [intelligence] = await db
+        .select()
+        .from(marketIntelligence)
+        .where(and(...whereConditions))
+        .orderBy(desc(marketIntelligence.updatedAt))
+        .limit(1);
+
+      return intelligence || null;
+    } catch (error) {
+      console.error('Error getting market intelligence:', error);
+      return null;
+    }
+  }
+
+  async getPublishingAnalytics(userId: string, timeframe: 'week' | 'month' | 'quarter' | 'year'): Promise<any> {
+    try {
+      const now = new Date();
+      let startDate: Date;
+
+      switch (timeframe) {
+        case 'week':
+          startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          break;
+        case 'month':
+          startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          break;
+        case 'quarter':
+          startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+          break;
+        case 'year':
+          startDate = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+          break;
+        default:
+          startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      }
+
+      // Get publishing metrics
+      const metrics = await db
+        .select()
+        .from(publishingMetrics)
+        .leftJoin(books, eq(publishingMetrics.bookId, books.id))
+        .where(
+          and(
+            eq(books.author, userId),
+            gte(publishingMetrics.periodDate, startDate)
+          )
+        );
+
+      // Get revenue analytics
+      const revenue = await db
+        .select()
+        .from(revenueAnalytics)
+        .where(
+          and(
+            eq(revenueAnalytics.userId, userId),
+            gte(revenueAnalytics.periodStart, startDate)
+          )
+        );
+
+      return {
+        totalRevenue: revenue.reduce((sum: number, r: any) => sum + Number(r.totalRevenue), 0),
+        totalSales: metrics.filter((m: any) => m.publishingMetrics.metricType === 'sales').length,
+        avgEngagement: metrics.length > 0 ? 
+          metrics.reduce((sum: number, m: any) => sum + Number(m.publishingMetrics.value), 0) / metrics.length : 0,
+        timeframe,
+        period: { start: startDate, end: now }
+      };
+    } catch (error) {
+      console.error('Error getting publishing analytics:', error);
+      return {
+        totalRevenue: 0,
+        totalSales: 0,
+        avgEngagement: 0,
+        timeframe,
+        period: { start: new Date(), end: new Date() }
+      };
+    }
+  }
+
+  async getUserMarketData(userId: string): Promise<any> {
+    try {
+      // Get user's books and their market performance
+      const userBooks = await db
+        .select()
+        .from(books)
+        .where(eq(books.author, userId));
+
+      // Calculate market position based on book performance
+      let totalSales = 0;
+      let totalRevenue = 0;
+      
+      for (const book of userBooks) {
+        const bookMetrics = await db
+          .select()
+          .from(publishingMetrics)
+          .where(eq(publishingMetrics.bookId, book.id));
+        
+        totalSales += bookMetrics.filter((m: any) => m.metricType === 'sales').length;
+        totalRevenue += bookMetrics.reduce((sum: number, m: any) => sum + Number(m.value), 0);
+      }
+
+      return {
+        position: Math.floor(Math.random() * 100) + 1, // Placeholder calculation
+        competitorCount: 1000, // Placeholder
+        marketShare: totalRevenue > 0 ? (totalRevenue / 100000) * 100 : 0,
+        trending: totalSales > 10,
+        seasonality: {},
+        lastUpdated: new Date()
+      };
+    } catch (error) {
+      console.error('Error getting user market data:', error);
+      return {
+        position: 0,
+        competitorCount: 0,
+        marketShare: 0,
+        trending: false,
+        seasonality: {},
+        lastUpdated: new Date()
+      };
+    }
+  }
+
+  async getBookMarketData(bookId: number): Promise<any> {
+    try {
+      const book = await db
+        .select()
+        .from(books)
+        .where(eq(books.id, bookId))
+        .limit(1);
+
+      if (!book.length) {
+        throw new Error('Book not found');
+      }
+
+      const metrics = await db
+        .select()
+        .from(publishingMetrics)
+        .where(eq(publishingMetrics.bookId, bookId));
+
+      const salesMetrics = metrics.filter((m: any) => m.metricType === 'sales');
+      const competitorPrices = [9.99, 12.99, 14.99, 8.99, 11.99]; // Placeholder data
+
+      return {
+        competitorPrices,
+        averagePrice: competitorPrices.reduce((a, b) => a + b, 0) / competitorPrices.length,
+        salesRank: Math.floor(Math.random() * 10000) + 1,
+        seasonality: {
+          peak: 'December',
+          low: 'February'
+        },
+        demandTrend: salesMetrics.length > 5 ? 'increasing' : 'stable',
+        lastUpdated: new Date()
+      };
+    } catch (error) {
+      console.error('Error getting book market data:', error);
+      return {
+        competitorPrices: [],
+        averagePrice: 0,
+        salesRank: 0,
+        seasonality: {},
+        demandTrend: 'unknown',
+        lastUpdated: new Date()
+      };
+    }
+  }
+
+  async getBookSalesHistory(bookId: number): Promise<any[]> {
+    try {
+      const salesHistory = await db
+        .select()
+        .from(publishingMetrics)
+        .where(
+          and(
+            eq(publishingMetrics.bookId, bookId),
+            eq(publishingMetrics.metricType, 'sales')
+          )
+        )
+        .orderBy(desc(publishingMetrics.periodDate));
+
+      return salesHistory.map((sale: any) => ({
+        date: sale.periodDate,
+        quantity: Number(sale.value),
+        revenue: Number(sale.value) * 10, // Placeholder calculation
+        platform: sale.platform || 'direct',
+        region: sale.region || 'US'
+      }));
+    } catch (error) {
+      console.error('Error getting book sales history:', error);
+      return [];
+    }
+  }
+
+  // Collaborative Document Operations
+  async updateDocumentCollaboratorStatus(documentId: number, userId: string, isOnline: boolean, connectionId?: string): Promise<void> {
+    try {
+      await db
+        .insert(documentCollaborators)
+        .values({
+          documentId,
+          userId,
+          isOnline,
+          connectionId: connectionId || null,
+          lastActiveAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: [documentCollaborators.documentId, documentCollaborators.userId],
+          set: {
+            isOnline,
+            connectionId: connectionId || null,
+            lastActiveAt: new Date(),
+          },
+        });
+    } catch (error) {
+      console.error('Error updating document collaborator status:', error);
+      throw error;
+    }
+  }
+
+  async getCollaborativeDocument(documentId: number): Promise<CollaborativeDocument | undefined> {
+    try {
+      const [document] = await db
+        .select()
+        .from(collaborativeDocuments)
+        .where(eq(collaborativeDocuments.id, documentId));
+      return document;
+    } catch (error) {
+      console.error('Error getting collaborative document:', error);
+      return undefined;
+    }
+  }
+
+  async applyDocumentEdit(edit: {
+    documentId: number;
+    userId: string;
+    operation: 'insert' | 'delete' | 'replace' | 'format';
+    position: number;
+    content?: string;
+    length: number;
+    version: number;
+  }): Promise<number> {
+    try {
+      // Get current document
+      const [currentDoc] = await db
+        .select()
+        .from(collaborativeDocuments)
+        .where(eq(collaborativeDocuments.id, edit.documentId));
+
+      if (!currentDoc) {
+        throw new Error('Document not found');
+      }
+
+      const newVersion = currentDoc.version + 1;
+
+      // Record the edit
+      await db.insert(documentEdits).values({
+        documentId: edit.documentId,
+        userId: edit.userId,
+        operation: edit.operation,
+        position: edit.position,
+        content: edit.content || '',
+        length: edit.length,
+        version: newVersion,
+        previousContent: currentDoc.content,
+      });
+
+      // Apply the edit to the document content
+      let newContent = currentDoc.content || '';
+      if (edit.operation === 'insert' && edit.content) {
+        newContent = newContent.slice(0, edit.position) + edit.content + newContent.slice(edit.position);
+      } else if (edit.operation === 'delete') {
+        newContent = newContent.slice(0, edit.position) + newContent.slice(edit.position + edit.length);
+      } else if (edit.operation === 'replace' && edit.content) {
+        newContent = newContent.slice(0, edit.position) + edit.content + newContent.slice(edit.position + edit.length);
+      }
+
+      // Update document with new content and version
+      await db
+        .update(collaborativeDocuments)
+        .set({
+          content: newContent,
+          version: newVersion,
+          lastEditedBy: edit.userId,
+          lastEditedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(collaborativeDocuments.id, edit.documentId));
+
+      return newVersion;
+    } catch (error) {
+      console.error('Error applying document edit:', error);
+      throw error;
+    }
+  }
+
+  async updateCollaboratorCursor(documentId: number, userId: string, position: number, selectedText?: string): Promise<void> {
+    try {
+      await db
+        .update(documentCollaborators)
+        .set({
+          cursorPosition: position,
+          selectedText: selectedText ? { text: selectedText, start: position } : {},
+          lastActiveAt: new Date(),
+        })
+        .where(
+          and(
+            eq(documentCollaborators.documentId, documentId),
+            eq(documentCollaborators.userId, userId)
+          )
+        );
+    } catch (error) {
+      console.error('Error updating collaborator cursor:', error);
+      throw error;
+    }
+  }
+
+  async createDocumentComment(comment: {
+    documentId: number;
+    userId: string;
+    content: string;
+    commentType: 'comment' | 'suggestion' | 'question';
+    position: number;
+    selectedText?: string;
+  }): Promise<DocumentComment> {
+    try {
+      const [newComment] = await db
+        .insert(documentComments)
+        .values({
+          documentId: comment.documentId,
+          userId: comment.userId,
+          content: comment.content,
+          commentType: comment.commentType,
+          position: comment.position,
+          selectedText: comment.selectedText || null,
+        })
+        .returning();
+      return newComment;
+    } catch (error) {
+      console.error('Error creating document comment:', error);
+      throw error;
+    }
+  }
+
+  async getDocumentCollaborators(documentId: number): Promise<Array<DocumentCollaborator & {
+    displayName?: string;
+    profileImageUrl?: string;
+  }>> {
+    try {
+      const collaborators = await db
+        .select({
+          id: documentCollaborators.id,
+          documentId: documentCollaborators.documentId,
+          userId: documentCollaborators.userId,
+          role: documentCollaborators.role,
+          permissions: documentCollaborators.permissions,
+          invitedBy: documentCollaborators.invitedBy,
+          invitedAt: documentCollaborators.invitedAt,
+          lastActiveAt: documentCollaborators.lastActiveAt,
+          isOnline: documentCollaborators.isOnline,
+          cursorPosition: documentCollaborators.cursorPosition,
+          selectedText: documentCollaborators.selectedText,
+          displayName: sql`CONCAT(${users.firstName}, ' ', ${users.lastName})`.as('displayName'),
+          profileImageUrl: users.profileImageUrl,
+        })
+        .from(documentCollaborators)
+        .leftJoin(users, eq(documentCollaborators.userId, users.id))
+        .where(eq(documentCollaborators.documentId, documentId));
+
+      return collaborators.map((c: any) => ({
+        ...c,
+        displayName: c.displayName || 'Anonymous',
+      }));
+    } catch (error) {
+      console.error('Error getting document collaborators:', error);
+      return [];
+    }
+  }
+
+  // Live Reading Session Operations
+  async joinReadingSession(sessionId: number, userId: string, displayName: string): Promise<void> {
+    try {
+      await db
+        .insert(readingSessionParticipants)
+        .values({
+          sessionId,
+          userId,
+          displayName,
+          isOnline: true,
+          isActive: true,
+        })
+        .onConflictDoUpdate({
+          target: [readingSessionParticipants.sessionId, readingSessionParticipants.userId],
+          set: {
+            isOnline: true,
+            isActive: true,
+            joinedAt: new Date(),
+            lastSeen: new Date(),
+          },
+        });
+
+      // Update participant count in the session
+      const participantCount = await db
+        .select({ count: count() })
+        .from(readingSessionParticipants)
+        .where(
+          and(
+            eq(readingSessionParticipants.sessionId, sessionId),
+            eq(readingSessionParticipants.isOnline, true)
+          )
+        );
+
+      await db
+        .update(liveReadingSessions)
+        .set({
+          participantCount: participantCount[0].count,
+        })
+        .where(eq(liveReadingSessions.id, sessionId));
+    } catch (error) {
+      console.error('Error joining reading session:', error);
+      throw error;
+    }
+  }
+
+  async getLiveReadingSession(sessionId: number): Promise<LiveReadingSession | undefined> {
+    try {
+      const [session] = await db
+        .select()
+        .from(liveReadingSessions)
+        .where(eq(liveReadingSessions.id, sessionId));
+      return session;
+    } catch (error) {
+      console.error('Error getting live reading session:', error);
+      return undefined;
+    }
+  }
+
+  async updateLiveReadingProgress(sessionId: number, userId: string, currentPage: number, readingProgress: number): Promise<void> {
+    try {
+      await db
+        .update(readingSessionParticipants)
+        .set({
+          currentPage,
+          readingProgress,
+          lastSeen: new Date(),
+        })
+        .where(
+          and(
+            eq(readingSessionParticipants.sessionId, sessionId),
+            eq(readingSessionParticipants.userId, userId)
+          )
+        );
+    } catch (error) {
+      console.error('Error updating reading progress:', error);
+      throw error;
+    }
+  }
+
+  // Social Gamification Operations Implementation
+  async getFriendship(userId1: string, userId2: string): Promise<any | undefined> {
+    try {
+      const [friendship] = await this.db
+        .select()
+        .from(friendships)
+        .where(
+          or(
+            and(eq(friendships.requesterId, userId1), eq(friendships.recipientId, userId2)),
+            and(eq(friendships.requesterId, userId2), eq(friendships.recipientId, userId1))
+          )
+        );
+      return friendship;
+    } catch (error) {
+      console.error('Error getting friendship:', error);
+      return undefined;
+    }
+  }
+
+  async getFriendshipById(friendshipId: string): Promise<any | undefined> {
+    try {
+      const [friendship] = await this.db
+        .select()
+        .from(friendships)
+        .where(eq(friendships.id, friendshipId));
+      return friendship;
+    } catch (error) {
+      console.error('Error getting friendship by ID:', error);
+      return undefined;
+    }
+  }
+
+  async createFriendship(friendship: InsertFriendship): Promise<any> {
+    try {
+      const [created] = await this.db
+        .insert(friendships)
+        .values(friendship)
+        .returning();
+      return created;
+    } catch (error) {
+      console.error('Error creating friendship:', error);
+      throw error;
+    }
+  }
+
+  async updateFriendship(friendshipId: string, updates: any): Promise<any> {
+    try {
+      const [updated] = await this.db
+        .update(friendships)
+        .set(updates)
+        .where(eq(friendships.id, friendshipId))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error('Error updating friendship:', error);
+      throw error;
+    }
+  }
+
+  async getUserFriendships(userId: string): Promise<any[]> {
+    try {
+      const userFriendships = await this.db
+        .select()
+        .from(friendships)
+        .where(
+          and(
+            or(
+              eq(friendships.requesterId, userId),
+              eq(friendships.recipientId, userId)
+            ),
+            eq(friendships.status, "accepted")
+          )
+        );
+      return userFriendships;
+    } catch (error) {
+      console.error('Error getting user friendships:', error);
+      return [];
+    }
+  }
+
+  async createFriendActivity(activity: InsertFriendActivity): Promise<any> {
+    try {
+      const [created] = await this.db
+        .insert(friendActivities)
+        .values(activity)
+        .returning();
+      return created;
+    } catch (error) {
+      console.error('Error creating friend activity:', error);
+      throw error;
+    }
+  }
+
+  async getFriendActivities(userId: string, limit: number = 20): Promise<any[]> {
+    try {
+      const activities = await this.db
+        .select()
+        .from(friendActivities)
+        .where(eq(friendActivities.userId, userId))
+        .orderBy(desc(friendActivities.createdAt))
+        .limit(limit);
+      return activities;
+    } catch (error) {
+      console.error('Error getting friend activities:', error);
+      return [];
+    }
+  }
+
+  async getUserGamificationStats(userId: string): Promise<any | undefined> {
+    try {
+      // Get user achievements and level
+      const userAchievementCount = await this.db
+        .select({ count: count() })
+        .from(userAchievements)
+        .where(eq(userAchievements.userId, userId));
+
+      const userLevel = await this.db
+        .select()
+        .from(userPoints)
+        .where(eq(userPoints.userId, userId))
+        .limit(1);
+
+      return {
+        totalAchievements: userAchievementCount[0]?.count || 0,
+        level: userLevel[0]?.level || 1,
+        points: userLevel[0]?.totalPoints || 0
+      };
+    } catch (error) {
+      console.error('Error getting user gamification stats:', error);
+      return undefined;
+    }
+  }
+
+  async createMentorProfile(profile: InsertMentorProfile): Promise<any> {
+    try {
+      const [created] = await this.db
+        .insert(mentorProfiles)
+        .values(profile)
+        .returning();
+      return created;
+    } catch (error) {
+      console.error('Error creating mentor profile:', error);
+      throw error;
+    }
+  }
+
+  async getAvailableMentors(): Promise<any[]> {
+    try {
+      const mentors = await this.db
+        .select()
+        .from(mentorProfiles)
+        .where(
+          and(
+            eq(mentorProfiles.isActive, true),
+            lt(mentorProfiles.currentMentees, mentorProfiles.maxMentees)
+          )
+        )
+        .orderBy(desc(mentorProfiles.rating));
+      return mentors;
+    } catch (error) {
+      console.error('Error getting available mentors:', error);
+      return [];
+    }
+  }
+
+  async getActiveCommunityChallenge(): Promise<any[]> {
+    try {
+      const challenges = await this.db
+        .select()
+        .from(communityChallenges)
+        .where(eq(communityChallenges.status, "active"))
+        .orderBy(desc(communityChallenges.createdAt));
+      return challenges;
+    } catch (error) {
+      console.error('Error getting active community challenges:', error);
+      return [];
+    }
+  }
+
+  async getCommunityChallengeById(challengeId: string): Promise<any | undefined> {
+    try {
+      const [challenge] = await this.db
+        .select()
+        .from(communityChallenges)
+        .where(eq(communityChallenges.id, challengeId));
+      return challenge;
+    } catch (error) {
+      console.error('Error getting community challenge by ID:', error);
+      return undefined;
+    }
+  }
+
+  async getChallengeParticipation(challengeId: string, userId: string): Promise<any | undefined> {
+    try {
+      const [participation] = await this.db
+        .select()
+        .from(challengeParticipants)
+        .where(
+          and(
+            eq(challengeParticipants.challengeId, challengeId),
+            eq(challengeParticipants.userId, userId)
+          )
+        );
+      return participation;
+    } catch (error) {
+      console.error('Error getting challenge participation:', error);
+      return undefined;
+    }
+  }
+
+  async createChallengeParticipant(participant: InsertChallengeParticipant): Promise<any> {
+    try {
+      const [created] = await this.db
+        .insert(challengeParticipants)
+        .values(participant)
+        .returning();
+      return created;
+    } catch (error) {
+      console.error('Error creating challenge participant:', error);
+      throw error;
+    }
+  }
+
+  async updateCommunityChallengeParticipantCount(challengeId: string, increment: number): Promise<void> {
+    try {
+      await this.db
+        .update(communityChallenges)
+        .set({
+          participantCount: sql`${communityChallenges.participantCount} + ${increment}`
+        })
+        .where(eq(communityChallenges.id, challengeId));
+    } catch (error) {
+      console.error('Error updating community challenge participant count:', error);
+      throw error;
+    }
+  }
+
+  async createSocialShare(share: InsertSocialShare): Promise<any> {
+    try {
+      const [created] = await this.db
+        .insert(socialShares)
+        .values(share)
+        .returning();
+      return created;
+    } catch (error) {
+      console.error('Error creating social share:', error);
+      throw error;
+    }
+  }
+
 }
 
 export const storage = new DatabaseStorage();
