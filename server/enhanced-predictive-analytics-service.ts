@@ -235,8 +235,9 @@ class EnhancedPredictiveAnalyticsService {
         },
         historicalValidation: {
           averageAccuracy: 0.89,
-          totalPredictions: 247,
-          recentAccuracy: 0.92
+          recentAccuracy: 0.92,
+          modelReliability: 0.91,
+          validationHistory: []
         },
         trendAnalysis: {
           shortTerm: { trend: 'increasing', strength: 0.8, duration: 4 },
