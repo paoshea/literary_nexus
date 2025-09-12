@@ -364,8 +364,16 @@ Provide compatibility analysis as JSON with:
 - sharedInterests (array of strings)
 - recommendations (array of specific suggestions)`;
 
-      const response = await aiService.generateContent(prompt, 'Claude-3-5-Sonnet', 'system');
-      return JSON.parse(response);
+      const response = await aiService.generateContent(
+        { id: 'system', isFoundingAuthor: true } as any, // Fallback user for system calls
+        { 
+          draftText: prompt,
+          expansionType: 'continue_story',
+          styleOptions: { tone: 'maintain_original', perspective: 'maintain_original', voice: 'maintain_original' },
+          targetLength: 'double'
+        }
+      );
+      return JSON.parse(response.generatedContent);
     } catch (error) {
       // Fallback to rule-based compatibility
       return this.calculateBasicCompatibility(userProfile, companionProfile);
