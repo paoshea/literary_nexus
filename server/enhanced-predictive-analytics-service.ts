@@ -242,7 +242,14 @@ class EnhancedPredictiveAnalyticsService {
         trendAnalysis: {
           shortTerm: { trend: 'increasing', strength: 0.8, duration: 4 },
           mediumTerm: { trend: 'stable', strength: 0.6, duration: 12 },
-          longTerm: { trend: 'increasing', strength: 0.7, duration: 24 }
+          longTerm: { trend: 'increasing', strength: 0.7, duration: 24 },
+          breakpoints: [
+            { date: new Date(), significance: 0.8, description: 'Major growth milestone' }
+          ],
+          correlations: [
+            { factor: 'Market Conditions', correlation: 0.7, lagged: false },
+            { factor: 'User Engagement', correlation: 0.6, lagged: true }
+          ]
         },
         businessInsights: {
           keyDrivers: [
