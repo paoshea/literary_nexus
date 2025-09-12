@@ -174,8 +174,8 @@ export class PredictiveAchievementAnalytics {
     // Analyze reading patterns
     const readingPatterns = {
       averageSessionLength: this.calculateAverageSessionLength(readingSessionRows),
-      preferredTimes: this.analyzePreferredTimes(readingSessionRows.map(s => s.sessionStart)),
-      consistencyScore: this.calculateConsistencyScore(readingSessionRows.map(s => s.sessionStart)),
+      preferredTimes: this.analyzePreferredTimes(readingSessionRows.map((s: any) => s.sessionStart)),
+      consistencyScore: this.calculateConsistencyScore(readingSessionRows.map((s: any) => s.sessionStart)),
       moodTrends: this.analyzeMoodTrends(moodEntries),
       genrePreferences: [] // Would analyze from user's book history
     };
@@ -183,8 +183,8 @@ export class PredictiveAchievementAnalytics {
     // Analyze writing patterns
     const writingPatterns = {
       averageWordsPerSession: this.calculateAverageWords(writingSessionRows),
-      productivityTimes: this.analyzePreferredTimes(writingSessionRows.map(s => s.startTime)),
-      streakTendency: this.calculateStreakTendency(writingSessionRows.map(s => s.startTime)),
+      productivityTimes: this.analyzePreferredTimes(writingSessionRows.map((s: any) => s.startTime)),
+      streakTendency: this.calculateStreakTendency(writingSessionRows.map((s: any) => s.startTime)),
       goalAchievementRate: await this.calculateGoalAchievementRate(userId),
       creativityIndicators: this.calculateCreativityScore(writingSessionRows)
     };
