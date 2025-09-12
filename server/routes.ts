@@ -10239,7 +10239,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Create new subscription
         const customer = await stripe.customers.create({
           email: user.email,
-          name: user.displayName || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email,
+          name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || 'Unknown',
         });
 
         const subscription = await stripe.subscriptions.create({
@@ -17793,7 +17793,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           deepseekApiKey: null,
           preferredAiProvider: 'openai',
           aiUsageEnabled: true,
-          isFoundingMember: false,
           isFoundingAuthor: false,
           isFoundingReader: false,
           foundingMemberNumber: null,
