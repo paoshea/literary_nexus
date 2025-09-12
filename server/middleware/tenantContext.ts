@@ -8,9 +8,7 @@ export interface TenantRequest extends Request {
   userPermissions?: Record<string, any>;
 }
 
-export interface AuthenticatedTenantRequest extends TenantRequest {
-  user: AuthenticatedUser;
-}
+export type AuthenticatedTenantRequest = TenantRequest & { user: Request['user'] & AuthenticatedUser };
 
 /**
  * Tenant resolution middleware - determines current organization context

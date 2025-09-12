@@ -4,11 +4,7 @@ import { subscriptionSeeder } from '../seed-subscription-data';
 import { isAuthenticated, isAuthenticatedWithBypass } from '../replitAuth';
 import { generalRateLimit } from '../rate-limiter';
 import type { Request, Response } from 'express';
-import type { AuthenticatedUser } from '@shared/schema';
-
-interface AuthenticatedRequest extends Request {
-  user: AuthenticatedUser;
-}
+import type { AuthenticatedRequest } from '../middleware/auth';
 
 export const subscriptionRoutes = Router();
 

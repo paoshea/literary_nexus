@@ -6,10 +6,8 @@ import WebSocket from "ws";
 // Phase 1: Import unified types from shared schema
 import type { AuthenticatedUser } from "@shared/schema";
 
-// Enhanced request interface for authenticated routes
-interface AuthenticatedRequest extends Request {
-  user: AuthenticatedUser;
-}
+// Import the canonical authenticated request type
+import type { AuthenticatedRequest } from './middleware/auth';
 
 // Enhanced session interface for proper typing
 declare module 'express-session' {

@@ -1,9 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import type { AuthenticatedUser } from '@shared/schema';
 
-export interface AuthenticatedRequest extends Request {
-  user: AuthenticatedUser;
-}
+export type AuthenticatedRequest = Request & { user: Request['user'] & AuthenticatedUser };
 
 /**
  * Authentication middleware - ensures user is logged in
