@@ -267,7 +267,7 @@ class EnhancedPredictiveAnalyticsService {
             "Launch new product features",
             "Enter adjacent markets"
           ],
-          recommendations: [
+          actionableRecommendations: [
             "Increase marketing budget by 25%",
             "Focus on user retention strategies", 
             "Diversify revenue streams"
