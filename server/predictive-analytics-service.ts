@@ -4,7 +4,13 @@ import { storage } from './storage';
 import { 
   users,
   books,
-  userSubscriptions
+  userSubscriptions,
+  predictions,
+  contentPerformanceScores,
+  predictiveModels,
+  readingProgress,
+  readerBehaviorPatterns,
+  marketTrendAnalysis
 } from '@shared/schema';
 import { eq, desc, gte, lte, sql, and, avg, count, sum } from 'drizzle-orm';
 import type { 
