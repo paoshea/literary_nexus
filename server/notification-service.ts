@@ -5,7 +5,7 @@ import { eq, and, desc, gte, lte } from 'drizzle-orm';
 
 export interface NotificationData {
   id: string;
-  userId: number;
+  userId: string;
   type: 'achievement' | 'level_up' | 'milestone' | 'daily_summary' | 'weekly_highlight' | 'monthly_report';
   title: string;
   message: string;
@@ -17,7 +17,7 @@ export interface NotificationData {
 }
 
 export interface NotificationSettings {
-  userId: number;
+  userId: string;
   enableRealTime: boolean;
   enableDailySummary: boolean;
   enableWeeklyHighlights: boolean;
@@ -127,11 +127,11 @@ class NotificationService {
   /**
    * Get user notifications with pagination
    */
-  async getUserNotifications(userId: number, limit = 20, offset = 0): Promise<NotificationData[]> {
+  async getUserNotifications(userId: string, limit = 20, offset = 0): Promise<NotificationData[]> {
     const results = await db
       .select()
       .from(notifications)
-      .where(eq(notifications.userId, parseInt(userId.toString())))
+      .where(eq(notifications.userId, userId))
       .orderBy(desc(notifications.createdAt))
       .limit(limit)
       .offset(offset);
@@ -153,8 +153,8 @@ class NotificationService {
   /**
    * Mark notification as read
    */
-  async markAsRead(notificationId: string, userId: number): Promise<boolean> {
-    const result = await this.storage.db
+  async markAsRead(notificationId: string, userId: string): Promise<boolean> {
+    const result = await db
       .update(notifications)
       .set({ isRead: true })
       .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)));
@@ -165,8 +165,8 @@ class NotificationService {
   /**
    * Mark all notifications as read for a user
    */
-  async markAllAsRead(userId: number): Promise<boolean> {
-    const result = await this.storage.db
+  async markAllAsRead(userId: string): Promise<boolean> {
+    const result = await db
       .update(notifications)
       .set({ isRead: true })
       .where(eq(notifications.userId, userId));
@@ -177,8 +177,8 @@ class NotificationService {
   /**
    * Get user notification settings
    */
-  async getUserSettings(userId: number): Promise<NotificationSettings> {
-    const settings = await this.storage.db
+  async getUserSettings(userId: string): Promise<NotificationSettings> {
+    const settings = await db
       .select()
       .from(userNotificationSettings)
       .where(eq(userNotificationSettings.userId, userId))
@@ -216,9 +216,9 @@ class NotificationService {
   /**
    * Update user notification settings
    */
-  async updateUserSettings(userId: number, settings: Partial<NotificationSettings>): Promise<boolean> {
+  async updateUserSettings(userId: string, settings: Partial<NotificationSettings>): Promise<boolean> {
     try {
-      await this.storage.db
+      await db
         .insert(userNotificationSettings)
         .values({
           userId,
@@ -257,7 +257,7 @@ class NotificationService {
   /**
    * Create achievement unlock notification
    */
-  async notifyAchievementUnlock(userId: number, achievement: any): Promise<void> {
+  async notifyAchievementUnlock(userId: string, achievement: any): Promise<void> {
     const settings = await this.getUserSettings(userId);
     
     if (!settings.enableAchievements || !settings.enableRealTime) {
@@ -278,7 +278,7 @@ class NotificationService {
   /**
    * Create level up notification
    */
-  async notifyLevelUp(userId: number, levelInfo: any): Promise<void> {
+  async notifyLevelUp(userId: string, levelInfo: any): Promise<void> {
     const settings = await this.getUserSettings(userId);
     
     if (!settings.enableRealTime) {
@@ -299,7 +299,7 @@ class NotificationService {
   /**
    * Create milestone notification
    */
-  async notifyMilestone(userId: number, milestone: any): Promise<void> {
+  async notifyMilestone(userId: string, milestone: any): Promise<void> {
     const settings = await this.getUserSettings(userId);
     
     if (!settings.enableMilestones || !settings.enableRealTime) {
@@ -320,7 +320,7 @@ class NotificationService {
   /**
    * Generate daily summary
    */
-  async generateDailySummary(userId: number): Promise<DailySummaryData> {
+  async generateDailySummary(userId: string): Promise<DailySummaryData> {
     const today = new Date();
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);
@@ -354,7 +354,7 @@ class NotificationService {
   /**
    * Schedule daily summary notification
    */
-  async scheduleDailySummary(userId: number): Promise<void> {
+  async scheduleDailySummary(userId: string): Promise<void> {
     const settings = await this.getUserSettings(userId);
     
     if (!settings.enableDailySummary) {
@@ -384,7 +384,7 @@ class NotificationService {
   /**
    * Generate weekly highlights
    */
-  async generateWeeklyHighlights(userId: number): Promise<WeeklyHighlightData> {
+  async generateWeeklyHighlights(userId: string): Promise<WeeklyHighlightData> {
     const now = new Date();
     const weekStart = new Date(now);
     weekStart.setDate(now.getDate() - 7);
@@ -416,7 +416,7 @@ class NotificationService {
   /**
    * Generate monthly report
    */
-  async generateMonthlyReport(userId: number): Promise<MonthlyReportData> {
+  async generateMonthlyReport(userId: string): Promise<MonthlyReportData> {
     const now = new Date();
     const month = now.toLocaleString('default', { month: 'long' });
     const year = now.getFullYear();
@@ -456,8 +456,8 @@ class NotificationService {
   /**
    * Get unread notification count
    */
-  async getUnreadCount(userId: number): Promise<number> {
-    const result = await this.storage.db
+  async getUnreadCount(userId: string): Promise<number> {
+    const result = await db
       .select({ count: notifications.id })
       .from(notifications)
       .where(and(
@@ -488,7 +488,7 @@ class NotificationService {
   async processScheduledNotifications(): Promise<void> {
     const now = new Date();
     
-    const scheduled = await this.storage.db
+    const scheduled = await db
       .select()
       .from(notifications)
       .where(and(
@@ -501,7 +501,7 @@ class NotificationService {
       
       if (!this.isInQuietHours(settings)) {
         // Notification can be delivered
-        await this.storage.db
+        await db
           .update(notifications)
           .set({ scheduledFor: null })
           .where(eq(notifications.id, notification.id));
@@ -512,7 +512,7 @@ class NotificationService {
   /**
    * Notify about Family Book contribution
    */
-  async notifyFamilyBookContribution(userId: number, contributorName: string, quoteText: string, bookTitle: string): Promise<void> {
+  async notifyFamilyBookContribution(userId: string, contributorName: string, quoteText: string, bookTitle: string): Promise<void> {
     await this.createNotification({
       userId,
       type: 'milestone',
