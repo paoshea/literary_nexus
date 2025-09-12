@@ -1210,7 +1210,7 @@ export default function PlatformAdmin() {
                   <div>
                     <p className="text-sm text-green-700">Engagement Rate</p>
                     <p className="text-2xl font-bold text-green-800">
-                      {emojiAnalytics?.engagementRate || '0'}%
+                      {(emojiAnalytics as any)?.engagementRate || '0'}%
                     </p>
                   </div>
                   <div className="text-2xl">📊</div>
