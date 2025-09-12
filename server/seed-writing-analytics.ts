@@ -143,7 +143,7 @@ class WritingAnalyticsSeeder {
       salesCount: entry.salesCount,
       salesRevenue: entry.revenue.toString(),
       booksSold: entry.salesCount,
-      engagementScore: entry.engagementScore,
+      engagementScore: entry.engagementScore.toString(),
       sessionDuration: entry.averageSessionLength,
       metadata: JSON.stringify({
         sessionsCount: entry.sessionsCount,
