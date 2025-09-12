@@ -437,13 +437,16 @@ export class CrossPlatformAchievementNotifications {
 
   private determinePriority(achievementData: any): 'low' | 'medium' | 'high' | 'urgent' {
     const tierPriority = {
-      'bronze': 'low',
-      'silver': 'medium',
-      'gold': 'high',
-      'platinum': 'high',
-      'diamond': 'urgent'
+      'bronze': 'low' as const,
+      'silver': 'medium' as const,
+      'gold': 'high' as const,
+      'platinum': 'high' as const,
+      'diamond': 'urgent' as const
     };
-    return tierPriority[achievementData.tier as keyof typeof tierPriority] || 'medium';
+    
+    type TierKey = keyof typeof tierPriority;
+    const tier = achievementData.tier as TierKey;
+    return tierPriority[tier] || 'medium';
   }
 
   private determinePlatforms(preferences: NotificationPreferences, achievementData: any): any {

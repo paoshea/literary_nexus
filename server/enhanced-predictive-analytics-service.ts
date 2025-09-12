@@ -427,6 +427,8 @@ class EnhancedPredictiveAnalyticsService {
       self_publisher: 19.99,
       publisher: 49.99
     };
+    
+    type TierKey = keyof typeof tierPricing;
 
     while (currentDate <= endDate) {
       const weekEnd = new Date(currentDate);
@@ -436,11 +438,12 @@ class EnhancedPredictiveAnalyticsService {
       const activeUsers = users.filter(user => new Date(user.created_at) < weekEnd);
       
       let weeklyRevenue = 0;
-      const tierRevenue: Record<string, number> = {};
+      const tierRevenue: Partial<Record<TierKey, number>> = {};
       
-      for (const tier of Object.keys(tierPricing)) {
+      for (const tierKey of Object.keys(tierPricing)) {
+        const tier = tierKey as TierKey;
         const tierUsers = activeUsers.filter(u => u.tier === tier).length;
-        const tierRev = tierUsers * tierPricing[tier as keyof typeof tierPricing];
+        const tierRev = tierUsers * tierPricing[tier];
         tierRevenue[tier] = tierRev;
         weeklyRevenue += tierRev;
       }
