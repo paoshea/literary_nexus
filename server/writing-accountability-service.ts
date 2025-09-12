@@ -120,14 +120,14 @@ export class WritingAccountabilityService {
       .limit(10);
 
     // Calculate writing statistics
-    const totalWords = recentSessions.reduce((sum, s) => sum + (s.wordsWritten || 0), 0);
+    const totalWords = recentSessions.reduce((sum: number, s: any) => sum + (s.wordsWritten || 0), 0);
     const averageWordsPerDay = recentSessions.length > 0 ? Math.round(totalWords / 30) : 0;
     const averageSessionLength = recentSessions.length > 0 
-      ? Math.round(recentSessions.reduce((sum, s) => sum + (s.duration || 0), 0) / recentSessions.length)
+      ? Math.round(recentSessions.reduce((sum: number, s: any) => sum + (s.duration || 0), 0) / recentSessions.length)
       : 30;
 
     // Analyze preferred writing times
-    const writingHours = recentSessions.map(s => new Date(s.startTime).getHours());
+    const writingHours = recentSessions.map((s: any) => new Date(s.startTime).getHours());
     const preferredTimes = this.categorizeWritingTimes(writingHours);
 
     return {
@@ -354,8 +354,8 @@ Recent Check-in:
 
 Recent 7-day history:
 - Total sessions: ${recentSessions.length}
-- Average words: ${recentSessions.length > 0 ? Math.round(recentSessions.reduce((sum, s) => sum + (s.wordsWritten || 0), 0) / recentSessions.length) : 0}
-- Average duration: ${recentSessions.length > 0 ? Math.round(recentSessions.reduce((sum, s) => sum + (s.duration || 0), 0) / recentSessions.length) : 0} minutes
+- Average words: ${recentSessions.length > 0 ? Math.round(recentSessions.reduce((sum: number, s: any) => sum + (s.wordsWritten || 0), 0) / recentSessions.length) : 0}
+- Average duration: ${recentSessions.length > 0 ? Math.round(recentSessions.reduce((sum: number, s: any) => sum + (s.duration || 0), 0) / recentSessions.length) : 0} minutes
 
 Provide detailed analysis as JSON with:
 - productivityTrend ('increasing'|'stable'|'decreasing')
@@ -417,10 +417,10 @@ Provide detailed analysis as JSON with:
     });
     
     return Object.entries(timeSlots)
-      .filter(([, count]) => count > 0)
-      .sort(([,a], [,b]) => b - a)
+      .filter(([, count]: [string, number]) => count > 0)
+      .sort(([,a]: [string, number], [,b]: [string, number]) => b - a)
       .slice(0, 2)
-      .map(([time]) => time);
+      .map(([time]: [string, number]) => time);
   }
 
   // Update partnership success metrics

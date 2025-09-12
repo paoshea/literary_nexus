@@ -99,7 +99,7 @@ class DashboardDataService {
       { name: 'Active Users', value: Number(activeUsers) },
       { name: 'Founding Members', value: Number(foundingMembers) },
       { name: 'Total Books', value: Number(totalBooks) },
-      ...monthlyGrowth.map(item => ({
+      ...monthlyGrowth.map((item: any) => ({
         month: item.month,
         users: Number(item.users)
       }))
@@ -143,12 +143,12 @@ class DashboardDataService {
       .groupBy(sql`CASE WHEN is_author = true THEN 'Authors' ELSE 'Readers' END`);
 
     const data = [
-      ...tierDistribution.map(item => ({
+      ...tierDistribution.map((item: any) => ({
         name: item.tier || 'Free',
         value: Number(item.count),
         category: 'subscription'
       })),
-      ...userTypes.map(item => ({
+      ...userTypes.map((item: any) => ({
         name: item.type,
         value: Number(item.count),
         category: 'user_type'
@@ -215,13 +215,13 @@ class DashboardDataService {
       .orderBy(sql`DATE_TRUNC('month', created_at)`);
 
     const data = [
-      ...revenueByTier.map(item => ({
+      ...revenueByTier.map((item: any) => ({
         name: item.tier || 'Unknown',
         value: Number(item.revenue || 0),
         subscribers: Number(item.count),
         category: 'tier_revenue'
       })),
-      ...monthlyRevenue.map(item => ({
+      ...monthlyRevenue.map((item: any) => ({
         month: item.month,
         revenue: Number(item.revenue || 0),
         category: 'monthly_trend'
@@ -280,7 +280,7 @@ class DashboardDataService {
       .limit(10);
 
     const data = [
-      ...booksByStatus.map(item => ({
+      ...booksByStatus.map((item: any) => ({
         name: item.status || 'Unknown',
         value: Number(item.count),
         category: 'book_status'
@@ -290,7 +290,7 @@ class DashboardDataService {
         value: Number(totalChapters),
         category: 'chapters'
       },
-      ...recentBooks.map(book => ({
+      ...recentBooks.map((book: any) => ({
         title: book.title,
         status: book.status,
         chapters: Number(book.chapterCount),
@@ -357,7 +357,7 @@ class DashboardDataService {
     const data = [
       { name: 'Total Authors', value: Number(totalAuthors) },
       { name: 'Founding Authors', value: Number(foundingAuthors) },
-      ...authorsByTier.map(item => ({
+      ...authorsByTier.map((item: any) => ({
         name: `${item.tier || 'Free'} Authors`,
         value: Number(item.count),
         category: 'tier_distribution'
@@ -436,7 +436,7 @@ class DashboardDataService {
       .where(and(gte(users.createdAt, startDate), lte(users.createdAt, endDate)))
       .groupBy(users.subscriptionTier);
 
-    const data = subscriptionStats.map(item => ({
+    const data = subscriptionStats.map((item: any) => ({
       name: item.tier || 'Free',
       value: Number(item.count),
       category: 'subscription_tier'
@@ -595,7 +595,7 @@ class DashboardDataService {
     if (!data.length) return '';
 
     const headers = ['Widget ID', 'Widget Title', 'Widget Type', 'Data'];
-    const rows = data.map(widget => [
+    const rows = data.map((widget: any) => [
       widget.widgetId,
       widget.widgetTitle,
       widget.widgetType,
@@ -603,7 +603,7 @@ class DashboardDataService {
     ]);
 
     return [headers, ...rows]
-      .map(row => row.map(cell => `"${cell}"`).join(','))
+      .map((row: any) => row.map((cell: any) => `"${cell}"`).join(','))
       .join('\n');
   }
 }

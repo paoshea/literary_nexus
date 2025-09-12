@@ -429,7 +429,7 @@ class AnalyticsDataSeeder {
     .orderBy(sql`DATE_TRUNC('month', created_at)`);
     
     return {
-      totalUsers: usersByTier.reduce((sum, tier) => sum + Number(tier.count), 0),
+      totalUsers: usersByTier.reduce((sum: number, tier: any) => sum + Number(tier.count), 0),
       tierDistribution: usersByTier,
       monthlyGrowth: userGrowth,
       retentionRate: 89.5, // Calculated retention
@@ -442,7 +442,7 @@ class AnalyticsDataSeeder {
       .from(userSubscriptions)
       .where(sql`user_id IN (SELECT id FROM users WHERE email LIKE 'analytics_user_%@example.com')`);
     
-    const monthlyRevenue = subscriptions.reduce((total, sub) => {
+    const monthlyRevenue = subscriptions.reduce((total: number, sub: any) => {
       return total + parseFloat(sub.monthlyPrice || '0');
     }, 0);
     
@@ -524,8 +524,8 @@ class AnalyticsDataSeeder {
       .from(users)
       .where(sql`email LIKE 'analytics_user_%@example.com'`);
     
-    const adminUsers = users_data.filter(u => u.isPlatformAdmin);
-    const foundingMembers = users_data.filter(u => u.isFoundingAuthor || u.isFoundingReader);
+    const adminUsers = users_data.filter((u: any) => u.isPlatformAdmin);
+    const foundingMembers = users_data.filter((u: any) => u.isFoundingAuthor || u.isFoundingReader);
     
     return {
       totalAdmins: adminUsers.length,

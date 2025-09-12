@@ -278,18 +278,18 @@ export class EnhancedReadingAchievementService {
 
     // Calculate reading preferences
     const avgPagesPerDay = recentSessions.length > 0 
-      ? Math.round(recentSessions.reduce((sum, s) => sum + (s.pagesRead || 0), 0) / recentSessions.length)
+      ? Math.round(recentSessions.reduce((sum: number, s: any) => sum + (s.pagesRead || 0), 0) / recentSessions.length)
       : 10;
 
     const avgSessionLength = recentSessions.length > 0
-      ? Math.round(recentSessions.reduce((sum, s) => sum + (s.timeSpent || 0), 0) / recentSessions.length / 60)
+      ? Math.round(recentSessions.reduce((sum: number, s: any) => sum + (s.timeSpent || 0), 0) / recentSessions.length / 60)
       : 30;
 
     // Analyze mood patterns
     const dominantMoods = this.findDominantMoods(moodEntries);
-    const emotionalRange = new Set(moodEntries.map(m => m.mood)).size;
+    const emotionalRange = new Set(moodEntries.map((m: any) => m.mood)).size;
     const intensityAverage = moodEntries.length > 0
-      ? moodEntries.reduce((sum, m) => sum + m.intensity, 0) / moodEntries.length
+      ? moodEntries.reduce((sum: number, m: any) => sum + m.intensity, 0) / moodEntries.length
       : 5;
 
     return {
@@ -418,14 +418,14 @@ Provide compatibility analysis as JSON with:
     });
     
     return Object.entries(moodCounts)
-      .sort(([,a], [,b]) => b - a)
+      .sort(([,a]: [string, number], [,b]: [string, number]) => b - a)
       .slice(0, 3)
-      .map(([mood]) => mood);
+      .map(([mood]: [string, number]) => mood);
   }
 
   private getPreferredReadingTimes(sessions: any[]): string[] {
     // Analyze session start times to determine preferred reading times
-    const hours = sessions.map(s => new Date(s.sessionStart).getHours());
+    const hours = sessions.map((s: any) => new Date(s.sessionStart).getHours());
     const timeSlots: Record<string, number> = {
       'morning': 0, 'afternoon': 0, 'evening': 0, 'night': 0
     };
@@ -438,9 +438,9 @@ Provide compatibility analysis as JSON with:
     });
     
     return Object.entries(timeSlots)
-      .filter(([, count]) => count > 0)
-      .sort(([,a], [,b]) => b - a)
-      .map(([time]) => time);
+      .filter(([, count]: [string, number]) => count > 0)
+      .sort(([,a]: [string, number], [,b]: [string, number]) => b - a)
+      .map(([time]: [string, number]) => time);
   }
 
   // Get mood-based achievement recommendations
