@@ -1633,7 +1633,7 @@ export default function PlatformAdmin() {
               <CardContent>
                 <div className="text-2xl font-bold">
                   ${(revenueAnalytics as any)?.totalActiveSubscriptions 
-                    ? ((revenueAnalytics.totalRevenue || 0) / revenueAnalytics.totalActiveSubscriptions).toFixed(2)
+                    ? (((revenueAnalytics as any).totalRevenue || 0) / (revenueAnalytics as any).totalActiveSubscriptions).toFixed(2)
                     : '0.00'
                   }
                 </div>
