@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { subscriptionPlans, userSubscriptions, usageTracking, paymentHistory, subscriptionEvents } from "@shared/schema";
+import { subscriptionPlans, userSubscriptions, usageTracking, paymentHistory, subscriptionEvents, type InsertPaymentHistory, type InsertSubscriptionEvent } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 /**
@@ -392,7 +392,7 @@ export class SubscriptionSeeder {
       // Clear existing payment history
       await db.delete(paymentHistory);
       
-      const paymentHistoryData = [];
+      const paymentHistoryData: InsertPaymentHistory[] = [];
       
       subscriptions.forEach(subscription => {
         if (subscription.status === 'active' || subscription.status === 'canceled') {
@@ -406,9 +406,9 @@ export class SubscriptionSeeder {
               userId: subscription.userId,
               subscriptionId: subscription.id,
               stripePaymentIntentId: `pi_demo_${subscription.userId}_${i}`,
-              amount: subscription.billingPeriod === 'yearly' ? 
+              amount: (subscription.billingPeriod === 'yearly' ? 
                 Math.floor(Math.random() * 500) + 50 : // Yearly payments
-                Math.floor(Math.random() * 50) + 5,    // Monthly payments
+                Math.floor(Math.random() * 50) + 5).toString(),    // Monthly payments
               currency: "USD",
               status: Math.random() > 0.1 ? "succeeded" : "failed", // 90% success rate
               description: `${subscription.billingPeriod} subscription payment`,
@@ -442,7 +442,7 @@ export class SubscriptionSeeder {
       // Clear existing subscription events
       await db.delete(subscriptionEvents);
       
-      const events = [];
+      const events: InsertSubscriptionEvent[] = [];
       
       subscriptions.forEach(subscription => {
         // Subscription created event
