@@ -19,7 +19,8 @@ const router = Router();
 router.use(resolveTenant);
 
 // Organization creation (no tenant required)
-router.post('/create', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+router.post('/create', isAuthenticated, async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedRequest;
   try {
     const createSchema = z.object({
       name: z.string().min(1).max(100),
@@ -34,7 +35,7 @@ router.post('/create', isAuthenticated, async (req: AuthenticatedRequest, res: R
     
     const organization = await organizationService.createOrganization({
       ...data,
-      ownerId: req.user.id
+      ownerId: authReq.user.id
     });
 
     res.json({ 
@@ -52,21 +53,22 @@ router.post('/create', isAuthenticated, async (req: AuthenticatedRequest, res: R
 });
 
 // Get current organization (tenant context required)
-router.get('/current', isAuthenticated, requireTenantAccess, async (req: AuthenticatedTenantRequest, res: Response) => {
+router.get('/current', isAuthenticated, requireTenantAccess, async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
-    if (!req.tenant) {
+    if (!authReq.tenant) {
       return res.status(400).json({ error: 'No organization context found' });
     }
 
-    const organization = await organizationService.getOrganization(req.tenant.id);
-    const branding = getTenantBranding(req);
+    const organization = await organizationService.getOrganization(authReq.tenant.id);
+    const branding = getTenantBranding(authReq);
 
     res.json({ 
       success: true, 
       data: {
         ...organization,
-        userRole: req.userRole,
-        userPermissions: req.userPermissions,
+        userRole: authReq.userRole,
+        userPermissions: authReq.userPermissions,
         branding
       }
     });
@@ -77,9 +79,10 @@ router.get('/current', isAuthenticated, requireTenantAccess, async (req: Authent
 });
 
 // Get user's organizations
-router.get('/user-organizations', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+router.get('/user-organizations', isAuthenticated, async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedRequest;
   try {
-    const organizations = await organizationService.getUserOrganizations(req.user.id);
+    const organizations = await organizationService.getUserOrganizations(authReq.user.id);
     res.json({ success: true, data: organizations });
   } catch (error: any) {
     console.error('Error fetching user organizations:', error);
@@ -88,7 +91,8 @@ router.get('/user-organizations', isAuthenticated, async (req: AuthenticatedRequ
 });
 
 // Update organization settings (white-label branding)
-router.put('/settings', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.put('/settings', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const settingsSchema = z.object({
       branding: z.object({
@@ -119,9 +123,9 @@ router.put('/settings', isAuthenticated, requireTenantAccess, requireRole(['owne
     const settings = settingsSchema.parse(req.body);
     
     const updated = await organizationService.updateOrganizationSettings(
-      req.tenant!.id, 
+      authReq.tenant!.id, 
       settings, 
-      req.user.id
+      authReq.user.id
     );
 
     res.json({ 
@@ -136,7 +140,8 @@ router.put('/settings', isAuthenticated, requireTenantAccess, requireRole(['owne
 });
 
 // Update core organization settings (name, type, billingEmail)
-router.put('/core-settings', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.put('/core-settings', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const coreSettingsSchema = z.object({
       name: z.string().min(1).max(100).optional(),
@@ -147,9 +152,9 @@ router.put('/core-settings', isAuthenticated, requireTenantAccess, requireRole([
     const updates = coreSettingsSchema.parse(req.body);
     
     const updated = await organizationService.updateCoreOrganizationSettings(
-      req.tenant!.id,
+      authReq.tenant!.id,
       updates,
-      req.user.id
+      authReq.user.id
     );
 
     res.json({ 
@@ -164,7 +169,8 @@ router.put('/core-settings', isAuthenticated, requireTenantAccess, requireRole([
 });
 
 // Update custom domain
-router.put('/domain', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.put('/domain', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const domainSchema = z.object({
       domain: z.string().min(1)
@@ -173,9 +179,9 @@ router.put('/domain', isAuthenticated, requireTenantAccess, requireRole(['owner'
     const { domain } = domainSchema.parse(req.body);
     
     const updated = await organizationService.updateCustomDomain(
-      req.tenant!.id, 
+      authReq.tenant!.id, 
       domain, 
-      req.user.id
+      authReq.user.id
     );
 
     res.json({ 
@@ -190,9 +196,10 @@ router.put('/domain', isAuthenticated, requireTenantAccess, requireRole(['owner'
 });
 
 // Get organization members
-router.get('/members', isAuthenticated, requireTenantAccess, requirePermission('members', 'read'), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.get('/members', isAuthenticated, requireTenantAccess, requirePermission('members', 'read'), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
-    const members = await organizationService.getOrganizationMembers(req.tenant!.id);
+    const members = await organizationService.getOrganizationMembers(authReq.tenant!.id);
     res.json({ success: true, data: members });
   } catch (error: any) {
     console.error('Error fetching organization members:', error);
@@ -201,7 +208,8 @@ router.get('/members', isAuthenticated, requireTenantAccess, requirePermission('
 });
 
 // Invite user to organization
-router.post('/invite', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.post('/invite', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const inviteSchema = z.object({
       email: z.string().email(),
@@ -236,7 +244,8 @@ router.post('/invite', isAuthenticated, requireTenantAccess, requireRole(['owner
 });
 
 // Remove user from organization
-router.delete('/members/:userId', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.delete('/members/:userId', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const { userId } = req.params;
     
@@ -257,7 +266,8 @@ router.delete('/members/:userId', isAuthenticated, requireTenantAccess, requireR
 });
 
 // Update user role in organization
-router.put('/members/:userId/role', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.put('/members/:userId/role', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const { userId } = req.params;
     const roleSchema = z.object({
@@ -344,7 +354,8 @@ router.put('/:organizationId/subscription', isAuthenticated, async (req: any, re
 });
 
 // Enterprise API routes (require API access)
-router.get('/api/info', isAuthenticated, requireTenantAccess, requireAPIAccess, async (req: AuthenticatedTenantRequest, res: Response) => {
+router.get('/api/info', isAuthenticated, requireTenantAccess, requireAPIAccess, async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     res.json({
       success: true,
@@ -364,7 +375,8 @@ router.get('/api/info', isAuthenticated, requireTenantAccess, requireAPIAccess, 
 });
 
 // Enterprise webhook configuration
-router.post('/webhook/configure', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), requireAPIAccess, async (req: AuthenticatedTenantRequest, res: Response) => {
+router.post('/webhook/configure', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), requireAPIAccess, async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const webhookSchema = z.object({
       url: z.string().url(),
@@ -419,7 +431,8 @@ router.get('/billing/plans', async (req: any, res: Response) => {
 });
 
 // Get organization billing information
-router.get('/billing', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.get('/billing', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const billing = await enterpriseBillingService.getOrganizationBilling(req.tenant!.id);
     res.json({ success: true, data: billing });
@@ -430,7 +443,8 @@ router.get('/billing', isAuthenticated, requireTenantAccess, requireRole(['owner
 });
 
 // Create organization subscription
-router.post('/billing/subscribe', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.post('/billing/subscribe', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const subscriptionSchema = z.object({
       planId: z.string()
@@ -459,7 +473,8 @@ router.post('/billing/subscribe', isAuthenticated, requireTenantAccess, requireR
 });
 
 // Update organization subscription
-router.put('/billing/subscription', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.put('/billing/subscription', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const updateSchema = z.object({
       planId: z.string()
@@ -485,7 +500,8 @@ router.put('/billing/subscription', isAuthenticated, requireTenantAccess, requir
 });
 
 // Cancel organization subscription
-router.delete('/billing/subscription', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+router.delete('/billing/subscription', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const cancelSchema = z.object({
       immediate: z.boolean().optional().default(false)
@@ -511,7 +527,8 @@ router.delete('/billing/subscription', isAuthenticated, requireTenantAccess, req
 });
 
 // Check organization usage limits
-router.get('/billing/usage', isAuthenticated, requireTenantAccess, async (req: AuthenticatedTenantRequest, res: Response) => {
+router.get('/billing/usage', isAuthenticated, requireTenantAccess, async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const usage = await enterpriseBillingService.checkUsageLimits(req.tenant!.id);
     res.json({ success: true, data: usage });
@@ -522,7 +539,8 @@ router.get('/billing/usage', isAuthenticated, requireTenantAccess, async (req: A
 });
 
 // Generate API key
-router.post('/api-keys/generate', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), requireAPIAccess, async (req: AuthenticatedTenantRequest, res: Response) => {
+router.post('/api-keys/generate', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), requireAPIAccess, async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const keySchema = z.object({
       name: z.string().min(1).max(50)
@@ -567,7 +585,8 @@ router.post('/api-keys/generate', isAuthenticated, requireTenantAccess, requireR
 });
 
 // Revoke API key
-router.delete('/api-keys/:keyName', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), requireAPIAccess, async (req: AuthenticatedTenantRequest, res: Response) => {
+router.delete('/api-keys/:keyName', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), requireAPIAccess, async (req: Request, res: Response) => {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     const { keyName } = req.params;
     

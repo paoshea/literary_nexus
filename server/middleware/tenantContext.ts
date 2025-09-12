@@ -19,7 +19,8 @@ export type AuthenticatedTenantRequest = TenantRequest & { user: Request['user']
  * 4. Query parameter (?org=123)
  * 5. User's primary organization (fallback)
  */
-export async function resolveTenant(req: TenantRequest, res: Response, next: NextFunction) {
+export async function resolveTenant(req: Request, res: Response, next: NextFunction) {
+  const tenantReq = req as TenantRequest;
   try {
     let organization: Organization | null = null;
 
@@ -61,7 +62,7 @@ export async function resolveTenant(req: TenantRequest, res: Response, next: Nex
     }
 
     // Attach tenant context to request
-    req.tenant = organization || undefined;
+    tenantReq.tenant = organization || undefined;
 
     next();
   } catch (error) {
@@ -73,32 +74,33 @@ export async function resolveTenant(req: TenantRequest, res: Response, next: Nex
 /**
  * Tenant access control middleware - ensures user has access to current tenant
  */
-export async function requireTenantAccess(req: AuthenticatedTenantRequest, res: Response, next: NextFunction) {
+export async function requireTenantAccess(req: Request, res: Response, next: NextFunction) {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
-    if (!req.user) {
+    if (!authReq.user) {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    if (!req.tenant) {
+    if (!authReq.tenant) {
       return res.status(400).json({ error: 'No organization context found' });
     }
 
     // Check if user has access to this organization
-    const hasAccess = await organizationService.hasOrganizationAccess(req.tenant.id, req.user.id);
+    const hasAccess = await organizationService.hasOrganizationAccess(authReq.tenant.id, authReq.user.id);
     
     if (!hasAccess) {
       return res.status(403).json({ error: 'Access denied to this organization' });
     }
 
     // Get user's role and permissions in this organization
-    const userRole = await organizationService.getUserRole(req.tenant.id, req.user.id);
-    req.userRole = userRole || undefined;
+    const userRole = await organizationService.getUserRole(authReq.tenant.id, authReq.user.id);
+    authReq.userRole = userRole || undefined;
 
     // Attach permissions based on role
     if (userRole) {
-      const organizationMembers = await organizationService.getOrganizationMembers(req.tenant.id);
-      const userMembership = organizationMembers.find(m => m.userId === req.user.id);
-      req.userPermissions = userMembership?.permissions || {};
+      const organizationMembers = await organizationService.getOrganizationMembers(authReq.tenant.id);
+      const userMembership = organizationMembers.find(m => m.userId === authReq.user.id);
+      authReq.userPermissions = userMembership?.permissions || {};
     }
 
     next();
@@ -112,18 +114,19 @@ export async function requireTenantAccess(req: AuthenticatedTenantRequest, res: 
  * Permission-based access control middleware
  */
 export function requirePermission(resource: string, action: 'read' | 'write' | 'delete') {
-  return (req: AuthenticatedTenantRequest, res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const authReq = req as AuthenticatedTenantRequest;
     try {
       // Platform owners have all permissions
-      if ((req.user as any).platformRole === 'platform_owner' || (req.user as any).isPlatformAdmin) {
+      if ((authReq.user as any).platformRole === 'platform_owner' || (authReq.user as any).isPlatformAdmin) {
         return next();
       }
 
-      if (!req.userPermissions) {
+      if (!authReq.userPermissions) {
         return res.status(403).json({ error: 'No permissions found' });
       }
 
-      const resourcePermissions = req.userPermissions[resource];
+      const resourcePermissions = authReq.userPermissions[resource];
       if (!resourcePermissions || !resourcePermissions[action]) {
         return res.status(403).json({ 
           error: `Insufficient permissions: ${action} access to ${resource} required` 
@@ -144,14 +147,15 @@ export function requirePermission(resource: string, action: 'read' | 'write' | '
 export function requireRole(roles: string | string[]) {
   const allowedRoles = Array.isArray(roles) ? roles : [roles];
   
-  return (req: AuthenticatedTenantRequest, res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const authReq = req as AuthenticatedTenantRequest;
     try {
       // Platform owners have all roles
-      if ((req.user as any).platformRole === 'platform_owner' || (req.user as any).isPlatformAdmin) {
+      if ((authReq.user as any).platformRole === 'platform_owner' || (authReq.user as any).isPlatformAdmin) {
         return next();
       }
 
-      if (!req.userRole || !allowedRoles.includes(req.userRole)) {
+      if (!authReq.userRole || !allowedRoles.includes(authReq.userRole)) {
         return res.status(403).json({ 
           error: `Access denied: Requires one of roles: ${allowedRoles.join(', ')}` 
         });
@@ -205,14 +209,15 @@ export function getTenantBranding(req: TenantRequest) {
 /**
  * API access validation for enterprise integrations
  */
-export function requireAPIAccess(req: AuthenticatedTenantRequest, res: Response, next: NextFunction) {
+export function requireAPIAccess(req: Request, res: Response, next: NextFunction) {
+  const authReq = req as AuthenticatedTenantRequest;
   try {
     // Check if organization has API access enabled
-    if (!req.tenant) {
+    if (!authReq.tenant) {
       return res.status(400).json({ error: 'Organization context required for API access' });
     }
 
-    const settings = req.tenant.settings as any;
+    const settings = authReq.tenant.settings as any;
     const hasAPIAccess = settings?.features?.apiAccess || false;
 
     if (!hasAPIAccess) {
@@ -222,7 +227,7 @@ export function requireAPIAccess(req: AuthenticatedTenantRequest, res: Response,
     }
 
     // Check if user has API permissions
-    const hasAPIPermission = req.userPermissions?.api?.read || req.userPermissions?.api?.write;
+    const hasAPIPermission = authReq.userPermissions?.api?.read || authReq.userPermissions?.api?.write;
     
     if (!hasAPIPermission) {
       return res.status(403).json({ 
