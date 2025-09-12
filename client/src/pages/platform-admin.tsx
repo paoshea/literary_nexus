@@ -1225,7 +1225,7 @@ export default function PlatformAdmin() {
                   <div>
                     <p className="text-sm text-purple-700">Daily Average</p>
                     <p className="text-2xl font-bold text-purple-800">
-                      {emojiAnalytics?.dailyAverage || '0'}
+                      {(emojiAnalytics as any)?.dailyAverage || '0'}
                     </p>
                   </div>
                   <div className="text-2xl">🔥</div>
