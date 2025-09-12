@@ -212,8 +212,16 @@ Provide JSON response with:
 - reasoning (brief explanation)
 - sharedStrengths (array of compatibility factors)`;
 
-      const response = await aiService.generateContent(prompt, 'Claude-3-5-Sonnet', 'system');
-      return JSON.parse(response);
+      const response = await aiService.generateContent(
+        { id: 'system', isFoundingAuthor: true } as any, // Fallback user for system calls
+        { 
+          draftText: prompt,
+          expansionType: 'continue_story',
+          styleOptions: { tone: 'maintain_original', perspective: 'maintain_original', voice: 'maintain_original' },
+          targetLength: 'medium'
+        }
+      );
+      return JSON.parse(response.generatedContent);
     } catch (error) {
       // Fallback to rule-based compatibility
       return this.calculateBasicPartnerCompatibility(userProfile, partnerProfile);
@@ -366,8 +374,16 @@ Provide detailed analysis as JSON with:
 - strugglingIndicators (areas of concern)
 - strengthAreas (what's working well)`;
 
-      const response = await aiService.generateContent(prompt, 'Claude-3-5-Sonnet', 'system');
-      return JSON.parse(response);
+      const response = await aiService.generateContent(
+        { id: 'system', isFoundingAuthor: true } as any, // Fallback user for system calls
+        { 
+          draftText: prompt,
+          expansionType: 'continue_story',
+          styleOptions: { tone: 'maintain_original', perspective: 'maintain_original', voice: 'maintain_original' },
+          targetLength: 'medium'
+        }
+      );
+      return JSON.parse(response.generatedContent);
     } catch (error) {
       // Fallback insights
       return {
