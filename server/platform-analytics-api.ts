@@ -13,16 +13,21 @@ export function setupPlatformAnalyticsAPI(app: Express) {
 
   // Middleware to check Platform Owner access
   const requirePlatformOwner = (req: Request, res: Response, next: any) => {
-    const user = req.user as AuthenticatedUser;
-    if (!user?.id) {
-      return res.status(401).json({ error: 'Authentication required' });
+    try {
+      const user = req.user as AuthenticatedUser;
+      if (!user?.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+      
+      if (user.platformRole !== 'platform_owner' && !user.isPlatformAdmin) {
+        return res.status(403).json({ error: 'Platform Owner access required' });
+      }
+      
+      next();
+    } catch (error) {
+      console.error('Error in requirePlatformOwner middleware:', error);
+      res.status(500).json({ error: 'Internal server error' });
     }
-    
-    if (user.platformRole !== 'platform_owner' && !user.isPlatformAdmin) {
-      return res.status(403).json({ error: 'Platform Owner access required' });
-    }
-    
-    next();
   };
 
   // Live Platform Metrics - Real-time updates
@@ -402,24 +407,28 @@ export function analyticsMiddleware(req: Request, res: Response, next: any) {
   const start = Date.now();
   
   res.on('finish', () => {
-    const duration = Date.now() - start;
-    const user = (req as any).user;
-    
-    if (user && duration > 100) { // Only track slow requests
-      console.log(`📊 API Analytics: ${req.method} ${req.path} - ${duration}ms - User: ${user.id}`);
+    try {
+      const duration = Date.now() - start;
+      const user = req.user as AuthenticatedUser;
       
-      // Track user activity event
-      comprehensiveAnalyticsService.trackUserActivity({
-        userId: parseInt(user.id),
-        eventType: 'api_request' as any,
-        eventData: {
-          method: req.method,
-          path: req.path,
-          duration,
-          statusCode: res.statusCode
-        },
-        timestamp: new Date()
-      });
+      if (user?.id && duration > 100) { // Only track slow requests
+        console.log(`📊 API Analytics: ${req.method} ${req.path} - ${duration}ms - User: ${user.id}`);
+        
+        // Track user activity event
+        comprehensiveAnalyticsService.trackUserActivity({
+          userId: parseInt(user.id.toString()),
+          eventType: 'api_request' as any,
+          eventData: {
+            method: req.method,
+            path: req.path,
+            duration,
+            statusCode: res.statusCode
+          },
+          timestamp: new Date()
+        });
+      }
+    } catch (error) {
+      console.error('Error in analytics middleware:', error);
     }
   });
   
