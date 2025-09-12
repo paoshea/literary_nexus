@@ -5,7 +5,7 @@ import {
   achievements,
   users,
   bookClubs,
-  bookClubMembers,
+  bookClubMemberships,
   writingAccountabilityPartnerships,
 } from "@shared/schema";
 import { eq, and, desc, inArray, sql } from "drizzle-orm";
@@ -356,11 +356,11 @@ export class SocialAchievementSharingService {
   private async notifyBookClubMembers(bookClubId: string, share: SocialAchievementShare): Promise<void> {
     // Get book club members
     const members = await db
-      .select({ userId: bookClubMembers.userId })
-      .from(bookClubMembers)
+      .select({ userId: bookClubMemberships.userId })
+      .from(bookClubMemberships)
       .where(and(
-        eq(bookClubMembers.bookClubId, parseInt(bookClubId)),
-        eq(bookClubMembers.status, 'active')
+        eq(bookClubMemberships.bookClubId, parseInt(bookClubId)),
+        eq(bookClubMemberships.status, 'active')
       ));
 
     // Notify each member
@@ -386,9 +386,9 @@ export class SocialAchievementSharingService {
     celebration: BookClubAchievementCelebration
   ): Promise<void> {
     const members = await db
-      .select({ userId: bookClubMembers.userId })
-      .from(bookClubMembers)
-      .where(eq(bookClubMembers.bookClubId, parseInt(bookClubId)));
+      .select({ userId: bookClubMemberships.userId })
+      .from(bookClubMemberships)
+      .where(eq(bookClubMemberships.bookClubId, parseInt(bookClubId)));
 
     for (const member of members) {
       await enhancedNotificationService.createNotification(member.userId, {
