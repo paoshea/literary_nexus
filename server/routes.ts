@@ -9036,7 +9036,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const moodEntries = await db.select()
         .from(writingMoodEntries)
         .where(eq(writingMoodEntries.userId, userId))
-        .orderBy(desc(writingMoodEntries.createdAt))
+        .orderBy(desc(writingMoodEntries.date))
         .limit(30);
 
       // Calculate writing trends from mood entries

@@ -191,7 +191,7 @@ export class EnhancedReadingAchievementService {
         .from(readingMoodEntries)
         .where(and(
           eq(readingMoodEntries.userId, userId),
-          gte(readingMoodEntries.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000))
+          gte(readingMoodEntries.date, new Date(Date.now() - 24 * 60 * 60 * 1000))
         ));
       
       return {
@@ -273,7 +273,7 @@ export class EnhancedReadingAchievementService {
       .from(readingMoodEntries)
       .where(and(
         eq(readingMoodEntries.userId, userId),
-        gte(readingMoodEntries.createdAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
+        gte(readingMoodEntries.date, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
       ));
 
     // Calculate reading preferences

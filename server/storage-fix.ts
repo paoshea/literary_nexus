@@ -122,9 +122,9 @@ export class FixedDatabaseStorage {
         .from(writingMoodEntries)
         .where(and(
           eq(writingMoodEntries.userId, userId),
-          gte(writingMoodEntries.createdAt, sevenDaysAgo)
+          gte(writingMoodEntries.date, sevenDaysAgo)
         ))
-        .orderBy(desc(writingMoodEntries.createdAt));
+        .orderBy(desc(writingMoodEntries.date));
 
       const moodTrends = Array.from({length: 7}, (_, i) => {
         const date = new Date();
@@ -233,7 +233,7 @@ export class FixedDatabaseStorage {
         .select()
         .from(writingMoodEntries)
         .where(eq(writingMoodEntries.userId, userId))
-        .orderBy(desc(writingMoodEntries.createdAt))
+        .orderBy(desc(writingMoodEntries.date))
         .limit(30);
 
       return moodEntries;

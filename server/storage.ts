@@ -7332,7 +7332,7 @@ export class DatabaseStorage implements IStorage {
         .select()
         .from(writingMoodEntries)
         .where(eq(writingMoodEntries.userId, userId))
-        .orderBy(desc(writingMoodEntries.createdAt))
+        .orderBy(desc(writingMoodEntries.date))
         .limit(30);
       
       return moodHistory;

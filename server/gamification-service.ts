@@ -329,7 +329,7 @@ class GamificationService {
   async getUserTotalPoints(userId: number): Promise<number> {
     try {
       const result = await db
-        .select({ total: sum(userPoints.points) })
+        .select({ total: sum(userPoints.totalPoints) })
         .from(userPoints)
         .where(eq(userPoints.userId, sql`${userId}::text`));
       
@@ -349,11 +349,11 @@ class GamificationService {
       weekAgo.setDate(weekAgo.getDate() - 7);
       
       const result = await db
-        .select({ total: sum(userPoints.points) })
+        .select({ total: sum(userPoints.totalPoints) })
         .from(userPoints)
         .where(and(
           eq(userPoints.userId, sql`${userId}::text`),
-          gte(userPoints.createdAt, weekAgo)
+          gte(userPoints.updatedAt, weekAgo)
         ));
       
       return result[0]?.total || 0;
@@ -372,11 +372,11 @@ class GamificationService {
       monthAgo.setDate(monthAgo.getDate() - 30);
       
       const result = await db
-        .select({ total: sum(userPoints.points) })
+        .select({ total: sum(userPoints.totalPoints) })
         .from(userPoints)
         .where(and(
           eq(userPoints.userId, sql`${userId}::text`),
-          gte(userPoints.createdAt, monthAgo)
+          gte(userPoints.updatedAt, monthAgo)
         ));
       
       return result[0]?.total || 0;
