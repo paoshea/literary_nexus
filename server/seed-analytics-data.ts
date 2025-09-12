@@ -9,6 +9,12 @@ interface SeedDataConfig {
   chaptersPerBook: number;
 }
 
+interface RevenueRow { 
+  month: number; 
+  users: number; 
+  growth: number; 
+}
+
 class AnalyticsDataSeeder {
   private config: SeedDataConfig = {
     userCount: 150,
@@ -557,8 +563,8 @@ class AnalyticsDataSeeder {
   }
 
   // Generate realistic revenue data based on seeded subscriptions
-  async getRevenueProjections(): Promise<any[]> {
-    const revenueData = [];
+  async getRevenueProjections(): Promise<RevenueRow[]> {
+    const revenueData: RevenueRow[] = [];
     const baseDate = new Date();
     baseDate.setMonth(baseDate.getMonth() - this.config.timeRangeMonths);
     
@@ -567,20 +573,19 @@ class AnalyticsDataSeeder {
       monthDate.setMonth(monthDate.getMonth() + month);
       
       // Get user count at this point in time
-      const userCount = await db.select({ count: sql`count(*)` })
+      const usersCountRow = await db.select({ count: sql<number>`count(*)` })
         .from(users)
         .where(sql`created_at <= ${monthDate} AND email LIKE 'analytics_user_%@example.com'`);
       
-      const users = Number(userCount[0]?.count || 0);
+      const usersCount = Number(usersCountRow[0]?.count ?? 0);
       
       // Calculate estimated revenue based on tier distribution
-      const estimatedRevenue = this.calculateMonthlyRevenue(users, month);
+      const estimatedRevenue = this.calculateMonthlyRevenue(usersCount, month);
       
       revenueData.push({
-        month: monthDate.toISOString().slice(0, 7), // YYYY-MM format
-        users,
-        revenue: estimatedRevenue,
-        growth: month > 0 ? ((users - (revenueData[month - 1]?.users || 0)) / Math.max(revenueData[month - 1]?.users || 1, 1)) * 100 : 0
+        month,
+        users: usersCount,
+        growth: month > 0 ? ((usersCount - (revenueData[month - 1]?.users || 0)) / Math.max(revenueData[month - 1]?.users || 1, 1)) * 100 : 0
       });
     }
     
