@@ -411,9 +411,8 @@ export class SubscriptionSeeder {
                 Math.floor(Math.random() * 50) + 5).toString(),    // Monthly payments
               currency: "USD",
               status: Math.random() > 0.1 ? "succeeded" : "failed", // 90% success rate
-              description: `${subscription.billingPeriod} subscription payment`,
-              paymentDate: paymentDate,
               metadata: {
+                description: `${subscription.billingPeriod} subscription payment`,
                 subscriptionId: subscription.stripeSubscriptionId,
                 billingPeriod: subscription.billingPeriod
               }
