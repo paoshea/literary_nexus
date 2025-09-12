@@ -531,7 +531,7 @@ class NotificationService {
   /**
    * Notify about platform events
    */
-  async notifyPlatformEvent(userId: number, eventType: string, eventData: any): Promise<void> {
+  async notifyPlatformEvent(userId: string, eventType: string, eventData: any): Promise<void> {
     await this.createNotification({
       userId,
       type: 'milestone',
@@ -546,7 +546,7 @@ class NotificationService {
   /**
    * Notify about new user signup
    */
-  async notifyNewUserSignup(userId: number, userEmail: string): Promise<void> {
+  async notifyNewUserSignup(userId: string, userEmail: string): Promise<void> {
     await this.createNotification({
       userId,
       type: 'milestone',
