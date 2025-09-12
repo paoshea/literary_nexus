@@ -254,9 +254,10 @@ export class WorkflowAutomationEngine {
       console.log(`🔄 Created workflow "${name}" from template "${templateId}"`);
       return workflow.id;
       
-    } catch (error) {
-      console.error('Error creating workflow from template:', error);
-      throw new Error(`Failed to create workflow: ${error.message}`);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Error creating workflow from template:', message);
+      throw new Error(`Failed to create workflow: ${message}`);
     }
   }
   
@@ -317,9 +318,10 @@ export class WorkflowAutomationEngine {
       
       return execution.id;
       
-    } catch (error) {
-      console.error('Error starting workflow:', error);
-      throw new Error(`Failed to start workflow: ${error.message}`);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Error starting workflow:', message);
+      throw new Error(`Failed to start workflow: ${message}`);
     }
   }
   
@@ -419,16 +421,17 @@ export class WorkflowAutomationEngine {
         
         return result;
         
-      } catch (error) {
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
         result.status = 'failed';
-        result.errorMessage = error.message;
+        result.errorMessage = message;
         result.duration = Date.now() - startTime;
         
         await db.update(workflowSteps)
           .set({
             status: 'failed',
             outputData: {
-              error: error.message,
+              error: message,
               duration: result.duration,
               failedAt: new Date().toISOString()
             }
@@ -441,18 +444,19 @@ export class WorkflowAutomationEngine {
             executionData: {
               ...execution.executionData as any,
               failedAt: new Date().toISOString(),
-              errorMessage: error.message
+              errorMessage: message
             }
           })
           .where(eq(workflowExecutions.id, executionId));
         
-        console.error(`❌ Step ${currentStep.stepNumber} failed:`, error.message);
+        console.error(`❌ Step ${currentStep.stepNumber} failed:`, message);
         return result;
       }
       
-    } catch (error) {
-      console.error('Error processing workflow step:', error);
-      throw new Error(`Failed to process step: ${error.message}`);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Error processing workflow step:', message);
+      throw new Error(`Failed to process step: ${message}`);
     }
   }
   

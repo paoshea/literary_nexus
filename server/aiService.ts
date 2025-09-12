@@ -1591,11 +1591,12 @@ Focus on the ${request.theme} theme while revealing unexpected connections or pe
       });
 
       return response.choices[0].message.content?.trim() || '';
-    } catch (error: any) {
-      console.error('Error generating quote reflection:', error);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Error generating quote reflection:', message);
       
       // Fallback to GPT-3.5-turbo if GPT-4o fails
-      if (error.status === 429 || error.status === 503) {
+      if ((error as any)?.status === 429 || (error as any)?.status === 503) {
         console.log('Falling back to GPT-3.5-turbo for reflection generation');
         try {
           const fallbackResponse = await openai.chat.completions.create({
@@ -1612,8 +1613,9 @@ Focus on the ${request.theme} theme while revealing unexpected connections or pe
           });
           
           return fallbackResponse.choices[0].message.content?.trim() || '';
-        } catch (fallbackError: any) {
-          console.error('Fallback reflection generation also failed:', fallbackError);
+        } catch (fallbackError: unknown) {
+          const fallbackMessage = fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
+          console.error('Fallback reflection generation also failed:', fallbackMessage);
         }
       }
       

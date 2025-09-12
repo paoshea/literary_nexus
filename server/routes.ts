@@ -2323,9 +2323,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await enhancedNotificationService.checkSalesMilestones(userId);
       
       res.json(analytics);
-    } catch (error: any) {
-      console.error('Analytics creation error:', error);
-      res.status(500).json({ error: error.message });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Analytics creation error:', message);
+      res.status(500).json({ error: message });
     }
   });
 
@@ -2366,9 +2367,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const goals = await storage.getWritingGoals(userId);
       res.json(goals);
-    } catch (error: any) {
-      console.error('Writing goals fetch error:', error);
-      res.status(500).json({ error: error.message });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Writing goals fetch error:', message);
+      res.status(500).json({ error: message });
     }
   });
 
@@ -5228,9 +5230,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         subscriptionId: subscription.id,
         clientSecret: clientSecret,
       });
-    } catch (error: any) {
-      console.error('Subscription creation error:', error);
-      res.status(400).json({ error: { message: error.message } });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Subscription creation error:', message);
+      res.status(400).json({ error: { message: message } });
     }
   });
 
@@ -5247,9 +5250,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateUserSubscription(userId, 'free');
 
       res.json({ message: 'Subscription cancelled successfully' });
-    } catch (error: any) {
-      console.error('Subscription cancellation error:', error);
-      res.status(400).json({ error: { message: error.message } });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Subscription cancellation error:', message);
+      res.status(400).json({ error: { message: message } });
     }
   });
 
