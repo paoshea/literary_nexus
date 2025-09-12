@@ -1195,7 +1195,7 @@ export default function PlatformAdmin() {
                   <div>
                     <p className="text-sm text-blue-700">Active Users</p>
                     <p className="text-2xl font-bold text-blue-800">
-                      {emojiAnalytics?.activeReactors || '0'}
+                      {(emojiAnalytics as any)?.activeReactors || '0'}
                     </p>
                   </div>
                   <div className="text-2xl">👥</div>
