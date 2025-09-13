@@ -272,8 +272,8 @@ export default function CollaborativeQuoteBookWorking() {
   const { user: authUser, isLoading: authLoading, isAuthenticated } = useAuth();
   const user = authUser as any;
   
-  // Check if user has quotes for button visibility
-  const { hasQuotes } = useHasQuotes();
+  // Check if user has quotes for button visibility - with defensive error handling
+  const { hasQuotes } = useHasQuotes() || { hasQuotes: false };
 
   console.log('🔐 Auth State:', {
     isAuthenticated,
