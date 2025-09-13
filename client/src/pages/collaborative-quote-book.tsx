@@ -21,6 +21,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { QuoteReactions } from "@/components/QuoteReactions";
 import { ExpandableQuoteCard } from "@/components/expandable-quote-card";
+import { useHasQuotes } from "@/hooks/useHasQuotes";
 import { 
   BookOpen, 
   Plus, 
@@ -270,6 +271,9 @@ export default function CollaborativeQuoteBookWorking() {
   // Authentication
   const { user: authUser, isLoading: authLoading, isAuthenticated } = useAuth();
   const user = authUser as any;
+  
+  // Check if user has quotes for button visibility
+  const { hasQuotes } = useHasQuotes();
 
   console.log('🔐 Auth State:', {
     isAuthenticated,
@@ -1039,11 +1043,16 @@ export default function CollaborativeQuoteBookWorking() {
                   </div>
                   
                   <div className="flex flex-wrap gap-2 sm:gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setShowAddQuote(true)} className="text-xs sm:text-sm">
-                      <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                      <span className="hidden sm:inline">Add Quote</span>
-                      <span className="sm:hidden">Add</span>
-                    </Button>
+                    <Link 
+                      href={`/quick-quotes?bookId=${selectedBook.id}&returnTo=/collaborative-quote-book`}
+                      data-testid="book-header-add-quote"
+                    >
+                      <Button variant="outline" size="sm" className="text-xs sm:text-sm">
+                        <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                        <span className="hidden sm:inline">Add Quote</span>
+                        <span className="sm:hidden">Add</span>
+                      </Button>
+                    </Link>
                     <Button variant="outline" size="sm" onClick={() => setShowShareDialog(true)} className="text-xs sm:text-sm">
                       <Share2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
                       <span className="hidden sm:inline">Share</span>
@@ -1273,10 +1282,12 @@ export default function CollaborativeQuoteBookWorking() {
                       ? 'Try adjusting your filters or search query.'
                       : 'Start building your collection by adding your first quote.'}
                   </p>
-                  <Button onClick={() => setShowAddQuote(true)}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Your First Quote
-                  </Button>
+                  <Link href={`/quick-quotes?bookId=${selectedBook.id}&returnTo=/collaborative-quote-book`}>
+                    <Button data-testid="first-quote-button">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Your First Quote
+                    </Button>
+                  </Link>
                 </div>
               )}
             </div>
@@ -1816,6 +1827,22 @@ export default function CollaborativeQuoteBookWorking() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Mobile Floating Action Button - Only visible when user has quotes and on mobile */}
+        {selectedBook && hasQuotes && (
+          <Link 
+            href={`/quick-quotes?bookId=${selectedBook.id}&returnTo=/collaborative-quote-book`}
+            className="sm:hidden fixed bottom-6 right-6 z-50"
+            data-testid="mobile-add-quote-fab"
+          >
+            <Button 
+              size="lg" 
+              className="rounded-full w-14 h-14 shadow-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+            >
+              <Plus className="w-6 h-6" />
+            </Button>
+          </Link>
+        )}
       </div>
     </div>
   );
