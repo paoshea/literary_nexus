@@ -11,12 +11,14 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { SearchTrigger } from "@/components/search-trigger";
 import { NotificationSystem } from "@/components/notification-system";
-import { BookOpen, Bell, Settings, LogOut, User, Crown } from "lucide-react";
+import { useHasQuotes } from "@/hooks/useHasQuotes";
+import { BookOpen, Bell, Settings, LogOut, User, Crown, Plus } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 export function Navbar() {
   const { user } = useAuth();
   const [location] = useLocation();
+  const hasQuotes = useHasQuotes();
 
   const handleLogout = () => {
     window.location.href = "/api/logout";
@@ -67,6 +69,21 @@ export function Navbar() {
           <div className="flex items-center space-x-4">
             {/* Search */}
             <SearchTrigger />
+
+            {/* Add Quote Button (only shown after first quote) */}
+            {hasQuotes && (
+              <Link href="/quick-quotes">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="hidden sm:flex items-center space-x-1 text-primary hover:bg-primary/10"
+                  data-testid="nav-add-quote"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Quote</span>
+                </Button>
+              </Link>
+            )}
 
             {/* Notifications */}
             <NotificationSystem />

@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { markUserHasQuotes } from "@/hooks/useHasQuotes";
 import { Bot, Plus, Sparkles, BookOpen, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { StreakCelebration } from "@/components/streak-celebration";
@@ -30,6 +31,11 @@ export default function QuickQuotes() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
+  
+  // Get URL parameters for book targeting
+  const urlParams = new URLSearchParams(window.location.search);
+  const targetBookId = urlParams.get('bookId');
+  const returnTo = urlParams.get('returnTo');
   
   // Check if user is a founding member
   const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
@@ -65,13 +71,19 @@ export default function QuickQuotes() {
   // Quick quote submission mutation
   const quickQuoteMutation = useMutation({
     mutationFn: async (quoteData: QuickQuoteData) => {
+      const payload = {
+        ...quoteData,
+        // Include target book ID if specified
+        ...(targetBookId && { targetBookId: parseInt(targetBookId) })
+      };
+      
       const response = await fetch('/api/quick-quotes', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         credentials: 'include',
-        body: JSON.stringify(quoteData)
+        body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
@@ -82,6 +94,9 @@ export default function QuickQuotes() {
       return response.json();
     },
     onSuccess: async (data: any) => {
+      // Mark that user has quotes for the useHasQuotes hook
+      markUserHasQuotes();
+      
       // Refresh streak data to get updated information
       refetchStreak();
       
@@ -158,8 +173,13 @@ export default function QuickQuotes() {
         description: `Added to ${data.bookTitle} (${data.totalQuotes} total quotes)`,
       });
 
-      // Redirect to view the quote in the book
-      if (data.bookId) {
+      // Redirect based on returnTo parameter or default to book view
+      if (returnTo) {
+        // Give a brief moment for the toast to show
+        setTimeout(() => {
+          setLocation(returnTo);
+        }, 1500);
+      } else if (data.bookId) {
         // Give a brief moment for the toast to show
         setTimeout(() => {
           setLocation(`/quote-books/${data.bookId}`);

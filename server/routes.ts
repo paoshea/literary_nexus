@@ -19073,7 +19073,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/quick-quotes', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const { quoteText, author, customAuthor, source, theme, reflection } = req.body;
+      const { quoteText, author, customAuthor, source, theme, reflection, targetBookId } = req.body;
       
       // Import quote streak service
       const { quoteStreakService } = await import('./quote-streak-service');
@@ -19095,15 +19095,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUserById(userId);
       const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
       
-      if (isFoundingMember) {
-        // For founding members, check if Family Book exists among user's stories
-        const familyBook = userStories.find((story: any) => 
-          story.template === 'quote_book' && story.title === 'Family Book of Favorite Quotes'
-        );
-        
-        if (familyBook) {
-          targetBook = familyBook;
-          console.log('🌟 Founding member adding quote to Family Book');
+      // Handle target book ID if provided
+      if (targetBookId) {
+        try {
+          const specifiedBook = await storage.getPhotoStory(targetBookId);
+          if (specifiedBook) {
+            // Verify user has access to this book
+            const isOwnBook = specifiedBook.userId === userId;
+            const isFamilyBookForFoundingMember = isFoundingMember && 
+              specifiedBook.id === 12 && 
+              specifiedBook.title === 'Family Book of Favorite Quotes';
+            
+            if (isOwnBook || isFamilyBookForFoundingMember) {
+              targetBook = specifiedBook;
+              console.log(`📚 Using specified book ID ${targetBookId}: ${specifiedBook.title}`);
+            } else {
+              return res.status(403).json({ 
+                error: 'Access denied to specified book - you can only access your own books or the Family Book (founding members only)' 
+              });
+            }
+          } else {
+            return res.status(404).json({ error: 'Specified book not found' });
+          }
+        } catch (error) {
+          console.error('❌ Error accessing specified book:', error);
+          return res.status(500).json({ error: 'Failed to access specified book' });
+        }
+      } else if (isFoundingMember) {
+        // For founding members without a specific target, try Family Book
+        try {
+          const familyBook = await storage.getPhotoStory(12);
+          
+          if (familyBook && familyBook.title === 'Family Book of Favorite Quotes') {
+            targetBook = familyBook;
+            console.log('🌟 Founding member adding quote to Family Book');
+          } else {
+            console.log('⚠️ Family Book (ID 12) not found or invalid - will create personal book');
+          }
+        } catch (error) {
+          console.error('❌ Error accessing Family Book:', error);
+          console.log('📚 Will create personal quote book instead');
         }
       }
       
