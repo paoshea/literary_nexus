@@ -4,7 +4,7 @@ import { WebSocketServer } from "ws";
 import WebSocket from "ws";
 
 // Phase 1: Import unified types from shared schema
-import type { AuthenticatedUser } from "@shared/schema";
+import type { AuthenticatedUser } from "../shared/schema";
 
 // Import the canonical authenticated request type
 import type { AuthenticatedRequest } from './middleware/auth';
@@ -67,7 +67,7 @@ import { generateCSRFToken, validateCSRFToken, getCSRFToken } from "./csrf-prote
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { z } from "zod";
-import { insertBookSchema, insertBookOwnershipSchema, insertMessageSchema, insertForumPostSchema, insertForumReplySchema, insertReadingProgressSchema, referralCodes } from "@shared/schema";
+import { insertBookSchema, insertBookOwnershipSchema, insertMessageSchema, insertForumPostSchema, insertForumReplySchema, insertReadingProgressSchema, referralCodes } from "../shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -155,7 +155,7 @@ function getCategoryColor(category: string): string {
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, sum, count, ilike } from "drizzle-orm";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters } from "@shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";

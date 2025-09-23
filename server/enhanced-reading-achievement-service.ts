@@ -9,7 +9,7 @@ import {
   userAchievements,
   type ReadingMoodEntry,
   type InsertReadingMoodEntry,
-} from "@shared/schema";
+} from "../shared/schema";
 import { eq, and, desc, gte, lte, count, sum, avg, sql, inArray } from "drizzle-orm";
 import { aiService } from "./aiService";
 

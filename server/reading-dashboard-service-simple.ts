@@ -8,7 +8,7 @@ import {
   readingAchievements,
   bookReadingProgress,
   books
-} from "@shared/schema";
+} from "../shared/schema";
 
 export interface ReadingStats {
   totalBooksRead: number;

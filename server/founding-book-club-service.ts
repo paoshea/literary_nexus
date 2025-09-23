@@ -6,7 +6,7 @@ import {
   bookClubActivities,
   notifications,
   type User 
-} from "@shared/schema";
+} from "../shared/schema";
 import { eq, and } from "drizzle-orm";
 
 export class FoundingBookClubService {

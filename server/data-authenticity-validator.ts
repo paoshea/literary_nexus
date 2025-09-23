@@ -3,7 +3,7 @@ import {
   qaSessions, qaParticipants, qaMessages, qaQuestions, 
   forumPosts, forumReplies, books, users, bookClubs, bookClubMemberships,
   readingProgress, bookReviews
-} from "@shared/schema";
+} from "../shared/schema";
 import { eq, count, sql, and, gte } from "drizzle-orm";
 
 interface ValidationResult {

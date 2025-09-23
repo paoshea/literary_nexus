@@ -12,7 +12,7 @@ import {
   type InsertExportJob,
   type InsertScheduledReport,
   type InsertCustomReport
-} from "@shared/schema";
+} from "../shared/schema";
 import { eq, and, desc, gte, lte } from "drizzle-orm";
 import * as XLSX from 'xlsx';
 import PDFDocument from 'pdfkit';

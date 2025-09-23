@@ -10,7 +10,7 @@ import {
   weeklyChallenge,
   activityLogs,
   writingMoodEntries
-} from "@shared/schema";
+} from "../shared/schema";
 
 export async function seedMotivationData(userId: string) {
   console.log(`Seeding motivation data for user ${userId}`);

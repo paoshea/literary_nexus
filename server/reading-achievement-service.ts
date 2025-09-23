@@ -19,7 +19,7 @@ import {
   type InsertUserReadingStats,
   type InsertReadingMoodEntry,
   type InsertBookReadingProgress,
-} from "@shared/schema";
+} from "../shared/schema";
 import { eq, and, desc, gte, lte, count, sum, avg } from "drizzle-orm";
 
 // Reading Achievement Service

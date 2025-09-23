@@ -5,7 +5,7 @@ import {
   writingAccountabilityPartnerships,
   bookClubs,
   bookClubMemberships,
-} from "@shared/schema";
+} from "../shared/schema";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 

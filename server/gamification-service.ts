@@ -13,7 +13,7 @@ import {
   photoStories,
   tags,
   contentTags
-} from "@shared/schema";
+} from "../shared/schema";
 import { eq, count, sum, desc, and, gte, sql, lt } from "drizzle-orm";
 import { achievementService } from "./achievement-service";
 

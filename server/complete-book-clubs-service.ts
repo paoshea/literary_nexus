@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { bookClubs, bookClubMemberships, bookClubDiscussions, bookClubReplies, bookClubEvents, bookClubEventAttendees, bookClubActivities } from "@shared/schema";
+import { bookClubs, bookClubMemberships, bookClubDiscussions, bookClubReplies, bookClubEvents, bookClubEventAttendees, bookClubActivities } from "../shared/schema";
 import { eq, and, or, desc, asc, count, sql, ilike } from "drizzle-orm";
 
 // Type for the custom club search results

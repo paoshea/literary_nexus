@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { bookClubs, bookClubMemberships } from "@shared/schema";
+import { bookClubs, bookClubMemberships } from "../shared/schema";
 
 export async function seedBookClubs() {
   try {

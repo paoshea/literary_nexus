@@ -9,7 +9,7 @@ import {
   userReadingStats,
   writingGoals,
   users,
-} from "@shared/schema";
+} from "../shared/schema";
 import { eq, and, desc, gte, lte, count, sum, avg, sql } from "drizzle-orm";
 import { aiService } from "./aiService";
 

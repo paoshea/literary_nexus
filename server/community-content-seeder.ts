@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { qaSessions, qaParticipants, qaMessages, qaQuestions, forumPosts, forumReplies, books, users } from "@shared/schema";
+import { qaSessions, qaParticipants, qaMessages, qaQuestions, forumPosts, forumReplies, books, users } from "../shared/schema";
 
 export async function seedAuthenticCommunityContent() {
   try {

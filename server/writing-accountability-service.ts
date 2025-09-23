@@ -8,7 +8,7 @@ import {
   type WritingGoal,
   type WritingSession,
   type User,
-} from "@shared/schema";
+} from "../shared/schema";
 import { eq, and, desc, gte, lte, count, sum, avg, sql } from "drizzle-orm";
 import { aiService } from "./aiService";
 import { enhancedNotificationService } from "./enhanced-notification-service";

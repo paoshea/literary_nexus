@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { subscriptionPlans, userSubscriptions, usageTracking, paymentHistory, subscriptionEvents, type InsertPaymentHistory, type InsertSubscriptionEvent } from "@shared/schema";
+import { subscriptionPlans, userSubscriptions, usageTracking, paymentHistory, subscriptionEvents, type InsertPaymentHistory, type InsertSubscriptionEvent } from "../shared/schema";
 import { eq } from "drizzle-orm";
 
 /**

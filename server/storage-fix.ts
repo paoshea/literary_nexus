@@ -2,7 +2,7 @@
 // This file contains the corrected storage methods that align with the actual database schema
 
 import { db } from "./db";
-import { writingGoals, writingSessionTimers, writingMoodEntries, writingChallenges, challengeParticipants, motivationContent, type WritingGoal, type WritingChallenge, type WritingMoodEntry } from "@shared/schema";
+import { writingGoals, writingSessionTimers, writingMoodEntries, writingChallenges, challengeParticipants, motivationContent, type WritingGoal, type WritingChallenge, type WritingMoodEntry } from "../shared/schema";
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
 
 export class FixedDatabaseStorage {

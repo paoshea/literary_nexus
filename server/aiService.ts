@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
-import { User } from "@shared/schema";
+import { User } from "../shared/schema";
 import { storage } from "./storage";
 import { UsageLimitService } from "./usageLimits";
 

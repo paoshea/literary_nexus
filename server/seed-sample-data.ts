@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { writingMoodEntries } from "@shared/schema";
+import { writingMoodEntries } from "../shared/schema";
 import { eq } from "drizzle-orm";
 
 export async function seedSampleWritingData(userId: string) {

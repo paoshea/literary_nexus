@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { books, users, bookSales, selfPublishingPlans, selfPublishingSubscriptions } from "@shared/schema";
+import { books, users, bookSales, selfPublishingPlans, selfPublishingSubscriptions } from "../shared/schema";
 import { eq, and, sql, desc, count } from "drizzle-orm";
 
 export interface SelfPublishingLimits {
