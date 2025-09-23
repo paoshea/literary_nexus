@@ -1005,19 +1005,156 @@ export default function CollaborativeQuoteBookWorking() {
     );
   }
 
-  // Not authenticated
+  // Demo mode for unauthenticated users
   if (!isAuthenticated || !user) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <BookOpen className="w-12 h-12 mx-auto mb-4 text-blue-600" />
-            <CardTitle>Authentication Required</CardTitle>
-            <CardDescription>
-              Please sign in to access your collaborative quote books.
-            </CardDescription>
-          </CardHeader>
-        </Card>
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900">
+        <div className="max-w-7xl mx-auto p-4 sm:p-6">
+          {/* Demo Header */}
+          <div className="mb-6 sm:mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-2">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                    Collaborative Quote Books - Demo
+                  </h1>
+                  {/* Demo WebSocket Connection Status Indicator */}
+                  <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-blue-500/20 border border-blue-500/30">
+                      <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+                      <span className="text-xs text-blue-200 hidden sm:inline" data-testid="websocket-status">Demo Mode</span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-sm sm:text-base text-blue-100">
+                  Try our collaborative quote book feature - Sign in to access full functionality
+                </p>
+              </div>
+              <div className="flex gap-2 sm:gap-3">
+                <Link href="/auth-login">
+                  <Button className="bg-blue-600 hover:bg-blue-700 text-sm sm:text-base">
+                    Sign In to Continue
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Demo Quote Input Form */}
+          <Card className="mb-6 bg-white/10 backdrop-blur-sm border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white">Add a Quote (Demo)</CardTitle>
+              <CardDescription className="text-blue-100">
+                Try adding a quote - Sign in to save your quotes permanently
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <label className="text-sm font-medium text-white mb-1 block">Quote Text</label>
+                <Textarea
+                  placeholder="Enter an inspiring quote..."
+                  className="bg-white/10 border-white/20 text-white placeholder:text-gray-300"
+                  data-testid="quote-text-input"
+                />
+              </div>
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <label className="text-sm font-medium text-white mb-1 block">Author</label>
+                  <Input
+                    placeholder="Quote author"
+                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-300"
+                    data-testid="quote-author-input"
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="text-sm font-medium text-white mb-1 block">Theme</label>
+                  <Select>
+                    <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                      <SelectValue placeholder="Select theme" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="wisdom">Wisdom</SelectItem>
+                      <SelectItem value="inspiration">Inspiration</SelectItem>
+                      <SelectItem value="courage">Courage</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <Button 
+                disabled 
+                className="w-full bg-gray-600 text-gray-300"
+                data-testid="add-quote-button"
+              >
+                Add Quote (Sign in required)
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Demo Quotes Display */}
+          <div className="grid gap-4">
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <CardContent className="p-6">
+                <blockquote className="text-lg italic text-white mb-4">
+                  "The only way to do great work is to love what you do."
+                </blockquote>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Avatar className="w-8 h-8">
+                      <AvatarFallback>SJ</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm text-white">Steve Jobs</p>
+                      <p className="text-xs text-blue-200">Added by Demo User</p>
+                    </div>
+                  </div>
+                  <Badge className="bg-blue-100 text-blue-800">Inspiration</Badge>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <CardContent className="p-6">
+                <blockquote className="text-lg italic text-white mb-4">
+                  "Be yourself; everyone else is already taken."
+                </blockquote>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Avatar className="w-8 h-8">
+                      <AvatarFallback>OW</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm text-white">Oscar Wilde</p>
+                      <p className="text-xs text-blue-200">Added by Demo User</p>
+                    </div>
+                  </div>
+                  <Badge className="bg-purple-100 text-purple-800">Wisdom</Badge>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Demo Sign Up CTA */}
+          <div className="mt-8 text-center">
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20 max-w-md mx-auto">
+              <CardContent className="p-6">
+                <h3 className="text-lg font-semibold text-white mb-2">Ready to create your own quote books?</h3>
+                <p className="text-blue-100 mb-4">Join BookBridge to collaborate with others and build meaningful quote collections</p>
+                <div className="flex gap-2">
+                  <Link href="/auth-register" className="flex-1">
+                    <Button className="w-full bg-blue-600 hover:bg-blue-700">
+                      Sign Up Free
+                    </Button>
+                  </Link>
+                  <Link href="/auth-login" className="flex-1">
+                    <Button variant="outline" className="w-full border-white/20 text-white hover:bg-white/10">
+                      Sign In
+                    </Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     );
   }
