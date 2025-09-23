@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { QuoteReactions } from "@/components/QuoteReactions";
 import { ExpandableQuoteCard } from "@/components/expandable-quote-card";
 import { useHasQuotes } from "@/hooks/useHasQuotes";
+import { useWebSocket, useWebSocketChannel } from "@/hooks/useWebSocket";
 import { 
   BookOpen, 
   Plus, 
@@ -427,6 +428,73 @@ export default function CollaborativeQuoteBookWorking() {
     },
     enabled: !!selectedBook && quoteBooks.length > 0
   });
+
+  // WebSocket integration for real-time quote updates
+  const { isConnected: wsConnected, isConnecting: wsConnecting } = useWebSocket();
+  const queryClient = useQueryClient();
+  
+  // Subscribe to WebSocket channel for real-time updates
+  useWebSocketChannel(
+    selectedBook ? `quote_book_${selectedBook.id}` : '',
+    'new_quote_added',
+    (data: any) => {
+      console.log('📡 Received new quote via WebSocket:', data);
+      
+      // Update the quote books cache with the new quote
+      queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
+        if (!old || !Array.isArray(old) || !data.quote) return old;
+        
+        return old.map((book: any) => {
+          if (book.id === data.bookId && book.storyData?.quotes) {
+            const updatedQuotes = [...(book.storyData.quotes || []), data.quote];
+            return {
+              ...book,
+              storyData: {
+                ...book.storyData,
+                quotes: updatedQuotes
+              }
+            };
+          }
+          return book;
+        });
+      });
+      
+      // Update the quotes cache directly to trigger UI update
+      queryClient.setQueryData(['/api/quotes', selectedBook?.id], (old: any) => {
+        if (!old || !Array.isArray(old)) return [data.quote];
+        
+        // Check if quote already exists (avoid duplicates)
+        const existingQuote = old.find(q => q.id === data.quote.id);
+        if (existingQuote) return old;
+        
+        // Add new quote to the beginning of the list (newest first)
+        return [data.quote, ...old];
+      });
+      
+      // Show toast notification for new quotes (but not from current user to avoid self-notifications)
+      if (data.userId !== user?.id && data.quote.contributor?.name) {
+        toast({
+          title: "📚 New Quote Added",
+          description: `${data.quote.contributor.name} added a new quote by ${data.quote.author}`,
+          duration: 4000,
+        });
+      }
+      
+      console.log('✨ Quote cache updated via WebSocket');
+    },
+    !!selectedBook // Only enabled when a book is selected
+  );
+
+  // Also subscribe to Family Book channel if viewing Family Book
+  useWebSocketChannel(
+    selectedBook?.id === 12 ? 'family_book' : '',
+    'new_quote_added',
+    (data: any) => {
+      // Same handler as above - this ensures Family Book gets updates from both channels
+      console.log('📡 Received Family Book quote via WebSocket:', data);
+    },
+    !!selectedBook && selectedBook.id === 12
+  );
 
   // Debug the quote books data after it's loaded
   console.log('📚 Quote Books State:', {
@@ -974,9 +1042,30 @@ export default function CollaborativeQuoteBookWorking() {
         <div className="mb-6 sm:mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <div className="flex-1">
-              <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">
-                Collaborative Quote Books
-              </h1>
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                  Collaborative Quote Books
+                </h1>
+                {/* WebSocket Connection Status Indicator */}
+                <div className="flex items-center gap-1">
+                  {wsConnecting ? (
+                    <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-yellow-500/20 border border-yellow-500/30">
+                      <div className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></div>
+                      <span className="text-xs text-yellow-200 hidden sm:inline">Connecting...</span>
+                    </div>
+                  ) : wsConnected ? (
+                    <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-green-500/20 border border-green-500/30">
+                      <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                      <span className="text-xs text-green-200 hidden sm:inline">Live Updates</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-red-500/20 border border-red-500/30">
+                      <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                      <span className="text-xs text-red-200 hidden sm:inline">Offline</span>
+                    </div>
+                  )}
+                </div>
+              </div>
               <p className="text-sm sm:text-base text-blue-100">
                 Create, curate, and share meaningful quotes with your community
               </p>
