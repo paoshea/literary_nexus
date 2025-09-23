@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Link } from "wouter";
+import { Link, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -268,12 +268,17 @@ export default function CollaborativeQuoteBookWorking() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // URL parameters
+  const params = useParams();
+  const bookIdFromUrl = params.id ? parseInt(params.id) : null;
+  
   // Authentication
   const { user: authUser, isLoading: authLoading, isAuthenticated } = useAuth();
   const user = authUser as any;
   
   // Check if user has quotes for button visibility - with defensive error handling
-  const { hasQuotes } = useHasQuotes() || { hasQuotes: false };
+  const hasQuotesHook = useHasQuotes();
+  const hasQuotes = hasQuotesHook?.hasQuotes || false;
 
   console.log('🔐 Auth State:', {
     isAuthenticated,
@@ -387,7 +392,7 @@ export default function CollaborativeQuoteBookWorking() {
     queryFn: async () => {
       if (!selectedBook) return [];
       
-      const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
+      const book = quoteBooks?.find?.((b: any) => b.id === selectedBook.id);
       const bookQuotes = book?.storyData?.quotes || [];
       
       console.log('📖 Processing quotes for book:', selectedBook.title, bookQuotes);
@@ -425,27 +430,44 @@ export default function CollaborativeQuoteBookWorking() {
 
   // Debug the quote books data after it's loaded
   console.log('📚 Quote Books State:', {
-    quoteBooksLength: quoteBooks.length,
+    quoteBooksLength: quoteBooks?.length || 0,
+    quoteBooksIsArray: Array.isArray(quoteBooks),
     booksLoading,
     selectedBookId: selectedBook?.id,
-    quoteBooksPreview: quoteBooks.slice(0, 2).map((b: any) => ({ id: b.id, title: b.title }))
+    bookIdFromUrl,
+    quoteBooksPreview: quoteBooks?.slice(0, 2).map((b: any) => ({ id: b.id, title: b.title })) || []
   });
 
-  // Auto-select first book if available
+  // Auto-select book based on URL parameter or first available
   useEffect(() => {
-    console.log('🔄 Auto-select effect:', {
-      quoteBooksLength: quoteBooks.length,
+    console.log('🔄 Book selection effect:', {
+      quoteBooksLength: quoteBooks?.length || 0,
+      quoteBooksIsArray: Array.isArray(quoteBooks),
       hasSelectedBook: !!selectedBook,
       selectedBookId: selectedBook?.id,
-      quoteBooksIds: quoteBooks.map((b: any) => b.id),
+      bookIdFromUrl,
+      quoteBooksIds: quoteBooks?.map((b: any) => b.id) || [],
       booksLoading
     });
     
-    if (quoteBooks.length > 0 && !selectedBook && !booksLoading) {
+    if (quoteBooks && Array.isArray(quoteBooks) && quoteBooks.length > 0 && !selectedBook && !booksLoading) {
+      // If URL has a book ID, try to select that specific book
+      if (bookIdFromUrl) {
+        const bookFromUrl = quoteBooks.find((book: any) => book.id === bookIdFromUrl);
+        if (bookFromUrl) {
+          console.log('✅ Auto-selecting book from URL:', bookFromUrl.title, 'ID:', bookIdFromUrl);
+          setSelectedBook(bookFromUrl);
+          return;
+        } else {
+          console.log('⚠️ Book ID from URL not found:', bookIdFromUrl);
+        }
+      }
+      
+      // Fallback to first book if no URL parameter or URL book not found
       console.log('✅ Auto-selecting first book:', quoteBooks[0]);
       setSelectedBook(quoteBooks[0]);
     }
-  }, [quoteBooks, selectedBook, booksLoading]);
+  }, [quoteBooks, selectedBook, booksLoading, bookIdFromUrl]);
 
   // Filter quotes
   const filteredQuotes = quotes.filter((quote: any) => {
@@ -478,7 +500,7 @@ export default function CollaborativeQuoteBookWorking() {
     filteredQuotes: filteredQuotes.slice(0, 2),
     paginatedQuotes: paginatedQuotes.slice(0, 2),
     selectedBook: selectedBook?.title,
-    quoteBooksLength: quoteBooks.length
+    quoteBooksLength: quoteBooks?.length || 0
   });
 
   // Load more quotes function
@@ -501,7 +523,7 @@ export default function CollaborativeQuoteBookWorking() {
   const availableThemes = Array.from(new Set(quotes.map((quote: any) => quote.theme)));
 
   const getUserRole = (book: QuoteBook) => {
-    const userCollaborator = book.collaborators.find(c => c.id === user?.id);
+    const userCollaborator = book?.collaborators?.find?.(c => c.id === user?.id);
     return userCollaborator?.role || 'viewer';
   };
 
@@ -510,7 +532,7 @@ export default function CollaborativeQuoteBookWorking() {
     mutationFn: async ({ quoteId, reactionType }: { quoteId: number; reactionType: 'like' | 'love' | 'inspiring' | 'thoughtful' }) => {
       if (!selectedBook) throw new Error('No book selected');
       
-      const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
+      const book = quoteBooks?.find?.((b: any) => b.id === selectedBook.id);
       const existingQuotes = book?.storyData?.quotes || [];
       
       const updatedQuotes = existingQuotes.map((quote: any) => {
@@ -830,7 +852,7 @@ export default function CollaborativeQuoteBookWorking() {
       }
       
       // Reopen dialog to allow retry
-      const failedQuote = quotes.find((q: any) => String(q.id) === String(quoteId));
+      const failedQuote = quotes?.find?.((q: any) => String(q.id) === String(quoteId));
       if (failedQuote) {
         setQuoteToDelete(failedQuote);
         setShowDeleteDialog(true);
@@ -999,7 +1021,7 @@ export default function CollaborativeQuoteBookWorking() {
                       <div className="flex-1 pr-2">
                         <CardTitle className="text-base sm:text-lg line-clamp-2 text-white">{book.title}</CardTitle>
                         <CardDescription className="mt-1 text-sm text-blue-100">
-                          {book.stats.totalQuotes} quotes
+                          {book?.stats?.totalQuotes || 0} quotes
                         </CardDescription>
                       </div>
                       <Badge variant="secondary" className="text-xs shrink-0 bg-blue-600/50 text-blue-100 border-blue-400/30">
@@ -1029,11 +1051,11 @@ export default function CollaborativeQuoteBookWorking() {
                     <div className="flex flex-wrap gap-3 sm:gap-6 text-xs sm:text-sm text-blue-200">
                       <div className="flex items-center gap-1">
                         <BookOpen className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span>{selectedBook.stats.totalQuotes} quotes</span>
+                        <span>{selectedBook?.stats?.totalQuotes || 0} quotes</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Users className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span>{selectedBook.collaborators.length} collaborators</span>
+                        <span>{selectedBook?.collaborators?.length || 0} collaborators</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4" />
