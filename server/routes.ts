@@ -4567,6 +4567,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('✅ Quote added successfully via direct API');
       
+      // Broadcast new quote to all connected users viewing this quote book
+      try {
+        const realTimeManager = getRealTimeManager();
+        const broadcastData = {
+          type: 'new_quote_added',
+          data: {
+            bookId: parseInt(bookId),
+            quote: newQuote,
+            totalQuotes: updatedQuotes.length,
+            bookTitle: book.title
+          },
+          userId,
+          timestamp: new Date(),
+          messageId: `quote_${newQuote.id}_${Date.now()}`
+        };
+        
+        // Broadcast to users subscribed to this specific quote book channel
+        realTimeManager.broadcastToChannel(`quote_book_${bookId}`, broadcastData);
+        
+        // Also broadcast to general Family Book channel if this is the Family Book (ID 12)
+        if (parseInt(bookId) === 12) {
+          realTimeManager.broadcastToChannel('family_book', broadcastData);
+        }
+        
+        console.log(`📡 Broadcasted new quote to quote_book_${bookId} channel`);
+      } catch (error) {
+        console.error('Failed to broadcast new quote:', error);
+        // Don't fail the request if broadcasting fails
+      }
+      
       res.json({ 
         success: true, 
         quote: newQuote,
