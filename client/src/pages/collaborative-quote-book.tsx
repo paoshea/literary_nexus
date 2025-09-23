@@ -431,7 +431,6 @@ export default function CollaborativeQuoteBookWorking() {
 
   // WebSocket integration for real-time quote updates
   const { isConnected: wsConnected, isConnecting: wsConnecting } = useWebSocket();
-  const queryClient = useQueryClient();
   
   // Subscribe to WebSocket channel for real-time updates
   useWebSocketChannel(
