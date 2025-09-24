@@ -185,7 +185,7 @@ export function ClubDiscussionForum({ clubId, userRole, isUserMember }: ClubDisc
     
     // Add live discussions that aren't already in the server data
     liveDiscussions.forEach(liveDiscussion => {
-      const exists = discussions.find(d => d.id === liveDiscussion.id);
+      const exists = discussions.find((d: Discussion) => d.id === liveDiscussion.id);
       if (!exists) {
         combined.unshift(liveDiscussion);
       }
@@ -247,9 +247,13 @@ export function ClubDiscussionForum({ clubId, userRole, isUserMember }: ClubDisc
                 Discussion Forum
                 {/* Real-time connection indicator */}
                 {isConnected ? (
-                  <Wifi className="h-4 w-4 text-green-500" title="Live updates enabled" />
+                  <span title="Live updates enabled">
+                    <Wifi className="h-4 w-4 text-green-500" />
+                  </span>
                 ) : (
-                  <WifiOff className="h-4 w-4 text-gray-400" title="Offline - no live updates" />
+                  <span title="Offline - no live updates">
+                    <WifiOff className="h-4 w-4 text-gray-400" />
+                  </span>
                 )}
               </CardTitle>
               <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">

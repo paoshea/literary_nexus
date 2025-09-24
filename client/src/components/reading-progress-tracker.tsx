@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useWebSocket, useWebSocketChannel } from "@/hooks/useWebSocket";
 import { 
   BookOpen,
   TrendingUp,
@@ -18,7 +19,10 @@ import {
   Clock,
   ChevronRight,
   Check,
-  AlertCircle
+  AlertCircle,
+  Wifi,
+  WifiOff,
+  Zap
 } from "lucide-react";
 
 interface ReadingSchedule {
@@ -60,9 +64,50 @@ export function ReadingProgressTracker({
 }: ReadingProgressTrackerProps) {
   const [newProgress, setNewProgress] = useState(initialProgress.toString());
   const [showAllMembers, setShowAllMembers] = useState(false);
+  const [liveMemberProgress, setLiveMemberProgress] = useState<MemberProgress[]>([]);
+  const [recentProgressUpdates, setRecentProgressUpdates] = useState<{userId: string, userName: string, progress: number}[]>([]);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isConnected } = useWebSocket();
+
+  // Subscribe to real-time progress updates for this book club
+  useWebSocketChannel(
+    `book_club_${clubId}_progress`,
+    'book_club_activity',
+    (data: any) => {
+      if (data.type === 'progress_update') {
+        // Update the live member progress
+        setLiveMemberProgress(prev => 
+          prev.map(member => 
+            member.userId === data.userId 
+              ? { ...member, progress: data.progress, lastActiveAt: new Date().toISOString() }
+              : member
+          )
+        );
+
+        // Show a toast notification for other members' progress updates
+        if (data.userId !== 'current-user') { // This should be the actual current user ID
+          toast({
+            title: "Reading Progress Update",
+            description: `${data.userName} is now ${data.progress}% through the book`,
+            duration: 3000
+          });
+        }
+
+        // Add to recent updates for display
+        setRecentProgressUpdates(prev => {
+          const newUpdate = { userId: data.userId, userName: data.userName, progress: data.progress };
+          const filtered = prev.filter(u => u.userId !== data.userId);
+          return [newUpdate, ...filtered].slice(0, 5); // Keep only the 5 most recent
+        });
+
+        // Invalidate queries to refresh server data
+        queryClient.invalidateQueries({ queryKey: ['/api/book-clubs', clubId, 'progress'] });
+      }
+    },
+    isUserMember && isConnected
+  );
 
   // Fetch member progress
   const { data: memberProgress = [], isLoading } = useQuery({
@@ -76,6 +121,13 @@ export function ReadingProgressTracker({
     },
     enabled: isUserMember
   });
+
+  // Sync live progress with fetched data
+  useEffect(() => {
+    if (memberProgress.length > 0) {
+      setLiveMemberProgress(memberProgress);
+    }
+  }, [memberProgress]);
 
   // Update progress mutation
   const updateProgressMutation = useMutation({
@@ -157,6 +209,16 @@ export function ReadingProgressTracker({
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="h-5 w-5" />
               Current Reading
+              {/* Real-time connection indicator */}
+              {isConnected ? (
+                <span title="Live progress sync enabled">
+                  <Wifi className="h-4 w-4 text-green-500" />
+                </span>
+              ) : (
+                <span title="Offline - progress will sync when reconnected">
+                  <WifiOff className="h-4 w-4 text-gray-400" />
+                </span>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent>
