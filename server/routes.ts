@@ -22636,14 +22636,16 @@ This AI-generated continuation demonstrates understanding of your context and pr
           if (format === 'csv') {
             content = 'Quote,Author,Contributor,Date Added\n';
             quotes.forEach((quote: any) => {
-              const csvQuote = `"${(quote.text || '').replace(/"/g, '""')}","${quote.author || ''}","${quote.contributor?.name || quote.contributedBy || ''}","${quote.createdAt || ''}"`;
+              const actualQuote = quote.text || quote.quoteText || '';
+              const csvQuote = `"${actualQuote.replace(/"/g, '""')}","${quote.author || ''}","${quote.contributor?.name || quote.contributedBy || ''}","${quote.createdAt || quote.addedAt || ''}"`;
               content += csvQuote + '\n';
             });
           } else if (format === 'excel') {
             // For Excel, we'll create a simple tab-separated format that Excel can read
             content = 'Quote\tAuthor\tContributor\tDate Added\n';
             quotes.forEach((quote: any) => {
-              content += `${quote.text || ''}\t${quote.author || ''}\t${quote.contributor?.name || quote.contributedBy || ''}\t${quote.createdAt || ''}\n`;
+              const actualQuote = quote.text || quote.quoteText || '';
+              content += `${actualQuote}\t${quote.author || ''}\t${quote.contributor?.name || quote.contributedBy || ''}\t${quote.createdAt || quote.addedAt || ''}\n`;
             });
             filename = `${name}.txt`; // Will be treated as Excel-compatible
           } else if (format === 'pdf') {
@@ -22670,8 +22672,9 @@ This AI-generated continuation demonstrates understanding of your context and pr
                 yPosition = 30;
               }
               
-              // Quote number and text
-              const quoteText = `${index + 1}. "${quote.text || ''}"`;
+              // Quote number and text (handle both old and new data structures)
+              const actualQuote = quote.text || quote.quoteText || '';
+              const quoteText = `${index + 1}. "${actualQuote}"`;
               const splitText = doc.splitTextToSize(quoteText, 170);
               doc.text(splitText, margin, yPosition);
               yPosition += splitText.length * lineHeight;
