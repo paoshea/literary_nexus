@@ -22647,20 +22647,63 @@ This AI-generated continuation demonstrates understanding of your context and pr
             });
             filename = `${name}.txt`; // Will be treated as Excel-compatible
           } else if (format === 'pdf') {
-            // For PDF, we'll create a simple text format that can be converted
-            content = `Family Book of Quotes - ${name}\n\n`;
+            // Import jsPDF dynamically
+            const { jsPDF } = await import('jspdf');
+            const doc = new jsPDF();
+            
+            // Set title
+            doc.setFontSize(20);
+            doc.text(`Family Book of Quotes - ${name}`, 20, 30);
+            
+            // Set initial position
+            let yPosition = 50;
+            const pageHeight = doc.internal.pageSize.height;
+            const margin = 20;
+            const lineHeight = 7;
+            
+            doc.setFontSize(12);
+            
             quotes.forEach((quote: any, index: number) => {
-              content += `${index + 1}. "${quote.text || ''}"\n`;
-              if (quote.author) content += `   — ${quote.author}\n`;
-              if (quote.contributor?.name || quote.contributedBy) {
-                content += `   Added by: ${quote.contributor?.name || quote.contributedBy}\n`;
+              // Check if we need a new page
+              if (yPosition > pageHeight - 40) {
+                doc.addPage();
+                yPosition = 30;
               }
-              content += '\n';
+              
+              // Quote number and text
+              const quoteText = `${index + 1}. "${quote.text || ''}"`;
+              const splitText = doc.splitTextToSize(quoteText, 170);
+              doc.text(splitText, margin, yPosition);
+              yPosition += splitText.length * lineHeight;
+              
+              // Author
+              if (quote.author) {
+                doc.setFontSize(11);
+                doc.text(`— ${quote.author}`, margin + 10, yPosition);
+                yPosition += lineHeight;
+              }
+              
+              // Contributor
+              if (quote.contributor?.name || quote.contributedBy) {
+                doc.setFontSize(10);
+                doc.setTextColor(100, 100, 100);
+                doc.text(`Added by: ${quote.contributor?.name || quote.contributedBy}`, margin + 10, yPosition);
+                doc.setTextColor(0, 0, 0);
+                yPosition += lineHeight;
+              }
+              
+              // Reset font size and add spacing
+              doc.setFontSize(12);
+              yPosition += lineHeight;
             });
+            
+            // Get PDF as buffer
+            const pdfBuffer = Buffer.from(doc.output('arraybuffer'));
+            content = pdfBuffer.toString('base64');
           }
 
-          // Convert content to base64
-          const base64Content = Buffer.from(content).toString('base64');
+          // Convert content to base64 (PDF is already base64, others need conversion)
+          const base64Content = format === 'pdf' ? content : Buffer.from(content).toString('base64');
 
           // Update export record as completed
           await storage.updateFamilyQuoteExport(exportRecord.id, {
