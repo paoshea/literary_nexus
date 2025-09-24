@@ -22778,7 +22778,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
           filename: `${exportRecord.name}.${exportRecord.format}`,
           content: exportRecord.content || '',
           format: exportRecord.format as 'pdf' | 'excel' | 'csv',
-          totalQuotes: exportRecord.totalQuotes
+          totalQuotes: exportRecord.totalQuotes || 0
         }
       );
 
@@ -22789,7 +22789,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
           recipient,
           subject,
           status: 'sent',
-          sentAt: new Date().toISOString()
+          sentAt: new Date()
         });
         res.json({ success: true });
       } else {
