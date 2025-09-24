@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import * as React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useWebSocket, useWebSocketChannel } from "@/hooks/useWebSocket";
 import { 
   MessageCircle, 
   Plus, 
@@ -25,7 +26,9 @@ import {
   Filter,
   Search,
   Star,
-  Clock
+  Clock,
+  Wifi,
+  WifiOff
 } from "lucide-react";
 
 interface Discussion {
@@ -61,9 +64,72 @@ export function ClubDiscussionForum({ clubId, userRole, isUserMember }: ClubDisc
     discussionType: "general",
     chapterReference: ""
   });
+  const [liveDiscussions, setLiveDiscussions] = useState<Discussion[]>([]);
+  const [activeMembers, setActiveMembers] = useState<string[]>([]);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isConnected } = useWebSocket();
+
+  // Subscribe to real-time discussion updates for this book club
+  useWebSocketChannel(
+    `book_club_${clubId}_discussions`,
+    'book_club_activity',
+    (data: any) => {
+      if (data.type === 'new_discussion') {
+        // Add new discussion to the top of the list
+        setLiveDiscussions(prev => [data.discussion, ...prev]);
+        toast({
+          title: "New Discussion",
+          description: `${data.discussion.authorName} started: "${data.discussion.title}"`
+        });
+        // Invalidate queries to refresh data
+        queryClient.invalidateQueries({ queryKey: ['/api/book-clubs', clubId, 'discussions'] });
+      } else if (data.type === 'discussion_like') {
+        // Update like count in real-time
+        setLiveDiscussions(prev => 
+          prev.map(discussion => 
+            discussion.id === data.discussionId 
+              ? { ...discussion, likeCount: data.newLikeCount }
+              : discussion
+          )
+        );
+      } else if (data.type === 'new_reply') {
+        // Update reply count in real-time
+        setLiveDiscussions(prev => 
+          prev.map(discussion => 
+            discussion.id === data.discussionId 
+              ? { ...discussion, replyCount: data.newReplyCount, lastReplyAt: data.timestamp }
+              : discussion
+          )
+        );
+        toast({
+          title: "New Reply",
+          description: `${data.authorName} replied to "${data.discussionTitle}"`
+        });
+      }
+    },
+    isUserMember && isConnected
+  );
+
+  // Subscribe to active members in this club
+  useWebSocketChannel(
+    `book_club_${clubId}_presence`,
+    'member_presence',
+    (data: any) => {
+      setActiveMembers(data.activeMembers || []);
+    },
+    isUserMember && isConnected
+  );
+
+  // Send presence when component mounts and user is a member
+  useEffect(() => {
+    if (isUserMember && isConnected) {
+      // Join club presence channel
+      // This would be handled by the WebSocket service
+      console.log(`📍 Joining presence for club ${clubId}`);
+    }
+  }, [isUserMember, isConnected, clubId]);
 
   // Fetch discussions
   const { data: discussions = [], isLoading } = useQuery({
@@ -113,7 +179,22 @@ export function ClubDiscussionForum({ clubId, userRole, isUserMember }: ClubDisc
     createDiscussionMutation.mutate(newDiscussion);
   };
 
-  const filteredDiscussions = discussions.filter((discussion: Discussion) => {
+  // Combine server discussions with live discussions, avoiding duplicates
+  const allDiscussions = React.useMemo(() => {
+    const combined = [...discussions];
+    
+    // Add live discussions that aren't already in the server data
+    liveDiscussions.forEach(liveDiscussion => {
+      const exists = discussions.find(d => d.id === liveDiscussion.id);
+      if (!exists) {
+        combined.unshift(liveDiscussion);
+      }
+    });
+    
+    return combined;
+  }, [discussions, liveDiscussions]);
+
+  const filteredDiscussions = allDiscussions.filter((discussion: Discussion) => {
     const matchesSearch = searchQuery === "" || 
       discussion.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       discussion.content.toLowerCase().includes(searchQuery.toLowerCase());
@@ -164,10 +245,22 @@ export function ClubDiscussionForum({ clubId, userRole, isUserMember }: ClubDisc
               <CardTitle className="flex items-center gap-2">
                 <MessageCircle className="h-5 w-5" />
                 Discussion Forum
+                {/* Real-time connection indicator */}
+                {isConnected ? (
+                  <Wifi className="h-4 w-4 text-green-500" title="Live updates enabled" />
+                ) : (
+                  <WifiOff className="h-4 w-4 text-gray-400" title="Offline - no live updates" />
+                )}
               </CardTitle>
-              <p className="text-sm text-muted-foreground mt-1">
-                Connect with fellow readers and share your thoughts
-              </p>
+              <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
+                <span>Connect with fellow readers and share your thoughts</span>
+                {activeMembers.length > 0 && (
+                  <Badge variant="secondary" className="text-xs">
+                    <Users className="h-3 w-3 mr-1" />
+                    {activeMembers.length} active
+                  </Badge>
+                )}
+              </div>
             </div>
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
