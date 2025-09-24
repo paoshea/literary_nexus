@@ -59,6 +59,12 @@ interface EmailDelivery {
   errorMessage?: string;
 }
 
+interface FamilyBookStats {
+  totalQuotes: number;
+  contributors: number;
+  thisWeek: number;
+}
+
 export default function Repository() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [selectedExport, setSelectedExport] = useState<FamilyQuoteExport | null>(null);
@@ -87,7 +93,7 @@ export default function Repository() {
   });
 
   // Fetch family book stats
-  const { data: familyBookStats } = useQuery({
+  const { data: familyBookStats } = useQuery<FamilyBookStats>({
     queryKey: ['/api/repository/family-book-stats'],
     enabled: isAuthenticated,
   });

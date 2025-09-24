@@ -106,7 +106,8 @@ export function UltraDeploymentSafeHeader() {
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
         { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Advanced analytics and custom reports" },
-        { path: "/data-export-center", label: "Data Export Centre", desc: "Export and analyze your platform data" }
+        { path: "/data-export-center", label: "Data Export Centre", desc: "Export and analyze your platform data" },
+        { path: "/repository", label: "Repository", desc: "Export, view, download, and email family book quotes" }
       ]
     },
     {
