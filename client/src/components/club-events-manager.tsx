@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useWebSocket, useWebSocketChannel } from "@/hooks/useWebSocket";
 import { 
   Calendar,
   Plus,
@@ -22,7 +23,11 @@ import {
   Star,
   CheckCircle,
   XCircle,
-  HelpCircle
+  HelpCircle,
+  Wifi,
+  WifiOff,
+  Bell,
+  BellRing
 } from "lucide-react";
 
 interface ClubEvent {
@@ -59,9 +64,103 @@ export function ClubEventsManager({ clubId, userRole, isUserMember }: ClubEvents
     maxAttendees: "",
     meetingUrl: ""
   });
+  const [liveEvents, setLiveEvents] = useState<ClubEvent[]>([]);
+  const [liveEventNotifications, setLiveEventNotifications] = useState<{eventId: number, type: string, message: string}[]>([]);
+  const [upcomingEventReminders, setUpcomingEventReminders] = useState<ClubEvent[]>([]);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isConnected } = useWebSocket();
+
+  // Subscribe to real-time event updates for this book club
+  useWebSocketChannel(
+    `book_club_${clubId}_events`,
+    'book_club_activity',
+    (data: any) => {
+      if (data.type === 'new_event') {
+        // Add new event to the list
+        setLiveEvents(prev => [data.event, ...prev]);
+        toast({
+          title: "New Event Scheduled",
+          description: `${data.event.title} has been scheduled for ${new Date(data.event.scheduledAt).toLocaleDateString()}`,
+          duration: 5000
+        });
+        queryClient.invalidateQueries({ queryKey: ['/api/book-clubs', clubId, 'events'] });
+      } else if (data.type === 'event_rsvp') {
+        // Update attendee count in real-time
+        setLiveEvents(prev => 
+          prev.map(event => 
+            event.id === data.eventId 
+              ? { ...event, attendeeCount: data.newAttendeeCount }
+              : event
+          )
+        );
+        toast({
+          title: "RSVP Update",
+          description: `${data.userName} ${data.rsvpStatus} "${data.eventTitle}"`,
+          duration: 3000
+        });
+      } else if (data.type === 'event_reminder') {
+        // Handle event reminders
+        const event = data.event;
+        setUpcomingEventReminders(prev => {
+          const exists = prev.find(e => e.id === event.id);
+          if (!exists) {
+            return [event, ...prev].slice(0, 3); // Keep only 3 most recent reminders
+          }
+          return prev;
+        });
+        
+        toast({
+          title: "Event Reminder",
+          description: `"${event.title}" starts in ${data.timeUntil}`,
+          duration: 8000,
+        });
+      } else if (data.type === 'event_starting') {
+        // Handle event starting notifications
+        toast({
+          title: "Event Starting Now!",
+          description: `"${data.eventTitle}" is beginning. Join now!`,
+          duration: 10000,
+        });
+        
+        // Add notification for UI display
+        setLiveEventNotifications(prev => [
+          { eventId: data.eventId, type: 'starting', message: `${data.eventTitle} is starting now` },
+          ...prev.slice(0, 4)
+        ]);
+      }
+    },
+    isUserMember && isConnected
+  );
+
+  // Subscribe to event presence/participation updates
+  useWebSocketChannel(
+    `book_club_${clubId}_event_presence`,
+    'event_participation',
+    (data: any) => {
+      if (data.type === 'member_joined_event') {
+        toast({
+          title: "Member Joined Event",
+          description: `${data.memberName} joined "${data.eventTitle}"`,
+          duration: 2000
+        });
+      }
+    },
+    isUserMember && isConnected
+  );
+
+  // Clear old reminders and notifications periodically
+  useEffect(() => {
+    const cleanup = setInterval(() => {
+      setUpcomingEventReminders(prev => 
+        prev.filter(event => new Date(event.scheduledAt) > new Date())
+      );
+      setLiveEventNotifications(prev => prev.slice(0, 3));
+    }, 60000); // Every minute
+
+    return () => clearInterval(cleanup);
+  }, []);
 
   // Fetch events
   const { data: events = [], isLoading } = useQuery({
@@ -195,10 +294,32 @@ export function ClubEventsManager({ clubId, userRole, isUserMember }: ClubEvents
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
                 Club Events
+                {/* Real-time connection indicator */}
+                {isConnected ? (
+                  <span title="Live event updates enabled">
+                    <Wifi className="h-4 w-4 text-green-500" />
+                  </span>
+                ) : (
+                  <span title="Offline - event updates will sync when reconnected">
+                    <WifiOff className="h-4 w-4 text-gray-400" />
+                  </span>
+                )}
+                {/* Live notifications indicator */}
+                {liveEventNotifications.length > 0 && (
+                  <span title={`${liveEventNotifications.length} active event notifications`}>
+                    <BellRing className="h-4 w-4 text-orange-500" />
+                  </span>
+                )}
               </CardTitle>
-              <p className="text-sm text-muted-foreground mt-1">
-                Virtual discussions, reading marathons, and special events
-              </p>
+              <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
+                <span>Virtual discussions, reading marathons, and special events</span>
+                {upcomingEventReminders.length > 0 && (
+                  <Badge variant="secondary" className="text-xs">
+                    <Bell className="h-3 w-3 mr-1" />
+                    {upcomingEventReminders.length} upcoming
+                  </Badge>
+                )}
+              </div>
             </div>
             {canCreateEvents && (
               <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
