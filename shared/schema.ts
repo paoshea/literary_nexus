@@ -5461,4 +5461,42 @@ export type InsertMarketIntelligence = z.infer<typeof insertMarketIntelligenceSc
 export type InsertPublishingMetrics = z.infer<typeof insertPublishingMetricsSchema>;
 export type InsertRevenueAnalytics = z.infer<typeof insertRevenueAnalyticsSchema>;
 
+// Repository System - Family Quote Exports and Email Deliveries
+export const familyQuoteExports = pgTable("family_quote_exports", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  format: varchar("format").notNull(), // 'pdf', 'excel', 'csv'
+  status: varchar("status").default("pending"), // 'pending', 'processing', 'completed', 'failed'
+  totalQuotes: integer("total_quotes").default(0),
+  filePath: varchar("file_path"),
+  fileSize: integer("file_size"),
+  content: text("content"), // Base64 encoded file content
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+  processingCompleted: timestamp("processing_completed"),
+});
+
+export const emailDeliveries = pgTable("email_deliveries", {
+  id: serial("id").primaryKey(),
+  exportId: integer("export_id").notNull().references(() => familyQuoteExports.id, { onDelete: "cascade" }),
+  recipient: varchar("recipient").notNull(),
+  subject: varchar("subject").notNull(),
+  status: varchar("status").default("pending"), // 'pending', 'sent', 'failed'
+  sentAt: timestamp("sent_at"),
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Repository Schema exports
+export const insertFamilyQuoteExportSchema = createInsertSchema(familyQuoteExports);
+export const insertEmailDeliverySchema = createInsertSchema(emailDeliveries);
+
+export type FamilyQuoteExport = typeof familyQuoteExports.$inferSelect;
+export type EmailDelivery = typeof emailDeliveries.$inferSelect;
+
+export type InsertFamilyQuoteExport = z.infer<typeof insertFamilyQuoteExportSchema>;
+export type InsertEmailDelivery = z.infer<typeof insertEmailDeliverySchema>;
+
 

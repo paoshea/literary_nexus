@@ -121,8 +121,14 @@ import {
   dashboardShares,
   dashboardViews,
   quoteReactions,
+  familyQuoteExports,
+  emailDeliveries,
   type User,
   type WritingGoal,
+  type FamilyQuoteExport,
+  type EmailDelivery,
+  type InsertFamilyQuoteExport,
+  type InsertEmailDelivery,
   type InsertWritingGoal,
   type UpsertUser,
   type PhotoStory,
@@ -913,6 +919,16 @@ export interface IStorage {
 
   // QA Session methods (referenced in realtime collaboration)
   createQAMessage(message: any): Promise<any>;
+
+  // Repository methods for family quote exports
+  getFamilyQuoteExports(userId: string): Promise<FamilyQuoteExport[]>;
+  createFamilyQuoteExport(exportData: InsertFamilyQuoteExport): Promise<FamilyQuoteExport>;
+  updateFamilyQuoteExport(id: number, updates: Partial<FamilyQuoteExport>): Promise<void>;
+  getFamilyQuoteExport(id: number): Promise<FamilyQuoteExport | undefined>;
+  
+  // Email delivery methods
+  createEmailDelivery(deliveryData: InsertEmailDelivery): Promise<EmailDelivery>;
+  getEmailDeliveries(userId: string): Promise<EmailDelivery[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -11895,6 +11911,98 @@ export class DatabaseStorage implements IStorage {
       return created;
     } catch (error) {
       console.error('Error creating social share:', error);
+      throw error;
+    }
+  }
+
+  // Repository methods for family quote exports
+  async getFamilyQuoteExports(userId: string): Promise<FamilyQuoteExport[]> {
+    try {
+      const exports = await this.db
+        .select()
+        .from(familyQuoteExports)
+        .where(eq(familyQuoteExports.userId, userId))
+        .orderBy(desc(familyQuoteExports.createdAt));
+      return exports;
+    } catch (error) {
+      console.error('Error fetching family quote exports:', error);
+      throw error;
+    }
+  }
+
+  async createFamilyQuoteExport(exportData: InsertFamilyQuoteExport): Promise<FamilyQuoteExport> {
+    try {
+      const [created] = await this.db
+        .insert(familyQuoteExports)
+        .values(exportData)
+        .returning();
+      return created;
+    } catch (error) {
+      console.error('Error creating family quote export:', error);
+      throw error;
+    }
+  }
+
+  async updateFamilyQuoteExport(id: number, updates: Partial<FamilyQuoteExport>): Promise<void> {
+    try {
+      await this.db
+        .update(familyQuoteExports)
+        .set(updates)
+        .where(eq(familyQuoteExports.id, id));
+    } catch (error) {
+      console.error('Error updating family quote export:', error);
+      throw error;
+    }
+  }
+
+  async getFamilyQuoteExport(id: number): Promise<FamilyQuoteExport | undefined> {
+    try {
+      const [exportRecord] = await this.db
+        .select()
+        .from(familyQuoteExports)
+        .where(eq(familyQuoteExports.id, id))
+        .limit(1);
+      return exportRecord;
+    } catch (error) {
+      console.error('Error fetching family quote export:', error);
+      throw error;
+    }
+  }
+
+  // Email delivery methods
+  async createEmailDelivery(deliveryData: InsertEmailDelivery): Promise<EmailDelivery> {
+    try {
+      const [created] = await this.db
+        .insert(emailDeliveries)
+        .values(deliveryData)
+        .returning();
+      return created;
+    } catch (error) {
+      console.error('Error creating email delivery:', error);
+      throw error;
+    }
+  }
+
+  async getEmailDeliveries(userId: string): Promise<EmailDelivery[]> {
+    try {
+      const deliveries = await this.db
+        .select({
+          id: emailDeliveries.id,
+          exportId: emailDeliveries.exportId,
+          recipient: emailDeliveries.recipient,
+          subject: emailDeliveries.subject,
+          status: emailDeliveries.status,
+          sentAt: emailDeliveries.sentAt,
+          errorMessage: emailDeliveries.errorMessage,
+          createdAt: emailDeliveries.createdAt,
+        })
+        .from(emailDeliveries)
+        .innerJoin(familyQuoteExports, eq(emailDeliveries.exportId, familyQuoteExports.id))
+        .where(eq(familyQuoteExports.userId, userId))
+        .orderBy(desc(emailDeliveries.createdAt));
+      return deliveries;
+    } catch (error) {
+      console.error('Error fetching email deliveries:', error);
       throw error;
     }
   }

@@ -30,17 +30,8 @@ class EmailService {
   }
 
   private setupTransporter() {
-    // Check for different email service configurations
-    if (process.env.SENDGRID_API_KEY) {
-      // SendGrid configuration
-      this.transporter = nodemailer.createTransport({
-        service: 'SendGrid',
-        auth: {
-          user: 'apikey',
-          pass: process.env.SENDGRID_API_KEY
-        }
-      });
-    } else if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+    // Gmail configuration (primary email service)
+    if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
       // Gmail configuration
       this.transporter = nodemailer.createTransport({
         service: 'gmail',
@@ -314,7 +305,6 @@ This email was sent from your BookBridge Repository. If you have any questions, 
   }
 
   getConfiguredService(): string {
-    if (process.env.SENDGRID_API_KEY) return 'SendGrid';
     if (process.env.GMAIL_USER) return 'Gmail';
     if (process.env.OUTLOOK_USER) return 'Outlook';
     if (process.env.SMTP_HOST) return 'Custom SMTP';

@@ -19374,8 +19374,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         configured: emailService.isConfigured(),
         environment: {
           GMAIL_USER: !!process.env.GMAIL_USER,
-          GMAIL_APP_PASSWORD: !!process.env.GMAIL_APP_PASSWORD,
-          SENDGRID_API_KEY: !!process.env.SENDGRID_API_KEY
+          GMAIL_APP_PASSWORD: !!process.env.GMAIL_APP_PASSWORD
         },
         gmailUserLength: process.env.GMAIL_USER ? process.env.GMAIL_USER.length : 0,
         appPasswordLength: process.env.GMAIL_APP_PASSWORD ? process.env.GMAIL_APP_PASSWORD.length : 0
@@ -22545,6 +22544,279 @@ This AI-generated continuation demonstrates understanding of your context and pr
     } catch (error) {
       console.error("Error marking reminder as read:", error);
       res.status(500).json({ message: "Failed to mark reminder as read" });
+    }
+  });
+
+  // Repository API endpoints for family quote exports
+  app.get('/api/repository/family-book-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const familyBook = await storage.getPhotoStory(12); // Family Book ID
+      const totalQuotes = familyBook?.storyData?.quotes?.length || 0;
+      
+      // Calculate unique contributors
+      const uniqueContributors = new Set();
+      if (familyBook?.storyData?.quotes) {
+        familyBook.storyData.quotes.forEach((quote: any) => {
+          if (quote.contributedBy || quote.contributor?.id) {
+            uniqueContributors.add(quote.contributedBy || quote.contributor?.id);
+          }
+        });
+      }
+      
+      // Calculate this week's contributions
+      const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      let thisWeek = 0;
+      if (familyBook?.storyData?.quotes) {
+        thisWeek = familyBook.storyData.quotes.filter((quote: any) => {
+          if (quote.createdAt) {
+            const quoteDate = new Date(quote.createdAt);
+            return quoteDate > oneWeekAgo;
+          }
+          return false;
+        }).length;
+      }
+
+      res.json({
+        totalQuotes,
+        contributors: uniqueContributors.size,
+        thisWeek
+      });
+    } catch (error) {
+      console.error('Error fetching family book stats:', error);
+      res.status(500).json({ message: 'Failed to fetch family book stats' });
+    }
+  });
+
+  app.get('/api/repository/family-quote-exports', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const exports = await storage.getFamilyQuoteExports(userId);
+      res.json(exports);
+    } catch (error) {
+      console.error('Error fetching family quote exports:', error);
+      res.status(500).json({ message: 'Failed to fetch exports' });
+    }
+  });
+
+  app.post('/api/repository/family-quote-exports', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { name, description, format } = req.body;
+
+      if (!name || !format) {
+        return res.status(400).json({ message: 'Name and format are required' });
+      }
+
+      // Get family book data
+      const familyBook = await storage.getPhotoStory(12); // Family Book ID
+      if (!familyBook) {
+        return res.status(404).json({ message: 'Family book not found' });
+      }
+
+      const quotes = familyBook.storyData?.quotes || [];
+      
+      // Create export record
+      const exportData = {
+        userId,
+        name,
+        description: description || '',
+        format,
+        status: 'processing' as const,
+        totalQuotes: quotes.length
+      };
+
+      const exportRecord = await storage.createFamilyQuoteExport(exportData);
+
+      // Start async processing (in a real app, this would be a background job)
+      setTimeout(async () => {
+        try {
+          let content = '';
+          let filename = `${name}.${format}`;
+
+          if (format === 'csv') {
+            content = 'Quote,Author,Contributor,Date Added\n';
+            quotes.forEach((quote: any) => {
+              const csvQuote = `"${(quote.text || '').replace(/"/g, '""')}","${quote.author || ''}","${quote.contributor?.name || quote.contributedBy || ''}","${quote.createdAt || ''}"`;
+              content += csvQuote + '\n';
+            });
+          } else if (format === 'excel') {
+            // For Excel, we'll create a simple tab-separated format that Excel can read
+            content = 'Quote\tAuthor\tContributor\tDate Added\n';
+            quotes.forEach((quote: any) => {
+              content += `${quote.text || ''}\t${quote.author || ''}\t${quote.contributor?.name || quote.contributedBy || ''}\t${quote.createdAt || ''}\n`;
+            });
+            filename = `${name}.txt`; // Will be treated as Excel-compatible
+          } else if (format === 'pdf') {
+            // For PDF, we'll create a simple text format that can be converted
+            content = `Family Book of Quotes - ${name}\n\n`;
+            quotes.forEach((quote: any, index: number) => {
+              content += `${index + 1}. "${quote.text || ''}"\n`;
+              if (quote.author) content += `   — ${quote.author}\n`;
+              if (quote.contributor?.name || quote.contributedBy) {
+                content += `   Added by: ${quote.contributor?.name || quote.contributedBy}\n`;
+              }
+              content += '\n';
+            });
+          }
+
+          // Convert content to base64
+          const base64Content = Buffer.from(content).toString('base64');
+
+          // Update export record as completed
+          await storage.updateFamilyQuoteExport(exportRecord.id, {
+            status: 'completed',
+            filePath: `/exports/${exportRecord.id}`,
+            fileSize: content.length,
+            content: base64Content
+          });
+        } catch (processingError) {
+          console.error('Error processing export:', processingError);
+          await storage.updateFamilyQuoteExport(exportRecord.id, {
+            status: 'failed',
+            errorMessage: 'Failed to process export'
+          });
+        }
+      }, 1000); // 1 second delay to simulate processing
+
+      res.json({ id: exportRecord.id, status: 'processing' });
+    } catch (error) {
+      console.error('Error creating family quote export:', error);
+      res.status(500).json({ message: 'Failed to create export' });
+    }
+  });
+
+  app.get('/api/repository/family-quote-exports/:id/download', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const exportRecord = await storage.getFamilyQuoteExport(parseInt(id));
+
+      if (!exportRecord) {
+        return res.status(404).json({ message: 'Export not found' });
+      }
+
+      if (exportRecord.status !== 'completed') {
+        return res.status(400).json({ message: 'Export not ready for download' });
+      }
+
+      if (!exportRecord.content) {
+        return res.status(500).json({ message: 'Export content not available' });
+      }
+
+      // Decode base64 content
+      const content = Buffer.from(exportRecord.content, 'base64');
+
+      // Set appropriate headers
+      const mimeTypes = {
+        pdf: 'application/pdf',
+        excel: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        csv: 'text/csv'
+      };
+
+      res.setHeader('Content-Type', mimeTypes[exportRecord.format as keyof typeof mimeTypes] || 'text/plain');
+      res.setHeader('Content-Disposition', `attachment; filename="${exportRecord.name}.${exportRecord.format}"`);
+      res.send(content);
+    } catch (error) {
+      console.error('Error downloading export:', error);
+      res.status(500).json({ message: 'Failed to download export' });
+    }
+  });
+
+  app.get('/api/repository/family-quote-exports/:id/preview', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const exportRecord = await storage.getFamilyQuoteExport(parseInt(id));
+
+      if (!exportRecord) {
+        return res.status(404).json({ message: 'Export not found' });
+      }
+
+      if (exportRecord.status !== 'completed') {
+        return res.status(400).json({ message: 'Export not ready for preview' });
+      }
+
+      // Get family book data for preview
+      const familyBook = await storage.getPhotoStory(12);
+      const quotes = familyBook?.storyData?.quotes || [];
+
+      res.json({
+        totalQuotes: quotes.length,
+        format: exportRecord.format,
+        sampleQuotes: quotes.slice(0, 5).map((quote: any) => ({
+          text: quote.text,
+          author: quote.author,
+          contributor: quote.contributor?.name || quote.contributedBy
+        }))
+      });
+    } catch (error) {
+      console.error('Error previewing export:', error);
+      res.status(500).json({ message: 'Failed to preview export' });
+    }
+  });
+
+  app.post('/api/repository/email-export', isAuthenticated, async (req: any, res) => {
+    try {
+      const { exportId, recipient, subject } = req.body;
+
+      if (!exportId || !recipient || !subject) {
+        return res.status(400).json({ message: 'Export ID, recipient, and subject are required' });
+      }
+
+      const exportRecord = await storage.getFamilyQuoteExport(exportId);
+      if (!exportRecord) {
+        return res.status(404).json({ message: 'Export not found' });
+      }
+
+      if (exportRecord.status !== 'completed') {
+        return res.status(400).json({ message: 'Export not ready for email' });
+      }
+
+      // Send email using the email service
+      const emailSuccess = await emailService.sendFamilyQuoteExport(
+        recipient,
+        subject,
+        {
+          filename: `${exportRecord.name}.${exportRecord.format}`,
+          content: exportRecord.content || '',
+          format: exportRecord.format as 'pdf' | 'excel' | 'csv',
+          totalQuotes: exportRecord.totalQuotes
+        }
+      );
+
+      if (emailSuccess) {
+        // Record email delivery
+        await storage.createEmailDelivery({
+          exportId,
+          recipient,
+          subject,
+          status: 'sent',
+          sentAt: new Date().toISOString()
+        });
+        res.json({ success: true });
+      } else {
+        // Record failed delivery
+        await storage.createEmailDelivery({
+          exportId,
+          recipient,
+          subject,
+          status: 'failed',
+          errorMessage: 'Failed to send email'
+        });
+        res.status(500).json({ message: 'Failed to send email' });
+      }
+    } catch (error) {
+      console.error('Error emailing export:', error);
+      res.status(500).json({ message: 'Failed to email export' });
+    }
+  });
+
+  app.get('/api/repository/email-deliveries', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const deliveries = await storage.getEmailDeliveries(userId);
+      res.json(deliveries);
+    } catch (error) {
+      console.error('Error fetching email deliveries:', error);
+      res.status(500).json({ message: 'Failed to fetch email deliveries' });
     }
   });
 
