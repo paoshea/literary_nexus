@@ -120,6 +120,7 @@ import Repository from "@/pages/repository";
 import BookClubsPage from "@/pages/book-clubs-page";
 import BookClubDetailPage from "@/pages/book-club-detail";
 import ReadingStats from "@/pages/reading-stats";
+import ReadingNow from "@/pages/reading-now";
 import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import AuthorAnalytics from "@/pages/author-analytics";
 import WritingGoals from "@/pages/writing-goals";
@@ -327,6 +328,7 @@ function Router() {
         <Route path="/book-clubs/:id" component={BookClubDetailPage} />
         <Route path="/book-clubs-page" component={BookClubsPage} />
         <Route path="/reading-stats" component={ReadingStats} />
+        <Route path="/reading-now" component={ReadingNow} />
         <Route path="/reading-timer" component={ReadingTimer} />
         <Route path="/ai-assistant" component={AIWritingAssistant} />
         <Route path="/writing-analytics" component={AuthorAnalytics} />
