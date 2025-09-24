@@ -26,7 +26,8 @@ import {
   Target,
   CreditCard,
   BarChart3,
-  Zap
+  Zap,
+  Archive
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
@@ -93,6 +94,7 @@ export function MobileAppShell({ children }: MobileAppShellProps) {
     { path: '/dashboard', icon: TrendingUp, label: 'Dashboard', requiresAuth: true },
     { path: '/live-sessions', icon: MessageCircle, label: 'Live Q&A', requiresAuth: true },
     { path: '/author-books', icon: Book, label: 'Books', requiresAuth: true },
+    { path: '/repository', icon: Archive, label: 'Repository', requiresAuth: true },
     { path: '/community', icon: Users, label: 'Community', requiresAuth: true },
   ];
 
@@ -248,6 +250,7 @@ function MobileSidebar({ navigate, user }: { navigate: (path: string) => void; u
     { path: '/connect', icon: MessageCircle, label: 'Connect' },
     { path: '/tag-recommendations', icon: Sparkles, label: 'Tag Discovery' },
     { path: '/analytics', icon: TrendingUp, label: 'Analytics' },
+    { path: '/repository', icon: Archive, label: 'Repository' },
     { path: '/community', icon: Users, label: 'Community' },
     { path: '/messages', icon: MessageCircle, label: 'Messages' },
     { path: '/favorites', icon: Heart, label: 'Favorites' },
