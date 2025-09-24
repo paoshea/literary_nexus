@@ -432,20 +432,51 @@ export class RealTimeManager {
     if (!client) return;
 
     const { clubId, activityType, activityData } = data;
-    const channelName = `book_club_${clubId}`;
 
-    // Broadcast to all club members
-    this.broadcastToChannel(channelName, {
-      type: 'book_club_activity',
-      data: {
-        clubId,
-        activityType,
-        activityData,
-        userId: client.userId
-      },
-      timestamp: new Date(),
-      messageId: this.generateMessageId()
-    });
+    // Handle different types of book club activities with specific channels
+    switch (activityType) {
+      case 'new_discussion':
+        await this.notifyBookClubDiscussion(clubId, activityType, activityData, client.userId);
+        break;
+      case 'discussion_like':
+        await this.notifyBookClubDiscussion(clubId, activityType, activityData, client.userId);
+        break;
+      case 'new_reply':
+        await this.notifyBookClubDiscussion(clubId, activityType, activityData, client.userId);
+        break;
+      case 'progress_update':
+        await this.notifyBookClubProgress(clubId, 'progress_update', activityData, client.userId);
+        break;
+      case 'new_event':
+        await this.notifyBookClubEvent(clubId, 'new_event', activityData, client.userId);
+        break;
+      case 'event_rsvp':
+        await this.notifyBookClubEvent(clubId, 'event_rsvp', activityData, client.userId);
+        break;
+      case 'event_reminder':
+        await this.notifyBookClubEvent(clubId, 'event_reminder', activityData, client.userId);
+        break;
+      case 'event_starting':
+        await this.notifyBookClubEvent(clubId, 'event_starting', activityData, client.userId);
+        break;
+      case 'member_presence':
+        await this.notifyBookClubPresence(clubId, 'member_presence', activityData, client.userId);
+        break;
+      default:
+        // Fallback to general book club channel
+        const channelName = `book_club_${clubId}`;
+        this.broadcastToChannel(channelName, {
+          type: 'book_club_activity',
+          data: {
+            clubId,
+            activityType,
+            activityData,
+            userId: client.userId
+          },
+          timestamp: new Date(),
+          messageId: this.generateMessageId()
+        });
+    }
 
     // Store activity in database
     await storage.recordBookClubActivity({
@@ -615,10 +646,53 @@ export class RealTimeManager {
   }
 
   // Public API for triggering real-time events
-  public async notifyBookClubDiscussion(clubId: string, discussionData: any) {
-    this.broadcastToChannel(`book_club_${clubId}`, {
-      type: 'new_discussion',
-      data: discussionData,
+  public async notifyBookClubDiscussion(clubId: string, activityType: string, activityData: any, userId?: string) {
+    this.broadcastToChannel(`book_club_${clubId}_discussions`, {
+      type: 'book_club_activity',
+      data: {
+        type: activityType,
+        ...activityData,
+        userId: userId
+      },
+      timestamp: new Date(),
+      messageId: this.generateMessageId()
+    });
+  }
+
+  public async notifyBookClubProgress(clubId: string, activityType: string, activityData: any, userId?: string) {
+    this.broadcastToChannel(`book_club_${clubId}_progress`, {
+      type: 'book_club_activity',
+      data: {
+        type: activityType,
+        ...activityData,
+        userId: userId
+      },
+      timestamp: new Date(),
+      messageId: this.generateMessageId()
+    });
+  }
+
+  public async notifyBookClubEvent(clubId: string, activityType: string, activityData: any, userId?: string) {
+    this.broadcastToChannel(`book_club_${clubId}_events`, {
+      type: 'book_club_activity',
+      data: {
+        type: activityType,
+        ...activityData,
+        userId: userId
+      },
+      timestamp: new Date(),
+      messageId: this.generateMessageId()
+    });
+  }
+
+  public async notifyBookClubPresence(clubId: string, activityType: string, activityData: any, userId?: string) {
+    this.broadcastToChannel(`book_club_${clubId}_presence`, {
+      type: 'member_presence',
+      data: {
+        type: activityType,
+        ...activityData,
+        userId: userId
+      },
       timestamp: new Date(),
       messageId: this.generateMessageId()
     });
