@@ -116,6 +116,7 @@ import AuthorGamification from "@/pages/author-gamification";
 import ReaderGamification from "@/pages/reader-gamification";
 import RealTimeAnalytics from "@/pages/real-time-analytics";
 import DataExportCenter from "@/pages/data-export-center";
+import Repository from "@/pages/repository";
 import BookClubsPage from "@/pages/book-clubs-page";
 import BookClubDetailPage from "@/pages/book-club-detail";
 import ReadingStats from "@/pages/reading-stats";
@@ -295,6 +296,7 @@ function Router() {
         <Route path="/predictive-analytics" component={EnhancedPredictiveAnalytics} />
         <Route path="/prediction-reports" component={PredictionReports} />
         <Route path="/data-export-center" component={DataExportCenter} />
+        <Route path="/repository" component={Repository} />
         <Route path="/custom-reporting-dashboard" component={CustomReportingDashboard} />
         <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/photo-books" component={PhotoBooks} />
