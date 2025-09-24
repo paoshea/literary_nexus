@@ -43,8 +43,8 @@ export const performanceIndexes = [
 
   // Chapter and reading progress indexes
   {
-    name: 'idx_chapters_book_order',
-    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_chapters_book_order ON chapters(book_id, chapter_order);',
+    name: 'idx_chapters_book_number',
+    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_chapters_book_number ON chapters(book_id, chapter_number);',
     description: 'Fast chapter navigation within books'
   },
   {
@@ -53,21 +53,11 @@ export const performanceIndexes = [
     description: 'User reading history and progress tracking'
   },
 
-  // Quote system indexes (critical for family quotes feature)
+  // Photo stories indexes (replacing quotes system)
   {
-    name: 'idx_quotes_user_created',
-    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_quotes_user_created ON quotes(user_id, created_at DESC);',
-    description: 'User quote history and timeline'
-  },
-  {
-    name: 'idx_quotes_book_chapter',
-    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_quotes_book_chapter ON quotes(book_id, chapter_id) WHERE book_id IS NOT NULL;',
-    description: 'Book and chapter-specific quotes'
-  },
-  {
-    name: 'idx_quotes_visibility_featured',
-    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_quotes_visibility_featured ON quotes(visibility, is_featured, created_at DESC) WHERE visibility = \'public\';',
-    description: 'Public and featured quote discovery'
+    name: 'idx_photo_stories_user_created',
+    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_photo_stories_user_created ON photo_stories(user_id, created_at DESC);',
+    description: 'User photo story history and timeline'
   },
 
   // Notification system indexes
@@ -78,7 +68,7 @@ export const performanceIndexes = [
   },
   {
     name: 'idx_notifications_type_priority',
-    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_notifications_type_priority ON notifications(notification_type, priority, created_at DESC);',
+    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_notifications_type_priority ON notifications(type, priority, created_at DESC);',
     description: 'System-wide notification management'
   },
 
@@ -90,7 +80,7 @@ export const performanceIndexes = [
   },
   {
     name: 'idx_user_achievements_user_date',
-    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_user_achievements_user_date ON user_achievements(user_id, achieved_at DESC);',
+    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_user_achievements_user_date ON user_achievements(user_id, completed_at DESC);',
     description: 'User achievement history and gamification'
   },
 
@@ -112,22 +102,12 @@ export const performanceIndexes = [
     sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_books_title_search ON books USING gin(to_tsvector(\'english\', title));',
     description: 'Full-text search on book titles'
   },
-  {
-    name: 'idx_quotes_content_search',
-    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_quotes_content_search ON quotes USING gin(to_tsvector(\'english\', content));',
-    description: 'Full-text search on quote content'
-  },
 
-  // Organization and collaboration indexes
+  // Organization indexes
   {
     name: 'idx_organization_memberships_user',
-    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organization_memberships_user ON organization_memberships(user_id, role, is_active);',
+    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organization_memberships_user ON organization_memberships(user_id, role);',
     description: 'User organization membership queries'
-  },
-  {
-    name: 'idx_collaboration_sessions_active',
-    sql: 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_collaboration_sessions_active ON collaboration_sessions(is_active, scheduled_at) WHERE is_active = true;',
-    description: 'Active collaboration session lookup'
   }
 ];
 
