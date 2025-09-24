@@ -1284,7 +1284,7 @@ export default function CollaborativeQuoteBookWorking() {
                       </div>
                       <div className="flex items-center gap-1">
                         <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span>{selectedBook.stats.weeklyActivity} this week</span>
+                        <span>{selectedBook?.stats?.weeklyActivity || 0} this week</span>
                       </div>
                     </div>
                   </div>
