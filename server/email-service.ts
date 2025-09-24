@@ -12,7 +12,13 @@ interface EmailOptions {
   to: string;
   subject: string;
   html: string;
+  text?: string;
   from?: string;
+  attachments?: Array<{
+    filename: string;
+    content: string; // Base64 encoded content
+    contentType?: string;
+  }>;
 }
 
 class EmailService {
@@ -78,12 +84,27 @@ class EmailService {
     try {
       const defaultFrom = process.env.FROM_EMAIL || 'noreply@yourplatform.com';
       
-      await this.transporter.sendMail({
+      const mailOptions: any = {
         from: options.from || defaultFrom,
         to: options.to,
         subject: options.subject,
         html: options.html
-      });
+      };
+
+      if (options.text) {
+        mailOptions.text = options.text;
+      }
+
+      if (options.attachments) {
+        mailOptions.attachments = options.attachments.map(attachment => ({
+          filename: attachment.filename,
+          content: attachment.content,
+          encoding: 'base64',
+          contentType: attachment.contentType
+        }));
+      }
+
+      await this.transporter.sendMail(mailOptions);
       
       console.log(`Email sent successfully to ${options.to}`);
       return true;
@@ -201,6 +222,95 @@ class EmailService {
 
   isConfigured(): boolean {
     return this.transporter !== null;
+  }
+
+  async sendFamilyQuoteExport(
+    recipient: string,
+    subject: string,
+    exportData: {
+      filename: string;
+      content: string; // Base64 encoded file content
+      format: 'pdf' | 'excel' | 'csv';
+      totalQuotes: number;
+    }
+  ): Promise<boolean> {
+    
+    // Get MIME type based on format
+    const mimeTypes = {
+      pdf: 'application/pdf',
+      excel: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      csv: 'text/csv'
+    };
+
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #2563eb;">BookBridge Family Quote Export</h2>
+        
+        <p>Hello!</p>
+        
+        <p>Your Family Book of Quotes export is ready! This export contains <strong>${exportData.totalQuotes} quotes</strong> from your family's collection.</p>
+        
+        <p>The export is attached as a ${exportData.format.toUpperCase()} file for easy viewing and sharing.</p>
+        
+        <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+          <h3 style="margin-top: 0; color: #374151;">Export Details:</h3>
+          <ul style="color: #6b7280;">
+            <li><strong>Format:</strong> ${exportData.format.toUpperCase()}</li>
+            <li><strong>Total Quotes:</strong> ${exportData.totalQuotes}</li>
+            <li><strong>Generated:</strong> ${new Date().toLocaleDateString()}</li>
+          </ul>
+        </div>
+        
+        <p>Thank you for using BookBridge to preserve and share your family's favorite quotes!</p>
+        
+        <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+          Best regards,<br>
+          The BookBridge Team
+        </p>
+        
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+        <p style="color: #9ca3af; font-size: 12px;">
+          This email was sent from your BookBridge Repository. If you have any questions, please contact our support team.
+        </p>
+      </div>
+    `;
+
+    const textContent = `
+BookBridge Family Quote Export
+
+Hello!
+
+Your Family Book of Quotes export is ready! This export contains ${exportData.totalQuotes} quotes from your family's collection.
+
+The export is attached as a ${exportData.format.toUpperCase()} file for easy viewing and sharing.
+
+Export Details:
+- Format: ${exportData.format.toUpperCase()}
+- Total Quotes: ${exportData.totalQuotes}
+- Generated: ${new Date().toLocaleDateString()}
+
+Thank you for using BookBridge to preserve and share your family's favorite quotes!
+
+Best regards,
+The BookBridge Team
+
+---
+This email was sent from your BookBridge Repository. If you have any questions, please contact our support team.
+    `;
+
+    return this.sendEmail({
+      to: recipient,
+      subject: subject,
+      html: htmlContent,
+      text: textContent,
+      attachments: [
+        {
+          filename: exportData.filename,
+          content: exportData.content,
+          contentType: mimeTypes[exportData.format]
+        }
+      ]
+    });
   }
 
   getConfiguredService(): string {
