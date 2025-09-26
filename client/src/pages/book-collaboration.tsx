@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { useParams } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,17 @@ import {
   CheckCircle,
   XCircle,
   AlertCircle,
-  Crown
+  Crown,
+  ChevronRight,
+  Home,
+  ArrowLeft,
+  TrendingUp,
+  BarChart3,
+  ExternalLink,
+  FileText,
+  Star,
+  Activity,
+  Target
 } from "lucide-react";
 
 // ---------- Types ----------
@@ -132,6 +142,7 @@ export default function BookCollaboration() {
   const bookId = parseInt(params.bookId || "1");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
 
@@ -148,6 +159,26 @@ export default function BookCollaboration() {
   // Fetch book chapters
   const { data: chapters } = useQuery<BookChapter[]>({
     queryKey: ['/api/books', bookId, 'chapters'],
+  });
+
+  // Fetch book details
+  const { data: bookDetails } = useQuery({
+    queryKey: ['/api/books', bookId],
+  });
+
+  // Fetch collaboration analytics
+  const { data: collaborationStats } = useQuery({
+    queryKey: ['/api/books', bookId, 'collaboration-analytics'],
+  });
+
+  // Fetch related books by same author
+  const { data: relatedBooks } = useQuery({
+    queryKey: ['/api/books', 'related', bookId],
+  });
+
+  // Fetch recent activity
+  const { data: recentActivity } = useQuery({
+    queryKey: ['/api/books', bookId, 'recent-activity'],
   });
 
   // Settings form
@@ -298,9 +329,40 @@ export default function BookCollaboration() {
 
   return (
     <div className="container mx-auto p-6 space-y-8">
+      {/* Navigation Breadcrumbs */}
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Link href="/dashboard">
+          <Button variant="ghost" size="sm" className="gap-1 h-8 px-2">
+            <Home className="h-4 w-4" />
+            Dashboard
+          </Button>
+        </Link>
+        <ChevronRight className="h-4 w-4" />
+        <Link href="/books">
+          <Button variant="ghost" size="sm" className="gap-1 h-8 px-2">
+            <BookOpen className="h-4 w-4" />
+            Books
+          </Button>
+        </Link>
+        <ChevronRight className="h-4 w-4" />
+        {bookDetails && (bookDetails as any)?.title && (
+          <>
+            <Link href={`/books/${bookId}`}>
+              <Button variant="ghost" size="sm" className="gap-1 h-8 px-2">
+                {(bookDetails as any).title}
+              </Button>
+            </Link>
+            <ChevronRight className="h-4 w-4" />
+          </>
+        )}
+        <span className="font-medium text-foreground">Collaboration</span>
+      </div>
+
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Book Collaboration</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {(bookDetails as any)?.title ? `${(bookDetails as any).title} - Collaboration` : 'Book Collaboration'}
+          </h1>
           <p className="text-muted-foreground">
             Manage multi-author collaboration and chapter assignments
           </p>
@@ -796,46 +858,213 @@ export default function BookCollaboration() {
         </div>
       </div>
 
-      {/* Collaboration Status */}
+      {/* Enhanced Collaboration Analytics with Drill-down */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {/* Collaboration Status */}
+        <Card className="hover:shadow-md transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Activity className="h-5 w-5" />
+              Collaboration Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg hover:bg-muted/70 transition-colors cursor-pointer" onClick={() => setSettingsDialogOpen(true)}>
+                <div>
+                  <div className="text-lg font-bold text-primary">
+                    {collaborationSettings?.isCollaborationEnabled ? 'Enabled' : 'Disabled'}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Status</div>
+                </div>
+                <Settings className="h-4 w-4 text-muted-foreground" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="text-center p-3 bg-blue-50 dark:bg-blue-950/30 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-950/50 transition-colors cursor-pointer" onClick={() => window.scrollTo({ top: 900, behavior: 'smooth' })}>
+                  <div className="text-xl font-bold text-blue-600">{invitations?.length || 0}</div>
+                  <div className="text-xs text-muted-foreground">Invitations</div>
+                </div>
+                <div className="text-center p-3 bg-green-50 dark:bg-green-950/30 rounded-lg hover:bg-green-100 dark:hover:bg-green-950/50 transition-colors cursor-pointer" onClick={() => window.scrollTo({ top: 900, behavior: 'smooth' })}>
+                  <div className="text-xl font-bold text-green-600">
+                    {invitations?.filter((inv: ChapterInvitation) => inv.status === 'accepted').length || 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Active</div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Book Progress Analytics */}
+        <Card className="hover:shadow-md transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5" />
+              Progress Analytics
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg hover:bg-muted/70 transition-colors cursor-pointer" onClick={() => setLocation(`/books/${bookId}/chapters`)}>
+                <div>
+                  <div className="text-lg font-bold">{chapters?.length || 0}</div>
+                  <div className="text-sm text-muted-foreground">Total Chapters</div>
+                </div>
+                <ExternalLink className="h-4 w-4 text-muted-foreground" />
+              </div>
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span>Completion Rate</span>
+                  <span className="font-medium">{(collaborationStats as any)?.completionRate || 0}%</span>
+                </div>
+                <Progress value={(collaborationStats as any)?.completionRate || 0} className="h-2" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="text-center p-2 bg-amber-50 dark:bg-amber-950/30 rounded hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors cursor-pointer">
+                  <div className="text-lg font-bold text-amber-600">{(collaborationStats as any)?.pendingChapters || 0}</div>
+                  <div className="text-xs text-muted-foreground">Pending</div>
+                </div>
+                <div className="text-center p-2 bg-purple-50 dark:bg-purple-950/30 rounded hover:bg-purple-100 dark:hover:bg-purple-950/50 transition-colors cursor-pointer">
+                  <div className="text-lg font-bold text-purple-600">{(collaborationStats as any)?.avgWordsPerChapter || 0}</div>
+                  <div className="text-xs text-muted-foreground">Avg Words</div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Related Books Navigation */}
+        <Card className="hover:shadow-md transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5" />
+              Related Books
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {relatedBooks && Array.isArray(relatedBooks) && relatedBooks.length > 0 ? (
+                relatedBooks.slice(0, 3).map((book: any) => (
+                  <div key={book.id} className="p-3 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => setLocation(`/book-collaboration/${book.id}`)}>
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1">
+                        <div className="font-medium text-sm truncate">{book.title}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {book.collaboratorCount || 0} collaborators
+                        </div>
+                      </div>
+                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-4">
+                  <FileText className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+                  <div className="text-sm text-muted-foreground">No related books</div>
+                </div>
+              )}
+              <Button variant="outline" size="sm" className="w-full" onClick={() => setLocation('/books')}>
+                <BookOpen className="h-4 w-4 mr-2" />
+                View All Books
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Performance Metrics with Drill-down */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
-            Collaboration Status
+            <TrendingUp className="h-5 w-5" />
+            Collaboration Performance
           </CardTitle>
+          <CardDescription>
+            Click on metrics to drill down into detailed analytics
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-primary">
-                {collaborationSettings?.isCollaborationEnabled ? 'Enabled' : 'Disabled'}
+            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => setLocation(`/analytics/collaboration/${bookId}`)}>
+              <div className="flex items-center gap-2 mb-2">
+                <Star className="h-4 w-4 text-yellow-500" />
+                <span className="text-sm font-medium">Quality Score</span>
               </div>
-              <div className="text-sm text-muted-foreground">Status</div>
+              <div className="text-2xl font-bold">{(collaborationStats as any)?.qualityScore || 0}/100</div>
+              <div className="text-xs text-muted-foreground">Based on reviews & feedback</div>
             </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold">{invitations?.length || 0}</div>
-              <div className="text-sm text-muted-foreground">Invitations Sent</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold">
-                {invitations?.filter((inv: ChapterInvitation) => inv.status === 'accepted').length || 0}
+            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => setLocation(`/analytics/timeline/${bookId}`)}>
+              <div className="flex items-center gap-2 mb-2">
+                <Clock className="h-4 w-4 text-blue-500" />
+                <span className="text-sm font-medium">Avg Response Time</span>
               </div>
-              <div className="text-sm text-muted-foreground">Active Contributors</div>
+              <div className="text-2xl font-bold">{(collaborationStats as any)?.avgResponseTime || 0}h</div>
+              <div className="text-xs text-muted-foreground">For invitations & feedback</div>
             </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold">{chapters?.length || 0}</div>
-              <div className="text-sm text-muted-foreground">Total Chapters</div>
+            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => setLocation(`/analytics/revenue/${bookId}`)}>
+              <div className="flex items-center gap-2 mb-2">
+                <DollarSign className="h-4 w-4 text-green-500" />
+                <span className="text-sm font-medium">Revenue Split</span>
+              </div>
+              <div className="text-2xl font-bold">${(collaborationStats as any)?.totalRevenue || 0}</div>
+              <div className="text-xs text-muted-foreground">Total collaborative earnings</div>
+            </div>
+            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => setLocation(`/analytics/engagement/${bookId}`)}>
+              <div className="flex items-center gap-2 mb-2">
+                <Target className="h-4 w-4 text-purple-500" />
+                <span className="text-sm font-medium">Engagement Rate</span>
+              </div>
+              <div className="text-2xl font-bold">{(collaborationStats as any)?.engagementRate || 0}%</div>
+              <div className="text-xs text-muted-foreground">Active participation level</div>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Recent Activity Timeline */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="h-5 w-5" />
+            Recent Activity
+          </CardTitle>
+          <CardDescription>
+            Live collaboration updates and milestones
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {recentActivity && Array.isArray(recentActivity) && recentActivity.length > 0 ? (
+            <div className="space-y-3">
+              {recentActivity.slice(0, 5).map((activity: any, index: number) => (
+                <div key={index} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => activity.link && setLocation(activity.link)}>
+                  <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0" />
+                  <div className="flex-1">
+                    <div className="text-sm font-medium">{activity.title}</div>
+                    <div className="text-xs text-muted-foreground">{activity.description}</div>
+                    <div className="text-xs text-muted-foreground mt-1">{activity.timestamp}</div>
+                  </div>
+                  {activity.link && <ExternalLink className="h-3 w-3 text-muted-foreground" />}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-6">
+              <Activity className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+              <div className="text-sm text-muted-foreground">No recent activity</div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
       {/* Chapter Invitations */}
       <Card>
         <CardHeader>
-          <CardTitle>Chapter Invitations</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Users className="h-5 w-5" />
+            Chapter Invitations
+          </CardTitle>
           <CardDescription>
-            Manage invitations sent to contributors
+            Manage invitations sent to contributors • Click invitations for details
           </CardDescription>
         </CardHeader>
         <CardContent>
