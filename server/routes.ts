@@ -19248,6 +19248,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`✅ Quick Quote added to book ${targetBook.id}, total quotes: ${updatedQuotes.length}`);
       
+      // Broadcast new quote to all connected users viewing this quote book
+      try {
+        const realTimeManager = getRealTimeManager();
+        const broadcastData = {
+          type: 'new_quote_added',
+          data: {
+            bookId: targetBook.id,
+            quote: newQuote,
+            totalQuotes: updatedQuotes.length,
+            bookTitle: targetBook.title
+          },
+          userId,
+          timestamp: new Date(),
+          messageId: `quote_${newQuote.id}_${Date.now()}`
+        };
+        
+        // Broadcast to users subscribed to this specific quote book channel
+        realTimeManager.broadcastToChannel(`quote_book_${targetBook.id}`, broadcastData);
+        
+        // Also broadcast to general Family Book channel if this is the Family Book (ID 12)
+        if (targetBook.id === 12) {
+          realTimeManager.broadcastToChannel('family_book', broadcastData);
+        }
+        
+        console.log(`📡 Broadcasted Quick Quote to quote_book_${targetBook.id} channel`);
+      } catch (error) {
+        console.error('Failed to broadcast Quick Quote:', error);
+        // Don't fail the request if broadcasting fails
+      }
+      
       // Track quote streak for gamification
       const streakData = await quoteStreakService.trackQuoteStreak(userId);
       
