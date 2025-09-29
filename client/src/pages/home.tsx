@@ -146,7 +146,7 @@ export default function Home() {
       // Handle custom author selection
       const finalAuthor = quoteData.author === "Custom" ? quoteData.customAuthor : quoteData.author;
       
-      const result = await submitQuote(
+      return await submitQuote(
         {
           quoteText: quoteData.quoteText,
           author: finalAuthor,
@@ -161,13 +161,6 @@ export default function Home() {
           enableAIReflection: !quoteData.reflection || quoteData.reflection.trim() === ''
         }
       );
-      
-      if (!result.success) {
-        console.error('❌ Quick Quote submission failed:', result.error);
-        throw new Error(result.error || 'Failed to submit quick quote');
-      }
-      
-      return result.quote;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
@@ -191,6 +184,22 @@ export default function Home() {
     },
     onError: (error) => {
       console.error('Quick quote error:', error);
+      
+      // Handle authentication errors specially
+      if (error.message === 'AUTHENTICATION_REQUIRED') {
+        toast({
+          title: "Authentication Required",
+          description: "Your session has expired. Please log in again to add quotes.",
+          variant: "destructive"
+        });
+        
+        // Redirect to login after a short delay
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 2000);
+        return;
+      }
+      
       toast({
         title: "Failed to add quote",
         description: error.message || "Please try again later.",

@@ -15,19 +15,14 @@ export interface QuoteSubmissionOptions {
   enableAIReflection?: boolean;
 }
 
-export interface QuoteSubmissionResult {
-  success: boolean;
-  quote?: any;
-  error?: string;
-}
-
 /**
  * Unified quote submission function used by both Quick Quote and regular Add Quote
+ * @throws Error on failure (including authentication errors)
  */
 export async function submitQuote(
   data: QuoteSubmissionData,
   options: QuoteSubmissionOptions
-): Promise<QuoteSubmissionResult> {
+): Promise<any> {
   try {
     console.log('🚀 Starting unified quote submission:', data);
     console.log('📖 Target book ID:', options.bookId);
@@ -167,6 +162,12 @@ export async function submitQuote(
         errorBody: errorText,
         requestData: requestData
       });
+      
+      // Special handling for authentication errors
+      if (submitResponse.status === 401) {
+        throw new Error('AUTHENTICATION_REQUIRED');
+      }
+      
       throw new Error(`Failed to submit quote: ${submitResponse.status} - ${errorText}`);
     }
     
@@ -180,19 +181,15 @@ export async function submitQuote(
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
     }
     
-    return {
-      success: true,
-      quote: newQuote
-    };
+    return newQuote;
     
   } catch (error) {
     console.error('❌ Quote submission failed:', error);
     console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
     console.error('Submission data:', { data, options });
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to submit quote'
-    };
+    
+    // Re-throw the error so the mutation can handle it properly
+    throw error;
   }
 }
 

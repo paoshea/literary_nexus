@@ -661,7 +661,7 @@ export default function CollaborativeQuoteBookWorking() {
       // Use unified quote submission system
       const { submitQuote } = await import('@/lib/quote-submission');
       
-      const result = await submitQuote(
+      return await submitQuote(
         {
           quoteText: data.quoteText,
           author: data.author,
@@ -676,12 +676,6 @@ export default function CollaborativeQuoteBookWorking() {
           enableAIReflection: true
         }
       );
-      
-      if (!result.success) {
-        throw new Error(result.error || 'Failed to submit quote');
-      }
-      
-      return result.quote;
     },
     onMutate: async (data) => {
       const startTime = performance.now();
@@ -751,6 +745,21 @@ export default function CollaborativeQuoteBookWorking() {
       // Rollback optimistic update on error
       if (context?.previousData) {
         queryClient.setQueryData(['/api/photo-stories'], context.previousData);
+      }
+      
+      // Handle authentication errors specially
+      if (error.message === 'AUTHENTICATION_REQUIRED') {
+        toast({
+          title: "Authentication Required",
+          description: "Your session has expired. Please log in again to add quotes.",
+          variant: "destructive"
+        });
+        
+        // Redirect to login after a short delay
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 2000);
+        return;
       }
       
       toast({
