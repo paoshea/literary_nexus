@@ -27,7 +27,7 @@ interface QuickQuoteData {
 }
 
 export default function QuickQuotes() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -36,6 +36,24 @@ export default function QuickQuotes() {
   const urlParams = new URLSearchParams(window.location.search);
   const targetBookId = urlParams.get('bookId');
   const returnTo = urlParams.get('returnTo');
+  
+  // Show authentication error if user is not logged in
+  React.useEffect(() => {
+    if (!authLoading && !user) {
+      toast({
+        title: "Authentication Required",
+        description: "You must be logged in to add quotes. Please log in and try again.",
+        variant: "destructive",
+      });
+      
+      // Redirect to login after showing the message
+      const redirectTimer = setTimeout(() => {
+        window.location.href = '/api/login';
+      }, 2000);
+      
+      return () => clearTimeout(redirectTimer);
+    }
+  }, [user, authLoading, toast]);
   
   // Check if user is a founding member
   const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
@@ -204,11 +222,25 @@ export default function QuickQuotes() {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
     },
     onError: (error: Error) => {
-      toast({
-        title: "Failed to Add Quote",
-        description: error.message,
-        variant: "destructive",
-      });
+      // Check if it's an authentication error
+      if (error.message.includes('Unauthorized') || error.message.includes('401')) {
+        toast({
+          title: "Authentication Required",
+          description: "Your session has expired. Please log in again to add quotes.",
+          variant: "destructive",
+        });
+        
+        // Redirect to login
+        setTimeout(() => {
+          window.location.href = '/api/login';
+        }, 2000);
+      } else {
+        toast({
+          title: "Failed to Add Quote",
+          description: error.message,
+          variant: "destructive",
+        });
+      }
     }
   });
 
