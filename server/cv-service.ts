@@ -1,9 +1,10 @@
 import { db } from './db';
 import { cvTemplates, cvDocuments, cvGenerationLogs, users, books, userAchievements, achievements } from '@shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
-import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
+import { execSync } from 'child_process';
+import os from 'os';
 
 interface CVData {
   personalInfo: {
@@ -122,7 +123,7 @@ export class CVService {
         .map(achievement => ({
           name: achievement.name,
           description: achievement.description || '',
-          dateEarned: achievement.createdAt ? new Date(achievement.createdAt).toLocaleDateString() : '',
+          dateEarned: achievement.completedAt ? new Date(achievement.completedAt).toLocaleDateString() : '',
         })),
       experience: [],
       education: [],
@@ -137,204 +138,98 @@ export class CVService {
     return cvData;
   }
 
-  static async generatePDF(cvData: CVData, templateKey: string, customization: any = {}): Promise<Buffer> {
-    return new Promise((resolve, reject) => {
-      try {
-        const doc = new PDFDocument({
-          size: 'A4',
-          margins: { top: 50, bottom: 50, left: 50, right: 50 }
-        });
-
-        const chunks: Buffer[] = [];
-        doc.on('data', (chunk) => chunks.push(chunk));
-        doc.on('end', () => resolve(Buffer.concat(chunks)));
-        doc.on('error', reject);
-
-        const primaryColor = customization.primaryColor || '#2C3E50';
-        const accentColor = customization.accentColor || '#D4A574';
-
-        doc.fontSize(24)
-           .fillColor(primaryColor)
-           .font('Helvetica-Bold')
-           .text(cvData.personalInfo.fullName, { align: 'center' });
-
-        doc.moveDown(0.3);
-        doc.fontSize(10)
-           .fillColor('#666666')
-           .font('Helvetica');
-
-        const contactInfo = [
-          cvData.personalInfo.email,
-          cvData.personalInfo.phone,
-          cvData.personalInfo.location,
-          cvData.personalInfo.website
-        ].filter(Boolean).join(' • ');
-
-        if (contactInfo) {
-          doc.text(contactInfo, { align: 'center' });
-        }
-
-        doc.moveDown(1);
-
-        if (cvData.summary) {
-          this.addSection(doc, 'Professional Summary', accentColor);
-          doc.fontSize(10)
-             .fillColor('#333333')
-             .font('Helvetica')
-             .text(cvData.summary, { align: 'justify' });
-          doc.moveDown(1);
-        }
-
-        if (cvData.publications && cvData.publications.length > 0) {
-          this.addSection(doc, 'Published Works', accentColor);
-          cvData.publications.forEach((pub, index) => {
-            if (index > 0) doc.moveDown(0.5);
-            
-            doc.fontSize(11)
-               .fillColor('#333333')
-               .font('Helvetica-Bold')
-               .text(pub.title, { continued: pub.genre ? true : false });
-
-            if (pub.genre) {
-              doc.fontSize(9)
-                 .fillColor('#666666')
-                 .font('Helvetica-Oblique')
-                 .text(` (${pub.genre})`, { continued: false });
-            }
-
-            const pubDetails = [
-              pub.publisher,
-              pub.publicationDate,
-              pub.isbn ? `ISBN: ${pub.isbn}` : ''
-            ].filter(Boolean).join(' • ');
-
-            if (pubDetails) {
-              doc.fontSize(9)
-                 .fillColor('#666666')
-                 .font('Helvetica')
-                 .text(pubDetails);
-            }
-          });
-          doc.moveDown(1);
-        }
-
-        if (cvData.awards && cvData.awards.length > 0) {
-          this.addSection(doc, 'Awards & Recognition', accentColor);
-          cvData.awards.forEach((award, index) => {
-            if (index > 0) doc.moveDown(0.5);
-            
-            doc.fontSize(11)
-               .fillColor('#333333')
-               .font('Helvetica-Bold')
-               .text(award.name, { continued: award.dateEarned ? true : false });
-
-            if (award.dateEarned) {
-              doc.fontSize(9)
-                 .fillColor('#666666')
-                 .font('Helvetica')
-                 .text(` - ${award.dateEarned}`, { continued: false });
-            }
-
-            if (award.description) {
-              doc.fontSize(9)
-                 .fillColor('#666666')
-                 .font('Helvetica')
-                 .text(award.description);
-            }
-          });
-          doc.moveDown(1);
-        }
-
-        if (cvData.experience && cvData.experience.length > 0) {
-          this.addSection(doc, 'Professional Experience', accentColor);
-          cvData.experience.forEach((exp, index) => {
-            if (index > 0) doc.moveDown(0.5);
-            
-            doc.fontSize(11)
-               .fillColor('#333333')
-               .font('Helvetica-Bold')
-               .text(exp.title);
-
-            if (exp.organization) {
-              doc.fontSize(10)
-                 .fillColor('#666666')
-                 .font('Helvetica-Oblique')
-                 .text(exp.organization);
-            }
-
-            const dates = [exp.startDate, exp.endDate || 'Present'].filter(Boolean).join(' - ');
-            if (dates) {
-              doc.fontSize(9)
-                 .fillColor('#666666')
-                 .font('Helvetica')
-                 .text(dates);
-            }
-
-            if (exp.description) {
-              doc.fontSize(9)
-                 .fillColor('#666666')
-                 .font('Helvetica')
-                 .text(exp.description);
-            }
-          });
-          doc.moveDown(1);
-        }
-
-        if (cvData.education && cvData.education.length > 0) {
-          this.addSection(doc, 'Education', accentColor);
-          cvData.education.forEach((edu, index) => {
-            if (index > 0) doc.moveDown(0.5);
-            
-            doc.fontSize(11)
-               .fillColor('#333333')
-               .font('Helvetica-Bold')
-               .text(edu.degree);
-
-            doc.fontSize(10)
-               .fillColor('#666666')
-               .font('Helvetica')
-               .text(edu.institution);
-
-            if (edu.graduationDate) {
-              doc.fontSize(9)
-                 .fillColor('#666666')
-                 .font('Helvetica')
-                 .text(edu.graduationDate);
-            }
-          });
-          doc.moveDown(1);
-        }
-
-        if (cvData.skills && cvData.skills.length > 0) {
-          this.addSection(doc, 'Skills', accentColor);
-          doc.fontSize(10)
-             .fillColor('#333333')
-             .font('Helvetica')
-             .text(cvData.skills.join(' • '));
-        }
-
-        doc.end();
-      } catch (error) {
-        reject(error);
-      }
-    });
+  private static escapeLatex(text: string): string {
+    if (!text) return '';
+    return text
+      .replace(/\\/g, '\\textbackslash{}')
+      .replace(/&/g, '\\&')
+      .replace(/%/g, '\\%')
+      .replace(/\$/g, '\\$')
+      .replace(/#/g, '\\#')
+      .replace(/_/g, '\\_')
+      .replace(/\{/g, '\\{')
+      .replace(/\}/g, '\\}')
+      .replace(/~/g, '\\textasciitilde{}')
+      .replace(/\^/g, '\\textasciicircum{}');
   }
 
-  private static addSection(doc: PDFKit.PDFDocument, title: string, color: string) {
-    const currentY = doc.y;
-    
-    doc.fontSize(14)
-       .fillColor(color)
-       .font('Helvetica-Bold')
-       .text(title.toUpperCase());
-    
-    doc.moveTo(50, doc.y + 5)
-       .lineTo(545, doc.y + 5)
-       .strokeColor(color)
-       .lineWidth(1.5)
-       .stroke();
-    
-    doc.moveDown(0.8);
+  private static populateTemplate(latexTemplate: string, cvData: CVData, customization: any = {}): string {
+    let populated = latexTemplate;
+
+    populated = populated.replace(/\{\{fullName\}\}/g, this.escapeLatex(cvData.personalInfo.fullName));
+    populated = populated.replace(/\{\{email\}\}/g, this.escapeLatex(cvData.personalInfo.email));
+    populated = populated.replace(/\{\{phone\}\}/g, this.escapeLatex(cvData.personalInfo.phone || ''));
+    populated = populated.replace(/\{\{location\}\}/g, this.escapeLatex(cvData.personalInfo.location || ''));
+    populated = populated.replace(/\{\{website\}\}/g, this.escapeLatex(cvData.personalInfo.website || ''));
+    populated = populated.replace(/\{\{linkedin\}\}/g, this.escapeLatex(cvData.personalInfo.linkedin || ''));
+    populated = populated.replace(/\{\{summary\}\}/g, this.escapeLatex(cvData.summary || ''));
+
+    const publicationsLatex = cvData.publications.map(pub => {
+      const details = [pub.publisher, pub.publicationDate, pub.isbn ? `ISBN: ${pub.isbn}` : '']
+        .filter(Boolean)
+        .join(' • ');
+      
+      return `\\item \\textbf{${this.escapeLatex(pub.title)}}${pub.genre ? ` (${this.escapeLatex(pub.genre)})` : ''} \\\\ ${this.escapeLatex(details)}`;
+    }).join('\n');
+    populated = populated.replace(/\{\{publications\}\}/g, publicationsLatex || '\\item No publications listed.');
+
+    const awardsLatex = cvData.awards.map(award => {
+      return `\\item \\textbf{${this.escapeLatex(award.name)}}${award.dateEarned ? ` - ${this.escapeLatex(award.dateEarned)}` : ''} \\\\ ${this.escapeLatex(award.description)}`;
+    }).join('\n');
+    populated = populated.replace(/\{\{awards\}\}/g, awardsLatex || '\\item No awards listed.');
+
+    const experienceLatex = cvData.experience.map(exp => {
+      const dates = [exp.startDate, exp.endDate || 'Present'].filter(Boolean).join(' - ');
+      return `\\item \\textbf{${this.escapeLatex(exp.title)}} \\\\ ${exp.organization ? this.escapeLatex(exp.organization) + ' \\\\ ' : ''}${dates ? this.escapeLatex(dates) + ' \\\\ ' : ''}${exp.description ? this.escapeLatex(exp.description) : ''}`;
+    }).join('\n');
+    populated = populated.replace(/\{\{experience\}\}/g, experienceLatex || '\\item No experience listed.');
+
+    const educationLatex = cvData.education.map(edu => {
+      return `\\item \\textbf{${this.escapeLatex(edu.degree)}} \\\\ ${this.escapeLatex(edu.institution)}${edu.graduationDate ? ' \\\\ ' + this.escapeLatex(edu.graduationDate) : ''}${edu.field ? ' \\\\ ' + this.escapeLatex(edu.field) : ''}`;
+    }).join('\n');
+    populated = populated.replace(/\{\{education\}\}/g, educationLatex || '\\item No education listed.');
+
+    const skillsLatex = cvData.skills.map(skill => this.escapeLatex(skill)).join(', ');
+    populated = populated.replace(/\{\{skills\}\}/g, skillsLatex || 'No skills listed.');
+
+    const primaryColor = customization.primaryColor || '2C3E50';
+    const accentColor = customization.accentColor || 'D4A574';
+    populated = populated.replace(/\{\{primaryColor\}\}/g, primaryColor);
+    populated = populated.replace(/\{\{accentColor\}\}/g, accentColor);
+
+    return populated;
+  }
+
+  static async generatePDF(cvData: CVData, latexTemplate: string, customization: any = {}): Promise<Buffer> {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-'));
+    const texFile = path.join(tempDir, 'cv.tex');
+    const pdfFile = path.join(tempDir, 'cv.pdf');
+
+    try {
+      const populatedLatex = this.populateTemplate(latexTemplate, cvData, customization);
+      
+      fs.writeFileSync(texFile, populatedLatex, 'utf8');
+
+      execSync(`pdflatex -interaction=nonstopmode -output-directory="${tempDir}" "${texFile}"`, {
+        cwd: tempDir,
+        stdio: 'pipe',
+        timeout: 30000,
+      });
+
+      if (!fs.existsSync(pdfFile)) {
+        throw new Error('PDF generation failed - output file not created');
+      }
+
+      const pdfBuffer = fs.readFileSync(pdfFile);
+      
+      fs.rmSync(tempDir, { recursive: true, force: true });
+
+      return pdfBuffer;
+    } catch (error: any) {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+      
+      throw new Error(`LaTeX compilation failed: ${error.message}`);
+    }
   }
 
   static async createCV(userId: string, templateId: number, title: string, contentData: CVData): Promise<number> {
@@ -407,7 +302,7 @@ export class CVService {
 
       const pdfBuffer = await this.generatePDF(
         cv.contentData as CVData,
-        template.templateKey,
+        template.latexTemplate,
         cv.customization
       );
 
