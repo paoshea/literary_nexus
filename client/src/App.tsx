@@ -152,6 +152,7 @@ import TierNotificationSettings from "@/pages/TierNotificationSettings";
 import EmailTemplates from "@/pages/email-templates";
 import TagManagement from "@/pages/tag-management";
 import AuthorWritingProgress from "@/pages/author-writing-progress";
+import CVBuilder from "@/pages/cv-builder";
 import AuthorNotificationSettings from "@/pages/author-notification-settings";
 import EnhancedRealTimeAnalytics from "@/pages/enhanced-real-time-analytics";
 import TagRecommendationDemo from "@/pages/tag-recommendation-demo";
@@ -297,6 +298,7 @@ function Router() {
         <Route path="/prediction-reports" component={PredictionReports} />
         <Route path="/data-export-center" component={DataExportCenter} />
         <Route path="/repository" component={Repository} />
+        <Route path="/cv-builder" component={CVBuilder} />
         <Route path="/custom-reporting-dashboard" component={CustomReportingDashboard} />
         <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/photo-books" component={PhotoBooks} />
