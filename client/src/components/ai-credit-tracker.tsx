@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { getTierQuotas, getUserTier, getAICreditsRemaining, getUpgradePressureMessage, getConversionMessage } from "@/lib/subscription-utils";
-import { Zap, Sparkles, Crown, TrendingUp } from "lucide-react";
+import { getTierQuotas, getUserTier, getUpgradePressureMessage, getConversionMessage } from "@/lib/subscription-utils";
+import { Zap, Sparkles, Crown, TrendingUp, Clock } from "lucide-react";
 
 interface AICreditTrackerProps {
   className?: string;
@@ -13,29 +14,69 @@ interface AICreditTrackerProps {
   compact?: boolean;
 }
 
+interface DailyStatsResponse {
+  used: number;
+  limit: number;
+  remaining: number;
+  percentage: number;
+  isUnlimited: boolean;
+  resetTime: string;
+}
+
+function getTimeUntilReset(resetTime: Date): string {
+  const now = new Date();
+  const diff = resetTime.getTime() - now.getTime();
+  
+  if (diff < 0) return "soon";
+  
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  return `${minutes}m`;
+}
+
 export default function AICreditTracker({ className = "", showUpgradePrompt = true, compact = false }: AICreditTrackerProps) {
   const { user } = useAuth();
   const [engagementLevel, setEngagementLevel] = useState<'low' | 'medium' | 'high'>('medium');
   
+  const { data: dailyStats, isLoading } = useQuery<DailyStatsResponse>({
+    queryKey: ['/api/ai-credits/daily-stats'],
+    enabled: !!user,
+    refetchInterval: 60000
+  });
+
   if (!user) return null;
   
   const userTier = getUserTier(user as any);
   const quotas = getTierQuotas(userTier);
-  const remaining = getAICreditsRemaining(user as any);
   
-  // Calculate usage percentages (simulated for demo)
-  const dailyUsage = Math.max(0, quotas.aiCreditsDaily - remaining.daily);
-  const dailyPercentage = quotas.aiCreditsDaily > 0 ? (dailyUsage / quotas.aiCreditsDaily) * 100 : 0;
+  const isUnlimited = dailyStats?.isUnlimited || quotas.aiCreditsDaily === -1;
+  const remaining = dailyStats?.remaining || 0;
+  const used = dailyStats?.used || 0;
+  const limit = dailyStats?.limit || quotas.aiCreditsDaily;
+  const percentage = dailyStats?.percentage || 0;
+  const resetTime = dailyStats?.resetTime ? new Date(dailyStats.resetTime) : null;
   
-  const isUnlimited = quotas.aiCreditsDaily === -1;
-  const isNearLimit = dailyPercentage > 80;
+  const isNearLimit = percentage > 80;
   
   if (compact) {
+    if (isLoading) {
+      return (
+        <div className={`flex items-center gap-2 ${className}`}>
+          <Zap className="h-4 w-4 text-blue-500 animate-pulse" />
+          <span className="text-sm font-medium">...</span>
+        </div>
+      );
+    }
+
     return (
       <div className={`flex items-center gap-2 ${className}`}>
         <Zap className={`h-4 w-4 ${isUnlimited ? 'text-yellow-500' : isNearLimit ? 'text-orange-500' : 'text-blue-500'}`} />
         <span className="text-sm font-medium">
-          {isUnlimited ? '∞' : `${remaining.daily}/${quotas.aiCreditsDaily}`} AI
+          {isUnlimited ? '∞' : `${remaining}/${limit}`} AI
         </span>
         {isNearLimit && !isUnlimited && (
           <Badge variant="outline" className="text-xs">
@@ -64,24 +105,30 @@ export default function AICreditTracker({ className = "", showUpgradePrompt = tr
         <CardDescription>
           {isUnlimited 
             ? "Unlimited AI interactions with your current plan"
-            : `Daily AI interactions: ${remaining.daily} of ${quotas.aiCreditsDaily} remaining`
+            : `Daily AI interactions: ${remaining} of ${limit} remaining`
           }
         </CardDescription>
       </CardHeader>
       
       {!isUnlimited && (
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>Daily Usage</span>
-              <span className={isNearLimit ? 'text-orange-600 font-medium' : 'text-muted-foreground'}>
-                {dailyUsage}/{quotas.aiCreditsDaily}
-              </span>
+          {isLoading ? (
+            <div className="text-center text-sm text-muted-foreground py-4">
+              Loading credit usage...
             </div>
-            <Progress 
-              value={dailyPercentage} 
-              className={`h-2 ${isNearLimit ? '[&>div]:bg-orange-500' : '[&>div]:bg-blue-500'}`} 
-            />
+          ) : (
+            <>
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span>Daily Usage</span>
+                  <span className={isNearLimit ? 'text-orange-600 font-medium' : 'text-muted-foreground'}>
+                    {used}/{limit}
+                  </span>
+                </div>
+                <Progress 
+                  value={percentage} 
+                  className={`h-2 ${isNearLimit ? '[&>div]:bg-orange-500' : '[&>div]:bg-blue-500'}`} 
+                />
           </div>
           
           <div className="grid grid-cols-2 gap-3 text-sm">
@@ -116,10 +163,15 @@ export default function AICreditTracker({ className = "", showUpgradePrompt = tr
             </div>
           )}
           
-          {/* Reset Information */}
-          <div className="text-xs text-muted-foreground text-center">
-            Credits reset daily at midnight UTC
-          </div>
+              {/* Reset Information */}
+              <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                <Clock className="h-3 w-3" />
+                <span>
+                  Resets {resetTime ? `in ${getTimeUntilReset(resetTime)}` : 'at midnight UTC'}
+                </span>
+              </div>
+            </>
+          )}
         </CardContent>
       )}
     </Card>

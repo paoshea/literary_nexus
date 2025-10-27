@@ -96,6 +96,8 @@ import { aiCustomFields } from '../shared/schema';
 import { dataConsistencyService } from './data-consistency-service';
 import aiSystemsRoutes from './routes/ai-systems-routes';
 import subscriptionRoutes from './routes/subscription-routes.js';
+import aiCreditRoutes from './routes/ai-credit-routes';
+import engagementRoutes from './routes/engagement-routes';
 import { setupPlatformAnalyticsAPI } from './platform-analytics-api';
 import { comprehensiveAnalyticsService } from './comprehensive-analytics-service';
 
@@ -4268,6 +4270,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Mount AI Systems routes
   app.use('/api/ai-systems', aiSystemsRoutes);
+  
+  // Mount AI Credit tracking routes
+  app.use('/api/ai-credits', aiCreditRoutes);
+  
+  // Mount Engagement tracking routes
+  app.use('/api/engagement', engagementRoutes);
 
   app.get('/api/mobile/analytics', isAuthenticated, async (req, res) => {
     try {
