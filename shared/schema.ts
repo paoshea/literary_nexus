@@ -5499,4 +5499,81 @@ export type EmailDelivery = typeof emailDeliveries.$inferSelect;
 export type InsertFamilyQuoteExport = z.infer<typeof insertFamilyQuoteExportSchema>;
 export type InsertEmailDelivery = z.infer<typeof insertEmailDeliverySchema>;
 
+// LaTeX CV Generation System
+export const cvTemplates = pgTable("cv_templates", {
+  id: serial("id").primaryKey(),
+  templateKey: varchar("template_key").notNull().unique(), // 'author_professional', 'academic_literary', etc.
+  name: varchar("name").notNull(),
+  description: text("description"),
+  category: varchar("category").notNull(), // 'literary', 'academic', 'business', 'creative'
+  latexTemplate: text("latex_template").notNull(),
+  thumbnailUrl: varchar("thumbnail_url"),
+  subscriptionTier: varchar("subscription_tier").default("free"), // 'free', 'reader', 'author', 'self_publisher', 'publisher'
+  literaryFocus: boolean("literary_focus").default(true),
+  sections: jsonb("sections").default([]), // ["personal_info", "publications", "awards", "experience"]
+  customizationOptions: jsonb("customization_options").default({}), // Available customization fields
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const cvDocuments = pgTable("cv_documents", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  templateId: integer("template_id").notNull().references(() => cvTemplates.id),
+  title: varchar("title").notNull(),
+  contentData: jsonb("content_data").notNull(), // User CV data
+  latexSource: text("latex_source"), // Generated LaTeX code
+  pdfFilePath: varchar("pdf_file_path"),
+  pdfFileSize: integer("pdf_file_size"),
+  status: varchar("status").default("draft"), // 'draft', 'generating', 'completed', 'failed'
+  errorMessage: text("error_message"),
+  customization: jsonb("customization").default({}), // Colors, fonts, layout preferences
+  generationCount: integer("generation_count").default(0), // Track regenerations
+  lastGeneratedAt: timestamp("last_generated_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const cvGenerationLogs = pgTable("cv_generation_logs", {
+  id: serial("id").primaryKey(),
+  cvDocumentId: integer("cv_document_id").notNull().references(() => cvDocuments.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  status: varchar("status").notNull(), // 'started', 'compiling', 'success', 'failed'
+  compilationTime: integer("compilation_time"), // Milliseconds
+  errorDetails: text("error_details"),
+  latexLog: text("latex_log"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// CV System Schema exports
+export const insertCvTemplateSchema = createInsertSchema(cvTemplates).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+export const insertCvDocumentSchema = createInsertSchema(cvDocuments).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true,
+  latexSource: true,
+  pdfFilePath: true,
+  pdfFileSize: true,
+  lastGeneratedAt: true
+});
+
+export const insertCvGenerationLogSchema = createInsertSchema(cvGenerationLogs).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export type CvTemplate = typeof cvTemplates.$inferSelect;
+export type CvDocument = typeof cvDocuments.$inferSelect;
+export type CvGenerationLog = typeof cvGenerationLogs.$inferSelect;
+
+export type InsertCvTemplate = z.infer<typeof insertCvTemplateSchema>;
+export type InsertCvDocument = z.infer<typeof insertCvDocumentSchema>;
+export type InsertCvGenerationLog = z.infer<typeof insertCvGenerationLogSchema>;
+
 
