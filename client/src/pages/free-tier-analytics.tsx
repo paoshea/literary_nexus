@@ -13,7 +13,7 @@ import {
   ArrowUpRight,
   Lock
 } from "lucide-react";
-import { useUser } from "@/hooks/use-user";
+import { useAuth } from "@/hooks/useAuth";
 import { useAICredits } from "@/hooks/useAICredits";
 import { DynamicUpgradePrompt } from "@/components/dynamic-upgrade-prompt";
 
@@ -27,7 +27,7 @@ interface AnalyticsSummary {
 }
 
 export default function FreeTierAnalytics() {
-  const { user } = useUser();
+  const { user } = useAuth();
   const { credits } = useAICredits();
 
   const { data: analytics, isLoading } = useQuery<AnalyticsSummary>({
