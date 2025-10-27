@@ -23058,6 +23058,76 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
+  // Conversion Analytics Routes - FREE.md Strategy
+  const { conversionAnalyticsService } = await import('./services/conversion-analytics-service');
+  
+  // Get conversion metrics (admin/platform owner only)
+  app.get('/api/conversion/metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      if (!user || user.platformRole !== 'admin') {
+        return res.status(403).json({ error: 'Admin access required' });
+      }
+
+      const timeframe = (req.query.timeframe as 'week' | 'month' | 'all') || 'month';
+      const metrics = await conversionAnalyticsService.getConversionMetrics(timeframe);
+      res.json(metrics);
+    } catch (error) {
+      console.error('Error getting conversion metrics:', error);
+      res.status(500).json({ error: 'Failed to get conversion metrics' });
+    }
+  });
+
+  // Get user conversion profile
+  app.get('/api/conversion/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const profile = await conversionAnalyticsService.getUserConversionProfile(userId);
+      res.json(profile);
+    } catch (error) {
+      console.error('Error getting conversion profile:', error);
+      res.status(500).json({ error: 'Failed to get conversion profile' });
+    }
+  });
+
+  // Get conversion candidates (admin only)
+  app.get('/api/conversion/candidates', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      if (!user || user.platformRole !== 'admin') {
+        return res.status(403).json({ error: 'Admin access required' });
+      }
+
+      const limit = parseInt(req.query.limit as string) || 50;
+      const candidates = await conversionAnalyticsService.getConversionCandidates(limit);
+      res.json(candidates);
+    } catch (error) {
+      console.error('Error getting conversion candidates:', error);
+      res.status(500).json({ error: 'Failed to get conversion candidates' });
+    }
+  });
+
+  // Track conversion event
+  app.post('/api/conversion/track', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const { eventType, feature, context } = req.body;
+
+      await conversionAnalyticsService.trackConversionEvent({
+        userId,
+        eventType,
+        feature,
+        context,
+        timestamp: new Date()
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error tracking conversion event:', error);
+      res.status(500).json({ error: 'Failed to track conversion event' });
+    }
+  });
+
   // Apply final security patches for 100% test success
   const { applyFinalSecurityPatches } = await import('./final-security-integration');
   applyFinalSecurityPatches(app);

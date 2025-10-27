@@ -70,6 +70,8 @@ import Subscribe from "@/pages/subscribe";
 import BookSubmission from "@/pages/book-submission";
 import EnhancedMessaging from "@/pages/enhanced-messaging";
 import FreeTierLanding from "@/pages/free-tier-landing";
+import FreeTierAnalytics from "@/pages/free-tier-analytics";
+import SubscriptionComparison from "@/pages/subscription-comparison";
 import PlatformSettings from "@/pages/platform-settings";
 import PlatformOwnerAnalytics from "@/pages/platform-owner-analytics";
 import FoundingMembersPage from "@/pages/founding-members";
@@ -260,6 +262,10 @@ function Router() {
         <Route path="/reader-onboarding" component={ReaderOnboarding} />
 
         <Route path="/free-tier" component={FreeTierLanding} />
+        <Route path="/free-tier-analytics" component={FreeTierAnalytics} />
+        <Route path="/my-analytics" component={FreeTierAnalytics} />
+        <Route path="/pricing" component={SubscriptionComparison} />
+        <Route path="/plans" component={SubscriptionComparison} />
         <Route path="/subscribe" component={Subscribe} />
         <Route path="/subscribe/success" component={Subscribe} />
         <Route path="/platform-settings" component={PlatformSettings} />
