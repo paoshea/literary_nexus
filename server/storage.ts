@@ -123,12 +123,21 @@ import {
   quoteReactions,
   familyQuoteExports,
   emailDeliveries,
+  cvTemplates,
+  cvDocuments,
+  cvGenerationLogs,
   type User,
   type WritingGoal,
   type FamilyQuoteExport,
   type EmailDelivery,
   type InsertFamilyQuoteExport,
   type InsertEmailDelivery,
+  type CvTemplate,
+  type CvDocument,
+  type CvGenerationLog,
+  type InsertCvTemplate,
+  type InsertCvDocument,
+  type InsertCvGenerationLog,
   type InsertWritingGoal,
   type UpsertUser,
   type PhotoStory,
@@ -929,6 +938,16 @@ export interface IStorage {
   // Email delivery methods
   createEmailDelivery(deliveryData: InsertEmailDelivery): Promise<EmailDelivery>;
   getEmailDeliveries(userId: string): Promise<EmailDelivery[]>;
+  
+  // CV Generation System methods
+  getAllCVTemplates(): Promise<CvTemplate[]>;
+  getCVTemplatesByTier(tier: string): Promise<CvTemplate[]>;
+  createCVDocument(cvData: InsertCvDocument): Promise<CvDocument>;
+  updateCVDocument(cvId: number, userId: string, updates: Partial<CvDocument>): Promise<void>;
+  getUserCVDocuments(userId: string): Promise<CvDocument[]>;
+  getCVDocument(cvId: number, userId: string): Promise<CvDocument | undefined>;
+  deleteCVDocument(cvId: number, userId: string): Promise<boolean>;
+  logCVGeneration(logData: InsertCvGenerationLog): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -12003,6 +12022,136 @@ export class DatabaseStorage implements IStorage {
       return deliveries;
     } catch (error) {
       console.error('Error fetching email deliveries:', error);
+      throw error;
+    }
+  }
+
+  // CV Generation System methods
+  async getAllCVTemplates(): Promise<CvTemplate[]> {
+    try {
+      const templates = await this.db
+        .select()
+        .from(cvTemplates)
+        .where(eq(cvTemplates.isActive, true))
+        .orderBy(cvTemplates.category, cvTemplates.name);
+      return templates;
+    } catch (error) {
+      console.error('Error fetching CV templates:', error);
+      throw error;
+    }
+  }
+
+  async getCVTemplatesByTier(tier: string): Promise<CvTemplate[]> {
+    try {
+      const tierHierarchy: Record<string, number> = {
+        'free': 0,
+        'reader': 1,
+        'author': 2,
+        'self_publisher': 3,
+        'publisher': 4,
+      };
+
+      const userTierLevel = tierHierarchy[tier] || 0;
+      const templates = await this.db
+        .select()
+        .from(cvTemplates)
+        .where(eq(cvTemplates.isActive, true));
+
+      return templates.filter((template: any) => {
+        const templateTierLevel = tierHierarchy[template.subscriptionTier || 'free'] || 0;
+        return templateTierLevel <= userTierLevel;
+      });
+    } catch (error) {
+      console.error('Error fetching CV templates by tier:', error);
+      throw error;
+    }
+  }
+
+  async createCVDocument(cvData: InsertCvDocument): Promise<CvDocument> {
+    try {
+      const [created] = await this.db
+        .insert(cvDocuments)
+        .values(cvData)
+        .returning();
+      return created;
+    } catch (error) {
+      console.error('Error creating CV document:', error);
+      throw error;
+    }
+  }
+
+  async updateCVDocument(cvId: number, userId: string, updates: Partial<CvDocument>): Promise<void> {
+    try {
+      await this.db
+        .update(cvDocuments)
+        .set({
+          ...updates,
+          updatedAt: new Date(),
+        })
+        .where(and(
+          eq(cvDocuments.id, cvId),
+          eq(cvDocuments.userId, userId)
+        ));
+    } catch (error) {
+      console.error('Error updating CV document:', error);
+      throw error;
+    }
+  }
+
+  async getUserCVDocuments(userId: string): Promise<CvDocument[]> {
+    try {
+      const cvs = await this.db
+        .select()
+        .from(cvDocuments)
+        .where(eq(cvDocuments.userId, userId))
+        .orderBy(desc(cvDocuments.updatedAt));
+      return cvs;
+    } catch (error) {
+      console.error('Error fetching user CV documents:', error);
+      throw error;
+    }
+  }
+
+  async getCVDocument(cvId: number, userId: string): Promise<CvDocument | undefined> {
+    try {
+      const [cv] = await this.db
+        .select()
+        .from(cvDocuments)
+        .where(and(
+          eq(cvDocuments.id, cvId),
+          eq(cvDocuments.userId, userId)
+        ))
+        .limit(1);
+      return cv;
+    } catch (error) {
+      console.error('Error fetching CV document:', error);
+      throw error;
+    }
+  }
+
+  async deleteCVDocument(cvId: number, userId: string): Promise<boolean> {
+    try {
+      const result = await this.db
+        .delete(cvDocuments)
+        .where(and(
+          eq(cvDocuments.id, cvId),
+          eq(cvDocuments.userId, userId)
+        ))
+        .returning();
+      return result.length > 0;
+    } catch (error) {
+      console.error('Error deleting CV document:', error);
+      throw error;
+    }
+  }
+
+  async logCVGeneration(logData: InsertCvGenerationLog): Promise<void> {
+    try {
+      await this.db
+        .insert(cvGenerationLogs)
+        .values(logData);
+    } catch (error) {
+      console.error('Error logging CV generation:', error);
       throw error;
     }
   }
