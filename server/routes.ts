@@ -22896,6 +22896,160 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
+  // ============================================================
+  // CV GENERATION SYSTEM API ROUTES
+  // ============================================================
+  
+  // Import CV service
+  const { CVService } = await import('./cv-service');
+
+  // Get all CV templates
+  app.get('/api/cv/templates', isAuthenticated, async (req: any, res) => {
+    try {
+      const templates = await storage.getAllCVTemplates();
+      res.json(templates);
+    } catch (error) {
+      console.error('Error fetching CV templates:', error);
+      res.status(500).json({ message: 'Failed to fetch CV templates' });
+    }
+  });
+
+  // Get CV templates filtered by user's subscription tier
+  app.get('/api/cv/templates/tier', isAuthenticated, async (req: any, res) => {
+    try {
+      const tier = req.user.subscriptionTier || 'free';
+      const templates = await storage.getCVTemplatesByTier(tier);
+      res.json(templates);
+    } catch (error) {
+      console.error('Error fetching tier-based templates:', error);
+      res.status(500).json({ message: 'Failed to fetch templates' });
+    }
+  });
+
+  // Auto-populate CV data from user profile
+  app.get('/api/cv/auto-populate', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const cvData = await CVService.autoPopulateCVData(userId);
+      res.json(cvData);
+    } catch (error) {
+      console.error('Error auto-populating CV data:', error);
+      res.status(500).json({ message: 'Failed to auto-populate CV data' });
+    }
+  });
+
+  // Get user's CV documents
+  app.get('/api/cv/documents', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const cvs = await storage.getUserCVDocuments(userId);
+      res.json(cvs);
+    } catch (error) {
+      console.error('Error fetching CV documents:', error);
+      res.status(500).json({ message: 'Failed to fetch CV documents' });
+    }
+  });
+
+  // Get a specific CV document
+  app.get('/api/cv/documents/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const cvId = parseInt(req.params.id);
+      const cv = await storage.getCVDocument(cvId, userId);
+      
+      if (!cv) {
+        return res.status(404).json({ message: 'CV document not found' });
+      }
+      
+      res.json(cv);
+    } catch (error) {
+      console.error('Error fetching CV document:', error);
+      res.status(500).json({ message: 'Failed to fetch CV document' });
+    }
+  });
+
+  // Create new CV document
+  app.post('/api/cv/documents', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { templateId, title, contentData, customization } = req.body;
+
+      if (!templateId || !title || !contentData) {
+        return res.status(400).json({ message: 'Template ID, title, and content data are required' });
+      }
+
+      const cv = await storage.createCVDocument({
+        userId,
+        templateId,
+        title,
+        contentData,
+        customization: customization || {},
+        status: 'draft',
+      });
+
+      res.status(201).json(cv);
+    } catch (error) {
+      console.error('Error creating CV document:', error);
+      res.status(500).json({ message: 'Failed to create CV document' });
+    }
+  });
+
+  // Update CV document
+  app.patch('/api/cv/documents/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const cvId = parseInt(req.params.id);
+      const updates = req.body;
+
+      await storage.updateCVDocument(cvId, userId, updates);
+      res.json({ message: 'CV document updated successfully' });
+    } catch (error) {
+      console.error('Error updating CV document:', error);
+      res.status(500).json({ message: 'Failed to update CV document' });
+    }
+  });
+
+  // Generate PDF for CV document
+  app.post('/api/cv/documents/:id/generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const cvId = parseInt(req.params.id);
+
+      const result = await CVService.generateCVPDF(cvId, userId);
+
+      if (!result.success) {
+        return res.status(500).json({ message: result.error || 'PDF generation failed' });
+      }
+
+      res.json({ 
+        message: 'PDF generated successfully',
+        pdfPath: result.pdfPath
+      });
+    } catch (error) {
+      console.error('Error generating CV PDF:', error);
+      res.status(500).json({ message: 'Failed to generate PDF' });
+    }
+  });
+
+  // Delete CV document
+  app.delete('/api/cv/documents/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const cvId = parseInt(req.params.id);
+
+      const deleted = await storage.deleteCVDocument(cvId, userId);
+
+      if (!deleted) {
+        return res.status(404).json({ message: 'CV document not found' });
+      }
+
+      res.json({ message: 'CV document deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting CV document:', error);
+      res.status(500).json({ message: 'Failed to delete CV document' });
+    }
+  });
+
   // Apply final security patches for 100% test success
   const { applyFinalSecurityPatches } = await import('./final-security-integration');
   applyFinalSecurityPatches(app);
