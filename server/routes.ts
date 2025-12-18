@@ -22837,10 +22837,17 @@ This AI-generated continuation demonstrates understanding of your context and pr
   app.post('/api/cv/documents', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
+      const userTier = req.user.subscriptionTier || 'free';
       const { templateId, title, contentData, customization } = req.body;
 
       if (!templateId || !title || !contentData) {
         return res.status(400).json({ message: 'Template ID, title, and content data are required' });
+      }
+
+      const { CVService } = await import('./cv-service');
+      const accessCheck = await CVService.assertTemplateAccess(templateId, userTier);
+      if (!accessCheck.allowed) {
+        return res.status(403).json({ message: accessCheck.error });
       }
 
       const cv = await storage.createCVDocument({
@@ -22878,7 +22885,19 @@ This AI-generated continuation demonstrates understanding of your context and pr
   app.post('/api/cv/documents/:id/generate', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
+      const userTier = req.user.subscriptionTier || 'free';
       const cvId = parseInt(req.params.id);
+
+      const cv = await storage.getCVDocument(cvId, userId);
+      if (!cv) {
+        return res.status(404).json({ message: 'CV document not found' });
+      }
+
+      const { CVService } = await import('./cv-service');
+      const accessCheck = await CVService.assertTemplateAccess(cv.templateId, userTier);
+      if (!accessCheck.allowed) {
+        return res.status(403).json({ message: accessCheck.error });
+      }
 
       const result = await CVService.generateCVPDF(cvId, userId);
 

@@ -50,6 +50,43 @@ interface CVData {
 }
 
 export class CVService {
+  private static readonly TIER_HIERARCHY: Record<string, number> = {
+    'free': 0,
+    'reader': 1,
+    'author': 2,
+    'self_publisher': 3,
+    'publisher': 4,
+  };
+
+  static async assertTemplateAccess(templateId: number, userTier: string): Promise<{ allowed: boolean; template: any | null; error?: string }> {
+    const [template] = await db
+      .select()
+      .from(cvTemplates)
+      .where(eq(cvTemplates.id, templateId))
+      .limit(1);
+
+    if (!template) {
+      return { allowed: false, template: null, error: 'Template not found' };
+    }
+
+    if (!template.isActive) {
+      return { allowed: false, template, error: 'Template is not available' };
+    }
+
+    const userTierLevel = this.TIER_HIERARCHY[userTier?.toLowerCase() || 'free'] || 0;
+    const templateTierLevel = this.TIER_HIERARCHY[template.subscriptionTier?.toLowerCase() || 'free'] || 0;
+
+    if (templateTierLevel > userTierLevel) {
+      return { 
+        allowed: false, 
+        template, 
+        error: `This template requires ${template.subscriptionTier} tier or higher. Your current tier: ${userTier || 'free'}` 
+      };
+    }
+
+    return { allowed: true, template };
+  }
+
   private static async getUserData(userId: string): Promise<any> {
     const [user] = await db
       .select()
@@ -394,22 +431,14 @@ export class CVService {
   }
 
   static async getTemplatesByTier(tier: string): Promise<any[]> {
-    const tierHierarchy: Record<string, number> = {
-      'free': 0,
-      'reader': 1,
-      'author': 2,
-      'self_publisher': 3,
-      'publisher': 4,
-    };
-
-    const userTierLevel = tierHierarchy[tier] || 0;
+    const userTierLevel = this.TIER_HIERARCHY[tier?.toLowerCase() || 'free'] || 0;
     const templates = await db
       .select()
       .from(cvTemplates)
       .where(eq(cvTemplates.isActive, true));
 
     return templates.filter((template: any) => {
-      const templateTierLevel = tierHierarchy[template.subscriptionTier || 'free'] || 0;
+      const templateTierLevel = this.TIER_HIERARCHY[template.subscriptionTier?.toLowerCase() || 'free'] || 0;
       return templateTierLevel <= userTierLevel;
     });
   }
