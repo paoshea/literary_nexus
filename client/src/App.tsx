@@ -170,6 +170,8 @@ import NexusOneFinalize from "@/pages/nexus-one-finalize";
 import CommunityGuide from "@/pages/community-guide";
 import MobileGamificationDemo from "@/pages/mobile-gamification-demo";
 import Connect from "@/pages/connect";
+import FamilyDashboard from "@/pages/family-dashboard";
+import FamilyTutor from "@/pages/family-tutor";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -400,6 +402,10 @@ function Router() {
         <Route path="/multi-author-coordination" component={CollaborationHub} />
         <Route path="/enterprise-analytics" component={PlatformOwnerAnalytics} />
         <Route path="/publisher-marketplace" component={SelfPublishingMarketplace} />
+        
+        {/* Family Plan routes */}
+        <Route path="/family" component={FamilyDashboard} />
+        <Route path="/family/tutor" component={FamilyTutor} />
         
         <Route component={NotFound} />
       </Switch>

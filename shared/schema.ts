@@ -5576,4 +5576,223 @@ export type InsertCvTemplate = z.infer<typeof insertCvTemplateSchema>;
 export type InsertCvDocument = z.infer<typeof insertCvDocumentSchema>;
 export type InsertCvGenerationLog = z.infer<typeof insertCvGenerationLogSchema>;
 
+// ==========================================
+// Family Plan System (Phase 2 Free Tier Strategy)
+// ==========================================
+
+// Family accounts - main family subscription at $19.99/month (up to 6 members)
+export const familyAccounts = pgTable("family_accounts", {
+  id: serial("id").primaryKey(),
+  ownerId: varchar("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name").notNull(), // Family name (e.g., "The Smith Family")
+  planType: varchar("plan_type").default("family"), // 'family' - $19.99/month
+  status: varchar("status").default("active"), // 'active', 'cancelled', 'suspended', 'trial'
+  maxMembers: integer("max_members").default(6),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  billingEmail: varchar("billing_email"),
+  monthlyCredits: integer("monthly_credits").default(1000), // Shared AI credits pool
+  creditsUsedThisMonth: integer("credits_used_this_month").default(0),
+  creditsResetDate: timestamp("credits_reset_date"),
+  trialEndsAt: timestamp("trial_ends_at"),
+  cancelledAt: timestamp("cancelled_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_family_accounts_owner").on(table.ownerId),
+  index("idx_family_accounts_status").on(table.status),
+]);
+
+// Family members - users belonging to a family account
+export const familyMembers = pgTable("family_members", {
+  id: serial("id").primaryKey(),
+  familyId: integer("family_id").notNull().references(() => familyAccounts.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: varchar("role").notNull().default("member"), // 'owner', 'parent', 'child', 'member'
+  displayName: varchar("display_name"), // Nickname within family
+  ageGroup: varchar("age_group"), // 'adult', 'teen', 'child' (for parental controls)
+  birthYear: integer("birth_year"), // For age-appropriate content
+  isActive: boolean("is_active").default(true),
+  invitedBy: varchar("invited_by").references(() => users.id),
+  invitedAt: timestamp("invited_at"),
+  joinedAt: timestamp("joined_at").defaultNow(),
+  leftAt: timestamp("left_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.familyId, table.userId),
+  index("idx_family_members_family").on(table.familyId),
+  index("idx_family_members_user").on(table.userId),
+]);
+
+// Parental controls - settings for child accounts
+export const parentalControls = pgTable("parental_controls", {
+  id: serial("id").primaryKey(),
+  familyId: integer("family_id").notNull().references(() => familyAccounts.id, { onDelete: "cascade" }),
+  childUserId: varchar("child_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  parentUserId: varchar("parent_user_id").notNull().references(() => users.id),
+  isEnabled: boolean("is_enabled").default(true),
+  // Content restrictions
+  maxAgeRating: varchar("max_age_rating").default("all"), // 'all', 'teen', 'mature'
+  allowedGenres: jsonb("allowed_genres").default([]), // Empty = all allowed
+  blockedGenres: jsonb("blocked_genres").default([]),
+  blockedKeywords: jsonb("blocked_keywords").default([]),
+  // Reading oversight
+  requireApprovalForNewBooks: boolean("require_approval_for_new_books").default(false),
+  sendActivityReports: boolean("send_activity_reports").default(true),
+  activityReportFrequency: varchar("activity_report_frequency").default("weekly"), // 'daily', 'weekly', 'monthly'
+  // Time controls
+  dailyReadingLimitMinutes: integer("daily_reading_limit_minutes"), // null = unlimited
+  allowedReadingHoursStart: varchar("allowed_reading_hours_start"), // '08:00'
+  allowedReadingHoursEnd: varchar("allowed_reading_hours_end"), // '21:00'
+  // AI controls
+  allowAiTutor: boolean("allow_ai_tutor").default(true),
+  allowAiWritingAssistant: boolean("allow_ai_writing_assistant").default(true),
+  dailyAiCreditsLimit: integer("daily_ai_credits_limit").default(50),
+  // Social controls
+  allowBookClubs: boolean("allow_book_clubs").default(true),
+  allowMessaging: boolean("allow_messaging").default(false),
+  allowForumPosting: boolean("allow_forum_posting").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.familyId, table.childUserId),
+  index("idx_parental_controls_family").on(table.familyId),
+  index("idx_parental_controls_child").on(table.childUserId),
+]);
+
+// Family AI credit usage - track individual member usage from shared pool
+export const familyAiCreditUsage = pgTable("family_ai_credit_usage", {
+  id: serial("id").primaryKey(),
+  familyId: integer("family_id").notNull().references(() => familyAccounts.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  creditsUsed: integer("credits_used").notNull().default(1),
+  featureType: varchar("feature_type").notNull(), // 'writing_assistant', 'ai_tutor', 'tag_suggestion', 'content_analysis'
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_family_credit_usage_family").on(table.familyId),
+  index("idx_family_credit_usage_user").on(table.userId),
+  index("idx_family_credit_usage_date").on(table.createdAt),
+]);
+
+// Family reading activity - for parental oversight and shared reading experiences
+export const familyReadingActivity = pgTable("family_reading_activity", {
+  id: serial("id").primaryKey(),
+  familyId: integer("family_id").notNull().references(() => familyAccounts.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").references(() => books.id),
+  activityType: varchar("activity_type").notNull(), // 'started_reading', 'finished_chapter', 'finished_book', 'added_to_library', 'wrote_review', 'ai_tutor_session'
+  duration: integer("duration"), // Minutes spent
+  pagesRead: integer("pages_read"),
+  chaptersCompleted: integer("chapters_completed"),
+  aiTutorInteractions: integer("ai_tutor_interactions"),
+  metadata: jsonb("metadata").default({}), // Additional activity data
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_family_reading_activity_family").on(table.familyId),
+  index("idx_family_reading_activity_user").on(table.userId),
+  index("idx_family_reading_activity_date").on(table.createdAt),
+]);
+
+// Educational AI tutor sessions - child-friendly AI assistance
+export const educationalTutorSessions = pgTable("educational_tutor_sessions", {
+  id: serial("id").primaryKey(),
+  familyId: integer("family_id").notNull().references(() => familyAccounts.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  sessionType: varchar("session_type").notNull(), // 'reading_comprehension', 'vocabulary', 'writing_help', 'book_discussion', 'literary_analysis'
+  bookId: integer("book_id").references(() => books.id),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  difficultyLevel: varchar("difficulty_level").default("age_appropriate"), // 'beginner', 'intermediate', 'advanced', 'age_appropriate'
+  conversationHistory: jsonb("conversation_history").default([]),
+  learningObjectives: jsonb("learning_objectives").default([]),
+  progressNotes: text("progress_notes"),
+  creditsUsed: integer("credits_used").default(1),
+  duration: integer("duration"), // Minutes
+  completedAt: timestamp("completed_at"),
+  parentReviewed: boolean("parent_reviewed").default(false),
+  parentNotes: text("parent_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_tutor_sessions_family").on(table.familyId),
+  index("idx_tutor_sessions_user").on(table.userId),
+  index("idx_tutor_sessions_date").on(table.createdAt),
+]);
+
+// Family invitations - pending invites to join a family
+export const familyInvitations = pgTable("family_invitations", {
+  id: serial("id").primaryKey(),
+  familyId: integer("family_id").notNull().references(() => familyAccounts.id, { onDelete: "cascade" }),
+  invitedByUserId: varchar("invited_by_user_id").notNull().references(() => users.id),
+  inviteeEmail: varchar("invitee_email").notNull(),
+  inviteeRole: varchar("invitee_role").default("member"), // 'parent', 'child', 'member'
+  inviteeAgeGroup: varchar("invitee_age_group"), // 'adult', 'teen', 'child'
+  token: varchar("token").notNull().unique(),
+  status: varchar("status").default("pending"), // 'pending', 'accepted', 'declined', 'expired'
+  expiresAt: timestamp("expires_at").notNull(),
+  acceptedAt: timestamp("accepted_at"),
+  declinedAt: timestamp("declined_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_family_invitations_family").on(table.familyId),
+  index("idx_family_invitations_email").on(table.inviteeEmail),
+  index("idx_family_invitations_token").on(table.token),
+]);
+
+// Family Plan Schema exports
+export const insertFamilyAccountSchema = createInsertSchema(familyAccounts).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true,
+  creditsUsedThisMonth: true,
+  creditsResetDate: true,
+});
+
+export const insertFamilyMemberSchema = createInsertSchema(familyMembers).omit({ 
+  id: true, 
+  createdAt: true,
+  joinedAt: true,
+});
+
+export const insertParentalControlsSchema = createInsertSchema(parentalControls).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+export const insertFamilyAiCreditUsageSchema = createInsertSchema(familyAiCreditUsage).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export const insertFamilyReadingActivitySchema = createInsertSchema(familyReadingActivity).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export const insertEducationalTutorSessionSchema = createInsertSchema(educationalTutorSessions).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export const insertFamilyInvitationSchema = createInsertSchema(familyInvitations).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+// Family Plan Types
+export type FamilyAccount = typeof familyAccounts.$inferSelect;
+export type FamilyMember = typeof familyMembers.$inferSelect;
+export type ParentalControls = typeof parentalControls.$inferSelect;
+export type FamilyAiCreditUsage = typeof familyAiCreditUsage.$inferSelect;
+export type FamilyReadingActivity = typeof familyReadingActivity.$inferSelect;
+export type EducationalTutorSession = typeof educationalTutorSessions.$inferSelect;
+export type FamilyInvitation = typeof familyInvitations.$inferSelect;
+
+export type InsertFamilyAccount = z.infer<typeof insertFamilyAccountSchema>;
+export type InsertFamilyMember = z.infer<typeof insertFamilyMemberSchema>;
+export type InsertParentalControls = z.infer<typeof insertParentalControlsSchema>;
+export type InsertFamilyAiCreditUsage = z.infer<typeof insertFamilyAiCreditUsageSchema>;
+export type InsertFamilyReadingActivity = z.infer<typeof insertFamilyReadingActivitySchema>;
+export type InsertEducationalTutorSession = z.infer<typeof insertEducationalTutorSessionSchema>;
+export type InsertFamilyInvitation = z.infer<typeof insertFamilyInvitationSchema>;
 
