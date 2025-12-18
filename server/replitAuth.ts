@@ -297,7 +297,7 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
       updateUserSession(user, tokenResponse);
       return next();
     } catch (error) {
-      console.error('Token refresh failed');
+      console.error('Token refresh failed:', error instanceof Error ? error.message : 'Unknown error');
       // For API requests, return JSON error instead of redirect
       if (req.path.startsWith('/api/') && req.path !== '/api/login' && req.path !== '/api/callback') {
         return res.status(401).json({ message: "Token refresh failed, please re-authenticate" });

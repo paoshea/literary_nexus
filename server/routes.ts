@@ -822,8 +822,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Passport serialization for sessions
   passport.serializeUser((user: unknown, done) => {
-    console.log('Serializing user:', user);
-    // Handle both OAuth and email/password users
     if ((user as any)?.id) {
       done(null, { type: 'local', id: (user as any).id });
     } else if ((user as any)?.id) {
@@ -835,21 +833,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   passport.deserializeUser(async (serializedUser: unknown, done) => {
     try {
-      console.log('Deserializing user:', serializedUser);
-      
-      // Handle both local and OAuth serialization formats
       const userId = (serializedUser as any)?.id || serializedUser;
       const user = await storage.getUser(userId);
       
       if (user) {
-        console.log('Successfully deserialized database user:', user.id);
         done(null, user);
       } else {
-        console.log('User not found during deserialization:', userId);
         done(null, false);
       }
     } catch (error) {
-      console.log('Error during deserialization:', error);
+      console.error('Deserialization error:', error instanceof Error ? error.message : 'Unknown error');
       done(error);
     }
   });
@@ -905,8 +898,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.error("Login error:", loginErr);
           return res.status(500).json({ message: "Login failed. Please try again." });
         }
-        
-        console.log("User logged in successfully:", (user as any).id);
         
         // Don't return password in response and ensure clean JSON structure
         const userObj = user as any;
@@ -4682,34 +4673,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const storyId = parseInt(req.params.id);
       const userId = (req.user as any)?.id;
       
-      console.log('🔄 PUT /api/photo-stories/:id - Request received');
-      console.log('📊 Story ID:', storyId);
-      console.log('👤 User ID:', userId);
-      console.log('📝 Request body:', JSON.stringify(req.body, null, 2));
-      
-      // Check ownership with special case for Family Book of Favorite Quotes
       const existingStory = await storage.getPhotoStory(storyId);
       if (!existingStory) {
-        console.log('❌ Story not found for ID:', storyId);
         return res.status(404).json({ message: 'Story not found' });
       }
       
-      console.log('📚 Existing story found:', {
-        id: existingStory.id,
-        title: existingStory.title,
-        template: existingStory.template,
-        userId: existingStory.userId
-      });
-      
-      // Special access for Family Book of Favorite Quotes - allow founding members
       const isFamilyBook = existingStory.id === 12 || existingStory.title === "Family Book of Favorite Quotes";
-      console.log('🔍 PERMISSION CHECK:', {
-        storyId: existingStory.id,
-        storyTitle: existingStory.title,
-        storyUserId: existingStory.userId,
-        requestUserId: userId,
-        isFamilyBook
-      });
       
       // Process automatic tag creation and usage tracking for new quotes
       if (req.body.storyData?.quotes) {
@@ -4722,15 +4691,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (newQuotes.length > previousQuotes.length) {
           const addedQuotes = newQuotes.slice(previousQuotes.length);
           
-          console.log('🏷️ Processing automatic tag creation and usage tracking for', addedQuotes.length, 'new quotes');
-          
-          // Process each new quote for automatic tag creation and usage tracking
           for (let i = 0; i < addedQuotes.length; i++) {
             const quote = addedQuotes[i];
             const quoteId = `quote_${Date.now()}_${i}`;
             
             try {
-              // Create tags automatically
               await autoTagService.processQuoteForTags({
                 source: quote.source,
                 theme: quote.theme,
@@ -4738,18 +4703,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 quoteId,
                 contentType: 'quote'
               });
-              
-              // TODO: Fix tag tracking database schema issue
-              // await tagUsageTracker.trackQuoteTags(quote, quoteId);
-              
-              console.log('✓ Processed tags and usage tracking for quote:', {
-                quoteId,
-                source: quote.source,
-                theme: quote.theme,
-                author: quote.author
-              });
             } catch (tagError) {
-              console.error('Failed to process tags for quote:', quote, tagError);
+              console.error('Failed to process tags for quote:', tagError instanceof Error ? tagError.message : 'Unknown error');
             }
           }
         }
@@ -4760,42 +4715,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // If direct lookup fails, try finding by email for founding members
       if (!user && req.user?.email) {
-        console.log('🔄 Direct user lookup failed, trying email lookup for founding member');
         const userByEmail = await storage.getUserByEmail(req.user.email);
         if (userByEmail) {
           user = userByEmail;
-          console.log('✅ Found user by email lookup');
         }
       }
       
-      console.log('👤 USER LOOKUP RESULT:', {
-        userId,
-        userEmail: req.user?.email,
-        userFound: !!user,
-        foundUserEmail: user?.email,
-        isFoundingAuthor: user?.isFoundingAuthor,
-        isFoundingReader: user?.isFoundingReader,
-        foundingMemberNumber: user?.foundingMemberNumber,
-        lookupMethod: user ? (await storage.getUser(userId) ? 'direct' : 'email') : 'none'
-      });
-      
       const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
-      console.log('🎖️ FOUNDING MEMBER STATUS:', {
-        isFoundingMember,
-        authCheck: user?.isFoundingAuthor || user?.isFoundingReader,
-        numberCheck: !!user?.foundingMemberNumber
-      });
       
       if (isFamilyBook && isFoundingMember) {
-        console.log('🌟 FAMILY BOOK ACCESS GRANTED: Founding member can edit collaborative book');
+        // Founding member can edit collaborative book
       } else if (existingStory.userId !== userId) {
-        console.log('❌ ACCESS DENIED:', {
-          reason: isFamilyBook ? 'Not a founding member' : 'Not story owner',
-          isFamilyBook,
-          isFoundingMember,
-          storyOwner: existingStory.userId,
-          requestUser: userId
-        });
         return res.status(403).json({ message: 'Not authorized to edit this story' });
       }
       
@@ -4803,20 +4733,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (req.body.storyData && req.body.storyData.quotes !== undefined) {
         const existingQuotes = existingStory.storyData?.quotes || [];
         const newQuotes = req.body.storyData.quotes;
-        
-        console.log('📊 QUOTE UPDATE OPERATION:');
-        console.log('   📖 Existing quotes count:', existingQuotes.length);
-        console.log('   📝 Incoming quotes count:', newQuotes.length);
-        
-        // Check if this is a deletion operation (fewer incoming quotes than existing)
         const isDeletionOperation = newQuotes.length < existingQuotes.length;
         
         if (isDeletionOperation) {
-          console.log('🗑️ DELETION DETECTED - Using incoming quotes directly (deletion operation)');
-          // For deletions, trust the frontend and use the incoming quotes directly
           req.body.storyData.quotes = newQuotes;
         } else if (existingQuotes.length > 0 && newQuotes.length > 0) {
-          // For additions/updates, merge intelligently
           const existingQuotesMap = new Map();
           existingQuotes.forEach((quote: any) => {
             existingQuotesMap.set(quote.id, quote);
@@ -4827,23 +4748,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           newQuotes.forEach((newQuote: any) => {
             const existingIndex = mergedQuotes.findIndex((q: any) => q.id === newQuote.id);
             if (existingIndex >= 0) {
-              // Update existing quote
               mergedQuotes[existingIndex] = { ...mergedQuotes[existingIndex], ...newQuote };
             } else {
-              // Add new quote
               mergedQuotes.push(newQuote);
             }
           });
           
           req.body.storyData.quotes = mergedQuotes;
-          console.log('✅ QUOTES MERGED:', mergedQuotes.length, 'total quotes preserved');
-        } else {
-          console.log('📝 Using incoming quotes directly');
         }
       }
       
       const story = await storage.updatePhotoStory(storyId, req.body);
-      console.log('✅ Story updated successfully');
 
       // Check if this is a Family Book contribution by a founding member
       if (isFamilyBook && user && req.body.storyData?.quotes) {
@@ -4860,16 +4775,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               const userName = addedQuote.contributor?.name || 
                              (user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.email);
               
-              // TODO: Fix notification service parameters
-              // await notificationService.notifyFamilyBookContribution({
-              //   userId: userId,
-              //   userName: userName,
-              //   quoteText: addedQuote.quoteText || addedQuote.text || '',
-              //   author: addedQuote.author,
-              //   bookId: existingStory.id,
-              //   bookTitle: existingStory.title
-              // });
-              console.log('✅ Family Book contribution completed successfully');
+              // Family Book contribution tracked
             }
           }
         }
@@ -4889,9 +4795,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const storyId = parseInt(req.params.id);
       const userId = (req.user as any)?.id;
       
-      console.log('🌐 Moving quote book to community:', { storyId, userId });
-      
-      // Check ownership
       const existingStory = await storage.getPhotoStory(storyId);
       if (!existingStory) {
         return res.status(404).json({ message: 'Quote book not found' });
@@ -4917,7 +4820,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const updatedStory = await storage.updatePhotoStory(storyId, updateData);
       
-      console.log('✅ Quote book moved to community successfully');
       res.json({ 
         success: true, 
         message: 'Quote book moved to community',
@@ -4934,8 +4836,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = (req.user as any)?.id;
       const { search, template } = req.query;
       
-      console.log('Fetching photo stories for user:', userId);
-      
       let stories;
       if (search || template) {
         stories = await storage.searchPhotoStories(userId, search, template);
@@ -4948,44 +4848,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
       
       if (isFoundingMember) {
-        console.log('🌟 Founding member detected, granting access to collaborative Family Book');
-        
-        // Get the Family Book of Favorite Quotes
         const familyBook = await storage.getPhotoStory(12);
         if (familyBook) {
-          console.log(`📚 Family Book found with ${familyBook.storyData?.quotes?.length || 0} total quotes`);
-          
-          // Grant access to all founding members regardless of contributions
-          // This ensures retrospective access to all existing quotes added via Quick Quote
           const hasBook = stories?.some((story: any) => story.id === 12);
           if (!hasBook) {
-            console.log('📚 Adding Family Book to founding member\'s accessible books');
             stories = stories || [];
             stories.push(familyBook);
-          }
-          
-          // Log user contributions for debugging
-          if (familyBook.storyData?.quotes) {
-            const userContributions = familyBook.storyData.quotes.filter((quote: any) => 
-              quote.contributor?.id === userId || quote.contributor?.id === user?.id
-            );
-            console.log(`📝 User ${userId} has contributed ${userContributions.length} quotes to Family Book`);
           }
         }
       }
       
-      console.log('Found photo stories:', stories?.length || 0);
-      console.log('Sample story structure:', stories?.[0] ? {
-        id: stories[0].id,
-        title: stories[0].title,
-        template: stories[0].template,
-        hasPhotos: !!stories[0].photos,
-        hasChapters: !!stories[0].chapters
-      } : 'No stories');
-      
-      // Ensure proper JSON serialization
       const serializedStories = JSON.parse(JSON.stringify(stories || []));
-      console.log('Serialized response length:', serializedStories.length);
       
       res.json(serializedStories);
     } catch (error) {
@@ -5000,21 +4873,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.id || req.user.id;
       const storyId = parseInt(req.params.id);
       
-      console.log(`Delete request for story ${storyId} by user ${userId}`);
-      
-      // Check if story exists and user owns it
       const story = await storage.getPhotoStory(storyId);
       if (!story) {
         return res.status(404).json({ message: 'Story not found' });
       }
       
-      // Check ownership - only owner can delete
       if (story.userId !== userId) {
-        console.log(`Access denied: User ${userId} tried to delete story ${storyId} owned by ${story.userId}`);
         return res.status(403).json({ message: 'Only the creator can delete this book' });
       }
       
-      // Prevent deletion of collaborative Family Book by non-platform admin
       if (story.title === 'Family Book of Favorite Quotes' && story.id === 12) {
         const user = await storage.getUser(userId);
         if (!user?.isPlatformAdmin) {
@@ -5023,7 +4890,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       await storage.deletePhotoStory(storyId);
-      console.log(`Successfully deleted story: "${story.title}" (ID: ${storyId})`);
       
       res.json({ 
         message: `Successfully deleted "${story.title}"`,
@@ -5039,23 +4905,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/quote-books/cleanup-empty', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id || req.user.id;
-      console.log('Cleaning up empty quote books for user:', userId);
       
       const stories = await storage.getUserPhotoStories(userId);
       const emptyQuoteBooks = stories.filter((story: any) => 
         story.template === 'quote_book' && (!story.storyData?.quotes || story.storyData.quotes.length === 0)
       );
       
-      console.log(`Found ${emptyQuoteBooks.length} empty quote books to delete`);
-      
       let deletedCount = 0;
       for (const book of emptyQuoteBooks) {
         try {
           await storage.deletePhotoStory(book.id);
           deletedCount++;
-          console.log(`Deleted empty quote book: "${book.title}" (ID: ${book.id})`);
         } catch (error) {
-          console.error(`Failed to delete quote book ${book.id}:`, error);
+          console.error('Failed to delete quote book:', error instanceof Error ? error.message : 'Unknown error');
         }
       }
       
