@@ -295,10 +295,9 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
       const config = await getOidcConfig();
       const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
       updateUserSession(user, tokenResponse);
-      console.log('Token refreshed successfully for user:', user.claims?.sub);
       return next();
     } catch (error) {
-      console.error('Token refresh failed:', error);
+      console.error('Token refresh failed');
       // For API requests, return JSON error instead of redirect
       if (req.path.startsWith('/api/') && req.path !== '/api/login' && req.path !== '/api/callback') {
         return res.status(401).json({ message: "Token refresh failed, please re-authenticate" });

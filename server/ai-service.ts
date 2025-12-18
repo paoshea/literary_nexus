@@ -544,19 +544,15 @@ class AIService {
     ].filter(key => key && key !== 'sk-test-key' && key.length > 20);
 
     if (openaiKeys.length > 0) {
-      // Use the first available valid key
       this.openaiClient = new OpenAI({
         apiKey: openaiKeys[0],
       });
-      console.log(`Initialized OpenAI client with ${openaiKeys[0]?.substring(0, 7)}... key`);
     }
 
-    // Initialize Anthropic client if API key is available
     if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY !== 'ant-test-key') {
       this.anthropicClient = new Anthropic({
         apiKey: process.env.ANTHROPIC_API_KEY,
       });
-      console.log(`Initialized Anthropic client with ${process.env.ANTHROPIC_API_KEY?.substring(0, 7)}... key`);
     }
   }
 
@@ -636,9 +632,6 @@ class AIService {
     
     // Third priority: Environment variables (system fallback) - for founding members only
     if (user.isFoundingAuthor || user.isFoundingReader || user.lifetimeMembership) {
-      console.log(`Trying environment variables for founding member: ${user.firstName} ${user.lastName}`);
-      
-      // Try multiple OpenAI environment keys in order
       const openaiKeys = [
         process.env.OPENAI_API_KEY,
         process.env.OPEN_API_KEY
@@ -646,7 +639,6 @@ class AIService {
 
       for (const apiKey of openaiKeys) {
         try {
-          console.log(`Testing OpenAI key: ${apiKey?.substring(0, 7)}...`);
           const testClient = new OpenAI({ apiKey });
           return { 
             client: testClient, 
@@ -654,15 +646,12 @@ class AIService {
             model: 'gpt-4o'
           };
         } catch (error) {
-          console.log(`OpenAI key failed: ${error}`);
           continue;
         }
       }
 
-      // Try Anthropic environment key
       if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY !== 'ant-test-key') {
         try {
-          console.log(`Testing Anthropic key: ${process.env.ANTHROPIC_API_KEY?.substring(0, 7)}...`);
           const testClient = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
           return { 
             client: testClient, 
@@ -670,14 +659,12 @@ class AIService {
             model: 'claude-3-5-sonnet-20241022'
           };
         } catch (error) {
-          console.log(`Anthropic key failed: ${error}`);
+          // Fall through to next provider
         }
       }
 
-      // Try DeepSeek environment key if available
       if (process.env.DEEPSEEK_API_KEY && process.env.DEEPSEEK_API_KEY !== 'deepseek-test-key') {
         try {
-          console.log(`Testing DeepSeek key: ${process.env.DEEPSEEK_API_KEY?.substring(0, 7)}...`);
           const testClient = new OpenAI({ 
             apiKey: process.env.DEEPSEEK_API_KEY,
             baseURL: 'https://api.deepseek.com'
@@ -688,7 +675,7 @@ class AIService {
             model: 'deepseek-chat'
           };
         } catch (error) {
-          console.log(`DeepSeek key failed: ${error}`);
+          // Fall through to error
         }
       }
     }

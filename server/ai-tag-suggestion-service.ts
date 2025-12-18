@@ -54,12 +54,10 @@ class AITagSuggestionService {
   }
 
   private initializeClient() {
-    // Initialize Anthropic client if API key is available (same as working ai-service.ts)
     if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY !== 'ant-test-key') {
       this.anthropicClient = new Anthropic({
         apiKey: process.env.ANTHROPIC_API_KEY,
       });
-      console.log(`AI Tag Service: Initialized Anthropic client with ${process.env.ANTHROPIC_API_KEY?.substring(0, 7)}... key`);
     }
   }
 

@@ -1756,9 +1756,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
       const userId = authUser.id;
-      console.log("Creating test notifications for user:", userId);
 
-      // Create a few test notifications
       const testNotifications = [
         {
           id: `book_published_${userId}_${Date.now()}`,
@@ -1786,13 +1784,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       ];
 
-      console.log("Creating notifications for user:", userId);
       for (const notification of testNotifications) {
-        console.log("Creating notification:", notification);
         await storage.createNotification(notification);
       }
 
-      console.log("Test notifications created successfully");
       res.json({ message: "Test notifications created successfully", count: testNotifications.length });
     } catch (error) {
       console.error("Error creating test notifications:", error);
