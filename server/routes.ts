@@ -23253,6 +23253,116 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
+  // === CONVERSION TRACKING & ROI ENDPOINTS ===
+
+  app.post('/api/marketing/campaigns/:id/conversions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const campaign = await marketingCampaignService.getCampaign(campaignId, userId);
+      if (!campaign) {
+        return res.status(404).json({ error: 'Campaign not found' });
+      }
+      const conversion = await marketingCampaignService.recordConversion({
+        campaignId,
+        ...req.body
+      });
+      res.status(201).json(conversion);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Failed to record conversion' });
+    }
+  });
+
+  app.get('/api/marketing/campaigns/:id/conversions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const conversions = await marketingCampaignService.getCampaignConversions(campaignId, userId);
+      res.json(conversions);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get conversions' });
+    }
+  });
+
+  app.get('/api/marketing/campaigns/:id/roi', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const roi = await marketingCampaignService.getCampaignROI(campaignId, userId);
+      res.json(roi);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get campaign ROI' });
+    }
+  });
+
+  app.get('/api/marketing/analytics/advanced', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const options: any = {};
+      
+      if (req.query.startDate) {
+        options.startDate = new Date(req.query.startDate as string);
+      }
+      if (req.query.endDate) {
+        options.endDate = new Date(req.query.endDate as string);
+      }
+      if (req.query.campaignIds) {
+        options.campaignIds = (req.query.campaignIds as string).split(',').map(Number);
+      }
+      
+      const analytics = await marketingCampaignService.getAdvancedAnalytics(userId, options);
+      res.json(analytics);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get advanced analytics' });
+    }
+  });
+
+  app.post('/api/marketing/analytics/compare', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const { campaignIds } = req.body;
+      
+      if (!Array.isArray(campaignIds) || campaignIds.length < 2) {
+        return res.status(400).json({ error: 'At least 2 campaign IDs required for comparison' });
+      }
+      
+      const comparison = await marketingCampaignService.getCampaignComparison(campaignIds, userId);
+      res.json(comparison);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to compare campaigns' });
+    }
+  });
+
+  app.get('/api/marketing/analytics/export', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const format = (req.query.format as string) || 'csv';
+      
+      if (format !== 'csv' && format !== 'json') {
+        return res.status(400).json({ error: 'Format must be csv or json' });
+      }
+      
+      const options: any = {};
+      if (req.query.startDate) {
+        options.startDate = new Date(req.query.startDate as string);
+      }
+      if (req.query.endDate) {
+        options.endDate = new Date(req.query.endDate as string);
+      }
+      if (req.query.campaignIds) {
+        options.campaignIds = (req.query.campaignIds as string).split(',').map(Number);
+      }
+      
+      const result = await marketingCampaignService.exportAnalyticsData(userId, format, options);
+      
+      res.setHeader('Content-Type', format === 'csv' ? 'text/csv' : 'application/json');
+      res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+      res.send(result.data);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to export analytics' });
+    }
+  });
+
   // Apply final security patches for 100% test success
   const { applyFinalSecurityPatches } = await import('./final-security-integration');
   applyFinalSecurityPatches(app);
