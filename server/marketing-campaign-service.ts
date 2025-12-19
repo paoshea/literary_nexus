@@ -6,6 +6,7 @@ import {
   campaignAnalytics, 
   abTestVariants,
   audienceSegments,
+  campaignConversions,
   users,
   books,
   type MarketingCampaign,
@@ -13,10 +14,12 @@ import {
   type CampaignRecipient,
   type AbTestVariant,
   type AudienceSegment,
+  type CampaignConversion,
   type InsertMarketingCampaign,
   type InsertCampaignTemplate,
   type InsertAbTestVariant,
-  type InsertAudienceSegment
+  type InsertAudienceSegment,
+  type InsertCampaignConversion
 } from "../shared/schema";
 import { eq, and, desc, sql, inArray, like, or, gte, lte } from "drizzle-orm";
 import { emailService } from "./email-service";
@@ -700,6 +703,326 @@ export class MarketingCampaignService {
       avgOpenRate: campaignsWithMetrics > 0 ? Math.round(totalOpenRate / campaignsWithMetrics) : 0,
       avgClickRate: campaignsWithMetrics > 0 ? Math.round(totalClickRate / campaignsWithMetrics) : 0,
       recentCampaigns
+    };
+  }
+
+  // ========== CONVERSION TRACKING & ROI ==========
+
+  async recordConversion(data: InsertCampaignConversion): Promise<CampaignConversion> {
+    const [conversion] = await db.insert(campaignConversions)
+      .values(data)
+      .returning();
+    
+    // Update campaign analytics with conversion event
+    await db.insert(campaignAnalytics).values({
+      campaignId: data.campaignId,
+      eventType: "converted",
+      eventCount: 1,
+      uniqueCount: 1,
+      metadata: { conversionType: data.conversionType, revenue: data.revenueAmount }
+    });
+    
+    return conversion;
+  }
+
+  async getCampaignConversions(campaignId: number, userId: string): Promise<CampaignConversion[]> {
+    const campaign = await this.getCampaign(campaignId, userId);
+    if (!campaign) throw new Error("Campaign not found");
+    
+    return db.select()
+      .from(campaignConversions)
+      .where(eq(campaignConversions.campaignId, campaignId))
+      .orderBy(desc(campaignConversions.convertedAt));
+  }
+
+  async getCampaignROI(campaignId: number, userId: string): Promise<{
+    totalRevenue: number;
+    conversionCount: number;
+    revenuePerEmail: number;
+    conversionRate: number;
+    conversionsByType: Record<string, { count: number; revenue: number }>;
+    costEstimate: number;
+    roi: number;
+  }> {
+    const campaign = await this.getCampaign(campaignId, userId);
+    if (!campaign) throw new Error("Campaign not found");
+    
+    const conversions = await db.select()
+      .from(campaignConversions)
+      .where(eq(campaignConversions.campaignId, campaignId));
+    
+    const metrics = (campaign.metrics || {}) as any;
+    const sent = metrics.sent || 0;
+    
+    // Calculate totals
+    const totalRevenue = conversions.reduce((sum: number, c: CampaignConversion) => sum + (c.revenueAmount || 0), 0);
+    const conversionCount = conversions.length;
+    
+    // Group by conversion type
+    const conversionsByType: Record<string, { count: number; revenue: number }> = {};
+    for (const c of conversions) {
+      if (!conversionsByType[c.conversionType]) {
+        conversionsByType[c.conversionType] = { count: 0, revenue: 0 };
+      }
+      conversionsByType[c.conversionType].count++;
+      conversionsByType[c.conversionType].revenue += c.revenueAmount || 0;
+    }
+    
+    // Estimate cost (simplified: $0.001 per email sent for free tiers, actual costs vary)
+    const costEstimate = sent * 1; // 0.1 cents per email
+    
+    return {
+      totalRevenue,
+      conversionCount,
+      revenuePerEmail: sent > 0 ? Math.round(totalRevenue / sent) : 0,
+      conversionRate: sent > 0 ? Math.round((conversionCount / sent) * 10000) / 100 : 0,
+      conversionsByType,
+      costEstimate,
+      roi: costEstimate > 0 ? Math.round(((totalRevenue - costEstimate) / costEstimate) * 100) : 0
+    };
+  }
+
+  async getAdvancedAnalytics(userId: string, options?: { 
+    startDate?: Date; 
+    endDate?: Date;
+    campaignIds?: number[];
+  }): Promise<{
+    overview: {
+      totalSent: number;
+      totalOpened: number;
+      totalClicked: number;
+      totalConversions: number;
+      totalRevenue: number;
+      avgOpenRate: number;
+      avgClickRate: number;
+      avgConversionRate: number;
+    };
+    funnel: {
+      stage: string;
+      count: number;
+      rate: number;
+    }[];
+    deviceBreakdown: { device: string; count: number; percentage: number }[];
+    performanceByType: { type: string; sent: number; openRate: number; clickRate: number; conversions: number }[];
+    timeline: { date: string; sent: number; opened: number; clicked: number; conversions: number }[];
+  }> {
+    const { startDate, endDate, campaignIds } = options || {};
+    
+    // Get campaigns for this user within date range
+    let campaignsQuery = db.select()
+      .from(marketingCampaigns)
+      .where(eq(marketingCampaigns.userId, userId));
+    
+    const campaigns = await campaignsQuery;
+    const filteredCampaigns = campaigns.filter((c: MarketingCampaign) => {
+      if (campaignIds && !campaignIds.includes(c.id)) return false;
+      if (startDate && c.createdAt && c.createdAt < startDate) return false;
+      if (endDate && c.createdAt && c.createdAt > endDate) return false;
+      return true;
+    });
+    
+    const campaignIdList = filteredCampaigns.map((c: MarketingCampaign) => c.id);
+    
+    // Get all recipients for these campaigns
+    const recipients = campaignIdList.length > 0 
+      ? await db.select()
+          .from(campaignRecipients)
+          .where(inArray(campaignRecipients.campaignId, campaignIdList))
+      : [];
+    
+    // Get conversions
+    const conversions = campaignIdList.length > 0
+      ? await db.select()
+          .from(campaignConversions)
+          .where(inArray(campaignConversions.campaignId, campaignIdList))
+      : [];
+    
+    // Calculate overview metrics
+    const totalSent = recipients.filter((r: CampaignRecipient) => r.status !== 'pending' && r.status !== 'failed').length;
+    const totalOpened = recipients.filter((r: CampaignRecipient) => r.openedAt).length;
+    const totalClicked = recipients.filter((r: CampaignRecipient) => r.clickedAt).length;
+    const totalConversions = conversions.length;
+    const totalRevenue = conversions.reduce((sum: number, c: CampaignConversion) => sum + (c.revenueAmount || 0), 0);
+    
+    // Funnel data
+    const funnel = [
+      { stage: "Sent", count: totalSent, rate: 100 },
+      { stage: "Opened", count: totalOpened, rate: totalSent > 0 ? Math.round((totalOpened / totalSent) * 100) : 0 },
+      { stage: "Clicked", count: totalClicked, rate: totalSent > 0 ? Math.round((totalClicked / totalSent) * 100) : 0 },
+      { stage: "Converted", count: totalConversions, rate: totalSent > 0 ? Math.round((totalConversions / totalSent) * 100) : 0 }
+    ];
+    
+    // Device breakdown (from user agent)
+    const deviceCounts: Record<string, number> = { desktop: 0, mobile: 0, tablet: 0, unknown: 0 };
+    for (const r of recipients) {
+      if (!r.userAgent) {
+        deviceCounts.unknown++;
+        continue;
+      }
+      const ua = r.userAgent.toLowerCase();
+      if (ua.includes('mobile') || ua.includes('android') || ua.includes('iphone')) {
+        deviceCounts.mobile++;
+      } else if (ua.includes('tablet') || ua.includes('ipad')) {
+        deviceCounts.tablet++;
+      } else {
+        deviceCounts.desktop++;
+      }
+    }
+    const totalDevices = Object.values(deviceCounts).reduce((a, b) => a + b, 0);
+    const deviceBreakdown = Object.entries(deviceCounts).map(([device, count]) => ({
+      device,
+      count,
+      percentage: totalDevices > 0 ? Math.round((count / totalDevices) * 100) : 0
+    }));
+    
+    // Performance by campaign type
+    const typeMetrics: Record<string, { sent: number; opened: number; clicked: number; conversions: number }> = {};
+    for (const c of filteredCampaigns) {
+      const type = c.campaignType;
+      if (!typeMetrics[type]) {
+        typeMetrics[type] = { sent: 0, opened: 0, clicked: 0, conversions: 0 };
+      }
+      const m = (c.metrics || {}) as any;
+      typeMetrics[type].sent += m.sent || 0;
+      typeMetrics[type].opened += m.opened || 0;
+      typeMetrics[type].clicked += m.clicked || 0;
+    }
+    for (const conv of conversions) {
+      const campaign = filteredCampaigns.find((c: MarketingCampaign) => c.id === conv.campaignId);
+      if (campaign && typeMetrics[campaign.campaignType]) {
+        typeMetrics[campaign.campaignType].conversions++;
+      }
+    }
+    const performanceByType = Object.entries(typeMetrics).map(([type, m]) => ({
+      type,
+      sent: m.sent,
+      openRate: m.sent > 0 ? Math.round((m.opened / m.sent) * 100) : 0,
+      clickRate: m.sent > 0 ? Math.round((m.clicked / m.sent) * 100) : 0,
+      conversions: m.conversions
+    }));
+    
+    // Timeline (last 30 days)
+    const timeline: { date: string; sent: number; opened: number; clicked: number; conversions: number }[] = [];
+    const now = new Date();
+    for (let i = 29; i >= 0; i--) {
+      const date = new Date(now);
+      date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+      
+      const daySent = recipients.filter((r: CampaignRecipient) => r.sentAt && r.sentAt.toISOString().split('T')[0] === dateStr).length;
+      const dayOpened = recipients.filter((r: CampaignRecipient) => r.openedAt && r.openedAt.toISOString().split('T')[0] === dateStr).length;
+      const dayClicked = recipients.filter((r: CampaignRecipient) => r.clickedAt && r.clickedAt.toISOString().split('T')[0] === dateStr).length;
+      const dayConversions = conversions.filter((c: CampaignConversion) => c.convertedAt && c.convertedAt.toISOString().split('T')[0] === dateStr).length;
+      
+      timeline.push({ date: dateStr, sent: daySent, opened: dayOpened, clicked: dayClicked, conversions: dayConversions });
+    }
+    
+    return {
+      overview: {
+        totalSent,
+        totalOpened,
+        totalClicked,
+        totalConversions,
+        totalRevenue,
+        avgOpenRate: totalSent > 0 ? Math.round((totalOpened / totalSent) * 100) : 0,
+        avgClickRate: totalSent > 0 ? Math.round((totalClicked / totalSent) * 100) : 0,
+        avgConversionRate: totalSent > 0 ? Math.round((totalConversions / totalSent) * 10000) / 100 : 0
+      },
+      funnel,
+      deviceBreakdown,
+      performanceByType,
+      timeline
+    };
+  }
+
+  async getCampaignComparison(campaignIds: number[], userId: string): Promise<{
+    id: number;
+    name: string;
+    type: string;
+    sent: number;
+    openRate: number;
+    clickRate: number;
+    conversions: number;
+    revenue: number;
+    roi: number;
+  }[]> {
+    const results = [];
+    
+    for (const id of campaignIds) {
+      const campaign = await this.getCampaign(id, userId);
+      if (!campaign) continue;
+      
+      const metrics = (campaign.metrics || {}) as any;
+      const roi = await this.getCampaignROI(id, userId);
+      
+      results.push({
+        id: campaign.id,
+        name: campaign.name,
+        type: campaign.campaignType,
+        sent: metrics.sent || 0,
+        openRate: metrics.openRate || 0,
+        clickRate: metrics.clickRate || 0,
+        conversions: roi.conversionCount,
+        revenue: roi.totalRevenue,
+        roi: roi.roi
+      });
+    }
+    
+    return results;
+  }
+
+  async exportAnalyticsData(userId: string, format: 'csv' | 'json', options?: {
+    campaignIds?: number[];
+    startDate?: Date;
+    endDate?: Date;
+  }): Promise<{ data: string; filename: string }> {
+    const analytics = await this.getAdvancedAnalytics(userId, options);
+    const timestamp = new Date().toISOString().split('T')[0];
+    
+    if (format === 'json') {
+      return {
+        data: JSON.stringify(analytics, null, 2),
+        filename: `marketing-analytics-${timestamp}.json`
+      };
+    }
+    
+    // CSV format - create rows for overview and timeline
+    const rows = [
+      ['Marketing Analytics Report', timestamp],
+      [],
+      ['Overview Metrics'],
+      ['Metric', 'Value'],
+      ['Total Sent', analytics.overview.totalSent],
+      ['Total Opened', analytics.overview.totalOpened],
+      ['Total Clicked', analytics.overview.totalClicked],
+      ['Total Conversions', analytics.overview.totalConversions],
+      ['Total Revenue (cents)', analytics.overview.totalRevenue],
+      ['Avg Open Rate (%)', analytics.overview.avgOpenRate],
+      ['Avg Click Rate (%)', analytics.overview.avgClickRate],
+      ['Avg Conversion Rate (%)', analytics.overview.avgConversionRate],
+      [],
+      ['Conversion Funnel'],
+      ['Stage', 'Count', 'Rate (%)'],
+      ...analytics.funnel.map(f => [f.stage, f.count, f.rate]),
+      [],
+      ['Device Breakdown'],
+      ['Device', 'Count', 'Percentage (%)'],
+      ...analytics.deviceBreakdown.map(d => [d.device, d.count, d.percentage]),
+      [],
+      ['Performance by Campaign Type'],
+      ['Type', 'Sent', 'Open Rate (%)', 'Click Rate (%)', 'Conversions'],
+      ...analytics.performanceByType.map(p => [p.type, p.sent, p.openRate, p.clickRate, p.conversions]),
+      [],
+      ['Daily Timeline (Last 30 Days)'],
+      ['Date', 'Sent', 'Opened', 'Clicked', 'Conversions'],
+      ...analytics.timeline.map(t => [t.date, t.sent, t.opened, t.clicked, t.conversions])
+    ];
+    
+    const csvData = rows.map(row => row.join(',')).join('\n');
+    
+    return {
+      data: csvData,
+      filename: `marketing-analytics-${timestamp}.csv`
     };
   }
 }
