@@ -99,6 +99,7 @@ import subscriptionRoutes from './routes/subscription-routes.js';
 import aiCreditRoutes from './routes/ai-credit-routes';
 import engagementRoutes from './routes/engagement-routes';
 import { familyRoutes } from './routes/family-routes';
+import marketplaceRoutes from './routes/marketplace-routes';
 import { setupPlatformAnalyticsAPI } from './platform-analytics-api';
 import { comprehensiveAnalyticsService } from './comprehensive-analytics-service';
 
@@ -4266,6 +4267,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Mount Family Plan routes (Phase 2 Free Tier Strategy)
   app.use('/api/family', familyRoutes);
+  
+  // Mount AI Content Marketplace routes (Phase 3 Free Tier Strategy)
+  app.use('/api/marketplace', marketplaceRoutes);
 
   app.get('/api/mobile/analytics', isAuthenticated, async (req, res) => {
     try {

@@ -423,7 +423,7 @@ export class MarketplaceService {
       .where(and(...conditions));
 
     return {
-      items: items.map(({ item, creator }) => ({ ...item, creator })),
+      items: items.map((row: { item: AiContentItem; creator: AiContentCreator }) => ({ ...row.item, creator: row.creator })),
       total: Number(countResult.count),
     };
   }
@@ -586,7 +586,7 @@ export class MarketplaceService {
       .where(eq(aiContentPurchases.buyerId, buyerId))
       .orderBy(desc(aiContentPurchases.createdAt));
 
-    return purchases.map(({ purchase, item }) => ({ ...purchase, item }));
+    return purchases.map((row: { purchase: AiContentPurchase; item: AiContentItem }) => ({ ...row.purchase, item: row.item }));
   }
 
   async hasAccess(userId: string, itemId: number): Promise<boolean> {
@@ -717,7 +717,7 @@ export class MarketplaceService {
       .where(eq(aiContentFavorites.userId, userId))
       .orderBy(desc(aiContentFavorites.createdAt));
 
-    return favorites.map(f => f.item);
+    return favorites.map((f: { item: AiContentItem }) => f.item);
   }
 
   async toggleFollow(userId: string, creatorId: number): Promise<boolean> {
