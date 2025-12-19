@@ -12689,10 +12689,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check premium access for exports
       const isFoundingMember = user.isFoundingAuthor || user.isFoundingReader || user.lifetimeMembership;
-      const hasPremiumAccess = isFoundingMember || 
+      const isPlatformOwner = user.platformRole === 'platform_owner' || user.subscriptionTier === 'platform_owner';
+      const hasPremiumAccess = isPlatformOwner || isFoundingMember || 
                               user.subscriptionTier === 'premium' || 
                               user.subscriptionTier === 'vip' || 
-                              user.subscriptionTier === 'enterprise';
+                              user.subscriptionTier === 'enterprise' ||
+                              user.subscriptionTier === 'publisher' ||
+                              user.subscriptionTier === 'founders';
 
       // Premium formats that require subscription
       const premiumFormats = ['pdf', 'photobook', 'album', 'professional'];
@@ -17732,11 +17735,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // READER TIER NOTIFICATION ENDPOINTS
   
+  // Helper to check if user is platform owner (has unrestricted access)
+  const isPlatformOwnerAccess = (user: any) => user?.platformRole === 'platform_owner' || user?.subscriptionTier === 'platform_owner';
+
   // Trigger personalized book recommendations
   app.post('/api/notifications/reader/recommendations', isAuthenticated, async (req: any, res) => {
     try {
       const user = getAuthenticatedUser(req);
-      if (!user || user.subscriptionTier !== 'reader') {
+      if (!user || (user.subscriptionTier !== 'reader' && !isPlatformOwnerAccess(user))) {
         return res.status(403).json({ error: 'Reader tier access required' });
       }
 
@@ -17752,7 +17758,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/notifications/reader/check-streak', isAuthenticated, async (req: any, res) => {
     try {
       const user = getAuthenticatedUser(req);
-      if (!user || user.subscriptionTier !== 'reader') {
+      if (!user || (user.subscriptionTier !== 'reader' && !isPlatformOwnerAccess(user))) {
         return res.status(403).json({ error: 'Reader tier access required' });
       }
 
@@ -17768,7 +17774,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/notifications/reader/book-club-match', isAuthenticated, async (req: any, res) => {
     try {
       const user = getAuthenticatedUser(req);
-      if (!user || user.subscriptionTier !== 'reader') {
+      if (!user || (user.subscriptionTier !== 'reader' && !isPlatformOwnerAccess(user))) {
         return res.status(403).json({ error: 'Reader tier access required' });
       }
 
@@ -17791,7 +17797,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/notifications/author/sales-analytics', isAuthenticated, async (req: any, res) => {
     try {
       const user = getAuthenticatedUser(req);
-      if (!user || !['author', 'self_publisher'].includes(user.subscriptionTier || '')) {
+      if (!user || (!['author', 'self_publisher'].includes(user.subscriptionTier || '') && !isPlatformOwnerAccess(user))) {
         return res.status(403).json({ error: 'Author tier access required' });
       }
 
@@ -17807,7 +17813,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/notifications/author/market-intelligence', isAuthenticated, async (req: any, res) => {
     try {
       const user = getAuthenticatedUser(req);
-      if (!user || !['author', 'self_publisher'].includes(user.subscriptionTier || '')) {
+      if (!user || (!['author', 'self_publisher'].includes(user.subscriptionTier || '') && !isPlatformOwnerAccess(user))) {
         return res.status(403).json({ error: 'Author tier access required' });
       }
 
@@ -17828,7 +17834,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/notifications/author/demographics', isAuthenticated, async (req: any, res) => {
     try {
       const user = getAuthenticatedUser(req);
-      if (!user || !['author', 'self_publisher'].includes(user.subscriptionTier || '')) {
+      if (!user || (!['author', 'self_publisher'].includes(user.subscriptionTier || '') && !isPlatformOwnerAccess(user))) {
         return res.status(403).json({ error: 'Author tier access required' });
       }
 

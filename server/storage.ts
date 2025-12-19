@@ -12049,6 +12049,10 @@ export class DatabaseStorage implements IStorage {
         'author': 2,
         'self_publisher': 3,
         'publisher': 4,
+        'enterprise': 5,
+        'founders': 6,
+        'admin': 7,
+        'platform_owner': 99, // Highest tier with unrestricted access
       };
 
       const userTierLevel = tierHierarchy[tier] || 0;
