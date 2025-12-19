@@ -311,7 +311,6 @@ function Router() {
         <Route path="/repository" component={Repository} />
         <Route path="/cv-builder" component={CVBuilder} />
         <Route path="/custom-reporting-dashboard" component={CustomReportingDashboard} />
-        <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/photo-books" component={PhotoBooks} />
         <Route path="/photo-stories" component={PhotoStoryCreation} />
         <Route path="/photo-story-creation" component={PhotoStoryCreation} />
