@@ -161,10 +161,16 @@ export default function MarketingDashboard() {
           <h1 className="text-3xl font-bold tracking-tight">Marketing Automation</h1>
           <p className="text-muted-foreground">Create and manage email campaigns to engage your readers</p>
         </div>
-        <Button onClick={() => setLocation("/marketing/campaigns/new")} data-testid="button-create-campaign">
-          <Plus className="h-4 w-4 mr-2" />
-          Create Campaign
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setLocation("/marketing/analytics")} data-testid="button-view-analytics">
+            <BarChart3 className="h-4 w-4 mr-2" />
+            Analytics
+          </Button>
+          <Button onClick={() => setLocation("/marketing/campaigns/new")} data-testid="button-create-campaign">
+            <Plus className="h-4 w-4 mr-2" />
+            Create Campaign
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

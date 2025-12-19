@@ -177,6 +177,7 @@ import CreatorDashboard from "@/pages/marketplace/creator-dashboard";
 import ItemDetail from "@/pages/marketplace/item-detail";
 import MarketingDashboard from "@/pages/marketing/index";
 import CampaignWizard from "@/pages/marketing/campaign-wizard";
+import MarketingAnalytics from "@/pages/marketing/analytics";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -314,6 +315,7 @@ function Router() {
         <Route path="/cv-builder" component={CVBuilder} />
         <Route path="/marketing" component={MarketingDashboard} />
         <Route path="/marketing/campaigns/new" component={CampaignWizard} />
+        <Route path="/marketing/analytics" component={MarketingAnalytics} />
         <Route path="/custom-reporting-dashboard" component={CustomReportingDashboard} />
         <Route path="/photo-books" component={PhotoBooks} />
         <Route path="/photo-stories" component={PhotoStoryCreation} />
