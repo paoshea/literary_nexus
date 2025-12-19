@@ -31,7 +31,7 @@ export const TIER_HIERARCHY: Record<SubscriptionTier, number> = {
   author: 2,
   self_publisher: 3,
   publisher: 4,
-  platform_owner: 5
+  platform_owner: 99 // Highest tier with unrestricted access
 };
 
 export const TIER_NAMES: Record<SubscriptionTier, string> = {
@@ -307,8 +307,8 @@ export const TIER_INFO: Record<SubscriptionTier, {
   platform_owner: {
     name: 'Platform Owner',
     price: 'Admin Access',
-    level: 5,
-    features: ['Full platform access', 'Admin controls', 'All features unlocked']
+    level: 99,
+    features: ['Full platform access', 'Admin controls', 'All features unlocked', 'Unrestricted access']
   }
 };
 

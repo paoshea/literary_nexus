@@ -56,6 +56,10 @@ export class CVService {
     'author': 2,
     'self_publisher': 3,
     'publisher': 4,
+    'enterprise': 5,
+    'founders': 6,
+    'admin': 7,
+    'platform_owner': 99,
   };
 
   static async assertTemplateAccess(templateId: number, userTier: string): Promise<{ allowed: boolean; template: any | null; error?: string }> {

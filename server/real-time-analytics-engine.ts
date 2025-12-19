@@ -447,8 +447,8 @@ class RealTimeAnalyticsEngine {
   private filterMetricsByTier(metrics: RealTimeMetrics, subscription: AnalyticsSubscription): Partial<RealTimeMetrics> {
     const { dashboardType, subscriptionTier } = subscription;
 
-    // Platform owners get full access
-    if (dashboardType === 'platform-owner') {
+    // Platform owners get full access (both by dashboard type and tier)
+    if (dashboardType === 'platform-owner' || subscriptionTier === 'platform_owner' || subscriptionTier === 'admin') {
       return metrics;
     }
 
