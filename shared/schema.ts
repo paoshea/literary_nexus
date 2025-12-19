@@ -6280,3 +6280,177 @@ export type InsertAiContentCollection = z.infer<typeof insertAiContentCollection
 export type InsertAiContentAnalytics = z.infer<typeof insertAiContentAnalyticsSchema>;
 export type InsertAiContentFavorite = z.infer<typeof insertAiContentFavoriteSchema>;
 
+// ==========================================
+// MARKETING AUTOMATION PLATFORM
+// ==========================================
+
+export const marketingCampaigns = pgTable("marketing_campaigns", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  campaignType: varchar("campaign_type", { length: 50 }).notNull(), // 'book_launch', 'newsletter', 'promotion', 'event', 'chapter_alert', 'review_request', 'custom'
+  status: varchar("status", { length: 30 }).default("draft"), // 'draft', 'scheduled', 'sending', 'sent', 'paused', 'cancelled'
+  subject: varchar("subject", { length: 255 }),
+  previewText: varchar("preview_text", { length: 255 }),
+  content: text("content"),
+  htmlContent: text("html_content"),
+  templateId: integer("template_id").references(() => campaignTemplates.id),
+  targetAudience: jsonb("target_audience").default({}), // Segmentation criteria
+  recipientCount: integer("recipient_count").default(0),
+  scheduledAt: timestamp("scheduled_at"),
+  sentAt: timestamp("sent_at"),
+  completedAt: timestamp("completed_at"),
+  metrics: jsonb("metrics").default({}), // { sent: 0, delivered: 0, opened: 0, clicked: 0, bounced: 0, unsubscribed: 0 }
+  settings: jsonb("settings").default({}), // { trackOpens: true, trackClicks: true, abTestEnabled: false }
+  bookId: integer("book_id").references(() => books.id), // Optional: associated book for book launches
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_marketing_campaigns_user").on(table.userId),
+  index("idx_marketing_campaigns_status").on(table.status),
+  index("idx_marketing_campaigns_type").on(table.campaignType),
+]);
+
+export const campaignTemplates = pgTable("campaign_templates", {
+  id: serial("id").primaryKey(),
+  templateKey: varchar("template_key", { length: 100 }).notNull().unique(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  category: varchar("category", { length: 50 }), // 'book_launch', 'newsletter', 'promotion', 'event'
+  htmlContent: text("html_content").notNull(),
+  textContent: text("text_content"),
+  variables: jsonb("variables").default([]), // Available merge variables: ['{{first_name}}', '{{book_title}}', etc.]
+  subscriptionTier: varchar("subscription_tier", { length: 50 }).default("author"), // Minimum tier required
+  thumbnailUrl: varchar("thumbnail_url", { length: 500 }),
+  isActive: boolean("is_active").default(true),
+  usageCount: integer("usage_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const campaignRecipients = pgTable("campaign_recipients", {
+  id: serial("id").primaryKey(),
+  campaignId: integer("campaign_id").notNull().references(() => marketingCampaigns.id, { onDelete: "cascade" }),
+  recipientEmail: varchar("recipient_email", { length: 255 }).notNull(),
+  recipientName: varchar("recipient_name", { length: 255 }),
+  recipientUserId: varchar("recipient_user_id").references(() => users.id),
+  variantId: integer("variant_id").references(() => abTestVariants.id), // For A/B testing
+  status: varchar("status", { length: 30 }).default("pending"), // 'pending', 'sent', 'delivered', 'opened', 'clicked', 'bounced', 'unsubscribed', 'failed'
+  sentAt: timestamp("sent_at"),
+  deliveredAt: timestamp("delivered_at"),
+  openedAt: timestamp("opened_at"),
+  clickedAt: timestamp("clicked_at"),
+  clickCount: integer("click_count").default(0),
+  userAgent: text("user_agent"),
+  ipAddress: varchar("ip_address", { length: 50 }),
+  errorMessage: text("error_message"),
+}, (table) => [
+  index("idx_campaign_recipients_campaign").on(table.campaignId),
+  index("idx_campaign_recipients_status").on(table.status),
+  index("idx_campaign_recipients_email").on(table.recipientEmail),
+]);
+
+export const campaignAnalytics = pgTable("campaign_analytics", {
+  id: serial("id").primaryKey(),
+  campaignId: integer("campaign_id").notNull().references(() => marketingCampaigns.id, { onDelete: "cascade" }),
+  eventType: varchar("event_type", { length: 50 }).notNull(), // 'sent', 'delivered', 'opened', 'clicked', 'bounced', 'unsubscribed', 'converted', 'purchased'
+  eventCount: integer("event_count").default(1),
+  uniqueCount: integer("unique_count").default(1),
+  linkUrl: varchar("link_url", { length: 500 }), // For click events
+  metadata: jsonb("metadata").default({}), // Additional event data
+  recordedAt: timestamp("recorded_at").defaultNow(),
+}, (table) => [
+  index("idx_campaign_analytics_campaign").on(table.campaignId),
+  index("idx_campaign_analytics_event").on(table.eventType),
+]);
+
+export const abTestVariants = pgTable("ab_test_variants", {
+  id: serial("id").primaryKey(),
+  campaignId: integer("campaign_id").notNull().references(() => marketingCampaigns.id, { onDelete: "cascade" }),
+  variantName: varchar("variant_name", { length: 50 }).notNull(), // 'A', 'B', 'C', etc.
+  subject: varchar("subject", { length: 255 }),
+  previewText: varchar("preview_text", { length: 255 }),
+  content: text("content"),
+  recipientPercentage: integer("recipient_percentage").default(50), // Percentage of recipients for this variant
+  isWinner: boolean("is_winner").default(false),
+  isControl: boolean("is_control").default(false), // Is this the control variant
+  metrics: jsonb("metrics").default({}), // { sent: 0, opened: 0, clicked: 0, openRate: 0, clickRate: 0 }
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_ab_test_variants_campaign").on(table.campaignId),
+]);
+
+export const audienceSegments = pgTable("audience_segments", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  criteria: jsonb("criteria").notNull(), // Segmentation rules
+  memberCount: integer("member_count").default(0),
+  isActive: boolean("is_active").default(true),
+  lastCalculated: timestamp("last_calculated"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_audience_segments_user").on(table.userId),
+]);
+
+// Marketing Automation Schema exports
+export const insertMarketingCampaignSchema = createInsertSchema(marketingCampaigns).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  sentAt: true,
+  completedAt: true,
+  recipientCount: true,
+  metrics: true,
+});
+
+export const insertCampaignTemplateSchema = createInsertSchema(campaignTemplates).omit({
+  id: true,
+  createdAt: true,
+  usageCount: true,
+});
+
+export const insertCampaignRecipientSchema = createInsertSchema(campaignRecipients).omit({
+  id: true,
+  sentAt: true,
+  deliveredAt: true,
+  openedAt: true,
+  clickedAt: true,
+});
+
+export const insertCampaignAnalyticsSchema = createInsertSchema(campaignAnalytics).omit({
+  id: true,
+  recordedAt: true,
+});
+
+export const insertAbTestVariantSchema = createInsertSchema(abTestVariants).omit({
+  id: true,
+  createdAt: true,
+  isWinner: true,
+  metrics: true,
+});
+
+export const insertAudienceSegmentSchema = createInsertSchema(audienceSegments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  memberCount: true,
+  lastCalculated: true,
+});
+
+// Marketing Automation Types
+export type MarketingCampaign = typeof marketingCampaigns.$inferSelect;
+export type CampaignTemplate = typeof campaignTemplates.$inferSelect;
+export type CampaignRecipient = typeof campaignRecipients.$inferSelect;
+export type CampaignAnalytic = typeof campaignAnalytics.$inferSelect;
+export type AbTestVariant = typeof abTestVariants.$inferSelect;
+export type AudienceSegment = typeof audienceSegments.$inferSelect;
+
+export type InsertMarketingCampaign = z.infer<typeof insertMarketingCampaignSchema>;
+export type InsertCampaignTemplate = z.infer<typeof insertCampaignTemplateSchema>;
+export type InsertCampaignRecipient = z.infer<typeof insertCampaignRecipientSchema>;
+export type InsertCampaignAnalytic = z.infer<typeof insertCampaignAnalyticsSchema>;
+export type InsertAbTestVariant = z.infer<typeof insertAbTestVariantSchema>;
+export type InsertAudienceSegment = z.infer<typeof insertAudienceSegmentSchema>;
+
