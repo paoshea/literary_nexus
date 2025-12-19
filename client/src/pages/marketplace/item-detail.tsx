@@ -11,7 +11,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest, queryClient } from '@/lib/queryClient';
-import { Star, Eye, ShoppingCart, Heart, Share2, User, Calendar, Check, AlertCircle, Sparkles, FileText, Wand2, Workflow, Layers, ChevronLeft } from 'lucide-react';
+import { Star, Eye, ShoppingCart, Heart, Share2, User, Calendar, Check, AlertCircle, Sparkles, FileText, Wand2, Workflow, Layers, ChevronLeft, CreditCard, Loader2 } from 'lucide-react';
+import { loadStripe } from '@stripe/stripe-js';
+import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
+
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || '');
 
 type ContentType = 'prompt' | 'template' | 'persona' | 'workflow' | 'bundle';
 type AccessModel = 'one_time' | 'subscription' | 'credit' | 'free_preview';
@@ -76,6 +80,8 @@ export default function ItemDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { toast } = useToast();
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
+  const [paymentClientSecret, setPaymentClientSecret] = useState<string | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState<number>(0);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewBody, setReviewBody] = useState('');
 
@@ -110,18 +116,54 @@ export default function ItemDetail() {
 
   const isFavorited = (favoritesData?.favorites ?? []).some((f) => f.itemId === item?.id);
 
+  interface PurchaseResponse {
+    success?: boolean;
+    purchase?: unknown;
+    requiresPayment?: boolean;
+    clientSecret?: string;
+    amount?: number;
+    itemId?: number;
+    error?: string;
+    creditsUsed?: number;
+  }
+
   const purchaseMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (): Promise<PurchaseResponse> => {
       return await apiRequest('POST', `/api/marketplace/items/${item?.id}/purchase`, { purchaseType: item?.accessModel });
+    },
+    onSuccess: (data) => {
+      if (data.requiresPayment && data.clientSecret) {
+        setPaymentClientSecret(data.clientSecret);
+        setPaymentAmount(data.amount || 0);
+      } else if (data.success) {
+        queryClient.invalidateQueries({ queryKey: ['/api/marketplace/items', item?.id, 'access'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/marketplace/me/purchases'] });
+        setPurchaseDialogOpen(false);
+        setPaymentClientSecret(null);
+        toast({ 
+          title: 'Purchase successful!', 
+          description: data.creditsUsed ? `${data.creditsUsed} credits used` : 'You now have access to this item.' 
+        });
+      }
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Purchase failed', description: error.message, variant: 'destructive' });
+    },
+  });
+
+  const confirmPaymentMutation = useMutation({
+    mutationFn: async (paymentIntentId: string) => {
+      return await apiRequest('POST', `/api/marketplace/items/${item?.id}/confirm-purchase`, { paymentIntentId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/marketplace/items', item?.id, 'access'] });
       queryClient.invalidateQueries({ queryKey: ['/api/marketplace/me/purchases'] });
       setPurchaseDialogOpen(false);
-      toast({ title: 'Purchase successful!', description: 'You now have access to this item.' });
+      setPaymentClientSecret(null);
+      toast({ title: 'Payment successful!', description: 'You now have access to this item.' });
     },
     onError: (error: Error) => {
-      toast({ title: 'Purchase failed', description: error.message, variant: 'destructive' });
+      toast({ title: 'Payment failed', description: error.message, variant: 'destructive' });
     },
   });
 
@@ -510,12 +552,20 @@ export default function ItemDetail() {
         </div>
       </div>
 
-      <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
-        <DialogContent>
+      <Dialog open={purchaseDialogOpen} onOpenChange={(open) => {
+        setPurchaseDialogOpen(open);
+        if (!open) setPaymentClientSecret(null);
+      }}>
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Confirm Purchase</DialogTitle>
+            <DialogTitle>
+              {paymentClientSecret ? 'Complete Payment' : 'Confirm Purchase'}
+            </DialogTitle>
             <DialogDescription>
-              You are about to purchase "{item.title}" for {price}.
+              {paymentClientSecret 
+                ? `Enter your payment details to complete the $${paymentAmount.toFixed(2)} purchase.`
+                : `You are about to purchase "${item.title}" for ${price}.`
+              }
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -526,19 +576,43 @@ export default function ItemDetail() {
                 <p className="text-sm text-gray-500">{typeConfig.label}</p>
               </div>
             </div>
+            
+            {paymentClientSecret && (
+              <div className="mt-4">
+                <Elements 
+                  stripe={stripePromise} 
+                  options={{ clientSecret: paymentClientSecret, appearance: { theme: 'stripe' } }}
+                >
+                  <StripePaymentForm 
+                    onSuccess={(paymentIntentId) => confirmPaymentMutation.mutate(paymentIntentId)}
+                    isPending={confirmPaymentMutation.isPending}
+                  />
+                </Elements>
+              </div>
+            )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPurchaseDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => purchaseMutation.mutate()}
-              disabled={purchaseMutation.isPending}
-              data-testid="button-confirm-purchase"
-            >
-              {purchaseMutation.isPending ? 'Processing...' : 'Confirm Purchase'}
-            </Button>
-          </DialogFooter>
+          
+          {!paymentClientSecret && (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setPurchaseDialogOpen(false)} data-testid="button-cancel-purchase">
+                Cancel
+              </Button>
+              <Button
+                onClick={() => purchaseMutation.mutate()}
+                disabled={purchaseMutation.isPending}
+                data-testid="button-confirm-purchase"
+              >
+                {purchaseMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  'Confirm Purchase'
+                )}
+              </Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
     </div>
@@ -577,5 +651,72 @@ function ItemDetailSkeleton() {
         </div>
       </div>
     </div>
+  );
+}
+
+interface StripePaymentFormProps {
+  onSuccess: (paymentIntentId: string) => void;
+  isPending: boolean;
+}
+
+function StripePaymentForm({ onSuccess, isPending }: StripePaymentFormProps) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!stripe || !elements) return;
+
+    setIsProcessing(true);
+    setErrorMessage(null);
+
+    const { error, paymentIntent } = await stripe.confirmPayment({
+      elements,
+      redirect: 'if_required',
+    });
+
+    if (error) {
+      setErrorMessage(error.message || 'Payment failed');
+      toast({ title: 'Payment failed', description: error.message, variant: 'destructive' });
+      setIsProcessing(false);
+    } else if (paymentIntent && paymentIntent.status === 'succeeded') {
+      onSuccess(paymentIntent.id);
+    } else {
+      setErrorMessage('Payment status unknown. Please try again.');
+      setIsProcessing(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4" data-testid="stripe-payment-form">
+      <PaymentElement />
+      {errorMessage && (
+        <div className="text-red-500 text-sm flex items-center gap-2">
+          <AlertCircle className="w-4 h-4" />
+          {errorMessage}
+        </div>
+      )}
+      <Button 
+        type="submit" 
+        className="w-full" 
+        disabled={!stripe || isProcessing || isPending}
+        data-testid="button-submit-payment"
+      >
+        {isProcessing || isPending ? (
+          <>
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            Processing Payment...
+          </>
+        ) : (
+          <>
+            <CreditCard className="w-4 h-4 mr-2" />
+            Pay Now
+          </>
+        )}
+      </Button>
+    </form>
   );
 }
