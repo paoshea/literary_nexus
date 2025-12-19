@@ -5796,3 +5796,487 @@ export type InsertFamilyReadingActivity = z.infer<typeof insertFamilyReadingActi
 export type InsertEducationalTutorSession = z.infer<typeof insertEducationalTutorSessionSchema>;
 export type InsertFamilyInvitation = z.infer<typeof insertFamilyInvitationSchema>;
 
+// ==========================================
+// AI CONTENT MARKETPLACE SCHEMA
+// User-generated AI content store with revenue sharing
+// ==========================================
+
+// AI Content Creators - users who sell AI content
+export const aiContentCreators = pgTable("ai_content_creators", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  displayName: varchar("display_name").notNull(),
+  bio: text("bio"),
+  avatarUrl: varchar("avatar_url"),
+  bannerUrl: varchar("banner_url"),
+  payoutStripeAccountId: varchar("payout_stripe_account_id"),
+  payoutStatus: varchar("payout_status").default("pending"), // 'pending', 'connected', 'disabled'
+  defaultRevenueShare: decimal("default_revenue_share", { precision: 5, scale: 2 }).default("70.00"), // Creator gets 70% by default
+  totalEarnings: decimal("total_earnings", { precision: 12, scale: 2 }).default("0"),
+  totalSales: integer("total_sales").default(0),
+  followerCount: integer("follower_count").default(0),
+  averageRating: decimal("average_rating", { precision: 3, scale: 2 }),
+  status: varchar("status").default("active"), // 'pending', 'active', 'suspended', 'banned'
+  verifiedAt: timestamp("verified_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId),
+  index("idx_ai_content_creators_user").on(table.userId),
+  index("idx_ai_content_creators_status").on(table.status),
+]);
+
+// AI Content Items - the products being sold
+export const aiContentItems = pgTable("ai_content_items", {
+  id: serial("id").primaryKey(),
+  creatorId: integer("creator_id").notNull().references(() => aiContentCreators.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 200 }).notNull(),
+  slug: varchar("slug", { length: 250 }).notNull().unique(),
+  summary: text("summary").notNull(),
+  description: text("description"),
+  contentType: varchar("content_type").notNull(), // 'prompt', 'template', 'persona', 'workflow', 'bundle'
+  accessModel: varchar("access_model").notNull().default("one_time"), // 'one_time', 'subscription', 'credit', 'free_preview'
+  basePrice: decimal("base_price", { precision: 10, scale: 2 }).default("0"),
+  creditCost: integer("credit_cost").default(0), // Cost in AI credits
+  tierAccess: jsonb("tier_access").default(["free", "reader", "author", "self_publisher", "publisher"]), // Which tiers can access
+  coverImageUrl: varchar("cover_image_url"),
+  previewContent: text("preview_content"), // Free preview sample
+  metadata: jsonb("metadata").default({}), // Additional item-specific data
+  aiProvider: varchar("ai_provider"), // 'openai', 'anthropic', 'deepseek', 'any'
+  status: varchar("status").default("draft"), // 'draft', 'pending_review', 'published', 'suspended', 'rejected'
+  rejectionReason: text("rejection_reason"),
+  viewCount: integer("view_count").default(0),
+  purchaseCount: integer("purchase_count").default(0),
+  averageRating: decimal("average_rating", { precision: 3, scale: 2 }),
+  reviewCount: integer("review_count").default(0),
+  isFeatured: boolean("is_featured").default(false),
+  featuredUntil: timestamp("featured_until"),
+  currentVersionId: integer("current_version_id"),
+  publishedAt: timestamp("published_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_ai_content_items_creator").on(table.creatorId),
+  index("idx_ai_content_items_type").on(table.contentType),
+  index("idx_ai_content_items_status").on(table.status),
+  index("idx_ai_content_items_slug").on(table.slug),
+]);
+
+// AI Content Versions - versioning for items
+export const aiContentVersions = pgTable("ai_content_versions", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").notNull().references(() => aiContentItems.id, { onDelete: "cascade" }),
+  versionNumber: varchar("version_number", { length: 20 }).notNull(), // e.g., '1.0.0'
+  changelog: text("changelog"),
+  payload: jsonb("payload").notNull(), // The actual AI content (prompts, templates, etc.)
+  previewSample: text("preview_sample"),
+  isActive: boolean("is_active").default(true),
+  createdBy: varchar("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.itemId, table.versionNumber),
+  index("idx_ai_content_versions_item").on(table.itemId),
+]);
+
+// AI Content Assets - media/files attached to items
+export const aiContentAssets = pgTable("ai_content_assets", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").notNull().references(() => aiContentItems.id, { onDelete: "cascade" }),
+  versionId: integer("version_id").references(() => aiContentVersions.id),
+  assetType: varchar("asset_type").notNull(), // 'image', 'document', 'audio', 'video', 'file'
+  filename: varchar("filename").notNull(),
+  mimeType: varchar("mime_type"),
+  fileSize: integer("file_size"), // bytes
+  url: varchar("url").notNull(),
+  checksum: varchar("checksum"),
+  isPreview: boolean("is_preview").default(false), // If this asset is shown in preview
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_ai_content_assets_item").on(table.itemId),
+  index("idx_ai_content_assets_version").on(table.versionId),
+]);
+
+// AI Content Listings - search/ranking metadata for discovery
+export const aiContentListings = pgTable("ai_content_listings", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").notNull().references(() => aiContentItems.id, { onDelete: "cascade" }).unique(),
+  isFeatured: boolean("is_featured").default(false),
+  featuredPriority: integer("featured_priority").default(0),
+  rankingScore: decimal("ranking_score", { precision: 10, scale: 4 }).default("0"),
+  popularityScore: decimal("popularity_score", { precision: 10, scale: 4 }).default("0"),
+  qualityScore: decimal("quality_score", { precision: 10, scale: 4 }).default("0"),
+  searchKeywords: text("search_keywords"), // Extracted/generated keywords for search
+  lastCalculatedAt: timestamp("last_calculated_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_ai_content_listings_item").on(table.itemId),
+  index("idx_ai_content_listings_ranking").on(table.rankingScore),
+]);
+
+// AI Content Categories
+export const aiContentCategories = pgTable("ai_content_categories", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  slug: varchar("slug", { length: 120 }).notNull().unique(),
+  description: text("description"),
+  iconName: varchar("icon_name"), // Lucide icon name
+  parentId: integer("parent_id"),
+  sortOrder: integer("sort_order").default(0),
+  itemCount: integer("item_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_ai_content_categories_parent").on(table.parentId),
+  index("idx_ai_content_categories_slug").on(table.slug),
+]);
+
+// AI Content Item Categories (many-to-many)
+export const aiContentItemCategories = pgTable("ai_content_item_categories", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").notNull().references(() => aiContentItems.id, { onDelete: "cascade" }),
+  categoryId: integer("category_id").notNull().references(() => aiContentCategories.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.itemId, table.categoryId),
+  index("idx_ai_content_item_categories_item").on(table.itemId),
+  index("idx_ai_content_item_categories_category").on(table.categoryId),
+]);
+
+// AI Content Tags
+export const aiContentTags = pgTable("ai_content_tags", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 50 }).notNull(),
+  slug: varchar("slug", { length: 60 }).notNull().unique(),
+  usageCount: integer("usage_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_ai_content_tags_slug").on(table.slug),
+]);
+
+// AI Content Item Tags (many-to-many)
+export const aiContentItemTags = pgTable("ai_content_item_tags", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").notNull().references(() => aiContentItems.id, { onDelete: "cascade" }),
+  tagId: integer("tag_id").notNull().references(() => aiContentTags.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.itemId, table.tagId),
+  index("idx_ai_content_item_tags_item").on(table.itemId),
+  index("idx_ai_content_item_tags_tag").on(table.tagId),
+]);
+
+// AI Content Purchases
+export const aiContentPurchases = pgTable("ai_content_purchases", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").notNull().references(() => aiContentItems.id),
+  buyerId: varchar("buyer_id").notNull().references(() => users.id),
+  purchaseType: varchar("purchase_type").notNull(), // 'one_time', 'subscription', 'credit'
+  pricePaid: decimal("price_paid", { precision: 10, scale: 2 }).default("0"),
+  creditsUsed: integer("credits_used").default(0),
+  currency: varchar("currency", { length: 3 }).default("USD"),
+  platformFeeAmount: decimal("platform_fee_amount", { precision: 10, scale: 2 }).default("0"),
+  creatorRevenueAmount: decimal("creator_revenue_amount", { precision: 10, scale: 2 }).default("0"),
+  stripePaymentIntentId: varchar("stripe_payment_intent_id"),
+  stripeChargeId: varchar("stripe_charge_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"), // For subscription purchases
+  accessExpiresAt: timestamp("access_expires_at"), // For subscription-based access
+  refundedAt: timestamp("refunded_at"),
+  refundAmount: decimal("refund_amount", { precision: 10, scale: 2 }),
+  refundReason: text("refund_reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_ai_content_purchases_item").on(table.itemId),
+  index("idx_ai_content_purchases_buyer").on(table.buyerId),
+  index("idx_ai_content_purchases_stripe").on(table.stripePaymentIntentId),
+]);
+
+// AI Content Subscriptions - recurring access to items/collections
+export const aiContentSubscriptions = pgTable("ai_content_subscriptions", {
+  id: serial("id").primaryKey(),
+  buyerId: varchar("buyer_id").notNull().references(() => users.id),
+  itemId: integer("item_id").references(() => aiContentItems.id),
+  collectionId: integer("collection_id").references(() => aiContentCollections.id),
+  creatorId: integer("creator_id").references(() => aiContentCreators.id), // For creator-level subscriptions
+  subscriptionType: varchar("subscription_type").notNull(), // 'item', 'collection', 'creator'
+  status: varchar("status").default("active"), // 'active', 'paused', 'cancelled', 'expired'
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  pricePerPeriod: decimal("price_per_period", { precision: 10, scale: 2 }),
+  renewalInterval: varchar("renewal_interval").default("month"), // 'week', 'month', 'year'
+  currentPeriodStart: timestamp("current_period_start"),
+  currentPeriodEnd: timestamp("current_period_end"),
+  cancelledAt: timestamp("cancelled_at"),
+  cancelReason: text("cancel_reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_ai_content_subscriptions_buyer").on(table.buyerId),
+  index("idx_ai_content_subscriptions_item").on(table.itemId),
+  index("idx_ai_content_subscriptions_status").on(table.status),
+]);
+
+// AI Content Reviews
+export const aiContentReviews = pgTable("ai_content_reviews", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").notNull().references(() => aiContentItems.id, { onDelete: "cascade" }),
+  buyerId: varchar("buyer_id").notNull().references(() => users.id),
+  purchaseId: integer("purchase_id").references(() => aiContentPurchases.id),
+  rating: integer("rating").notNull(), // 1-5
+  title: varchar("title", { length: 200 }),
+  body: text("body"),
+  helpfulCount: integer("helpful_count").default(0),
+  isFlagged: boolean("is_flagged").default(false),
+  flagReason: text("flag_reason"),
+  isVerifiedPurchase: boolean("is_verified_purchase").default(true),
+  creatorResponse: text("creator_response"),
+  creatorRespondedAt: timestamp("creator_responded_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.itemId, table.buyerId),
+  index("idx_ai_content_reviews_item").on(table.itemId),
+  index("idx_ai_content_reviews_buyer").on(table.buyerId),
+]);
+
+// AI Content Review Helpful Votes
+export const aiContentReviewVotes = pgTable("ai_content_review_votes", {
+  id: serial("id").primaryKey(),
+  reviewId: integer("review_id").notNull().references(() => aiContentReviews.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  isHelpful: boolean("is_helpful").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.reviewId, table.userId),
+  index("idx_ai_content_review_votes_review").on(table.reviewId),
+]);
+
+// AI Content Moderation Queue
+export const aiContentModerationQueue = pgTable("ai_content_moderation_queue", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").references(() => aiContentItems.id, { onDelete: "cascade" }),
+  versionId: integer("version_id").references(() => aiContentVersions.id),
+  reviewId: integer("review_id").references(() => aiContentReviews.id),
+  moderationType: varchar("moderation_type").notNull(), // 'new_item', 'version_update', 'review_flag', 'creator_report'
+  reason: text("reason"),
+  priority: varchar("priority").default("normal"), // 'low', 'normal', 'high', 'urgent'
+  status: varchar("status").default("pending"), // 'pending', 'in_review', 'approved', 'rejected'
+  reviewerId: varchar("reviewer_id").references(() => users.id),
+  resolutionNotes: text("resolution_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  resolvedAt: timestamp("resolved_at"),
+}, (table) => [
+  index("idx_ai_content_moderation_status").on(table.status),
+  index("idx_ai_content_moderation_item").on(table.itemId),
+]);
+
+// AI Content Creator Payouts
+export const aiContentPayouts = pgTable("ai_content_payouts", {
+  id: serial("id").primaryKey(),
+  creatorId: integer("creator_id").notNull().references(() => aiContentCreators.id),
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  grossSales: decimal("gross_sales", { precision: 12, scale: 2 }).notNull(),
+  platformFees: decimal("platform_fees", { precision: 12, scale: 2 }).notNull(),
+  adjustments: decimal("adjustments", { precision: 12, scale: 2 }).default("0"),
+  amountDue: decimal("amount_due", { precision: 12, scale: 2 }).notNull(),
+  stripeTransferId: varchar("stripe_transfer_id"),
+  status: varchar("status").default("pending"), // 'pending', 'processing', 'completed', 'failed'
+  paidAt: timestamp("paid_at"),
+  failureReason: text("failure_reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_ai_content_payouts_creator").on(table.creatorId),
+  index("idx_ai_content_payouts_status").on(table.status),
+]);
+
+// AI Content Collections/Bundles
+export const aiContentCollections = pgTable("ai_content_collections", {
+  id: serial("id").primaryKey(),
+  creatorId: integer("creator_id").notNull().references(() => aiContentCreators.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 200 }).notNull(),
+  slug: varchar("slug", { length: 250 }).notNull().unique(),
+  description: text("description"),
+  coverImageUrl: varchar("cover_image_url"),
+  price: decimal("price", { precision: 10, scale: 2 }),
+  bundleDiscountPercent: integer("bundle_discount_percent").default(0),
+  status: varchar("status").default("draft"), // 'draft', 'published', 'archived'
+  publishedAt: timestamp("published_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_ai_content_collections_creator").on(table.creatorId),
+  index("idx_ai_content_collections_slug").on(table.slug),
+]);
+
+// AI Content Collection Items
+export const aiContentCollectionItems = pgTable("ai_content_collection_items", {
+  id: serial("id").primaryKey(),
+  collectionId: integer("collection_id").notNull().references(() => aiContentCollections.id, { onDelete: "cascade" }),
+  itemId: integer("item_id").notNull().references(() => aiContentItems.id, { onDelete: "cascade" }),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.collectionId, table.itemId),
+  index("idx_ai_content_collection_items_collection").on(table.collectionId),
+]);
+
+// AI Content Analytics
+export const aiContentAnalytics = pgTable("ai_content_analytics", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").notNull().references(() => aiContentItems.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  views: integer("views").default(0),
+  previews: integer("previews").default(0),
+  purchases: integer("purchases").default(0),
+  refunds: integer("refunds").default(0),
+  aiUsageCount: integer("ai_usage_count").default(0),
+  revenueUsd: decimal("revenue_usd", { precision: 12, scale: 2 }).default("0"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.itemId, table.date),
+  index("idx_ai_content_analytics_item").on(table.itemId),
+  index("idx_ai_content_analytics_date").on(table.date),
+]);
+
+// AI Content Favorites (user wishlists)
+export const aiContentFavorites = pgTable("ai_content_favorites", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  itemId: integer("item_id").notNull().references(() => aiContentItems.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId, table.itemId),
+  index("idx_ai_content_favorites_user").on(table.userId),
+]);
+
+// AI Content Creator Followers
+export const aiContentCreatorFollowers = pgTable("ai_content_creator_followers", {
+  id: serial("id").primaryKey(),
+  creatorId: integer("creator_id").notNull().references(() => aiContentCreators.id, { onDelete: "cascade" }),
+  followerId: varchar("follower_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.creatorId, table.followerId),
+  index("idx_ai_content_followers_creator").on(table.creatorId),
+  index("idx_ai_content_followers_follower").on(table.followerId),
+]);
+
+// ==========================================
+// AI CONTENT MARKETPLACE INSERT SCHEMAS
+// ==========================================
+
+export const insertAiContentCreatorSchema = createInsertSchema(aiContentCreators).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAiContentItemSchema = createInsertSchema(aiContentItems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  publishedAt: true,
+});
+
+export const insertAiContentVersionSchema = createInsertSchema(aiContentVersions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiContentCategorySchema = createInsertSchema(aiContentCategories).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiContentTagSchema = createInsertSchema(aiContentTags).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiContentPurchaseSchema = createInsertSchema(aiContentPurchases).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiContentReviewSchema = createInsertSchema(aiContentReviews).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAiContentPayoutSchema = createInsertSchema(aiContentPayouts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiContentCollectionSchema = createInsertSchema(aiContentCollections).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAiContentAnalyticsSchema = createInsertSchema(aiContentAnalytics).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiContentFavoriteSchema = createInsertSchema(aiContentFavorites).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiContentAssetSchema = createInsertSchema(aiContentAssets).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiContentListingSchema = createInsertSchema(aiContentListings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAiContentSubscriptionSchema = createInsertSchema(aiContentSubscriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// ==========================================
+// AI CONTENT MARKETPLACE TYPES
+// ==========================================
+
+export type AiContentCreator = typeof aiContentCreators.$inferSelect;
+export type AiContentItem = typeof aiContentItems.$inferSelect;
+export type AiContentVersion = typeof aiContentVersions.$inferSelect;
+export type AiContentAsset = typeof aiContentAssets.$inferSelect;
+export type AiContentListing = typeof aiContentListings.$inferSelect;
+export type AiContentCategory = typeof aiContentCategories.$inferSelect;
+export type AiContentTag = typeof aiContentTags.$inferSelect;
+export type AiContentPurchase = typeof aiContentPurchases.$inferSelect;
+export type AiContentSubscription = typeof aiContentSubscriptions.$inferSelect;
+export type AiContentReview = typeof aiContentReviews.$inferSelect;
+export type AiContentReviewVote = typeof aiContentReviewVotes.$inferSelect;
+export type AiContentModerationQueue = typeof aiContentModerationQueue.$inferSelect;
+export type AiContentPayout = typeof aiContentPayouts.$inferSelect;
+export type AiContentCollection = typeof aiContentCollections.$inferSelect;
+export type AiContentCollectionItem = typeof aiContentCollectionItems.$inferSelect;
+export type AiContentAnalytics = typeof aiContentAnalytics.$inferSelect;
+export type AiContentFavorite = typeof aiContentFavorites.$inferSelect;
+export type AiContentCreatorFollower = typeof aiContentCreatorFollowers.$inferSelect;
+
+export type InsertAiContentCreator = z.infer<typeof insertAiContentCreatorSchema>;
+export type InsertAiContentItem = z.infer<typeof insertAiContentItemSchema>;
+export type InsertAiContentVersion = z.infer<typeof insertAiContentVersionSchema>;
+export type InsertAiContentAsset = z.infer<typeof insertAiContentAssetSchema>;
+export type InsertAiContentListing = z.infer<typeof insertAiContentListingSchema>;
+export type InsertAiContentCategory = z.infer<typeof insertAiContentCategorySchema>;
+export type InsertAiContentTag = z.infer<typeof insertAiContentTagSchema>;
+export type InsertAiContentPurchase = z.infer<typeof insertAiContentPurchaseSchema>;
+export type InsertAiContentSubscription = z.infer<typeof insertAiContentSubscriptionSchema>;
+export type InsertAiContentReview = z.infer<typeof insertAiContentReviewSchema>;
+export type InsertAiContentPayout = z.infer<typeof insertAiContentPayoutSchema>;
+export type InsertAiContentCollection = z.infer<typeof insertAiContentCollectionSchema>;
+export type InsertAiContentAnalytics = z.infer<typeof insertAiContentAnalyticsSchema>;
+export type InsertAiContentFavorite = z.infer<typeof insertAiContentFavoriteSchema>;
+
