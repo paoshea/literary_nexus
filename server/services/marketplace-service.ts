@@ -36,11 +36,11 @@ import {
 } from '@shared/schema';
 import { eq, and, desc, asc, sql, gte, lte, like, or, inArray } from 'drizzle-orm';
 
-const PLATFORM_FEE_PERCENT = 30;
-const DEFAULT_CREATOR_SHARE = 70;
+const PLATFORM_FEE_PERCENT = 20;
+const DEFAULT_CREATOR_SHARE = 80;
 const MIN_PAYOUT_AMOUNT = 10;
 
-export type ContentType = 'prompt' | 'template' | 'persona' | 'workflow' | 'bundle';
+export type ContentType = 'prompt' | 'template' | 'persona' | 'workflow' | 'bundle' | 'summary' | 'analysis' | 'study_guide';
 export type AccessModel = 'one_time' | 'subscription' | 'credit' | 'free_preview';
 export type ItemStatus = 'draft' | 'pending_review' | 'published' | 'suspended' | 'rejected';
 

@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import { Plus, Edit2, Eye, Send, TrendingUp, DollarSign, Users, Package, Sparkles, FileText, Wand2, Workflow, Layers } from 'lucide-react';
 
-type ContentType = 'prompt' | 'template' | 'persona' | 'workflow' | 'bundle';
+type ContentType = 'prompt' | 'template' | 'persona' | 'workflow' | 'bundle' | 'summary' | 'analysis' | 'study_guide';
 type AccessModel = 'one_time' | 'subscription' | 'credit' | 'free_preview';
 type ItemStatus = 'draft' | 'pending_review' | 'published' | 'rejected' | 'suspended';
 
@@ -60,6 +60,9 @@ const CONTENT_TYPES = [
   { value: 'persona', label: 'AI Persona', icon: Wand2, description: 'Custom AI personalities for writing assistance' },
   { value: 'workflow', label: 'Workflow', icon: Workflow, description: 'Multi-step writing processes and automation' },
   { value: 'bundle', label: 'Bundle', icon: Layers, description: 'Curated collection of multiple items' },
+  { value: 'summary', label: 'Summary', icon: FileText, description: 'AI-generated book or chapter summaries' },
+  { value: 'analysis', label: 'Analysis', icon: Sparkles, description: 'Literary analysis, themes, character studies' },
+  { value: 'study_guide', label: 'Study Guide', icon: FileText, description: 'Comprehensive study materials and notes' },
 ] as const;
 
 const ACCESS_MODELS = [

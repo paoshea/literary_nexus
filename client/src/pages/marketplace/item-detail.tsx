@@ -17,7 +17,7 @@ import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || '');
 
-type ContentType = 'prompt' | 'template' | 'persona' | 'workflow' | 'bundle';
+type ContentType = 'prompt' | 'template' | 'persona' | 'workflow' | 'bundle' | 'summary' | 'analysis' | 'study_guide';
 type AccessModel = 'one_time' | 'subscription' | 'credit' | 'free_preview';
 
 interface ContentItem {
@@ -68,12 +68,15 @@ interface Version {
   createdAt: string;
 }
 
-const CONTENT_TYPES = {
+const CONTENT_TYPES: Record<string, { label: string; icon: typeof Sparkles }> = {
   prompt: { label: 'AI Prompt', icon: Sparkles },
   template: { label: 'Template', icon: FileText },
   persona: { label: 'AI Persona', icon: Wand2 },
   workflow: { label: 'Workflow', icon: Workflow },
   bundle: { label: 'Bundle', icon: Layers },
+  summary: { label: 'Summary', icon: FileText },
+  analysis: { label: 'Analysis', icon: Sparkles },
+  study_guide: { label: 'Study Guide', icon: FileText },
 };
 
 export default function ItemDetail() {
@@ -129,7 +132,8 @@ export default function ItemDetail() {
 
   const purchaseMutation = useMutation({
     mutationFn: async (): Promise<PurchaseResponse> => {
-      return await apiRequest('POST', `/api/marketplace/items/${item?.id}/purchase`, { purchaseType: item?.accessModel });
+      const res = await apiRequest('POST', `/api/marketplace/items/${item?.id}/purchase`, { purchaseType: item?.accessModel });
+      return res.json();
     },
     onSuccess: (data) => {
       if (data.requiresPayment && data.clientSecret) {
@@ -153,7 +157,8 @@ export default function ItemDetail() {
 
   const confirmPaymentMutation = useMutation({
     mutationFn: async (paymentIntentId: string) => {
-      return await apiRequest('POST', `/api/marketplace/items/${item?.id}/confirm-purchase`, { paymentIntentId });
+      const res = await apiRequest('POST', `/api/marketplace/items/${item?.id}/confirm-purchase`, { paymentIntentId });
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/marketplace/items', item?.id, 'access'] });

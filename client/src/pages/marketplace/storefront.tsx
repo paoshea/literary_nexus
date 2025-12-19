@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Search, Star, Eye, ShoppingCart, Sparkles, FileText, Wand2, Workflow, Layers, TrendingUp, Clock, Filter } from 'lucide-react';
 
-type ContentType = 'prompt' | 'template' | 'persona' | 'workflow' | 'bundle';
+type ContentType = 'prompt' | 'template' | 'persona' | 'workflow' | 'bundle' | 'summary' | 'analysis' | 'study_guide';
 type AccessModel = 'one_time' | 'subscription' | 'credit' | 'free_preview';
 
 interface ContentItem {
@@ -52,6 +52,9 @@ const CONTENT_TYPES = [
   { value: 'persona', label: 'Personas', icon: Wand2 },
   { value: 'workflow', label: 'Workflows', icon: Workflow },
   { value: 'bundle', label: 'Bundles', icon: Layers },
+  { value: 'summary', label: 'Summaries', icon: FileText },
+  { value: 'analysis', label: 'Analyses', icon: Sparkles },
+  { value: 'study_guide', label: 'Study Guides', icon: FileText },
 ] as const;
 
 const SORT_OPTIONS = [
