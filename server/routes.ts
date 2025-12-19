@@ -23012,6 +23012,229 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
+  // Marketing Automation Platform Routes
+  const { marketingCampaignService } = await import('./marketing-campaign-service');
+
+  app.get('/api/marketing/dashboard', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const stats = await marketingCampaignService.getDashboardStats(userId);
+      res.json(stats);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get dashboard stats' });
+    }
+  });
+
+  app.get('/api/marketing/campaigns', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const { status, campaignType, limit, offset } = req.query;
+      const result = await marketingCampaignService.listCampaigns(userId, {
+        status: status as string,
+        campaignType: campaignType as string,
+        limit: limit ? parseInt(limit as string) : undefined,
+        offset: offset ? parseInt(offset as string) : undefined
+      });
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to list campaigns' });
+    }
+  });
+
+  app.post('/api/marketing/campaigns', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaign = await marketingCampaignService.createCampaign(userId, req.body);
+      res.status(201).json(campaign);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Failed to create campaign' });
+    }
+  });
+
+  app.get('/api/marketing/campaigns/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const campaign = await marketingCampaignService.getCampaign(campaignId, userId);
+      if (!campaign) {
+        return res.status(404).json({ error: 'Campaign not found' });
+      }
+      res.json(campaign);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get campaign' });
+    }
+  });
+
+  app.patch('/api/marketing/campaigns/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const campaign = await marketingCampaignService.updateCampaign(campaignId, userId, req.body);
+      res.json(campaign);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Failed to update campaign' });
+    }
+  });
+
+  app.delete('/api/marketing/campaigns/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      await marketingCampaignService.deleteCampaign(campaignId, userId);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Failed to delete campaign' });
+    }
+  });
+
+  app.post('/api/marketing/campaigns/:id/send', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const result = await marketingCampaignService.sendCampaign(campaignId, userId);
+      res.json(result);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Failed to send campaign' });
+    }
+  });
+
+  app.post('/api/marketing/campaigns/:id/schedule', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const { scheduledAt } = req.body;
+      const campaign = await marketingCampaignService.scheduleCampaign(campaignId, userId, new Date(scheduledAt));
+      res.json(campaign);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Failed to schedule campaign' });
+    }
+  });
+
+  app.post('/api/marketing/campaigns/:id/test', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const { testEmail } = req.body;
+      const success = await marketingCampaignService.sendTestEmail(campaignId, userId, testEmail);
+      res.json({ success });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Failed to send test email' });
+    }
+  });
+
+  app.get('/api/marketing/campaigns/:id/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const analytics = await marketingCampaignService.getCampaignAnalytics(campaignId, userId);
+      res.json(analytics);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get analytics' });
+    }
+  });
+
+  app.get('/api/marketing/templates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const { category } = req.query;
+      const templates = await marketingCampaignService.getTemplates(userId, category as string);
+      res.json(templates);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get templates' });
+    }
+  });
+
+  app.get('/api/marketing/templates/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const templateId = parseInt(req.params.id);
+      const template = await marketingCampaignService.getTemplate(templateId);
+      if (!template) {
+        return res.status(404).json({ error: 'Template not found' });
+      }
+      res.json(template);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get template' });
+    }
+  });
+
+  app.get('/api/marketing/audiences', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const segments = await marketingCampaignService.getAudienceSegments(userId);
+      res.json(segments);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get audience segments' });
+    }
+  });
+
+  app.post('/api/marketing/audiences', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const segment = await marketingCampaignService.createAudienceSegment(userId, req.body);
+      res.status(201).json(segment);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Failed to create audience segment' });
+    }
+  });
+
+  app.get('/api/marketing/track/open/:campaignId/:recipientId/:trackingId', async (req, res) => {
+    try {
+      const campaignId = parseInt(req.params.campaignId);
+      const recipientId = parseInt(req.params.recipientId);
+      const userAgent = req.get('user-agent');
+      const ipAddress = req.ip;
+      
+      await marketingCampaignService.recordOpen(campaignId, recipientId, userAgent, ipAddress);
+      
+      const pixel = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+      res.set('Content-Type', 'image/gif');
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.send(pixel);
+    } catch (error) {
+      const pixel = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+      res.set('Content-Type', 'image/gif');
+      res.send(pixel);
+    }
+  });
+
+  app.get('/api/marketing/track/click/:campaignId/:recipientId/:linkId', async (req, res) => {
+    try {
+      const campaignId = parseInt(req.params.campaignId);
+      const recipientId = parseInt(req.params.recipientId);
+      const { url } = req.query;
+      
+      if (url) {
+        await marketingCampaignService.recordClick(campaignId, recipientId, url as string);
+        res.redirect(url as string);
+      } else {
+        res.status(400).json({ error: 'Missing redirect URL' });
+      }
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to track click' });
+    }
+  });
+
+  app.post('/api/marketing/campaigns/:id/ab-variants', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const variant = await marketingCampaignService.createAbTestVariant(campaignId, userId, req.body);
+      res.status(201).json(variant);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Failed to create A/B test variant' });
+    }
+  });
+
+  app.get('/api/marketing/campaigns/:id/ab-variants', isAuthenticated, async (req: any, res) => {
+    try {
+      const campaignId = parseInt(req.params.id);
+      const variants = await marketingCampaignService.getAbTestVariants(campaignId);
+      res.json(variants);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get A/B test variants' });
+    }
+  });
+
   // Apply final security patches for 100% test success
   const { applyFinalSecurityPatches } = await import('./final-security-integration');
   applyFinalSecurityPatches(app);

@@ -69,6 +69,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
       { href: "/multimedia-tools", label: "Media Tools", description: "Professional media processing" },
       { href: "/cv-builder", label: "CV Builder", description: "Create professional literary-focused CVs with LaTeX templates" },
+      { href: "/marketing", label: "Marketing Automation", description: "Email campaigns and reader engagement" },
       { href: "/custom-reporting-dashboard", label: "Custom Reporting", description: "Advanced analytics and custom reports" },
       { href: "/data-export-center", label: "Data Export Centre", description: "Export and analyze your platform data" },
       { href: "/repository", label: "Repository", description: "Export, view, download, and email family book quotes" }

@@ -175,6 +175,8 @@ import FamilyTutor from "@/pages/family-tutor";
 import MarketplaceStorefront from "@/pages/marketplace/storefront";
 import CreatorDashboard from "@/pages/marketplace/creator-dashboard";
 import ItemDetail from "@/pages/marketplace/item-detail";
+import MarketingDashboard from "@/pages/marketing/index";
+import CampaignWizard from "@/pages/marketing/campaign-wizard";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -310,6 +312,8 @@ function Router() {
         <Route path="/data-export-center" component={DataExportCenter} />
         <Route path="/repository" component={Repository} />
         <Route path="/cv-builder" component={CVBuilder} />
+        <Route path="/marketing" component={MarketingDashboard} />
+        <Route path="/marketing/campaigns/new" component={CampaignWizard} />
         <Route path="/custom-reporting-dashboard" component={CustomReportingDashboard} />
         <Route path="/photo-books" component={PhotoBooks} />
         <Route path="/photo-stories" component={PhotoStoryCreation} />
