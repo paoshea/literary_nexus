@@ -172,6 +172,9 @@ import MobileGamificationDemo from "@/pages/mobile-gamification-demo";
 import Connect from "@/pages/connect";
 import FamilyDashboard from "@/pages/family-dashboard";
 import FamilyTutor from "@/pages/family-tutor";
+import MarketplaceStorefront from "@/pages/marketplace/storefront";
+import CreatorDashboard from "@/pages/marketplace/creator-dashboard";
+import ItemDetail from "@/pages/marketplace/item-detail";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -406,6 +409,11 @@ function Router() {
         {/* Family Plan routes */}
         <Route path="/family" component={FamilyDashboard} />
         <Route path="/family/tutor" component={FamilyTutor} />
+        
+        {/* AI Content Marketplace routes */}
+        <Route path="/marketplace" component={MarketplaceStorefront} />
+        <Route path="/marketplace/creator" component={CreatorDashboard} />
+        <Route path="/marketplace/item/:slug" component={ItemDetail} />
         
         <Route component={NotFound} />
       </Switch>
