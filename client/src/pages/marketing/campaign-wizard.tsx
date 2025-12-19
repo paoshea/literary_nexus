@@ -29,8 +29,15 @@ import {
   Star,
   FileText,
   Users,
-  Check
+  Check,
+  FlaskConical,
+  Plus,
+  Trash2,
+  Lock
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const campaignSchema = z.object({
   name: z.string().min(1, "Campaign name is required"),
@@ -41,9 +48,28 @@ const campaignSchema = z.object({
   audienceType: z.enum(["all_followers", "tier", "custom"]),
   tierFilter: z.array(z.string()).optional(),
   customEmails: z.string().optional(),
+  abTestEnabled: z.boolean().optional(),
 });
 
 type CampaignForm = z.infer<typeof campaignSchema>;
+
+interface AbTestVariant {
+  id: string;
+  name: string;
+  subject: string;
+  content: string;
+  percentage: number;
+}
+
+const TIER_AB_TEST_VARIANTS: Record<string, number> = {
+  free: 0,
+  reader: 0,
+  author: 0,
+  self_publisher: 2,
+  publisher: 5,
+  enterprise: 5,
+  founders: 5,
+};
 
 const campaignTypes = [
   { value: "book_launch", label: "Book Launch", icon: Book, description: "Announce your new book to readers" },
@@ -65,7 +91,17 @@ const steps = [
 export default function CampaignWizard() {
   const [, setLocation] = useLocation();
   const [currentStep, setCurrentStep] = useState(1);
+  const [abTestEnabled, setAbTestEnabled] = useState(false);
+  const [variants, setVariants] = useState<AbTestVariant[]>([]);
   const { toast } = useToast();
+
+  const { data: user } = useQuery<{ subscriptionTier: string }>({
+    queryKey: ["/api/auth/user"],
+  });
+
+  const userTier = user?.subscriptionTier || "free";
+  const maxVariants = TIER_AB_TEST_VARIANTS[userTier] || 0;
+  const canUseAbTesting = maxVariants > 0;
 
   const form = useForm<CampaignForm>({
     resolver: zodResolver(campaignSchema),
@@ -78,8 +114,37 @@ export default function CampaignWizard() {
       audienceType: "all_followers",
       tierFilter: [],
       customEmails: "",
+      abTestEnabled: false,
     },
   });
+
+  const addVariant = () => {
+    if (variants.length >= maxVariants) {
+      toast({ 
+        title: "Variant limit reached", 
+        description: `Your tier allows up to ${maxVariants} variants`, 
+        variant: "destructive" 
+      });
+      return;
+    }
+    const letter = String.fromCharCode(66 + variants.length);
+    const remainingPercentage = 100 - variants.reduce((sum, v) => sum + v.percentage, 50);
+    setVariants([...variants, { 
+      id: crypto.randomUUID(), 
+      name: `Variant ${letter}`, 
+      subject: "", 
+      content: "",
+      percentage: Math.min(50, Math.max(10, remainingPercentage))
+    }]);
+  };
+
+  const removeVariant = (id: string) => {
+    setVariants(variants.filter(v => v.id !== id));
+  };
+
+  const updateVariant = (id: string, field: keyof AbTestVariant, value: string | number) => {
+    setVariants(variants.map(v => v.id === id ? { ...v, [field]: value } : v));
+  };
 
   const createMutation = useMutation({
     mutationFn: async (data: CampaignForm) => {
@@ -100,8 +165,27 @@ export default function CampaignWizard() {
           tierFilter: data.tierFilter,
           customEmails: data.customEmails?.split('\n').filter(e => e.trim()),
         },
+        settings: {
+          trackOpens: true,
+          trackClicks: true,
+          abTestEnabled: abTestEnabled && variants.length > 0,
+        },
       };
-      return apiRequest("POST", "/api/marketing/campaigns", payload);
+      const response = await apiRequest("POST", "/api/marketing/campaigns", payload);
+      const campaign = await response.json();
+      
+      if (abTestEnabled && variants.length > 0 && campaign?.id) {
+        for (const variant of variants) {
+          await apiRequest("POST", `/api/marketing/campaigns/${campaign.id}/ab-variants`, {
+            variantName: variant.name,
+            subject: variant.subject || data.subject,
+            content: variant.content || data.content,
+            recipientPercentage: variant.percentage,
+          });
+        }
+      }
+      
+      return campaign;
     },
     onSuccess: (campaign: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/marketing/campaigns"] });
@@ -415,7 +499,7 @@ export default function CampaignWizard() {
                   name="content"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email Content</FormLabel>
+                      <FormLabel>Email Content {abTestEnabled && "(Variant A - Control)"}</FormLabel>
                       <FormControl>
                         <Textarea 
                           placeholder="Write your email content here...
@@ -431,6 +515,144 @@ Use {{first_name}} to personalize with the reader's name."
                     </FormItem>
                   )}
                 />
+
+                <Separator className="my-6" />
+
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <FlaskConical className="h-5 w-5 text-primary" />
+                      <div>
+                        <p className="font-medium">A/B Testing</p>
+                        <p className="text-sm text-muted-foreground">
+                          Test different subject lines or content to optimize performance
+                        </p>
+                      </div>
+                    </div>
+                    {canUseAbTesting ? (
+                      <Switch
+                        checked={abTestEnabled}
+                        onCheckedChange={setAbTestEnabled}
+                        data-testid="switch-ab-test"
+                      />
+                    ) : (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Lock className="h-4 w-4" />
+                        <span className="text-sm">Self-Publisher+</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {!canUseAbTesting && (
+                    <Alert>
+                      <Lock className="h-4 w-4" />
+                      <AlertDescription>
+                        A/B testing is available for Self-Publisher tier and above. 
+                        Upgrade to test different email variations and improve your campaigns.
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
+                  {abTestEnabled && canUseAbTesting && (
+                    <div className="space-y-4 mt-4 p-4 border rounded-lg bg-muted/30">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium">
+                          Test Variants ({variants.length}/{maxVariants} available)
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={addVariant}
+                          disabled={variants.length >= maxVariants}
+                          data-testid="button-add-variant"
+                        >
+                          <Plus className="h-4 w-4 mr-1" />
+                          Add Variant
+                        </Button>
+                      </div>
+
+                      <div className="p-3 border rounded bg-background">
+                        <div className="flex items-center justify-between mb-2">
+                          <Badge variant="default">Variant A (Control)</Badge>
+                          <span className="text-sm text-muted-foreground">
+                            {100 - variants.reduce((sum, v) => sum + v.percentage, 0)}% of recipients
+                          </span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Uses the main subject and content above
+                        </p>
+                      </div>
+
+                      {variants.map((variant, index) => (
+                        <div key={variant.id} className="p-4 border rounded bg-background space-y-3">
+                          <div className="flex items-center justify-between">
+                            <Badge variant="secondary">{variant.name}</Badge>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-muted-foreground">
+                                {variant.percentage}% of recipients
+                              </span>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => removeVariant(variant.id)}
+                                data-testid={`button-remove-variant-${index}`}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">Variant Subject Line</label>
+                            <Input
+                              placeholder="Alternative subject line to test"
+                              value={variant.subject}
+                              onChange={(e) => updateVariant(variant.id, "subject", e.target.value)}
+                              data-testid={`input-variant-subject-${index}`}
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">Variant Content (optional)</label>
+                            <Textarea
+                              placeholder="Leave empty to use main content with different subject"
+                              value={variant.content}
+                              onChange={(e) => updateVariant(variant.id, "content", e.target.value)}
+                              rows={4}
+                              data-testid={`textarea-variant-content-${index}`}
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">
+                              Recipient Percentage: {variant.percentage}%
+                            </label>
+                            <Slider
+                              value={[variant.percentage]}
+                              onValueChange={([val]) => updateVariant(variant.id, "percentage", val)}
+                              min={10}
+                              max={50}
+                              step={5}
+                              data-testid={`slider-variant-percentage-${index}`}
+                            />
+                          </div>
+                        </div>
+                      ))}
+
+                      {variants.length > 0 && (
+                        <Alert>
+                          <FlaskConical className="h-4 w-4" />
+                          <AlertDescription>
+                            The winning variant will be determined by open rate after 24 hours. 
+                            You can manually select a winner from the campaign analytics.
+                          </AlertDescription>
+                        </Alert>
+                      )}
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
           )}
@@ -455,15 +677,68 @@ Use {{first_name}} to personalize with the reader's name."
                     <span className="text-muted-foreground">Audience</span>
                     <span className="font-medium capitalize">{form.watch("audienceType")?.replace("_", " ")}</span>
                   </div>
+                  <div className="flex justify-between p-4 bg-muted rounded-lg">
+                    <span className="text-muted-foreground">A/B Testing</span>
+                    <span className="font-medium">
+                      {abTestEnabled && variants.length > 0 ? (
+                        <Badge className="bg-primary">
+                          <FlaskConical className="h-3 w-3 mr-1" />
+                          {variants.length + 1} Variants
+                        </Badge>
+                      ) : (
+                        "Disabled"
+                      )}
+                    </span>
+                  </div>
                   <Separator />
                   <div className="p-4 border rounded-lg">
-                    <p className="text-sm text-muted-foreground mb-2">Subject</p>
+                    <div className="flex items-center gap-2 mb-2">
+                      <p className="text-sm text-muted-foreground">Subject</p>
+                      {abTestEnabled && variants.length > 0 && (
+                        <Badge variant="outline" className="text-xs">Variant A</Badge>
+                      )}
+                    </div>
                     <p className="font-medium">{form.watch("subject")}</p>
                   </div>
                   <div className="p-4 border rounded-lg">
-                    <p className="text-sm text-muted-foreground mb-2">Preview</p>
+                    <div className="flex items-center gap-2 mb-2">
+                      <p className="text-sm text-muted-foreground">Content Preview</p>
+                      {abTestEnabled && variants.length > 0 && (
+                        <Badge variant="outline" className="text-xs">Variant A</Badge>
+                      )}
+                    </div>
                     <p className="whitespace-pre-wrap">{form.watch("content")}</p>
                   </div>
+
+                  {abTestEnabled && variants.length > 0 && (
+                    <>
+                      <Separator />
+                      <div className="flex items-center gap-2">
+                        <FlaskConical className="h-4 w-4 text-primary" />
+                        <p className="font-medium">A/B Test Variants</p>
+                      </div>
+                      {variants.map((variant, index) => (
+                        <div key={variant.id} className="p-4 border rounded-lg bg-muted/30">
+                          <div className="flex items-center justify-between mb-3">
+                            <Badge variant="secondary">{variant.name}</Badge>
+                            <span className="text-sm text-muted-foreground">{variant.percentage}% of recipients</span>
+                          </div>
+                          <div className="space-y-2">
+                            <div>
+                              <p className="text-xs text-muted-foreground">Subject</p>
+                              <p className="font-medium">{variant.subject || form.watch("subject")}</p>
+                            </div>
+                            {variant.content && (
+                              <div>
+                                <p className="text-xs text-muted-foreground">Content</p>
+                                <p className="text-sm whitespace-pre-wrap">{variant.content}</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </>
+                  )}
                 </div>
               </CardContent>
             </Card>

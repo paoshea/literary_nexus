@@ -616,6 +616,27 @@ export class MarketingCampaignService {
       .orderBy(abTestVariants.variantName);
   }
 
+  async selectAbTestWinner(campaignId: number, variantId: number, userId: string): Promise<AbTestVariant> {
+    const campaign = await this.getCampaign(campaignId, userId);
+    if (!campaign) throw new Error("Campaign not found");
+    
+    await db.update(abTestVariants)
+      .set({ isWinner: false })
+      .where(eq(abTestVariants.campaignId, campaignId));
+    
+    const [winner] = await db.update(abTestVariants)
+      .set({ isWinner: true })
+      .where(and(
+        eq(abTestVariants.id, variantId),
+        eq(abTestVariants.campaignId, campaignId)
+      ))
+      .returning();
+    
+    if (!winner) throw new Error("Variant not found");
+    
+    return winner;
+  }
+
   private personalizeContent(content: string, variables: Record<string, string>): string {
     let result = content;
     for (const [key, value] of Object.entries(variables)) {

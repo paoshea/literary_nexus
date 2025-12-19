@@ -23235,6 +23235,18 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
+  app.post('/api/marketing/campaigns/:id/ab-variants/:variantId/select-winner', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const campaignId = parseInt(req.params.id);
+      const variantId = parseInt(req.params.variantId);
+      const winner = await marketingCampaignService.selectAbTestWinner(campaignId, variantId, userId);
+      res.json(winner);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Failed to select A/B test winner' });
+    }
+  });
+
   // Apply final security patches for 100% test success
   const { applyFinalSecurityPatches } = await import('./final-security-integration');
   applyFinalSecurityPatches(app);
