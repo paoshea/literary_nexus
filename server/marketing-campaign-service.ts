@@ -48,8 +48,10 @@ const TIER_AB_TEST_VARIANTS: Record<string, number> = {
   author: 0,
   self_publisher: 2,
   publisher: 5,
+  enterprise: 5,
   founders: 5,
-  platform_owner: 10
+  platform_owner: 5,
+  admin: 5
 };
 
 export interface CampaignCreateInput {

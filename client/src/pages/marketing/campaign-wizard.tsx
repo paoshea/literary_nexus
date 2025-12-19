@@ -69,6 +69,8 @@ const TIER_AB_TEST_VARIANTS: Record<string, number> = {
   publisher: 5,
   enterprise: 5,
   founders: 5,
+  platform_owner: 5,
+  admin: 5,
 };
 
 const campaignTypes = [
@@ -533,7 +535,7 @@ Use {{first_name}} to personalize with the reader's name."
                       <Switch
                         checked={abTestEnabled}
                         onCheckedChange={setAbTestEnabled}
-                        data-testid="switch-ab-test"
+                        data-testid="toggle-ab-testing"
                       />
                     ) : (
                       <div className="flex items-center gap-2 text-muted-foreground">
