@@ -2,6 +2,12 @@ import { Router, Request, Response } from 'express';
 import { marketplaceService, type ContentType, type AccessModel } from '../services/marketplace-service';
 import { isAuthenticated } from '../middleware/auth';
 import { z } from 'zod';
+import Stripe from 'stripe';
+import { aiCreditService } from '../services/ai-credit-service';
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+  apiVersion: '2025-08-27.basil',
+});
 
 const router = Router();
 
@@ -421,8 +427,9 @@ router.post('/creators/:id/follow', isAuthenticated, async (req: Request, res: R
 router.post('/items/:id/purchase', isAuthenticated, async (req: Request, res: Response) => {
   try {
     const userId = (req.user as any).id;
+    const user = req.user as any;
     const itemId = parseInt(req.params.id);
-    const { purchaseType, creditsUsed } = req.body;
+    const { purchaseType } = req.body;
     
     const eligibility = await marketplaceService.checkPurchaseEligibility(userId, itemId);
     if (!eligibility.eligible) {
@@ -434,17 +441,110 @@ router.post('/items/:id/purchase', isAuthenticated, async (req: Request, res: Re
       return res.status(404).json({ error: 'Item not found' });
     }
     
-    const pricePaid = purchaseType === 'credit' ? 0 : Number(item.basePrice);
+    const accessModel = purchaseType || item.accessModel;
     
+    if (accessModel === 'free_preview') {
+      const purchase = await marketplaceService.recordPurchase(userId, itemId, 'free_preview', 0, 0);
+      return res.status(201).json({ purchase, success: true });
+    }
+    
+    if (accessModel === 'credit') {
+      const creditCost = item.creditCost || 0;
+      if (creditCost > 0) {
+        const creditResult = await aiCreditService.consumeAICredit(
+          userId,
+          'marketplace_purchase',
+          'item_purchase',
+          { cost: creditCost }
+        );
+        
+        if (!creditResult.success) {
+          return res.status(400).json({ error: creditResult.message || 'Insufficient AI credits' });
+        }
+      }
+      
+      const purchase = await marketplaceService.recordPurchase(userId, itemId, 'credit', 0, creditCost);
+      return res.status(201).json({ purchase, success: true, creditsUsed: creditCost });
+    }
+    
+    if (accessModel === 'one_time' || accessModel === 'subscription') {
+      const priceCents = Math.round(Number(item.basePrice) * 100);
+      
+      if (priceCents > 0) {
+        let customerId = user.stripeCustomerId;
+        if (!customerId) {
+          const customer = await stripe.customers.create({
+            email: user.email || undefined,
+            metadata: { userId }
+          });
+          customerId = customer.id;
+        }
+        
+        const paymentIntent = await stripe.paymentIntents.create({
+          amount: priceCents,
+          currency: 'usd',
+          customer: customerId,
+          metadata: {
+            userId,
+            itemId: itemId.toString(),
+            purchaseType: accessModel
+          }
+        });
+        
+        return res.status(200).json({
+          requiresPayment: true,
+          clientSecret: paymentIntent.client_secret,
+          amount: priceCents / 100,
+          itemId: item.id
+        });
+      }
+      
+      const purchase = await marketplaceService.recordPurchase(userId, itemId, accessModel, 0, 0);
+      return res.status(201).json({ purchase, success: true });
+    }
+    
+    return res.status(400).json({ error: 'Invalid access model' });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.post('/items/:id/confirm-purchase', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = (req.user as any).id;
+    const itemId = parseInt(req.params.id);
+    const { paymentIntentId } = req.body;
+    
+    if (!paymentIntentId) {
+      return res.status(400).json({ error: 'Payment intent ID required' });
+    }
+    
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+    
+    if (paymentIntent.status !== 'succeeded') {
+      return res.status(400).json({ error: 'Payment not completed' });
+    }
+    
+    if (paymentIntent.metadata.userId !== userId || paymentIntent.metadata.itemId !== itemId.toString()) {
+      return res.status(400).json({ error: 'Payment verification failed' });
+    }
+    
+    const item = await marketplaceService.getItemById(itemId);
+    if (!item) {
+      return res.status(404).json({ error: 'Item not found' });
+    }
+    
+    const pricePaid = paymentIntent.amount / 100;
     const purchase = await marketplaceService.recordPurchase(
       userId,
       itemId,
-      purchaseType || 'one_time',
+      item.accessModel,
       pricePaid,
-      creditsUsed || 0
+      0,
+      paymentIntentId
     );
     
-    res.status(201).json({ purchase });
+    res.status(201).json({ purchase, success: true });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
