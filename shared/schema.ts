@@ -6439,6 +6439,32 @@ export const insertAudienceSegmentSchema = createInsertSchema(audienceSegments).
   lastCalculated: true,
 });
 
+// Campaign Conversions - Track purchases, subscriptions, and revenue attributed to campaigns
+export const campaignConversions = pgTable("campaign_conversions", {
+  id: serial("id").primaryKey(),
+  campaignId: integer("campaign_id").notNull().references(() => marketingCampaigns.id, { onDelete: "cascade" }),
+  recipientId: integer("recipient_id").references(() => campaignRecipients.id),
+  userId: varchar("user_id").references(() => users.id),
+  conversionType: varchar("conversion_type", { length: 50 }).notNull(), // 'book_purchase', 'subscription_upgrade', 'book_club_join', 'chapter_purchase', 'tip', 'other'
+  sourceUrl: varchar("source_url", { length: 500 }), // The link clicked that led to conversion
+  bookId: integer("book_id").references(() => books.id), // For book purchases
+  revenueAmount: integer("revenue_amount").default(0), // Amount in cents
+  currency: varchar("currency", { length: 3 }).default("USD"),
+  subscriptionTierBefore: varchar("subscription_tier_before", { length: 50 }),
+  subscriptionTierAfter: varchar("subscription_tier_after", { length: 50 }),
+  metadata: jsonb("metadata").default({}), // Additional conversion data
+  convertedAt: timestamp("converted_at").defaultNow(),
+}, (table) => [
+  index("idx_campaign_conversions_campaign").on(table.campaignId),
+  index("idx_campaign_conversions_type").on(table.conversionType),
+  index("idx_campaign_conversions_user").on(table.userId),
+]);
+
+export const insertCampaignConversionSchema = createInsertSchema(campaignConversions).omit({
+  id: true,
+  convertedAt: true,
+});
+
 // Marketing Automation Types
 export type MarketingCampaign = typeof marketingCampaigns.$inferSelect;
 export type CampaignTemplate = typeof campaignTemplates.$inferSelect;
@@ -6446,6 +6472,7 @@ export type CampaignRecipient = typeof campaignRecipients.$inferSelect;
 export type CampaignAnalytic = typeof campaignAnalytics.$inferSelect;
 export type AbTestVariant = typeof abTestVariants.$inferSelect;
 export type AudienceSegment = typeof audienceSegments.$inferSelect;
+export type CampaignConversion = typeof campaignConversions.$inferSelect;
 
 export type InsertMarketingCampaign = z.infer<typeof insertMarketingCampaignSchema>;
 export type InsertCampaignTemplate = z.infer<typeof insertCampaignTemplateSchema>;
@@ -6453,4 +6480,5 @@ export type InsertCampaignRecipient = z.infer<typeof insertCampaignRecipientSche
 export type InsertCampaignAnalytic = z.infer<typeof insertCampaignAnalyticsSchema>;
 export type InsertAbTestVariant = z.infer<typeof insertAbTestVariantSchema>;
 export type InsertAudienceSegment = z.infer<typeof insertAudienceSegmentSchema>;
+export type InsertCampaignConversion = z.infer<typeof insertCampaignConversionSchema>;
 
