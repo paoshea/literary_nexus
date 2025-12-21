@@ -205,30 +205,34 @@ export class CVService {
     populated = populated.replace(/\{\{linkedin\}\}/g, this.escapeLatex(cvData.personalInfo.linkedin || ''));
     populated = populated.replace(/\{\{summary\}\}/g, this.escapeLatex(cvData.summary || ''));
 
-    const publicationsLatex = cvData.publications.map(pub => {
+    const publicationsItems = cvData.publications.map(pub => {
       const details = [pub.publisher, pub.publicationDate, pub.isbn ? `ISBN: ${pub.isbn}` : '']
         .filter(Boolean)
         .join(' • ');
       
       return `\\item \\textbf{${this.escapeLatex(pub.title)}}${pub.genre ? ` (${this.escapeLatex(pub.genre)})` : ''} \\\\ ${this.escapeLatex(details)}`;
     }).join('\n');
-    populated = populated.replace(/\{\{publications\}\}/g, publicationsLatex || '\\item No publications listed.');
+    const publicationsLatex = publicationsItems ? `\\begin{itemize}\n${publicationsItems}\n\\end{itemize}` : 'No publications listed.';
+    populated = populated.replace(/\{\{publications\}\}/g, publicationsLatex);
 
-    const awardsLatex = cvData.awards.map(award => {
+    const awardsItems = cvData.awards.map(award => {
       return `\\item \\textbf{${this.escapeLatex(award.name)}}${award.dateEarned ? ` - ${this.escapeLatex(award.dateEarned)}` : ''} \\\\ ${this.escapeLatex(award.description)}`;
     }).join('\n');
-    populated = populated.replace(/\{\{awards\}\}/g, awardsLatex || '\\item No awards listed.');
+    const awardsLatex = awardsItems ? `\\begin{itemize}\n${awardsItems}\n\\end{itemize}` : 'No awards listed.';
+    populated = populated.replace(/\{\{awards\}\}/g, awardsLatex);
 
-    const experienceLatex = cvData.experience.map(exp => {
+    const experienceItems = cvData.experience.map(exp => {
       const dates = [exp.startDate, exp.endDate || 'Present'].filter(Boolean).join(' - ');
       return `\\item \\textbf{${this.escapeLatex(exp.title)}} \\\\ ${exp.organization ? this.escapeLatex(exp.organization) + ' \\\\ ' : ''}${dates ? this.escapeLatex(dates) + ' \\\\ ' : ''}${exp.description ? this.escapeLatex(exp.description) : ''}`;
     }).join('\n');
-    populated = populated.replace(/\{\{experience\}\}/g, experienceLatex || '\\item No experience listed.');
+    const experienceLatex = experienceItems ? `\\begin{itemize}\n${experienceItems}\n\\end{itemize}` : 'No experience listed.';
+    populated = populated.replace(/\{\{experience\}\}/g, experienceLatex);
 
-    const educationLatex = cvData.education.map(edu => {
+    const educationItems = cvData.education.map(edu => {
       return `\\item \\textbf{${this.escapeLatex(edu.degree)}} \\\\ ${this.escapeLatex(edu.institution)}${edu.graduationDate ? ' \\\\ ' + this.escapeLatex(edu.graduationDate) : ''}${edu.field ? ' \\\\ ' + this.escapeLatex(edu.field) : ''}`;
     }).join('\n');
-    populated = populated.replace(/\{\{education\}\}/g, educationLatex || '\\item No education listed.');
+    const educationLatex = educationItems ? `\\begin{itemize}\n${educationItems}\n\\end{itemize}` : 'No education listed.';
+    populated = populated.replace(/\{\{education\}\}/g, educationLatex);
 
     const skillsLatex = cvData.skills.map(skill => this.escapeLatex(skill)).join(', ');
     populated = populated.replace(/\{\{skills\}\}/g, skillsLatex || 'No skills listed.');
