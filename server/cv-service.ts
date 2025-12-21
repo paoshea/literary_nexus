@@ -249,17 +249,33 @@ export class CVService {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-'));
     const texFile = path.join(tempDir, 'cv.tex');
     const pdfFile = path.join(tempDir, 'cv.pdf');
+    const logFile = path.join(tempDir, 'cv.log');
 
     try {
       const populatedLatex = this.populateTemplate(latexTemplate, cvData, customization);
       
       fs.writeFileSync(texFile, populatedLatex, 'utf8');
 
-      execSync(`pdflatex -interaction=nonstopmode -output-directory="${tempDir}" "${texFile}"`, {
-        cwd: tempDir,
-        stdio: 'pipe',
-        timeout: 30000,
-      });
+      try {
+        execSync(`pdflatex -interaction=nonstopmode -output-directory="${tempDir}" "${texFile}"`, {
+          cwd: tempDir,
+          stdio: 'pipe',
+          timeout: 30000,
+        });
+      } catch (execError: any) {
+        let errorDetails = execError.message;
+        if (fs.existsSync(logFile)) {
+          const logContent = fs.readFileSync(logFile, 'utf8');
+          const errorLines = logContent.split('\n').filter((line: string) => 
+            line.includes('!') || line.includes('Error') || line.includes('error')
+          ).slice(0, 10).join('\n');
+          if (errorLines) {
+            errorDetails = errorLines;
+          }
+        }
+        console.error('LaTeX compilation error details:', errorDetails);
+        throw new Error(errorDetails);
+      }
 
       if (!fs.existsSync(pdfFile)) {
         throw new Error('PDF generation failed - output file not created');
