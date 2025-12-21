@@ -100,7 +100,8 @@ export default function Home() {
       let targetBookId;
       
       if (isFoundingMember) {
-        // Find collaborative Family Book
+        // For founding members, use the shared Family Book (ID 12)
+        // First check in local stories, then fall back to the known Family Book ID
         const familyBook = Array.isArray(stories) ? stories.find((story: any) => 
           story.template === 'quote_book' && 
           story.title?.toLowerCase().includes('family')
@@ -108,10 +109,11 @@ export default function Home() {
         
         if (familyBook) {
           targetBookId = familyBook.id;
-          console.log('📚 Using existing Family Book:', targetBookId);
+          console.log('📚 Using Family Book from stories:', targetBookId);
         } else {
-          console.log('❌ Family Book not found for founding member');
-          throw new Error('Family Book not found');
+          // Use the known Family Book ID (12) directly for founding members
+          targetBookId = 12;
+          console.log('📚 Using shared Family Book ID:', targetBookId);
         }
       } else {
         // Regular users: use existing quote book or create new one
