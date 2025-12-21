@@ -85,6 +85,7 @@ export default function CVBuilder() {
   const [cvTitle, setCVTitle] = useState('');
   const [editMode, setEditMode] = useState(false);
   const [editingCVId, setEditingCVId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState('create');
 
   const { data: templates = [], isLoading: templatesLoading } = useQuery<CVTemplate[]>({
     queryKey: ['/api/cv/templates/tier'],
@@ -105,9 +106,10 @@ export default function CVBuilder() {
       return await response.json();
     },
     onSuccess: () => {
-      toast({ title: 'Success', description: 'CV created successfully!' });
+      toast({ title: 'Success', description: 'CV created successfully! View it in the My CVs tab.' });
       queryClient.invalidateQueries({ queryKey: ['/api/cv/documents'] });
       resetForm();
+      setActiveTab('manage');
     },
     onError: (error: any) => {
       const message = error?.message || 'Failed to create CV';
@@ -266,7 +268,7 @@ export default function CVBuilder() {
           </p>
         </div>
 
-        <Tabs defaultValue="create" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="grid w-full grid-cols-2 lg:w-auto">
             <TabsTrigger value="create" data-testid="tab-create-cv">
               <Plus className="w-4 h-4 mr-2" />
@@ -667,7 +669,7 @@ export default function CVBuilder() {
                   <p className="text-gray-600 dark:text-gray-400 mb-4">
                     Create your first professional CV to get started
                   </p>
-                  <Button onClick={() => document.querySelector('[value="create"]')?.dispatchEvent(new Event('click'))} data-testid="button-create-first-cv">
+                  <Button onClick={() => setActiveTab('create')} data-testid="button-create-first-cv">
                     <Plus className="w-4 h-4 mr-2" />
                     Create New CV
                   </Button>
