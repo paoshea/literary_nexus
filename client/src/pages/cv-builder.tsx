@@ -101,7 +101,7 @@ export default function CVBuilder() {
 
   const createCVMutation = useMutation({
     mutationFn: async (data: { templateId: number; title: string; contentData: CVData }) => {
-      return await apiRequest('/api/cv/documents', 'POST', data);
+      return await apiRequest('POST', '/api/cv/documents', data);
     },
     onSuccess: () => {
       toast({ title: 'Success', description: 'CV created successfully!' });
@@ -115,7 +115,7 @@ export default function CVBuilder() {
 
   const generatePDFMutation = useMutation({
     mutationFn: async (cvId: number) => {
-      return await apiRequest(`/api/cv/documents/${cvId}/generate`, 'POST');
+      return await apiRequest('POST', `/api/cv/documents/${cvId}/generate`);
     },
     onSuccess: (data: any) => {
       toast({ title: 'Success', description: 'PDF generated successfully!' });
@@ -131,7 +131,7 @@ export default function CVBuilder() {
 
   const deleteCVMutation = useMutation({
     mutationFn: async (cvId: number) => {
-      return await apiRequest(`/api/cv/documents/${cvId}`, 'DELETE');
+      return await apiRequest('DELETE', `/api/cv/documents/${cvId}`);
     },
     onSuccess: () => {
       toast({ title: 'Success', description: 'CV deleted successfully!' });
