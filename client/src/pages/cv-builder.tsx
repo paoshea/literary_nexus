@@ -101,21 +101,24 @@ export default function CVBuilder() {
 
   const createCVMutation = useMutation({
     mutationFn: async (data: { templateId: number; title: string; contentData: CVData }) => {
-      return await apiRequest('POST', '/api/cv/documents', data);
+      const response = await apiRequest('POST', '/api/cv/documents', data);
+      return await response.json();
     },
     onSuccess: () => {
       toast({ title: 'Success', description: 'CV created successfully!' });
       queryClient.invalidateQueries({ queryKey: ['/api/cv/documents'] });
       resetForm();
     },
-    onError: () => {
-      toast({ title: 'Error', description: 'Failed to create CV', variant: 'destructive' });
+    onError: (error: any) => {
+      const message = error?.message || 'Failed to create CV';
+      toast({ title: 'Error', description: message, variant: 'destructive' });
     },
   });
 
   const generatePDFMutation = useMutation({
     mutationFn: async (cvId: number) => {
-      return await apiRequest('POST', `/api/cv/documents/${cvId}/generate`);
+      const response = await apiRequest('POST', `/api/cv/documents/${cvId}/generate`);
+      return await response.json();
     },
     onSuccess: (data: any) => {
       toast({ title: 'Success', description: 'PDF generated successfully!' });
@@ -124,21 +127,24 @@ export default function CVBuilder() {
         window.open(data.pdfPath, '_blank');
       }
     },
-    onError: () => {
-      toast({ title: 'Error', description: 'Failed to generate PDF', variant: 'destructive' });
+    onError: (error: any) => {
+      const message = error?.message || 'Failed to generate PDF';
+      toast({ title: 'Error', description: message, variant: 'destructive' });
     },
   });
 
   const deleteCVMutation = useMutation({
     mutationFn: async (cvId: number) => {
-      return await apiRequest('DELETE', `/api/cv/documents/${cvId}`);
+      const response = await apiRequest('DELETE', `/api/cv/documents/${cvId}`);
+      return await response.json();
     },
     onSuccess: () => {
       toast({ title: 'Success', description: 'CV deleted successfully!' });
       queryClient.invalidateQueries({ queryKey: ['/api/cv/documents'] });
     },
-    onError: () => {
-      toast({ title: 'Error', description: 'Failed to delete CV', variant: 'destructive' });
+    onError: (error: any) => {
+      const message = error?.message || 'Failed to delete CV';
+      toast({ title: 'Error', description: message, variant: 'destructive' });
     },
   });
 
