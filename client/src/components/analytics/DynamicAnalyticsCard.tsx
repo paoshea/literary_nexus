@@ -145,18 +145,34 @@ export default function DynamicAnalyticsCard({
   className
 }: DynamicAnalyticsCardProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline, setIsOnline] = useState(() => 
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
 
   useEffect(() => {
-    // Monitor connection status for live metrics
+    // Set initial state from navigator.onLine
+    setIsOnline(navigator.onLine);
+    
+    // Listen for online/offline events
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    // Also check periodically for live metrics
+    let interval: NodeJS.Timeout | undefined;
     if (metric.isLive) {
-      const interval = setInterval(() => {
-        // Simple check - in real implementation, this would check WebSocket connection
+      interval = setInterval(() => {
         setIsOnline(navigator.onLine);
       }, 5000);
-
-      return () => clearInterval(interval);
     }
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      if (interval) clearInterval(interval);
+    };
   }, [metric.isLive]);
 
   const handleRefresh = async () => {

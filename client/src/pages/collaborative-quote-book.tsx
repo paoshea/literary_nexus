@@ -1284,15 +1284,21 @@ export default function CollaborativeQuoteBookWorking() {
                     <div className="flex flex-wrap gap-3 sm:gap-6 text-xs sm:text-sm text-blue-200">
                       <div className="flex items-center gap-1">
                         <BookOpen className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span>{selectedBook?.stats?.totalQuotes || 0} quotes</span>
+                        <span data-testid="stat-quotes">
+                          {booksLoading ? '—' : (selectedBook?.stats?.totalQuotes ?? 0)} quotes
+                        </span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Users className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span>{selectedBook?.collaborators?.length || 0} collaborators</span>
+                        <span data-testid="stat-collaborators">
+                          {booksLoading ? '—' : (selectedBook?.collaborators?.length ?? 1)} collaborators
+                        </span>
                       </div>
                       <div className="flex items-center gap-1">
                         <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span>{selectedBook?.stats?.weeklyActivity || 0} this week</span>
+                        <span data-testid="stat-weekly">
+                          {booksLoading ? '—' : (selectedBook?.stats?.weeklyActivity ?? 0)} this week
+                        </span>
                       </div>
                     </div>
                   </div>

@@ -17,13 +17,13 @@ export interface MobileGamificationState {
 }
 
 export const useMobileGamification = () => {
-  const [state, setState] = useState<MobileGamificationState>({
-    isOffline: false,
+  const [state, setState] = useState<MobileGamificationState>(() => ({
+    isOffline: typeof navigator !== 'undefined' ? !navigator.onLine : false,
     pendingActions: [],
     hapticEnabled: true,
     reducedMotion: false,
     touchTargetSize: 44 // WCAG 2.1 AA minimum
-  });
+  }));
   const { toast } = useToast();
 
   // Initialize mobile preferences
