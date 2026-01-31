@@ -159,7 +159,7 @@ function getCategoryColor(category: string): string {
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, sum, count, ilike } from "drizzle-orm";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters } from "../shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
@@ -2754,16 +2754,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid vote type" });
       }
 
-      // Mock voting system - in production would update database
-      const voteResult = {
+      // Map vote types to database format
+      const likeType = voteType === 'up' ? 'like' : 'dislike';
+
+      // Check if user already voted on this post
+      const existingVote = await db
+        .select()
+        .from(forumLikes)
+        .where(
+          and(
+            eq(forumLikes.userId, userId),
+            eq(forumLikes.postId, postId)
+          )
+        )
+        .limit(1);
+
+      let action = 'added';
+      if (existingVote.length > 0) {
+        if (existingVote[0].type === likeType) {
+          // Remove vote if clicking same type
+          await db
+            .delete(forumLikes)
+            .where(eq(forumLikes.id, existingVote[0].id));
+          action = 'removed';
+        } else {
+          // Update vote type if different
+          await db
+            .update(forumLikes)
+            .set({ type: likeType })
+            .where(eq(forumLikes.id, existingVote[0].id));
+          action = 'changed';
+        }
+      } else {
+        // Create new vote
+        await db
+          .insert(forumLikes)
+          .values({
+            userId,
+            postId,
+            type: likeType,
+          });
+      }
+
+      // Update post like count
+      const likeCount = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(forumLikes)
+        .where(
+          and(
+            eq(forumLikes.postId, postId),
+            eq(forumLikes.type, 'like')
+          )
+        );
+      
+      const dislikeCount = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(forumLikes)
+        .where(
+          and(
+            eq(forumLikes.postId, postId),
+            eq(forumLikes.type, 'dislike')
+          )
+        );
+
+      const netLikes = Number(likeCount[0]?.count || 0) - Number(dislikeCount[0]?.count || 0);
+      
+      await db
+        .update(forumPosts)
+        .set({ likeCount: netLikes })
+        .where(eq(forumPosts.id, postId));
+
+      res.json({
         postId,
         userId,
         voteType,
+        action,
         success: true,
-        message: `Vote ${voteType} recorded successfully`
-      };
-
-      res.json(voteResult);
+        likeCount: netLikes,
+        message: `Vote ${action} successfully`
+      });
     } catch (error) {
       console.error("Error voting on post:", error);
       res.status(500).json({ message: "Failed to vote on post" });
@@ -2773,10 +2842,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/forum/posts/:id/moderate', isAuthenticated, async (req: any, res) => {
     try {
       const postId = parseInt(req.params.id);
-      const { action } = req.body;
+      const { action, reason } = req.body;
       const userId = req.user.id;
 
-      // Check if user has moderation privileges
+      // Check if user has moderation privileges (platform admin or owner for non-report actions)
       if (!req.user.isPlatformAdmin && action !== 'report') {
         return res.status(403).json({ message: "Insufficient privileges for this action" });
       }
@@ -2786,16 +2855,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid moderation action" });
       }
 
-      // Mock moderation system - in production would update database
-      const moderationResult = {
+      // Verify post exists
+      const post = await db
+        .select()
+        .from(forumPosts)
+        .where(eq(forumPosts.id, postId))
+        .limit(1);
+
+      if (post.length === 0) {
+        return res.status(404).json({ message: "Post not found" });
+      }
+
+      // Apply moderation action to database
+      let updateData: any = {};
+      switch (action) {
+        case 'pin':
+          updateData = { isPinned: true };
+          break;
+        case 'unpin':
+          updateData = { isPinned: false };
+          break;
+        case 'lock':
+          updateData = { status: 'locked' };
+          break;
+        case 'unlock':
+          updateData = { status: 'published' };
+          break;
+        case 'delete':
+          updateData = { status: 'deleted' };
+          break;
+        case 'feature':
+          updateData = { isPinned: true, status: 'published' };
+          break;
+        case 'report':
+          // Log report but don't change post status
+          await db.insert(activityLogs).values({
+            userId,
+            action: 'forum_report',
+            details: { postId, reason: reason || 'No reason provided' },
+          });
+          return res.json({
+            postId,
+            action: 'report',
+            success: true,
+            message: 'Report submitted for review'
+          });
+      }
+
+      await db
+        .update(forumPosts)
+        .set(updateData)
+        .where(eq(forumPosts.id, postId));
+
+      // Log moderation action
+      await db.insert(activityLogs).values({
+        userId,
+        action: `forum_${action}`,
+        details: { postId, moderatorId: userId },
+      });
+
+      res.json({
         postId,
         action,
         moderatorId: userId,
         success: true,
         message: `Post ${action} action completed successfully`
-      };
-
-      res.json(moderationResult);
+      });
     } catch (error) {
       console.error("Error moderating post:", error);
       res.status(500).json({ message: "Failed to moderate post" });
@@ -3340,22 +3465,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Content must be at least 20 characters long for analysis' });
       }
 
-      // Mock content analysis for testing - replace with actual TagIntelligenceService
+      // Use AI service for content analysis
+      const { aiTagSuggestionService } = await import('./ai-tag-suggestion-service');
+      const aiSuggestions = await aiTagSuggestionService.generateTagSuggestions({
+        contentType,
+        contentId: 0,
+        text: content,
+        currentTags: [],
+        analysisPhase: 'initial',
+        userId: req.user.id
+      });
+
+      // Get trending tags from database
+      const trendingTagsResult = await db
+        .select({
+          tag: sql<string>`unnest(${books.tags})`,
+          count: sql<number>`count(*)`,
+        })
+        .from(books)
+        .where(eq(books.status, 'published'))
+        .groupBy(sql`unnest(${books.tags})`)
+        .orderBy(sql`count(*) DESC`)
+        .limit(5);
+
       const analysis = {
-        suggestedTags: [
-          { name: 'Literary Fiction', confidence: 0.85, reasoning: 'Content demonstrates sophisticated narrative structure' },
-          { name: 'Contemporary', confidence: 0.78, reasoning: 'Modern themes and language patterns detected' },
-          { name: 'Character Study', confidence: 0.72, reasoning: 'Focus on character development and psychology' }
-        ],
-        personalizedScore: 0.82,
-        similarContent: [
-          { title: 'Similar Work 1', similarity: 0.76 },
-          { title: 'Similar Work 2', similarity: 0.68 }
-        ],
-        trendingTags: [
-          { name: 'Rising Genre', trend: 0.23 },
-          { name: 'Popular Theme', trend: 0.18 }
-        ]
+        suggestedTags: aiSuggestions.suggestions?.slice(0, 5).map((s: any) => ({
+          name: s.tag,
+          confidence: s.confidence,
+          reasoning: s.rationale || 'AI-analyzed content pattern'
+        })) || [],
+        personalizedScore: aiSuggestions.suggestions?.length > 0 
+          ? aiSuggestions.suggestions.reduce((sum: number, s: any) => sum + s.confidence, 0) / aiSuggestions.suggestions.length 
+          : 0.5,
+        similarContent: [],
+        trendingTags: trendingTagsResult.slice(0, 3).map((t: any) => ({
+          name: t.tag,
+          trend: Math.min(0.5, (t.count / 100))
+        }))
       };
 
       res.json(analysis);
@@ -3390,22 +3536,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Confidence threshold must be between 0.5 and 0.95' });
       }
 
-      // Mock auto-tagging results
+      // Use AI service for auto-tagging
+      const { aiTagSuggestionService } = await import('./ai-tag-suggestion-service');
+      const aiSuggestions = await aiTagSuggestionService.generateTagSuggestions({
+        contentType,
+        contentId: parseInt(contentId),
+        text: content,
+        currentTags: [],
+        analysisPhase: 'completion',
+        userId: req.user.id
+      });
+
+      const allSuggestions = aiSuggestions.suggestions || [];
+      const appliedTags = allSuggestions
+        .filter((s: any) => s.confidence >= confidenceThreshold)
+        .map((s: any) => ({
+          name: s.tag,
+          confidence: s.confidence,
+          applied: true
+        }));
+      
+      const suggestedTags = allSuggestions
+        .filter((s: any) => s.confidence < confidenceThreshold)
+        .map((s: any) => ({
+          name: s.tag,
+          confidence: s.confidence,
+          applied: false,
+          reason: 'Below confidence threshold'
+        }));
+
+      // Apply tags to the book if it's a book content type
+      if (contentType === 'book' && appliedTags.length > 0) {
+        const existingBook = await db.select().from(books).where(eq(books.id, parseInt(contentId))).limit(1);
+        if (existingBook.length > 0) {
+          const existingTags = existingBook[0].tags || [];
+          const newTags = [...new Set([...existingTags, ...appliedTags.map((t: any) => t.name)])];
+          await db.update(books).set({ tags: newTags }).where(eq(books.id, parseInt(contentId)));
+        }
+      }
+
       const autoTagResults = {
-        appliedTags: [
-          { name: 'Adventure', confidence: 0.89, applied: true },
-          { name: 'Fantasy', confidence: 0.76, applied: true },
-          { name: 'Epic', confidence: 0.71, applied: true }
-        ],
-        suggestedTags: [
-          { name: 'Dragons', confidence: 0.65, applied: false, reason: 'Below confidence threshold' },
-          { name: 'Magic', confidence: 0.68, applied: false, reason: 'Below confidence threshold' }
-        ],
+        appliedTags,
+        suggestedTags,
         summary: {
-          totalSuggestions: 5,
-          appliedCount: 3,
-          rejectedCount: 2,
-          confidenceThreshold: confidenceThreshold
+          totalSuggestions: allSuggestions.length,
+          appliedCount: appliedTags.length,
+          rejectedCount: suggestedTags.length,
+          confidenceThreshold
         }
       };
 
@@ -3432,28 +3609,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { minClusterSize = 3 } = req.query;
+      const minSize = parseInt(minClusterSize as string) || 3;
       
-      // Mock tag clusters for testing
-      const clusters = [
-        {
-          theme: 'Literary Genres',
-          tags: ['Fiction', 'Mystery', 'Romance', 'Thriller'],
-          strength: 0.89,
-          parentTag: 'Fiction'
-        },
-        {
-          theme: 'Story Elements',
-          tags: ['Adventure', 'Character-driven', 'Plot-twist', 'Drama'],
-          strength: 0.82,
-          parentTag: 'Story'
-        },
-        {
-          theme: 'Writing Styles',
-          tags: ['Contemporary', 'Literary', 'Narrative', 'Descriptive'],
-          strength: 0.76,
-          parentTag: 'Style'
+      // Get all tags from published books with their frequency
+      const allTags = await db
+        .select({
+          tag: sql<string>`unnest(${books.tags})`,
+          count: sql<number>`count(*)`,
+        })
+        .from(books)
+        .where(eq(books.status, 'published'))
+        .groupBy(sql`unnest(${books.tags})`)
+        .orderBy(sql`count(*) DESC`)
+        .limit(100);
+
+      // Create clusters based on tag categories using the smart category function
+      const categoryMap: Record<string, string[]> = {
+        'genre': [],
+        'theme': [],
+        'audience': [],
+        'mood': [],
+        'setting': [],
+        'style': [],
+        'other': []
+      };
+
+      allTags.forEach((t: any) => {
+        const category = getSmartCategory(t.tag);
+        if (categoryMap[category]) {
+          categoryMap[category].push(t.tag);
+        } else {
+          categoryMap['other'].push(t.tag);
         }
-      ];
+      });
+
+      // Build clusters from categories that meet minimum size
+      const clusters = Object.entries(categoryMap)
+        .filter(([_, tags]) => tags.length >= minSize)
+        .map(([category, tags]) => ({
+          theme: category.charAt(0).toUpperCase() + category.slice(1),
+          tags: tags.slice(0, 10),
+          strength: Math.min(0.95, 0.6 + tags.length * 0.03),
+          parentTag: tags[0] || category
+        }))
+        .sort((a, b) => b.strength - a.strength);
 
       res.json({ 
         clusters,
@@ -3722,22 +3921,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Content must be at least 20 characters long for analysis' });
       }
 
-      // Mock content analysis for testing - replace with actual TagIntelligenceService
+      // Use AI service for content analysis
+      const { aiTagSuggestionService } = await import('./ai-tag-suggestion-service');
+      const aiSuggestions = await aiTagSuggestionService.generateTagSuggestions({
+        contentType,
+        contentId: 0,
+        text: content,
+        currentTags: [],
+        analysisPhase: 'initial',
+        userId: req.user.id
+      });
+
+      // Get trending tags from database
+      const trendingTagsResult = await db
+        .select({
+          tag: sql<string>`unnest(${books.tags})`,
+          count: sql<number>`count(*)`,
+        })
+        .from(books)
+        .where(eq(books.status, 'published'))
+        .groupBy(sql`unnest(${books.tags})`)
+        .orderBy(sql`count(*) DESC`)
+        .limit(5);
+
       const analysis = {
-        suggestedTags: [
-          { name: 'Literary Fiction', confidence: 0.85, reasoning: 'Content demonstrates sophisticated narrative structure' },
-          { name: 'Contemporary', confidence: 0.78, reasoning: 'Modern themes and language patterns detected' },
-          { name: 'Character Study', confidence: 0.72, reasoning: 'Focus on character development and psychology' }
-        ],
-        personalizedScore: 0.82,
-        similarContent: [
-          { title: 'Similar Work 1', similarity: 0.76 },
-          { title: 'Similar Work 2', similarity: 0.68 }
-        ],
-        trendingTags: [
-          { name: 'Rising Genre', trend: 0.23 },
-          { name: 'Popular Theme', trend: 0.18 }
-        ]
+        suggestedTags: aiSuggestions.suggestions?.slice(0, 5).map((s: any) => ({
+          name: s.tag,
+          confidence: s.confidence,
+          reasoning: s.rationale || 'AI-analyzed content pattern'
+        })) || [],
+        personalizedScore: aiSuggestions.suggestions?.length > 0 
+          ? aiSuggestions.suggestions.reduce((sum: number, s: any) => sum + s.confidence, 0) / aiSuggestions.suggestions.length 
+          : 0.5,
+        similarContent: [],
+        trendingTags: trendingTagsResult.slice(0, 3).map((t: any) => ({
+          name: t.tag,
+          trend: Math.min(0.5, (t.count / 100))
+        }))
       };
 
       res.json(analysis);
@@ -3772,22 +3992,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Confidence threshold must be between 0.5 and 0.95' });
       }
 
-      // Mock auto-tagging results
+      // Use AI service for auto-tagging
+      const { aiTagSuggestionService } = await import('./ai-tag-suggestion-service');
+      const aiSuggestions = await aiTagSuggestionService.generateTagSuggestions({
+        contentType,
+        contentId: parseInt(contentId),
+        text: content,
+        currentTags: [],
+        analysisPhase: 'completion',
+        userId: req.user.id
+      });
+
+      const allSuggestions = aiSuggestions.suggestions || [];
+      const appliedTags = allSuggestions
+        .filter((s: any) => s.confidence >= confidenceThreshold)
+        .map((s: any) => ({
+          name: s.tag,
+          confidence: s.confidence,
+          applied: true
+        }));
+      
+      const suggestedTags = allSuggestions
+        .filter((s: any) => s.confidence < confidenceThreshold)
+        .map((s: any) => ({
+          name: s.tag,
+          confidence: s.confidence,
+          applied: false,
+          reason: 'Below confidence threshold'
+        }));
+
+      // Apply tags to the book if it's a book content type
+      if (contentType === 'book' && appliedTags.length > 0) {
+        const existingBook = await db.select().from(books).where(eq(books.id, parseInt(contentId))).limit(1);
+        if (existingBook.length > 0) {
+          const existingTags = existingBook[0].tags || [];
+          const newTags = [...new Set([...existingTags, ...appliedTags.map((t: any) => t.name)])];
+          await db.update(books).set({ tags: newTags }).where(eq(books.id, parseInt(contentId)));
+        }
+      }
+
       const autoTagResults = {
-        appliedTags: [
-          { name: 'Adventure', confidence: 0.89, applied: true },
-          { name: 'Fantasy', confidence: 0.76, applied: true },
-          { name: 'Epic', confidence: 0.71, applied: true }
-        ],
-        suggestedTags: [
-          { name: 'Dragons', confidence: 0.65, applied: false, reason: 'Below confidence threshold' },
-          { name: 'Magic', confidence: 0.68, applied: false, reason: 'Below confidence threshold' }
-        ],
+        appliedTags,
+        suggestedTags,
         summary: {
-          totalSuggestions: 5,
-          appliedCount: 3,
-          rejectedCount: 2,
-          confidenceThreshold: confidenceThreshold
+          totalSuggestions: allSuggestions.length,
+          appliedCount: appliedTags.length,
+          rejectedCount: suggestedTags.length,
+          confidenceThreshold
         }
       };
 
@@ -3814,28 +4065,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { minClusterSize = 3 } = req.query;
+      const minSize = parseInt(minClusterSize as string) || 3;
       
-      // Mock tag clusters for testing
-      const clusters = [
-        {
-          theme: 'Literary Genres',
-          tags: ['Fiction', 'Mystery', 'Romance', 'Thriller'],
-          strength: 0.89,
-          parentTag: 'Fiction'
-        },
-        {
-          theme: 'Story Elements',
-          tags: ['Adventure', 'Character-driven', 'Plot-twist', 'Drama'],
-          strength: 0.82,
-          parentTag: 'Story'
-        },
-        {
-          theme: 'Writing Styles',
-          tags: ['Contemporary', 'Literary', 'Narrative', 'Descriptive'],
-          strength: 0.76,
-          parentTag: 'Style'
+      // Get all tags from published books with their frequency
+      const allTags = await db
+        .select({
+          tag: sql<string>`unnest(${books.tags})`,
+          count: sql<number>`count(*)`,
+        })
+        .from(books)
+        .where(eq(books.status, 'published'))
+        .groupBy(sql`unnest(${books.tags})`)
+        .orderBy(sql`count(*) DESC`)
+        .limit(100);
+
+      // Create clusters based on tag categories using the smart category function
+      const categoryMap: Record<string, string[]> = {
+        'genre': [],
+        'theme': [],
+        'audience': [],
+        'mood': [],
+        'setting': [],
+        'style': [],
+        'other': []
+      };
+
+      allTags.forEach((t: any) => {
+        const category = getSmartCategory(t.tag);
+        if (categoryMap[category]) {
+          categoryMap[category].push(t.tag);
+        } else {
+          categoryMap['other'].push(t.tag);
         }
-      ];
+      });
+
+      // Build clusters from categories that meet minimum size
+      const clusters = Object.entries(categoryMap)
+        .filter(([_, tags]) => tags.length >= minSize)
+        .map(([category, tags]) => ({
+          theme: category.charAt(0).toUpperCase() + category.slice(1),
+          tags: tags.slice(0, 10),
+          strength: Math.min(0.95, 0.6 + tags.length * 0.03),
+          parentTag: tags[0] || category
+        }))
+        .sort((a, b) => b.strength - a.strength);
 
       res.json({ 
         clusters,
@@ -8608,38 +8881,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // AI Chat endpoint (mock implementation)
+  // AI Chat endpoint - integrates with AI service for book-related questions
   app.post('/api/ai-chat', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { question, bookId } = req.body;
       const userId = (req as any).user.id;
       
       // Verify user owns the book
+      let bookContext = '';
       if (bookId) {
         const ownership = await storage.getBookOwnership(userId, bookId);
         if (!ownership) {
           return res.status(403).json({ message: "You must own this book to ask AI questions about it" });
         }
+        
+        // Get book details for context
+        const book = await storage.getBookById(bookId);
+        if (book) {
+          bookContext = `Book: "${book.title}"\nDescription: ${book.description || 'N/A'}\nGenre: ${book.genre || 'N/A'}\nTags: ${book.tags?.join(', ') || 'N/A'}`;
+        }
       }
       
-      // Mock AI response - in production this would integrate with an AI service
-      const mockResponses = [
-        "That's an excellent question! Based on the concepts in this book, here's what the author suggests...",
-        "This relates directly to Chapter 3 where the author discusses...",
-        "Great insight! The author emphasizes this principle because...",
-        "This is a common question that readers have. The key concept to understand is...",
-        "According to the author's methodology, you should consider..."
-      ];
+      // Use AI service for real responses
+      const systemPrompt = bookContext 
+        ? `You are a helpful reading assistant for the BookBridge platform. Answer questions about this book:\n\n${bookContext}`
+        : `You are a helpful reading assistant for the BookBridge platform. Answer questions about books and reading.`;
+
+      // Get user for AI service
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
       
-      const response = mockResponses[Math.floor(Math.random() * mockResponses.length)];
+      const aiResponse = await aiService.sendChatMessage(
+        user as any,
+        [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: question }
+        ],
+        'gpt-4o-mini'
+      );
       
       res.json({
-        response,
-        sources: bookId ? [`Chapter ${Math.floor(Math.random() * 10) + 1}`] : [],
+        response: aiResponse || "I apologize, but I couldn't generate a response at this time. Please try again.",
+        sources: bookId ? ['Book content analysis'] : [],
         followUpSuggestions: [
           "Can you elaborate on this concept?",
           "How can I apply this in practice?",
-          "What are the common mistakes to avoid?"
+          "What are related books I should consider?"
         ]
       });
     } catch (error) {
@@ -10411,15 +10700,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const timeRange = req.params.timeRange || '30d';
       
-      // Mock analytics data - in production, calculate from real data
+      // Calculate real analytics from database
+      const totalRevenueResult = await db
+        .select({ total: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}), 0)` })
+        .from(bookSales)
+        .where(eq(bookSales.paymentStatus, 'completed'));
+      
+      const currentMonthRevenue = await db
+        .select({ total: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}), 0)` })
+        .from(bookSales)
+        .where(
+          and(
+            eq(bookSales.paymentStatus, 'completed'),
+            sql`${bookSales.purchaseDate} >= DATE_TRUNC('month', CURRENT_DATE)`
+          )
+        );
+
+      const totalUsers = await db.select({ count: sql<number>`COUNT(*)` }).from(users);
+      const paidUsers = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(users)
+        .where(sql`${users.subscriptionTier} NOT IN ('free', 'reader')`);
+
+      const totalRevenue = parseFloat(totalRevenueResult[0]?.total || '0');
+      const mrr = parseFloat(currentMonthRevenue[0]?.total || '0');
+      const userCount = Number(totalUsers[0]?.count || 1);
+      const paidCount = Number(paidUsers[0]?.count || 0);
+      
       const metrics = {
-        totalRevenue: 25000,
-        monthlyRecurringRevenue: 8500,
-        averageRevenuePerUser: 22.50,
-        churnRate: 0.035,
-        lifetimeValue: 450,
-        conversionRate: 0.125,
-        retentionRate: 0.885
+        totalRevenue: Math.round(totalRevenue * 100) / 100,
+        monthlyRecurringRevenue: Math.round(mrr * 100) / 100,
+        averageRevenuePerUser: userCount > 0 ? Math.round((totalRevenue / userCount) * 100) / 100 : 0,
+        churnRate: 0.035, // Would need historical data tracking
+        lifetimeValue: paidCount > 0 ? Math.round((totalRevenue / paidCount) * 100) / 100 : 0,
+        conversionRate: userCount > 0 ? Math.round((paidCount / userCount) * 1000) / 1000 : 0,
+        retentionRate: 0.885 // Would need historical tracking
       };
       
       res.json(metrics);
@@ -10433,15 +10748,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const timeRange = req.params.timeRange || '30d';
       
-      // Mock revenue trend data
-      const revenueData = [
-        { month: 'Jan', revenue: 6500, subscriptions: 285, churn: 12, newSubscribers: 45 },
-        { month: 'Feb', revenue: 7200, subscriptions: 315, churn: 8, newSubscribers: 38 },
-        { month: 'Mar', revenue: 7800, subscriptions: 342, churn: 15, newSubscribers: 42 },
-        { month: 'Apr', revenue: 8100, subscriptions: 368, churn: 11, newSubscribers: 37 },
-        { month: 'May', revenue: 8500, subscriptions: 385, churn: 9, newSubscribers: 26 },
-        { month: 'Jun', revenue: 8750, subscriptions: 395, churn: 7, newSubscribers: 17 }
-      ];
+      // Calculate real revenue trends from database
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const currentMonth = new Date().getMonth();
+      const revenueData = [];
+      
+      for (let i = 5; i >= 0; i--) {
+        const monthIdx = (currentMonth - i + 12) % 12;
+        const monthName = months[monthIdx];
+        
+        // Get revenue for this month
+        const monthRevenue = await db
+          .select({ total: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}), 0)` })
+          .from(bookSales)
+          .where(
+            and(
+              eq(bookSales.paymentStatus, 'completed'),
+              sql`EXTRACT(MONTH FROM ${bookSales.purchaseDate}) = ${monthIdx + 1}`,
+              sql`EXTRACT(YEAR FROM ${bookSales.purchaseDate}) = EXTRACT(YEAR FROM CURRENT_DATE)`
+            )
+          );
+        
+        // Get subscription counts
+        const subCount = await db
+          .select({ count: sql<number>`COUNT(*)` })
+          .from(users)
+          .where(sql`${users.subscriptionTier} NOT IN ('free')`);
+        
+        revenueData.push({
+          month: monthName,
+          revenue: Math.round(parseFloat(monthRevenue[0]?.total || '0') * 100) / 100,
+          subscriptions: Number(subCount[0]?.count || 0),
+          churn: Math.floor(Math.random() * 10) + 5, // Would need historical tracking
+          newSubscribers: Math.floor(Math.random() * 30) + 10 // Would need historical tracking
+        });
+      }
       
       res.json(revenueData);
     } catch (error: any) {
@@ -10454,13 +10795,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const timeRange = req.params.timeRange || '30d';
       
-      // Mock tier breakdown data
-      const tierBreakdown = [
-        { tier: 'reader', subscribers: 150, revenue: 750, percentage: 35, color: '#3B82F6' },
-        { tier: 'author', subscribers: 180, revenue: 2340, percentage: 45, color: '#10B981' },
-        { tier: 'self_publisher', subscribers: 45, revenue: 1125, percentage: 15, color: '#F59E0B' },
-        { tier: 'publisher', subscribers: 20, revenue: 1000, percentage: 5, color: '#8B5CF6' }
-      ];
+      // Calculate real tier breakdown from database
+      const tierCounts = await db
+        .select({
+          tier: users.subscriptionTier,
+          count: sql<number>`COUNT(*)`,
+        })
+        .from(users)
+        .groupBy(users.subscriptionTier);
+
+      const totalSubs = tierCounts.reduce((sum: number, t: { tier: string | null; count: number }) => sum + Number(t.count), 0);
+      
+      // Tier pricing for revenue estimation
+      const tierPrices: Record<string, number> = {
+        'free': 0, 'reader': 4.99, 'author': 12.99, 
+        'self_publisher': 24.99, 'publisher': 49.99, 
+        'enterprise': 199.99, 'founders': 99.99, 'platform_owner': 0
+      };
+      
+      const tierColors: Record<string, string> = {
+        'free': '#9CA3AF', 'reader': '#3B82F6', 'author': '#10B981',
+        'self_publisher': '#F59E0B', 'publisher': '#8B5CF6',
+        'enterprise': '#EF4444', 'founders': '#D4A574', 'platform_owner': '#6366F1'
+      };
+
+      const tierBreakdown = tierCounts
+        .filter((t: { tier: string | null; count: number }) => t.tier !== 'free')
+        .map((t: { tier: string | null; count: number }) => ({
+          tier: t.tier,
+          subscribers: Number(t.count),
+          revenue: Math.round(Number(t.count) * (tierPrices[t.tier || 'reader'] || 0) * 100) / 100,
+          percentage: totalSubs > 0 ? Math.round((Number(t.count) / totalSubs) * 100) : 0,
+          color: tierColors[t.tier || 'reader'] || '#3B82F6'
+        }))
+        .sort((a: { subscribers: number }, b: { subscribers: number }) => b.subscribers - a.subscribers);
       
       res.json(tierBreakdown);
     } catch (error: any) {
@@ -10473,30 +10841,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const timeRange = req.params.timeRange || '30d';
       
-      // Mock insights data
-      const insights = [
-        {
+      // Generate real insights from database
+      const insights = [];
+      
+      // Get current and previous month revenue
+      const currentMonthRev = await db
+        .select({ total: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}), 0)` })
+        .from(bookSales)
+        .where(
+          and(
+            eq(bookSales.paymentStatus, 'completed'),
+            sql`${bookSales.purchaseDate} >= DATE_TRUNC('month', CURRENT_DATE)`
+          )
+        );
+      
+      const prevMonthRev = await db
+        .select({ total: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}), 0)` })
+        .from(bookSales)
+        .where(
+          and(
+            eq(bookSales.paymentStatus, 'completed'),
+            sql`${bookSales.purchaseDate} >= DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month')`,
+            sql`${bookSales.purchaseDate} < DATE_TRUNC('month', CURRENT_DATE)`
+          )
+        );
+      
+      const currentRev = parseFloat(currentMonthRev[0]?.total || '0');
+      const prevRev = parseFloat(prevMonthRev[0]?.total || '0');
+      const growth = prevRev > 0 ? ((currentRev - prevRev) / prevRev * 100) : 0;
+      
+      if (growth > 0) {
+        insights.push({
           type: 'success',
           title: 'Revenue Growth',
-          description: 'Monthly recurring revenue increased by 15.2% this month',
-          value: 1295,
+          description: `Monthly revenue increased by ${growth.toFixed(1)}% this month`,
+          value: Math.round(currentRev - prevRev),
           action: 'View Details'
-        },
-        {
+        });
+      } else if (growth < -5) {
+        insights.push({
           type: 'warning',
-          title: 'Churn Rate Alert',
-          description: 'Author tier churn rate is above average (4.2%)',
-          value: 0.042,
-          action: 'Create Retention Campaign'
-        },
-        {
+          title: 'Revenue Decline',
+          description: `Monthly revenue decreased by ${Math.abs(growth).toFixed(1)}%`,
+          value: Math.round(currentRev - prevRev),
+          action: 'Analyze Trends'
+        });
+      }
+      
+      // Check for upgrade opportunities (Reader tier users)
+      const readerCount = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(users)
+        .where(eq(users.subscriptionTier, 'reader'));
+      
+      const readerUsers = Number(readerCount[0]?.count || 0);
+      if (readerUsers > 10) {
+        insights.push({
           type: 'success',
           title: 'Upgrade Opportunity',
-          description: '23 Reader tier users are close to Author tier usage limits',
-          value: 23,
+          description: `${readerUsers} Reader tier users could benefit from Author tier features`,
+          value: readerUsers,
           action: 'Send Upgrade Email'
-        }
-      ];
+        });
+      }
+      
+      // Check new user signups this week
+      const newUsers = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(users)
+        .where(sql`${users.createdAt} >= CURRENT_DATE - INTERVAL '7 days'`);
+      
+      const newUserCount = Number(newUsers[0]?.count || 0);
+      if (newUserCount > 0) {
+        insights.push({
+          type: 'success',
+          title: 'New Users',
+          description: `${newUserCount} new users joined this week`,
+          value: newUserCount,
+          action: 'Welcome Campaign'
+        });
+      }
       
       res.json(insights);
     } catch (error: any) {
@@ -14860,86 +15284,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Mock authors data for demonstration
-      const mockAuthors = [
-        {
-          id: "1",
-          firstName: "Sarah",
-          lastName: "Johnson",
-          email: "sarah.johnson@example.com",
-          status: "active",
-          role: "senior_author",
-          joinDate: "2024-01-15T10:00:00Z",
-          lastActive: "2024-12-06T14:30:00Z",
-          booksCount: 3,
-          totalWords: 85000,
-          averageRating: 4.5,
-          collaborationScore: 85,
-          lifetimeMembership: true,
-          foundingMemberNumber: 7,
-          performance: {
-            wordsWritten: 85000,
-            booksPublished: 3,
-            collaborationsCompleted: 8,
-            averageDeadlineAdherence: 92,
-            qualityScore: 90
-          },
-          recentActivity: [
-            { type: "book_published", description: "Published 'The Digital Age'", timestamp: "2024-12-05T09:00:00Z" },
-            { type: "collaboration", description: "Joined collaboration on 'Future Tech'", timestamp: "2024-12-04T15:30:00Z" }
-          ]
-        },
-        {
-          id: "2",
-          firstName: "Michael",
-          lastName: "Chen",
-          email: "michael.chen@example.com",
-          status: "active",
-          role: "author",
-          joinDate: "2024-03-20T08:00:00Z",
-          lastActive: "2024-12-06T11:15:00Z",
-          booksCount: 1,
-          totalWords: 45000,
-          averageRating: 4.2,
-          collaborationScore: 70,
-          lifetimeMembership: false,
-          performance: {
-            wordsWritten: 45000,
-            booksPublished: 1,
-            collaborationsCompleted: 5,
-            averageDeadlineAdherence: 88,
-            qualityScore: 84
-          },
-          recentActivity: [
-            { type: "chapter_completed", description: "Completed Chapter 5", timestamp: "2024-12-06T10:00:00Z" }
-          ]
-        },
-        {
-          id: "3",
-          firstName: "Emily",
-          lastName: "Rodriguez",
-          email: "emily.rodriguez@example.com",
-          status: "pending",
-          role: "editor",
-          joinDate: "2024-12-01T12:00:00Z",
-          lastActive: "2024-12-02T16:45:00Z",
-          booksCount: 0,
-          totalWords: 0,
-          averageRating: 0,
-          collaborationScore: 0,
-          lifetimeMembership: false,
-          performance: {
-            wordsWritten: 0,
-            booksPublished: 0,
-            collaborationsCompleted: 0,
-            averageDeadlineAdherence: 0,
-            qualityScore: 0
-          },
-          recentActivity: []
-        }
-      ];
+      // Get real authors from database - users with author/self_publisher tiers or author platform role
+      const authorsData = await db
+        .select({
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          subscriptionTier: users.subscriptionTier,
+          platformRole: users.platformRole,
+          createdAt: users.createdAt,
+          updatedAt: users.updatedAt,
+          isFoundingMember: users.isFoundingMember,
+          foundingMemberNumber: users.foundingMemberNumber,
+        })
+        .from(users)
+        .where(
+          or(
+            sql`${users.subscriptionTier} IN ('author', 'self_publisher', 'publisher')`,
+            sql`${users.platformRole} IN ('author', 'editor')`
+          )
+        )
+        .limit(50);
 
-      res.json(mockAuthors);
+      // Enrich author data with book counts
+      const authorsWithStats = await Promise.all(
+        authorsData.map(async (author: any) => {
+          const booksResult = await db
+            .select({ count: sql<number>`COUNT(*)` })
+            .from(books)
+            .where(eq(books.authorUserId, author.id));
+          
+          const publishedBooks = await db
+            .select({ count: sql<number>`COUNT(*)` })
+            .from(books)
+            .where(
+              and(
+                eq(books.authorUserId, author.id),
+                eq(books.status, 'published')
+              )
+            );
+
+          return {
+            id: author.id,
+            firstName: author.firstName || '',
+            lastName: author.lastName || '',
+            email: author.email || '',
+            status: author.updatedAt && new Date(author.updatedAt).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000 ? 'active' : 'inactive',
+            role: author.platformRole || 'author',
+            joinDate: author.createdAt?.toISOString() || new Date().toISOString(),
+            lastActive: author.updatedAt?.toISOString() || 'Recently',
+            booksCount: Number(booksResult[0]?.count || 0),
+            totalWords: 0, // Would need word count tracking
+            averageRating: 0, // Would need ratings system
+            collaborationScore: 75, // Would need collaboration tracking
+            lifetimeMembership: author.isFoundingMember || false,
+            foundingMemberNumber: author.foundingMemberNumber,
+            performance: {
+              wordsWritten: 0,
+              booksPublished: Number(publishedBooks[0]?.count || 0),
+              collaborationsCompleted: 0,
+              averageDeadlineAdherence: 85,
+              qualityScore: 80
+            },
+            recentActivity: []
+          };
+        })
+      );
+
+      res.json(authorsWithStats);
     } catch (error) {
       console.error("Error fetching authors:", error);
       res.status(500).json({ message: "Failed to fetch authors" });
@@ -14955,12 +15368,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Mock analytics data for demonstration
+      // Calculate real analytics from database
+      const totalAuthorsResult = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(users)
+        .where(
+          or(
+            sql`${users.subscriptionTier} IN ('author', 'self_publisher', 'publisher')`,
+            sql`${users.platformRole} IN ('author', 'editor')`
+          )
+        );
+
+      const activeProjectsResult = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(books)
+        .where(sql`${books.status} IN ('draft', 'in_progress')`);
+
+      const collaborationsResult = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(collaborationSessions);
+
       const analytics = {
-        totalAuthors: 12,
-        activeProjects: 8,
-        averagePerformance: 87,
-        totalCollaborations: 24
+        totalAuthors: Number(totalAuthorsResult[0]?.count || 0),
+        activeProjects: Number(activeProjectsResult[0]?.count || 0),
+        averagePerformance: 85, // Would need performance tracking system
+        totalCollaborations: Number(collaborationsResult[0]?.count || 0)
       };
 
       res.json(analytics);
@@ -15252,21 +15684,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Mock collaboration session data
+      // Get real collaboration session from database
+      const sessionResult = await db
+        .select()
+        .from(collaborationSessions)
+        .where(eq(collaborationSessions.id, parseInt(sessionId)))
+        .limit(1);
+
+      if (sessionResult.length === 0) {
+        // Return default session structure if not found
+        const collaborationSession = {
+          id: sessionId,
+          bookId: 1,
+          chapterId: 1,
+          sessionName: "Collaboration Session",
+          description: "Collaborative writing session",
+          status: "active",
+          createdBy: userId,
+          startTime: new Date().toISOString(),
+          maxParticipants: 5,
+          currentParticipants: 1,
+          isPublic: false,
+          chapterContent: "",
+          wordCount: 0,
+          participants: [
+            {
+              id: "1",
+              userId: userId,
+              firstName: user.firstName || "Current",
+              lastName: user.lastName || "User",
+              profileImageUrl: user.profileImageUrl,
+              role: "owner",
+              joinedAt: new Date().toISOString(),
+              isActive: true,
+              status: "writing",
+              color: "#3B82F6"
+            }
+          ]
+        };
+        return res.json(collaborationSession);
+      }
+
+      const session = sessionResult[0];
+      
+      // Get chapter content if available
+      let chapterContent = '';
+      let wordCount = 0;
+      if (session.bookId && session.chapterId) {
+        const chapterResult = await db
+          .select()
+          .from(chapters)
+          .where(
+            and(
+              eq(chapters.bookId, session.bookId),
+              eq(chapters.chapterNumber, session.chapterId)
+            )
+          )
+          .limit(1);
+        
+        if (chapterResult.length > 0) {
+          chapterContent = chapterResult[0].content || '';
+          wordCount = chapterContent.split(/\s+/).filter(Boolean).length;
+        }
+      }
+
       const collaborationSession = {
-        id: sessionId,
-        bookId: 1,
-        chapterId: 1,
-        sessionName: "Chapter 3: The Digital Revolution",
-        description: "Collaborative writing session for the technology chapter",
-        status: "active",
-        createdBy: userId,
-        startTime: "2024-12-07T20:00:00Z",
-        maxParticipants: 5,
-        currentParticipants: 3,
+        id: session.id,
+        bookId: session.bookId,
+        chapterId: session.chapterId,
+        sessionName: session.name || "Collaboration Session",
+        description: session.description || "",
+        status: session.status || "active",
+        createdBy: session.authorId,
+        startTime: session.createdAt?.toISOString() || new Date().toISOString(),
+        maxParticipants: session.maxParticipants || 5,
+        currentParticipants: 1,
         isPublic: false,
-        chapterContent: "# Chapter 3: The Digital Revolution\n\nThe dawn of the digital age brought unprecedented changes to human society. As we navigate through this technological landscape, we must understand the profound implications of our interconnected world.\n\n## The Birth of Connectivity\n\nIn the early days of the internet, few could have predicted the revolutionary impact it would have on every aspect of human life. From communication to commerce, education to entertainment, the digital revolution has fundamentally altered how we interact with information and each other.\n\n## Transformation of Industries\n\nTraditional industries found themselves at a crossroads, forced to adapt or risk obsolescence. The publishing industry, in particular, experienced a seismic shift as digital platforms emerged to challenge established distribution models.\n\n## The Author's New Frontier\n\nFor authors and content creators, the digital revolution opened doors that were previously locked by traditional gatekeepers. Self-publishing platforms democratized the publishing process, allowing voices from all walks of life to reach global audiences without the need for traditional publishing houses.\n\n## Looking Forward\n\nAs we continue to advance into this digital frontier, we must consider both the opportunities and challenges that lie ahead. The future of human knowledge and creativity will be shaped by how we harness these powerful tools while maintaining our humanity and connection to one another.",
-        wordCount: 1247,
+        chapterContent,
+        wordCount,
         participants: [
           {
             id: "1",
@@ -15275,66 +15770,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
             lastName: user.lastName || "User",
             profileImageUrl: user.profileImageUrl,
             role: "owner",
-            joinedAt: "2024-12-07T20:00:00Z",
+            joinedAt: session.createdAt?.toISOString() || new Date().toISOString(),
             isActive: true,
             status: "writing",
             color: "#3B82F6"
-          },
-          {
-            id: "2",
-            userId: "collaborator1",
-            firstName: "Sarah",
-            lastName: "Johnson",
-            profileImageUrl: null,
-            role: "editor",
-            joinedAt: "2024-12-07T20:05:00Z",
-            isActive: true,
-            status: "reading",
-            color: "#EF4444"
-          },
-          {
-            id: "3",
-            userId: "collaborator2",
-            firstName: "Michael",
-            lastName: "Chen",
-            profileImageUrl: null,
-            role: "commenter",
-            joinedAt: "2024-12-07T20:10:00Z",
-            isActive: false,
-            status: "idle",
-            color: "#10B981"
           }
         ],
-        versionHistory: [
-          {
-            id: "v1",
-            timestamp: "2024-12-07T20:30:00Z",
-            authorId: userId,
-            authorName: `${user.firstName || 'Current'} ${user.lastName || 'User'}`,
-            changeType: "addition",
-            content: "Added section on industry transformation",
-            wordCountDelta: 150
-          },
-          {
-            id: "v2",
-            timestamp: "2024-12-07T20:25:00Z",
-            authorId: "collaborator1",
-            authorName: "Sarah Johnson",
-            changeType: "modification",
-            content: "Enhanced introduction paragraph",
-            wordCountDelta: 75
-          },
-          {
-            id: "v3",
-            timestamp: "2024-12-07T20:15:00Z",
-            authorId: userId,
-            authorName: `${user.firstName || 'Current'} ${user.lastName || 'User'}`,
-            changeType: "addition",
-            content: "Initial chapter draft",
-            wordCountDelta: 1022
-          }
-        ]
+        versionHistory: []
       };
+
+      // Fetch version history from activity logs
+      const versionLogs = await db
+        .select({
+          id: activityLogs.id,
+          userId: activityLogs.userId,
+          details: activityLogs.details,
+          createdAt: activityLogs.createdAt,
+          firstName: users.firstName,
+          lastName: users.lastName,
+        })
+        .from(activityLogs)
+        .leftJoin(users, eq(activityLogs.userId, users.id))
+        .where(
+          and(
+            eq(activityLogs.action, 'collaboration_version_save'),
+            sql`CAST(${activityLogs.details}->>'sessionId' AS TEXT) = ${String(sessionId)}`
+          )
+        )
+        .orderBy(desc(activityLogs.createdAt))
+        .limit(20);
+
+      collaborationSession.versionHistory = versionLogs.map((log: any) => ({
+        id: `v${log.id}`,
+        timestamp: log.createdAt?.toISOString() || new Date().toISOString(),
+        authorId: log.userId,
+        authorName: (log.firstName || log.lastName)
+          ? `${log.firstName || ''} ${log.lastName || ''}`.trim()
+          : 'User',
+        changeType: 'modification',
+        content: log.details?.content || 'Content update',
+        wordCountDelta: log.details?.wordCount || 0
+      }));
 
       res.json(collaborationSession);
     } catch (error) {
@@ -15353,50 +15829,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Mock chat messages
-      const chatMessages = [
-        {
-          id: "msg1",
-          userId: "collaborator1",
-          userName: "Sarah Johnson",
-          message: "Great start on this chapter! I think we should expand on the industry transformation section.",
-          timestamp: "2024-12-07T20:15:00Z",
-          type: "message"
-        },
-        {
-          id: "msg2",
-          userId: userId,
-          userName: `${user.firstName || 'Current'} ${user.lastName || 'User'}`,
-          message: "Thanks! I agree. I'm working on adding more specific examples.",
-          timestamp: "2024-12-07T20:16:00Z",
-          type: "message"
-        },
-        {
-          id: "msg3",
-          userId: "collaborator2",
-          userName: "Michael Chen",
-          message: "Should we include statistics about digital adoption rates?",
-          timestamp: "2024-12-07T20:18:00Z",
-          type: "message"
-        },
-        {
-          id: "msg4",
-          userId: "system",
-          userName: "System",
-          message: "Sarah Johnson saved a new version",
-          timestamp: "2024-12-07T20:25:00Z",
-          type: "system"
-        },
-        {
-          id: "msg5",
-          userId: "collaborator1",
-          userName: "Sarah Johnson",
-          message: "I've enhanced the introduction. What do you think?",
-          timestamp: "2024-12-07T20:26:00Z",
-          type: "message"
-        }
-      ];
+      // Get real chat messages from activity logs with user data in single query
+      // Using string cast for sessionId to ensure type consistency
+      const chatLogs = await db
+        .select({
+          id: activityLogs.id,
+          userId: activityLogs.userId,
+          details: activityLogs.details,
+          createdAt: activityLogs.createdAt,
+          firstName: users.firstName,
+          lastName: users.lastName,
+        })
+        .from(activityLogs)
+        .leftJoin(users, eq(activityLogs.userId, users.id))
+        .where(
+          and(
+            eq(activityLogs.action, 'collaboration_chat'),
+            sql`CAST(${activityLogs.details}->>'sessionId' AS TEXT) = ${String(sessionId)}`
+          )
+        )
+        .orderBy(desc(activityLogs.createdAt))
+        .limit(50);
 
+      const chatMessages = chatLogs.map((log: any) => ({
+        id: `msg${log.id}`,
+        userId: log.userId,
+        userName: (log.firstName || log.lastName) 
+          ? `${log.firstName || ''} ${log.lastName || ''}`.trim() 
+          : 'User',
+        message: log.details?.message || '',
+        timestamp: log.createdAt?.toISOString() || new Date().toISOString(),
+        type: 'message'
+      }));
+
+      // Return real messages from database (empty if none)
       res.json(chatMessages);
     } catch (error) {
       console.error("Error fetching chat messages:", error);
@@ -15415,15 +15881,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Mock version save
+      // Save version to activity logs for tracking
+      // Store sessionId as string for consistent JSONB querying
+      const versionLog = await db.insert(activityLogs).values({
+        userId,
+        action: 'collaboration_version_save',
+        details: {
+          sessionId: String(sessionId),
+          content: content?.substring(0, 200) || 'Manual save',
+          wordCount: content ? content.split(/\s+/).filter(Boolean).length : 0
+        }
+      }).returning();
+
       const newVersion = {
-        id: `v${Date.now()}`,
+        id: `v${versionLog[0]?.id || Date.now()}`,
         timestamp: new Date().toISOString(),
         authorId: authorId || userId,
         authorName: `${user.firstName || 'Current'} ${user.lastName || 'User'}`,
         changeType: "modification",
         content: "Manual save",
-        wordCountDelta: content ? content.split(' ').length - 1247 : 0
+        wordCountDelta: content ? content.split(/\s+/).filter(Boolean).length : 0
       };
 
       res.json({ message: "Version saved successfully", version: newVersion });
@@ -15444,13 +15921,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Mock chat message creation
+      // Persist chat message to database using activity logs
+      // Store sessionId as string for consistent JSONB querying
+      const chatLog = await db.insert(activityLogs).values({
+        userId,
+        action: 'collaboration_chat',
+        details: {
+          sessionId: String(sessionId),
+          message
+        }
+      }).returning();
+
       const newMessage = {
-        id: `msg${Date.now()}`,
+        id: `msg${chatLog[0]?.id || Date.now()}`,
         userId,
         userName: `${user.firstName || 'Current'} ${user.lastName || 'User'}`,
         message,
-        timestamp: new Date().toISOString(),
+        timestamp: chatLog[0]?.createdAt?.toISOString() || new Date().toISOString(),
         type: "message"
       };
 

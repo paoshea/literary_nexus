@@ -453,18 +453,42 @@ class GamificationService {
    */
   async getLeaderboard(category: 'points' | 'streak' | 'achievements' | 'words', limit: number = 10): Promise<LeaderboardEntry[]> {
     try {
-      // Mock leaderboard data based on category
-      const mockUsers = Array.from({ length: limit }, (_, i) => ({
-        userId: i + 1,
-        username: `User${i + 1}`,
-        rank: i + 1,
-        score: Math.floor(Math.random() * 1000) + 100,
-        streak: Math.floor(Math.random() * 30) + 1,
-        achievements: Math.floor(Math.random() * 20) + 5,
-        badge: i < 3 ? ['🥇', '🥈', '🥉'][i] : undefined
-      }));
+      // Get real users with gamification stats from database
+      // Using correct column names from schema: totalPoints, currentStreak, totalWordsWritten
+      const usersWithStats = await db
+        .select({
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          totalPoints: users.totalPoints,
+          currentStreak: users.currentStreak,
+          longestStreak: users.longestStreak,
+          totalWordsWritten: users.totalWordsWritten,
+        })
+        .from(users)
+        .orderBy(desc(
+          category === 'points' ? sql`COALESCE(${users.totalPoints}, 0)` :
+          category === 'streak' ? sql`COALESCE(${users.currentStreak}, 0)` :
+          category === 'words' ? sql`COALESCE(${users.totalWordsWritten}, 0)` :
+          sql`COALESCE(${users.totalPoints}, 0)`
+        ))
+        .limit(limit);
 
-      return mockUsers.sort((a, b) => b.score - a.score);
+      return usersWithStats.map((user, index) => ({
+        userId: user.id,
+        username: user.firstName && user.lastName 
+          ? `${user.firstName} ${user.lastName}` 
+          : user.email?.split('@')[0] || `User${user.id}`,
+        rank: index + 1,
+        score: category === 'points' ? (user.totalPoints || 0) :
+               category === 'streak' ? (user.currentStreak || 0) :
+               category === 'words' ? (user.totalWordsWritten || 0) :
+               (user.totalPoints || 0),
+        streak: user.currentStreak || 0,
+        achievements: 0, // Would need achievements table tracking
+        badge: index < 3 ? ['🥇', '🥈', '🥉'][index] : undefined
+      }));
     } catch (error) {
       console.error('Error fetching leaderboard:', error);
       return [];
