@@ -2418,7 +2418,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { notificationService } = await import('./notification-service');
       const testEvent = req.body;
       
-      // TODO: Fix notification service parameters - await notificationService.notifyPlatformEvent(testEvent);
+      // Send notification using the correct parameters
+      if (testEvent.userId && testEvent.type) {
+        await notificationService.notifyPlatformEvent(testEvent.userId, testEvent.type, {
+          title: testEvent.title || 'Test Notification',
+          message: testEvent.message || 'This is a test notification',
+          timestamp: new Date(),
+          actionUrl: testEvent.actionUrl || null,
+          metadata: testEvent.metadata || {}
+        });
+      }
       res.json({ success: true, message: 'Test notification sent' });
     } catch (error) {
       console.error('Test notification error:', error);
@@ -3240,17 +3249,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { limit = 10 } = req.query;
+      const userId = req.user.id;
+      const limitNum = parseInt(limit as string) || 10;
       
-      // Mock personalized recommendations for testing
-      const recommendations = [
-        { tag: 'Adventure', score: 0.92, reasoning: 'High usage in your recent content' },
-        { tag: 'Fiction', score: 0.88, reasoning: 'Matches your writing patterns' },
-        { tag: 'Drama', score: 0.84, reasoning: 'Based on reader engagement' },
-        { tag: 'Contemporary', score: 0.79, reasoning: 'Trending in your genre' },
-        { tag: 'Character-driven', score: 0.75, reasoning: 'Your preferred story type' }
-      ].slice(0, parseInt(limit as string));
+      // Get user's frequently used tags from their books
+      const userTags = await db
+        .select({
+          tag: sql<string>`unnest(${books.tags})`,
+        })
+        .from(books)
+        .where(eq(books.authorUserId, userId))
+        .limit(100);
+      
+      // Count tag frequency for the user
+      const tagFrequency: Record<string, number> = {};
+      userTags.forEach((row: any) => {
+        if (row.tag) {
+          tagFrequency[row.tag] = (tagFrequency[row.tag] || 0) + 1;
+        }
+      });
 
-      res.json({ recommendations });
+      // Get popular tags from all published books
+      const popularTags = await db
+        .select({
+          tag: sql<string>`unnest(${books.tags})`,
+          count: sql<number>`count(*)`,
+        })
+        .from(books)
+        .where(eq(books.status, 'published'))
+        .groupBy(sql`unnest(${books.tags})`)
+        .orderBy(sql`count(*) DESC`)
+        .limit(20);
+
+      // Generate recommendations based on user patterns and popular trends
+      const recommendations: any[] = [];
+      
+      // Add tags the user uses frequently
+      const sortedUserTags = Object.entries(tagFrequency)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+      
+      sortedUserTags.forEach(([tag, count]) => {
+        recommendations.push({
+          tag,
+          score: Math.min(0.95, 0.7 + (count / 10) * 0.25),
+          reasoning: `Used ${count} times in your content`
+        });
+      });
+
+      // Add trending tags the user hasn't used much
+      const userTagSet = new Set(Object.keys(tagFrequency));
+      popularTags.forEach((pt: any) => {
+        if (!userTagSet.has(pt.tag) && recommendations.length < limitNum) {
+          recommendations.push({
+            tag: pt.tag,
+            score: Math.min(0.85, 0.5 + (pt.count / 50) * 0.35),
+            reasoning: `Trending tag used by ${pt.count} books`
+          });
+        }
+      });
+
+      // Sort by score and limit
+      recommendations.sort((a, b) => b.score - a.score);
+      
+      res.json({ recommendations: recommendations.slice(0, limitNum) });
     } catch (error) {
       console.error('Error getting personalized recommendations:', error);
       res.status(500).json({ error: 'Failed to get personalized recommendations' });
@@ -3569,17 +3631,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { limit = 10 } = req.query;
+      const userId = req.user.id;
+      const limitNum = parseInt(limit as string) || 10;
       
-      // Mock personalized recommendations for testing
-      const recommendations = [
-        { tag: 'Adventure', score: 0.92, reasoning: 'High usage in your recent content' },
-        { tag: 'Fiction', score: 0.88, reasoning: 'Matches your writing patterns' },
-        { tag: 'Drama', score: 0.84, reasoning: 'Based on reader engagement' },
-        { tag: 'Contemporary', score: 0.79, reasoning: 'Trending in your genre' },
-        { tag: 'Character-driven', score: 0.75, reasoning: 'Your preferred story type' }
-      ].slice(0, parseInt(limit as string));
+      // Get user's frequently used tags from their books
+      const userTags = await db
+        .select({
+          tag: sql<string>`unnest(${books.tags})`,
+        })
+        .from(books)
+        .where(eq(books.authorUserId, userId))
+        .limit(100);
+      
+      // Count tag frequency for the user
+      const tagFrequency: Record<string, number> = {};
+      userTags.forEach((row: any) => {
+        if (row.tag) {
+          tagFrequency[row.tag] = (tagFrequency[row.tag] || 0) + 1;
+        }
+      });
 
-      res.json({ recommendations });
+      // Get popular tags from all published books
+      const popularTags = await db
+        .select({
+          tag: sql<string>`unnest(${books.tags})`,
+          count: sql<number>`count(*)`,
+        })
+        .from(books)
+        .where(eq(books.status, 'published'))
+        .groupBy(sql`unnest(${books.tags})`)
+        .orderBy(sql`count(*) DESC`)
+        .limit(20);
+
+      // Generate recommendations based on user patterns and popular trends
+      const recommendations: any[] = [];
+      
+      // Add tags the user uses frequently
+      const sortedUserTags = Object.entries(tagFrequency)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+      
+      sortedUserTags.forEach(([tag, count]) => {
+        recommendations.push({
+          tag,
+          score: Math.min(0.95, 0.7 + (count / 10) * 0.25),
+          reasoning: `Used ${count} times in your content`
+        });
+      });
+
+      // Add trending tags the user hasn't used much
+      const userTagSet = new Set(Object.keys(tagFrequency));
+      popularTags.forEach((pt: any) => {
+        if (!userTagSet.has(pt.tag) && recommendations.length < limitNum) {
+          recommendations.push({
+            tag: pt.tag,
+            score: Math.min(0.85, 0.5 + (pt.count / 50) * 0.35),
+            reasoning: `Trending tag used by ${pt.count} books`
+          });
+        }
+      });
+
+      // Sort by score and limit
+      recommendations.sort((a, b) => b.score - a.score);
+      
+      res.json({ recommendations: recommendations.slice(0, limitNum) });
     } catch (error) {
       console.error('Error getting personalized recommendations:', error);
       res.status(500).json({ error: 'Failed to get personalized recommendations' });
@@ -10120,13 +10235,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      // Calculate proration
-      const proration = {
-        creditAmount: 5.99, // Mock calculation - would be real in production
+      // Calculate proration using Stripe's API when user has existing subscription
+      let proration: any = {
+        creditAmount: 0,
         newChargeAmount: targetTier === 'author' ? 12.99 : targetTier === 'self_publisher' ? 24.99 : 49.99,
         effectiveDate: new Date().toISOString(),
         nextBillingDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
       };
+
+      if (user.stripeSubscriptionId && user.stripeCustomerId) {
+        try {
+          // Use Stripe's upcoming invoice API for accurate proration
+          const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId) as any;
+          const newPriceId = getStripePriceId(targetTier, billingCycle);
+          
+          const upcomingInvoice = await (stripe.invoices as any).createPreview({
+            customer: user.stripeCustomerId,
+            subscription: user.stripeSubscriptionId,
+            subscription_details: {
+              items: [{
+                id: subscription.items.data[0].id,
+                price: newPriceId,
+              }],
+              proration_behavior: 'create_prorations',
+            },
+          });
+
+          const creditAmount = Math.abs(upcomingInvoice.lines.data
+            .filter((line: any) => line.proration && line.amount < 0)
+            .reduce((sum: number, line: any) => sum + line.amount, 0) / 100);
+          
+          const newChargeAmount = upcomingInvoice.lines.data
+            .filter((line: any) => !line.proration || line.amount > 0)
+            .reduce((sum: number, line: any) => sum + line.amount, 0) / 100;
+
+          proration = {
+            creditAmount: Math.round(creditAmount * 100) / 100,
+            newChargeAmount: Math.round(newChargeAmount * 100) / 100,
+            totalDue: Math.round((upcomingInvoice.amount_due / 100) * 100) / 100,
+            effectiveDate: new Date().toISOString(),
+            nextBillingDate: new Date((subscription.current_period_end || Date.now() / 1000 + 30 * 24 * 60 * 60) * 1000).toISOString()
+          };
+        } catch (stripeError: any) {
+          console.error('Stripe proration preview error:', stripeError.message);
+          // Fall back to estimate if Stripe API fails
+        }
+      }
 
       if (prorationPreview) {
         return res.json({ proration });
@@ -10187,14 +10341,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      // Mock proration calculation (in production, use Stripe's proration preview)
-      const proration = {
-        creditAmount: 5.99,
+      // Use Stripe's proration preview API for accurate calculations
+      let proration: any = {
+        creditAmount: 0,
         newChargeAmount: targetTier === 'author' ? 12.99 : targetTier === 'self_publisher' ? 24.99 : 49.99,
-        totalDue: targetTier === 'author' ? 7.00 : targetTier === 'self_publisher' ? 19.00 : 43.00,
+        totalDue: targetTier === 'author' ? 12.99 : targetTier === 'self_publisher' ? 24.99 : 49.99,
         effectiveDate: new Date().toISOString(),
         nextBillingDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
       };
+
+      if (user.stripeSubscriptionId && user.stripeCustomerId) {
+        try {
+          const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId) as any;
+          const newPriceId = getStripePriceId(targetTier, billingCycle);
+          
+          const upcomingInvoice = await (stripe.invoices as any).createPreview({
+            customer: user.stripeCustomerId,
+            subscription: user.stripeSubscriptionId,
+            subscription_details: {
+              items: [{
+                id: subscription.items.data[0].id,
+                price: newPriceId,
+              }],
+              proration_behavior: 'create_prorations',
+            },
+          });
+
+          const creditAmount = Math.abs(upcomingInvoice.lines.data
+            .filter((line: any) => line.proration && line.amount < 0)
+            .reduce((sum: number, line: any) => sum + line.amount, 0) / 100);
+          
+          const newChargeAmount = upcomingInvoice.lines.data
+            .filter((line: any) => !line.proration || line.amount > 0)
+            .reduce((sum: number, line: any) => sum + line.amount, 0) / 100;
+
+          proration = {
+            creditAmount: Math.round(creditAmount * 100) / 100,
+            newChargeAmount: Math.round(newChargeAmount * 100) / 100,
+            totalDue: Math.round((upcomingInvoice.amount_due / 100) * 100) / 100,
+            effectiveDate: new Date().toISOString(),
+            nextBillingDate: new Date((subscription.current_period_end || Date.now() / 1000 + 30 * 24 * 60 * 60) * 1000).toISOString()
+          };
+        } catch (stripeError: any) {
+          console.error('Stripe proration preview error:', stripeError.message);
+          // Fall back to estimate if Stripe API fails
+        }
+      }
 
       res.json({ proration });
     } catch (error: any) {
@@ -10315,31 +10507,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/payment-analytics/failed-payments', isAuthenticated, async (req: any, res) => {
     try {
-      // Mock failed payments data - in production, query real failed payments
-      const failedPayments = [
-        {
-          id: '1',
-          userId: 'user_123',
-          userEmail: 'user@example.com',
-          amount: 12.99,
-          tier: 'author',
-          failureReason: 'Card declined',
-          attempts: 2,
-          nextRetry: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-          status: 'retrying'
-        },
-        {
-          id: '2',
-          userId: 'user_456',
-          userEmail: 'author@example.com',
-          amount: 24.99,
-          tier: 'self_publisher',
-          failureReason: 'Insufficient funds',
-          attempts: 1,
-          nextRetry: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString(),
-          status: 'pending'
+      // Query real failed payments from Stripe
+      const failedPayments: any[] = [];
+      const maxResults = 50; // Limit total results for performance
+      
+      // Get users with Stripe customer IDs, limiting to reduce API calls
+      const usersWithStripeIds = await db
+        .select({
+          userId: users.id,
+          email: users.email,
+          subscriptionTier: users.subscriptionTier,
+          stripeCustomerId: users.stripeCustomerId,
+        })
+        .from(users)
+        .where(sql`${users.stripeCustomerId} IS NOT NULL`)
+        .limit(50); // Limit users to check for performance
+
+      // Fetch failed/open invoice details from Stripe for each user
+      for (const user of usersWithStripeIds) {
+        if (!user.stripeCustomerId) continue;
+        if (failedPayments.length >= maxResults) break; // Stop once we have enough results
+        
+        try {
+          const invoices = await stripe.invoices.list({
+            customer: user.stripeCustomerId,
+            status: 'open',
+            limit: 5,
+          });
+
+          for (const invoice of invoices.data) {
+            const inv = invoice as any;
+            if (inv.status === 'open' && inv.attempted && inv.amount_due > 0) {
+              const failureMessage = inv.last_finalization_error?.message || 
+                (inv.payment_intent ? 'Payment pending' : 'Unknown');
+              
+              failedPayments.push({
+                id: inv.id,
+                userId: user.userId,
+                userEmail: user.email,
+                amount: (inv.amount_due / 100).toFixed(2),
+                tier: user.subscriptionTier,
+                failureReason: failureMessage,
+                attempts: inv.attempt_count || 1,
+                nextRetry: inv.next_payment_attempt 
+                  ? new Date(inv.next_payment_attempt * 1000).toISOString()
+                  : null,
+                status: inv.next_payment_attempt ? 'retrying' : 'pending',
+                invoiceUrl: inv.hosted_invoice_url,
+              });
+            }
+          }
+        } catch (stripeError: any) {
+          console.error(`Error fetching invoices for customer ${user.stripeCustomerId}:`, stripeError.message);
         }
-      ];
+      }
       
       res.json(failedPayments);
     } catch (error: any) {
@@ -10353,14 +10574,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { paymentId } = req.params;
       
-      // Mock retry logic - in production, use Stripe's retry mechanism
-      const retryResult = {
-        success: true,
-        message: 'Payment retry initiated',
-        nextAttempt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-      };
-      
-      res.json(retryResult);
+      // Use Stripe's API to retry the payment
+      try {
+        // paymentId is actually an invoice ID in this context
+        const invoice = await stripe.invoices.retrieve(paymentId) as any;
+        
+        if (invoice.status === 'open') {
+          // Attempt to pay the invoice
+          const paidInvoice = await stripe.invoices.pay(paymentId, {
+            forgive: false,
+          }) as any;
+          
+          res.json({
+            success: paidInvoice.status === 'paid',
+            message: paidInvoice.status === 'paid' ? 'Payment successful' : 'Payment retry initiated',
+            status: paidInvoice.status,
+            nextAttempt: paidInvoice.next_payment_attempt 
+              ? new Date(paidInvoice.next_payment_attempt * 1000).toISOString()
+              : null
+          });
+        } else {
+          res.status(400).json({ 
+            success: false, 
+            message: `Invoice is ${invoice.status}, cannot retry` 
+          });
+        }
+      } catch (stripeError: any) {
+        console.error('Stripe payment retry error:', stripeError.message);
+        res.status(400).json({ 
+          success: false, 
+          message: stripeError.message || 'Payment retry failed'
+        });
+      }
     } catch (error: any) {
       console.error('Error retrying payment:', error);
       res.status(500).json({ error: error.message });

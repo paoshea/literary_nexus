@@ -4451,19 +4451,49 @@ export class DatabaseStorage implements IStorage {
           )
         );
 
+      // Calculate monthly revenue from book sales
+      const currentMonthRevenueResult = await db
+        .select({ total: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}), 0)` })
+        .from(bookSales)
+        .where(
+          and(
+            eq(bookSales.organizationId, orgId),
+            eq(bookSales.paymentStatus, 'completed'),
+            sql`${bookSales.purchaseDate} >= DATE_TRUNC('month', CURRENT_DATE)`
+          )
+        );
+
+      // Calculate previous month revenue for growth comparison
+      const previousMonthRevenueResult = await db
+        .select({ total: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}), 0)` })
+        .from(bookSales)
+        .where(
+          and(
+            eq(bookSales.organizationId, orgId),
+            eq(bookSales.paymentStatus, 'completed'),
+            sql`${bookSales.purchaseDate} >= DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month')`,
+            sql`${bookSales.purchaseDate} < DATE_TRUNC('month', CURRENT_DATE)`
+          )
+        );
+
       const totalAuthors = totalAuthorsResult[0]?.count || 0;
       const activeAuthors = activeAuthorsResult[0]?.count || 0;
       const booksInProgress = booksInProgressResult[0]?.count || 0;
       const newAuthorsThisMonth = newAuthorsResult[0]?.count || 0;
+      const monthlyRevenue = parseFloat(currentMonthRevenueResult[0]?.total || '0');
+      const previousMonthRevenue = parseFloat(previousMonthRevenueResult[0]?.total || '0');
+      const revenueGrowth = previousMonthRevenue > 0 
+        ? Math.round(((monthlyRevenue - previousMonthRevenue) / previousMonthRevenue) * 100) 
+        : 0;
 
       return {
         totalAuthors,
         activeAuthors,
         booksInProgress,
-        monthlyRevenue: 0, // TODO: Calculate from actual revenue data
+        monthlyRevenue,
         newAuthorsThisMonth,
         activeAuthorsPercent: totalAuthors > 0 ? Math.round((activeAuthors / totalAuthors) * 100) : 0,
-        revenueGrowth: 0, // TODO: Calculate from historical data
+        revenueGrowth,
       };
     } catch (error) {
       console.error('Error fetching organization stats:', error);
@@ -4522,11 +4552,50 @@ export class DatabaseStorage implements IStorage {
             .innerJoin(books, eq(chapters.bookId, books.id))
             .where(eq(books.authorUserId, author.authorId));
 
+          // Calculate author revenue from book sales
+          const revenueResult = await db
+            .select({ total: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}), 0)` })
+            .from(bookSales)
+            .where(
+              and(
+                eq(bookSales.sellerId, author.authorId),
+                eq(bookSales.paymentStatus, 'completed')
+              )
+            );
+
+          // Get last activity from activity logs
+          const lastActivityResult = await db
+            .select({ createdAt: activityLogs.createdAt })
+            .from(activityLogs)
+            .where(eq(activityLogs.userId, author.authorId))
+            .orderBy(sql`${activityLogs.createdAt} DESC`)
+            .limit(1);
+
+          let lastActive = 'Never';
+          if (lastActivityResult.length > 0 && lastActivityResult[0].createdAt) {
+            const lastActivityDate = new Date(lastActivityResult[0].createdAt);
+            const now = new Date();
+            const diffMs = now.getTime() - lastActivityDate.getTime();
+            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            
+            if (diffDays === 0) {
+              lastActive = 'Today';
+            } else if (diffDays === 1) {
+              lastActive = 'Yesterday';
+            } else if (diffDays < 7) {
+              lastActive = `${diffDays} days ago`;
+            } else if (diffDays < 30) {
+              lastActive = `${Math.floor(diffDays / 7)} weeks ago`;
+            } else {
+              lastActive = `${Math.floor(diffDays / 30)} months ago`;
+            }
+          }
+
           return {
             ...author,
             chaptersCount: chaptersResult[0]?.count || 0,
-            revenue: 0, // TODO: Calculate from actual revenue data
-            lastActive: 'Recently', // TODO: Calculate from activity data
+            revenue: parseFloat(revenueResult[0]?.total || '0'),
+            lastActive,
             hasActiveBooks: author.booksCount > 0,
           };
         })
@@ -4597,7 +4666,43 @@ export class DatabaseStorage implements IStorage {
         permissions: {},
       });
 
-      // TODO: Send invitation email with message
+      // Send invitation email
+      try {
+        const { emailService } = await import('./email-service');
+        const org = await db
+          .select({ name: organizations.name })
+          .from(organizations)
+          .where(eq(organizations.id, orgId))
+          .limit(1);
+        
+        const publisher = await this.getUserById(publisherUserId);
+        const orgName = org[0]?.name || 'the organization';
+        const publisherName = publisher ? `${publisher.firstName || ''} ${publisher.lastName || ''}`.trim() || publisher.email : 'A publisher';
+        
+        await emailService.sendEmail({
+          to: email,
+          subject: `You've been invited to join ${orgName} on BookBridge`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #2C3E50;">Welcome to ${orgName}!</h2>
+              <p>${publisherName} has invited you to join ${orgName} as a ${role} on BookBridge.</p>
+              ${message ? `<p style="background-color: #f5f5f5; padding: 15px; border-radius: 5px; font-style: italic;">${message}</p>` : ''}
+              <p>BookBridge is a platform for authors, publishers, and readers to connect and create amazing literary content.</p>
+              <p>
+                <a href="${process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : 'https://bookbridge.app'}/login" 
+                   style="display: inline-block; background-color: #D4A574; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px;">
+                  Get Started
+                </a>
+              </p>
+              <p style="color: #666; font-size: 12px;">If you didn't expect this invitation, you can safely ignore this email.</p>
+            </div>
+          `,
+          text: `${publisherName} has invited you to join ${orgName} as a ${role} on BookBridge. ${message || ''} Visit the platform to get started.`
+        });
+      } catch (emailError) {
+        console.error('Failed to send invitation email:', emailError);
+        // Don't fail the invitation if email sending fails
+      }
 
       return {
         user,
