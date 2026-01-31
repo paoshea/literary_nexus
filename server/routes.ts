@@ -2394,6 +2394,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Comprehensive database seed for platform owner
+  app.post('/api/admin/seed-database', isAuthenticated, async (req: any, res) => {
+    try {
+      // Only allow platform owners/admins
+      if (!req.user.isPlatformAdmin && req.user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: 'Unauthorized - Platform owner access required' });
+      }
+      
+      console.log('🌱 Starting comprehensive database seed via API...');
+      const { runComprehensiveSeed } = await import('./seed-comprehensive-data');
+      await runComprehensiveSeed();
+      
+      res.json({ 
+        success: true, 
+        message: 'Database seeded successfully with comprehensive sample data',
+        details: 'Created users, books, chapters, sales, reviews, forum posts, book clubs, gamification data, and more.'
+      });
+    } catch (error) {
+      console.error('Database seeding error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
   // Weekly progress summary trigger (for testing/manual trigger)
   app.post('/api/admin/trigger-weekly-summary/:userId', isAuthenticated, async (req: any, res) => {
     try {
@@ -15784,7 +15807,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .select({
           id: activityLogs.id,
           userId: activityLogs.userId,
-          details: activityLogs.details,
+          metadata: activityLogs.metadata,
           createdAt: activityLogs.createdAt,
           firstName: users.firstName,
           lastName: users.lastName,
@@ -15793,8 +15816,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .leftJoin(users, eq(activityLogs.userId, users.id))
         .where(
           and(
-            eq(activityLogs.action, 'collaboration_version_save'),
-            sql`CAST(${activityLogs.details}->>'sessionId' AS TEXT) = ${String(sessionId)}`
+            eq(activityLogs.activityType, 'collaboration_version_save'),
+            sql`CAST(${activityLogs.metadata}->>'sessionId' AS TEXT) = ${String(sessionId)}`
           )
         )
         .orderBy(desc(activityLogs.createdAt))
@@ -15808,8 +15831,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ? `${log.firstName || ''} ${log.lastName || ''}`.trim()
           : 'User',
         changeType: 'modification',
-        content: log.details?.content || 'Content update',
-        wordCountDelta: log.details?.wordCount || 0
+        content: log.metadata?.content || 'Content update',
+        wordCountDelta: log.metadata?.wordCount || 0
       }));
 
       res.json(collaborationSession);
@@ -15835,7 +15858,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .select({
           id: activityLogs.id,
           userId: activityLogs.userId,
-          details: activityLogs.details,
+          metadata: activityLogs.metadata,
           createdAt: activityLogs.createdAt,
           firstName: users.firstName,
           lastName: users.lastName,
@@ -15844,8 +15867,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .leftJoin(users, eq(activityLogs.userId, users.id))
         .where(
           and(
-            eq(activityLogs.action, 'collaboration_chat'),
-            sql`CAST(${activityLogs.details}->>'sessionId' AS TEXT) = ${String(sessionId)}`
+            eq(activityLogs.activityType, 'collaboration_chat'),
+            sql`CAST(${activityLogs.metadata}->>'sessionId' AS TEXT) = ${String(sessionId)}`
           )
         )
         .orderBy(desc(activityLogs.createdAt))
@@ -15857,7 +15880,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userName: (log.firstName || log.lastName) 
           ? `${log.firstName || ''} ${log.lastName || ''}`.trim() 
           : 'User',
-        message: log.details?.message || '',
+        message: log.metadata?.message || '',
         timestamp: log.createdAt?.toISOString() || new Date().toISOString(),
         type: 'message'
       }));
@@ -15885,8 +15908,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Store sessionId as string for consistent JSONB querying
       const versionLog = await db.insert(activityLogs).values({
         userId,
-        action: 'collaboration_version_save',
-        details: {
+        activityType: 'collaboration_version_save',
+        metadata: {
           sessionId: String(sessionId),
           content: content?.substring(0, 200) || 'Manual save',
           wordCount: content ? content.split(/\s+/).filter(Boolean).length : 0
@@ -15925,8 +15948,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Store sessionId as string for consistent JSONB querying
       const chatLog = await db.insert(activityLogs).values({
         userId,
-        action: 'collaboration_chat',
-        details: {
+        activityType: 'collaboration_chat',
+        metadata: {
           sessionId: String(sessionId),
           message
         }
