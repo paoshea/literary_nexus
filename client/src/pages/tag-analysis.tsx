@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -66,37 +66,33 @@ export default function TagAnalysis() {
     }
   });
 
-  // Generate sample data for visualization
-  const generateSampleData = () => {
-    const contentTypes = ['book', 'chapter', 'quote', 'photo_story'];
-    const tags = ['fantasy', 'romance', 'sci-fi', 'mystery', 'adventure', 'drama', 'comedy', 'thriller'];
+  // Build analytics data from API responses or provide defaults
+  const sampleData = useMemo(() => {
+    const analyticsResponse = analytics as any;
+    const usageResponse = usageMetrics as any;
+    const coOccurrenceResponse = coOccurrence as any;
+    
+    // Use API data if available, otherwise provide minimal defaults
+    const topTags = analyticsResponse?.topTags || usageResponse?.topTags || [];
+    const contentDistribution = analyticsResponse?.contentDistribution || usageResponse?.contentDistribution || [];
+    const timelineData = analyticsResponse?.timelineData || usageResponse?.timelineData || [];
     
     return {
-      topTags: tags.map((tag, index) => ({
-        name: tag,
-        usage: Math.floor(Math.random() * 100) + 20,
-        growth: Math.floor(Math.random() * 50) - 25,
-        contentTypes: contentTypes.slice(0, Math.floor(Math.random() * 3) + 1)
-      })).sort((a, b) => b.usage - a.usage),
-      
-      contentDistribution: contentTypes.map(type => ({
-        type,
-        count: Math.floor(Math.random() * 200) + 50,
-        percentage: Math.floor(Math.random() * 30) + 10
-      })),
-      
-      timelineData: Array.from({ length: 30 }, (_, i) => ({
-        date: new Date(Date.now() - (29 - i) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        usage: Math.floor(Math.random() * 50) + 10
-      })),
-      
-      rareTagsCount: Math.floor(Math.random() * 20) + 5,
-      totalTags: Math.floor(Math.random() * 500) + 200,
-      activeUsers: Math.floor(Math.random() * 100) + 50
+      topTags: topTags.length > 0 ? topTags : [
+        { name: 'fiction', usage: 0, growth: 0, contentTypes: ['book'] },
+        { name: 'non-fiction', usage: 0, growth: 0, contentTypes: ['book'] }
+      ],
+      contentDistribution: contentDistribution.length > 0 ? contentDistribution : [
+        { type: 'book', count: 0, percentage: 0 },
+        { type: 'chapter', count: 0, percentage: 0 }
+      ],
+      timelineData: timelineData.length > 0 ? timelineData : [],
+      rareTagsCount: analyticsResponse?.rareTagsCount || 0,
+      totalTags: analyticsResponse?.totalTags || usageResponse?.totalTags || 0,
+      activeUsers: analyticsResponse?.activeUsers || 0,
+      coOccurrenceData: coOccurrenceResponse?.pairs || []
     };
-  };
-
-  const sampleData = generateSampleData();
+  }, [analytics, usageMetrics, coOccurrence]);
 
   const getContentTypeIcon = (type: string) => {
     switch (type) {

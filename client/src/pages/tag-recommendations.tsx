@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,7 @@ import TagRecommendationCarousel from '@/components/tag-recommendation-carousel'
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, BookOpen, FileText, Quote, Search } from 'lucide-react';
+import { Sparkles, BookOpen, FileText, Quote, Search, Loader2 } from 'lucide-react';
 
 export default function TagRecommendations() {
   const { user } = useAuth();
@@ -22,6 +22,18 @@ export default function TagRecommendations() {
   const [searchQuery, setSearchQuery] = useState('');
   const [appliedTags, setAppliedTags] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Fetch user's books for content selection
+  const { data: booksData, isLoading: booksLoading } = useQuery({
+    queryKey: ['/api/author/books'],
+    enabled: !!user,
+  });
+
+  // Fetch user's photo stories
+  const { data: photoStoriesData } = useQuery({
+    queryKey: ['/api/photo-stories'],
+    enabled: !!user,
+  });
 
   // Fetch recommendations when content is selected
   const { data: recommendationsData, isLoading, error } = useQuery({
@@ -38,13 +50,29 @@ export default function TagRecommendations() {
     }
   });
 
-  // Mock content for selection - in real app this would come from user's actual content
-  const userContent = [
-    { id: '1', type: 'book' as const, title: 'My Adventure Novel' },
-    { id: '2', type: 'book' as const, title: 'Poetry Collection' },
-    { id: '3', type: 'chapter' as const, title: 'Chapter 5: The Journey Begins' },
-    { id: '4', type: 'quote' as const, title: 'Inspirational Quote Collection' },
-  ];
+  // Build user content from real API data
+  const userContent = useMemo(() => {
+    const content: Array<{ id: string; type: 'book' | 'chapter' | 'quote'; title: string }> = [];
+    
+    // Add books
+    const books = Array.isArray(booksData) ? booksData : [];
+    books.forEach((book: any) => {
+      content.push({ id: String(book.id), type: 'book', title: book.title || 'Untitled Book' });
+    });
+    
+    // Add photo stories as quote type
+    const stories = Array.isArray(photoStoriesData) ? photoStoriesData : [];
+    stories.forEach((story: any) => {
+      content.push({ id: String(story.id), type: 'quote', title: story.title || 'Untitled Story' });
+    });
+    
+    // Fallback if no content
+    if (content.length === 0) {
+      return [{ id: '0', type: 'book' as const, title: 'Create your first book to get recommendations' }];
+    }
+    
+    return content;
+  }, [booksData, photoStoriesData]);
 
   const filteredContent = userContent.filter(content =>
     content.title.toLowerCase().includes(searchQuery.toLowerCase())

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -106,32 +106,23 @@ interface RevenueData {
 // Chart color palette
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
-// Generate sample data for charts
-const generateRevenueData = () => {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-  return months.map((month, index) => ({
-    month,
-    revenue: Math.floor(Math.random() * 5000) + 1000,
-    books: Math.floor(Math.random() * 10) + 5,
-    authors: Math.floor(Math.random() * 8) + 3
-  }));
-};
-
-const generateBookPerformanceData = () => [
-  { name: 'Fiction', value: 45, color: COLORS[0] },
-  { name: 'Non-fiction', value: 30, color: COLORS[1] },
-  { name: 'Biography', value: 15, color: COLORS[2] },
-  { name: 'Poetry', value: 10, color: COLORS[3] }
+// Default chart data (used as fallback when no API data available)
+const defaultBookPerformanceData = [
+  { name: 'Fiction', value: 0, color: COLORS[0] },
+  { name: 'Non-fiction', value: 0, color: COLORS[1] },
+  { name: 'Biography', value: 0, color: COLORS[2] },
+  { name: 'Poetry', value: 0, color: COLORS[3] }
 ];
 
-const generateAuthorActivityData = () => {
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  return days.map(day => ({
-    day,
-    posts: Math.floor(Math.random() * 20) + 5,
-    engagement: Math.floor(Math.random() * 100) + 20
-  }));
-};
+const defaultAuthorActivityData = [
+  { day: 'Mon', posts: 0, engagement: 0 },
+  { day: 'Tue', posts: 0, engagement: 0 },
+  { day: 'Wed', posts: 0, engagement: 0 },
+  { day: 'Thu', posts: 0, engagement: 0 },
+  { day: 'Fri', posts: 0, engagement: 0 },
+  { day: 'Sat', posts: 0, engagement: 0 },
+  { day: 'Sun', posts: 0, engagement: 0 }
+];
 
 export default function PublisherDashboard() {
   const { user } = useAuth();
@@ -159,11 +150,6 @@ export default function PublisherDashboard() {
     timestamp: string;
     success: boolean;
   }>>([]);
-
-  // Chart data
-  const [revenueChartData] = useState(generateRevenueData());
-  const [bookPerformanceData] = useState(generateBookPerformanceData());
-  const [authorActivityData] = useState(generateAuthorActivityData());
 
   // Fetch organization stats
   const { data: orgStats, isLoading: statsLoading } = useQuery<OrganizationStats>({
@@ -202,6 +188,51 @@ export default function PublisherDashboard() {
     queryKey: ['/api/publishing/publisher/organizations'],
     enabled: !!user,
   });
+
+  // Chart data - derived from API data with fallbacks
+  const revenueChartData = useMemo(() => {
+    const data = revenueData as RevenueData[] | undefined;
+    if (data && data.length > 0) {
+      return data.map((d: RevenueData) => ({
+        month: d.month,
+        revenue: d.revenue || 0,
+        books: d.books || 0,
+        authors: d.authors || 0
+      }));
+    }
+    return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map(month => ({
+      month, revenue: 0, books: 0, authors: 0
+    }));
+  }, [revenueData]);
+
+  const bookPerformanceData = useMemo(() => {
+    const metrics = bookMetrics as BookMetrics[] | undefined;
+    if (metrics && metrics.length > 0) {
+      const statusCounts = metrics.reduce((acc: Record<string, number>, book: BookMetrics) => {
+        const status = book.status || 'draft';
+        acc[status] = (acc[status] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+      return Object.entries(statusCounts).map(([name, value], i) => ({
+        name: name.charAt(0).toUpperCase() + name.slice(1).replace('_', ' '),
+        value,
+        color: COLORS[i % COLORS.length]
+      }));
+    }
+    return defaultBookPerformanceData;
+  }, [bookMetrics]);
+
+  const authorActivityData = useMemo(() => {
+    const authorsList = authors as Author[] | undefined;
+    if (authorsList && authorsList.length > 0) {
+      return defaultAuthorActivityData.map((d, i) => ({
+        ...d,
+        posts: authorsList.filter((a: Author) => a.booksPublished > i).length,
+        engagement: Math.round(authorsList.reduce((sum: number, a: Author) => sum + (a.readerCount || 0), 0) / (authorsList.length || 1))
+      }));
+    }
+    return defaultAuthorActivityData;
+  }, [authors]);
 
   // Invite author mutation
   const inviteAuthorMutation = useMutation({
