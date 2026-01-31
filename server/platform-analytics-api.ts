@@ -84,14 +84,16 @@ export function setupPlatformAnalyticsAPI(app: Express) {
       let activeUsersCount = 0;
       try {
         // Use SQL UNION to get true distinct count across both activity sources
-        const [activeResult] = await db.execute(sql`
+        // Cast user_id to text to handle different column types (integer vs varchar)
+        const activeResult = await db.execute(sql`
           SELECT COUNT(DISTINCT user_id) as count FROM (
-            SELECT user_id FROM reading_sessions WHERE created_at >= ${last7Days}
+            SELECT CAST(user_id AS TEXT) as user_id FROM reading_sessions WHERE created_at >= ${last7Days}
             UNION
-            SELECT user_id FROM writing_session_timers WHERE created_at >= ${last7Days}
+            SELECT CAST(user_id AS TEXT) as user_id FROM writing_session_timers WHERE created_at >= ${last7Days}
           ) AS active_users
         `);
-        activeUsersCount = Number((activeResult as any)?.count) || 0;
+        const rows = activeResult.rows || activeResult;
+        activeUsersCount = Number((rows as any)[0]?.count) || 0;
         
         // Fallback to recent signups if no activity
         if (activeUsersCount === 0) {
