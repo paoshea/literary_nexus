@@ -2394,25 +2394,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Comprehensive database seed for platform owner
-  app.post('/api/admin/seed-database', isAuthenticated, async (req: any, res) => {
+  // Check seed data status
+  app.get('/api/admin/seed-database/status', isAuthenticated, async (req: any, res) => {
     try {
-      // Only allow platform owners/admins
       if (!req.user.isPlatformAdmin && req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: 'Unauthorized - Platform owner access required' });
       }
       
-      console.log('🌱 Starting comprehensive database seed via API...');
-      const { runComprehensiveSeed } = await import('./seed-comprehensive-data');
-      await runComprehensiveSeed();
+      const { checkSeedStatus } = await import('./seed-comprehensive-data');
+      const status = await checkSeedStatus();
       
       res.json({ 
         success: true, 
-        message: 'Database seeded successfully with comprehensive sample data',
-        details: 'Created users, books, chapters, sales, reviews, forum posts, book clubs, gamification data, and more.'
+        ...status,
+        environment: process.env.NODE_ENV || 'development',
       });
     } catch (error) {
+      console.error('Seed status check error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
+  // Comprehensive database seed for platform owner
+  app.post('/api/admin/seed-database', isAuthenticated, async (req: any, res) => {
+    try {
+      if (!req.user.isPlatformAdmin && req.user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: 'Unauthorized - Platform owner access required' });
+      }
+
+      if (process.env.NODE_ENV === 'production') {
+        return res.status(403).json({ error: 'Cannot seed database in production environment' });
+      }
+      
+      console.log('🌱 Starting comprehensive database seed via API...');
+      console.log(`User ${req.user.id} initiated database seeding at ${new Date().toISOString()}`);
+      
+      const { runComprehensiveSeed } = await import('./seed-comprehensive-data');
+      const result = await runComprehensiveSeed();
+      
+      console.log(`Database seeding completed: ${result.totalCreated} records created, ${result.totalSkipped} skipped`);
+      
+      res.json(result);
+    } catch (error) {
       console.error('Database seeding error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
+  // Clear seed data from database
+  app.delete('/api/admin/seed-database', isAuthenticated, async (req: any, res) => {
+    try {
+      if (!req.user.isPlatformAdmin && req.user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: 'Unauthorized - Platform owner access required' });
+      }
+
+      if (process.env.NODE_ENV === 'production') {
+        return res.status(403).json({ error: 'Cannot clear seed data in production environment' });
+      }
+
+      const { confirm } = req.query;
+      if (confirm !== 'true') {
+        return res.status(400).json({ 
+          error: 'Confirmation required. Add ?confirm=true to proceed.',
+          warning: 'This action will delete all seed data from the database.'
+        });
+      }
+      
+      console.log('🧹 Starting seed data cleanup via API...');
+      console.log(`User ${req.user.id} initiated seed data cleanup at ${new Date().toISOString()}`);
+      
+      const { clearSeedData } = await import('./seed-comprehensive-data');
+      const result = await clearSeedData();
+      
+      console.log(`Seed data cleanup completed: ${result.totalDeleted} records deleted`);
+      
+      res.json(result);
+    } catch (error) {
+      console.error('Seed data cleanup error:', error);
       res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });

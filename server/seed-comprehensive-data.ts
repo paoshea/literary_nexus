@@ -451,7 +451,7 @@ class ComprehensiveSeedManager {
         try {
           await db.insert(bookReviews).values({
             bookId,
-            reviewerId: SAMPLE_READERS[readerIndex].id,
+            userId: SAMPLE_READERS[readerIndex].id,
             rating: Math.floor(Math.random() * 2) + 4,
             content: reviewTexts[Math.floor(Math.random() * reviewTexts.length)],
             isVerifiedPurchase: Math.random() > 0.3,
@@ -737,12 +737,12 @@ class ComprehensiveSeedManager {
 
       try {
         await db.insert(liveSessions).values({
-          hostId: SAMPLE_AUTHORS[hostIndex].id,
+          authorId: SAMPLE_AUTHORS[hostIndex].id,
           title: sessionData.title,
           description: `Join us for this exciting ${sessionData.type} session!`,
           scheduledAt: new Date(Date.now() + (i + 1) * 7 * 24 * 60 * 60 * 1000),
           status: 'scheduled',
-          maxParticipants: Math.floor(Math.random() * 50) + 20,
+          maxAttendees: Math.floor(Math.random() * 50) + 20,
         });
         created++;
       } catch (e) {
@@ -920,16 +920,14 @@ class ComprehensiveSeedManager {
       if (result[0]) {
         await db.insert(familyMembers).values([
           {
-            familyAccountId: result[0].id,
+            familyId: result[0].id,
             userId: SAMPLE_READERS[1].id,
-            role: 'adult',
-            joinedAt: new Date(),
+            role: 'parent',
           },
           {
-            familyAccountId: result[0].id,
+            familyId: result[0].id,
             userId: SAMPLE_READERS[2].id,
             role: 'child',
-            joinedAt: new Date(),
           },
         ]).onConflictDoNothing();
       }
@@ -968,11 +966,11 @@ class ComprehensiveSeedManager {
 
       try {
         await db.insert(photoStories).values({
-          authorId: SAMPLE_AUTHORS[authorIndex].id,
+          userId: SAMPLE_AUTHORS[authorIndex].id,
           title: story.title,
           description: story.description,
+          template: 'modern',
           status: 'published',
-          viewCount: Math.floor(Math.random() * 500) + 50,
           createdAt: new Date(Date.now() - Math.random() * 60 * 24 * 60 * 60 * 1000),
         });
         created++;
@@ -1030,11 +1028,15 @@ class ComprehensiveSeedManager {
 
     for (let i = 0; i < 3; i++) {
       const authorIndex = i % SAMPLE_AUTHORS.length;
-      const title = `Seed: Daily Writing Reflection ${i + 1}`;
+      const seedContent = `[SEED] Daily Writing Reflection ${i + 1}: Today I made significant progress on my manuscript. The characters are really coming to life!`;
+      const entryDate = new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
       
       const existing = await db.select({ id: bulletJournalEntries.id })
         .from(bulletJournalEntries)
-        .where(eq(bulletJournalEntries.title, title))
+        .where(and(
+          eq(bulletJournalEntries.userId, SAMPLE_AUTHORS[authorIndex].id),
+          like(bulletJournalEntries.content, '[SEED]%')
+        ))
         .limit(1);
 
       if (existing.length > 0) {
@@ -1045,9 +1047,9 @@ class ComprehensiveSeedManager {
       try {
         await db.insert(bulletJournalEntries).values({
           userId: SAMPLE_AUTHORS[authorIndex].id,
-          title,
-          content: 'Today I made significant progress on my manuscript. The characters are really coming to life!',
+          content: seedContent,
           entryType: 'note',
+          entryDate,
           mood: 'productive',
           createdAt: new Date(Date.now() - i * 24 * 60 * 60 * 1000),
         });
@@ -1136,7 +1138,7 @@ export async function clearSeedData(): Promise<ClearSummary> {
       .from(users)
       .where(like(users.id, `${SEED_ID_PREFIX}%`));
     
-    const userIdList = seedUserIds.map(u => u.id);
+    const userIdList = seedUserIds.map((u: { id: string }) => u.id);
 
     if (userIdList.length === 0) {
       return {
@@ -1151,7 +1153,7 @@ export async function clearSeedData(): Promise<ClearSummary> {
       .from(books)
       .where(like(books.isbn, `${SEED_ISBN_PREFIX}%`));
     
-    const bookIdList = seedBookIds.map(b => b.id);
+    const bookIdList = seedBookIds.map((b: { id: number }) => b.id);
 
     console.log('🔄 Deleting activity logs...');
     const activityResult = await db.delete(activityLogs)
@@ -1172,7 +1174,7 @@ export async function clearSeedData(): Promise<ClearSummary> {
     const journalResult = await db.delete(bulletJournalEntries)
       .where(or(
         inArray(bulletJournalEntries.userId, userIdList),
-        like(bulletJournalEntries.title, 'Seed:%')
+        like(bulletJournalEntries.content, '[SEED]%')
       ));
     recordsDeleted['journalEntries'] = journalResult.rowCount || 0;
     totalDeleted += recordsDeleted['journalEntries'];
@@ -1180,7 +1182,7 @@ export async function clearSeedData(): Promise<ClearSummary> {
     console.log('🔄 Deleting photo stories...');
     const photoResult = await db.delete(photoStories)
       .where(or(
-        inArray(photoStories.authorId, userIdList),
+        inArray(photoStories.userId, userIdList),
         like(photoStories.title, 'Seed:%')
       ));
     recordsDeleted['photoStories'] = photoResult.rowCount || 0;
@@ -1193,9 +1195,9 @@ export async function clearSeedData(): Promise<ClearSummary> {
     
     if (familyAccountIds.length > 0) {
       await db.delete(familyMembers)
-        .where(inArray(familyMembers.familyAccountId, familyAccountIds.map(f => f.id)));
+        .where(inArray(familyMembers.familyId, familyAccountIds.map((f: { id: number }) => f.id)));
       const familyResult = await db.delete(familyAccounts)
-        .where(inArray(familyAccounts.id, familyAccountIds.map(f => f.id)));
+        .where(inArray(familyAccounts.id, familyAccountIds.map((f: { id: number }) => f.id)));
       recordsDeleted['familyAccounts'] = familyResult.rowCount || 0;
     } else {
       recordsDeleted['familyAccounts'] = 0;
@@ -1215,9 +1217,9 @@ export async function clearSeedData(): Promise<ClearSummary> {
     
     if (aiConvIds.length > 0) {
       await db.delete(aiMessages)
-        .where(inArray(aiMessages.conversationId, aiConvIds.map(c => c.id)));
+        .where(inArray(aiMessages.conversationId, aiConvIds.map((c: { id: number }) => c.id)));
       const aiResult = await db.delete(aiConversations)
-        .where(inArray(aiConversations.id, aiConvIds.map(c => c.id)));
+        .where(inArray(aiConversations.id, aiConvIds.map((c: { id: number }) => c.id)));
       recordsDeleted['aiConversations'] = aiResult.rowCount || 0;
     } else {
       recordsDeleted['aiConversations'] = 0;
@@ -1233,7 +1235,7 @@ export async function clearSeedData(): Promise<ClearSummary> {
     console.log('🔄 Deleting live sessions...');
     const liveResult = await db.delete(liveSessions)
       .where(or(
-        inArray(liveSessions.hostId, userIdList),
+        inArray(liveSessions.authorId, userIdList),
         like(liveSessions.title, 'Seed:%')
       ));
     recordsDeleted['liveSessions'] = liveResult.rowCount || 0;
@@ -1263,9 +1265,9 @@ export async function clearSeedData(): Promise<ClearSummary> {
     
     if (clubIds.length > 0) {
       await db.delete(bookClubMemberships)
-        .where(inArray(bookClubMemberships.clubId, clubIds.map(c => c.id)));
+        .where(inArray(bookClubMemberships.clubId, clubIds.map((c: { id: number }) => c.id)));
       const clubResult = await db.delete(bookClubs)
-        .where(inArray(bookClubs.id, clubIds.map(c => c.id)));
+        .where(inArray(bookClubs.id, clubIds.map((c: { id: number }) => c.id)));
       recordsDeleted['bookClubs'] = clubResult.rowCount || 0;
     } else {
       recordsDeleted['bookClubs'] = 0;
@@ -1279,9 +1281,9 @@ export async function clearSeedData(): Promise<ClearSummary> {
     
     if (forumIds.length > 0) {
       await db.delete(forumLikes)
-        .where(inArray(forumLikes.postId, forumIds.map(f => f.id)));
+        .where(inArray(forumLikes.postId, forumIds.map((f: { id: number }) => f.id)));
       const forumResult = await db.delete(forumPosts)
-        .where(inArray(forumPosts.id, forumIds.map(f => f.id)));
+        .where(inArray(forumPosts.id, forumIds.map((f: { id: number }) => f.id)));
       recordsDeleted['forumPosts'] = forumResult.rowCount || 0;
     } else {
       recordsDeleted['forumPosts'] = 0;
@@ -1296,7 +1298,7 @@ export async function clearSeedData(): Promise<ClearSummary> {
 
     console.log('🔄 Deleting reviews...');
     const reviewsResult = await db.delete(bookReviews)
-      .where(inArray(bookReviews.reviewerId, userIdList));
+      .where(inArray(bookReviews.userId, userIdList));
     recordsDeleted['bookReviews'] = reviewsResult.rowCount || 0;
     totalDeleted += recordsDeleted['bookReviews'];
 
