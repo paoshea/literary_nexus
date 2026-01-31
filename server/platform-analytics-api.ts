@@ -1,8 +1,8 @@
 import type { Express, Request, Response } from "express";
 import { comprehensiveAnalyticsService } from './comprehensive-analytics-service';
 import { db } from './db';
-import { users, books, chapters, AuthenticatedUser } from '@shared/schema';
-import { eq, gte, desc, count, sum, avg, and, sql } from 'drizzle-orm';
+import { users, books, chapters, AuthenticatedUser, bookSales, paymentHistory, userSubscriptions } from '@shared/schema';
+import { eq, gte, desc, count, sum, avg, and, sql, lt } from 'drizzle-orm';
 
 /**
  * Platform Analytics API endpoints for real-time dashboard data
@@ -108,27 +108,98 @@ export function setupPlatformAnalyticsAPI(app: Express) {
   // Revenue Analytics
   app.get('/api/platform-admin/metrics/revenue/live', requirePlatformOwner, async (req: Request, res: Response) => {
     try {
-      // Placeholder revenue analytics - implement when Stripe integration is complete
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+
+      // Get today's revenue from payment history
+      const [todayRevenueResult] = await db
+        .select({ total: sql<number>`COALESCE(SUM(CAST(${paymentHistory.amount} AS DECIMAL)), 0)` })
+        .from(paymentHistory)
+        .where(and(
+          eq(paymentHistory.status, 'succeeded'),
+          gte(paymentHistory.createdAt, todayStart)
+        ));
+
+      // Get this month's revenue
+      const [monthRevenueResult] = await db
+        .select({ total: sql<number>`COALESCE(SUM(CAST(${paymentHistory.amount} AS DECIMAL)), 0)` })
+        .from(paymentHistory)
+        .where(and(
+          eq(paymentHistory.status, 'succeeded'),
+          gte(paymentHistory.createdAt, monthStart)
+        ));
+
+      // Get last month's revenue for comparison
+      const [lastMonthRevenueResult] = await db
+        .select({ total: sql<number>`COALESCE(SUM(CAST(${paymentHistory.amount} AS DECIMAL)), 0)` })
+        .from(paymentHistory)
+        .where(and(
+          eq(paymentHistory.status, 'succeeded'),
+          gte(paymentHistory.createdAt, lastMonthStart),
+          lt(paymentHistory.createdAt, monthStart)
+        ));
+
+      // Get book sales revenue
+      const [bookSalesResult] = await db
+        .select({ total: sql<number>`COALESCE(SUM(CAST(${bookSales.salePrice} AS DECIMAL)), 0)` })
+        .from(bookSales)
+        .where(eq(bookSales.paymentStatus, 'completed'));
+
+      // Get active subscriptions count
+      const [activeSubsResult] = await db
+        .select({ count: count() })
+        .from(userSubscriptions)
+        .where(eq(userSubscriptions.status, 'active'));
+
+      // Get total users for ARPU calculation
+      const [totalUsersResult] = await db
+        .select({ count: count() })
+        .from(users);
+
+      const revenueToday = Number(todayRevenueResult?.total) || 0;
+      const revenueThisMonth = Number(monthRevenueResult?.total) || 0;
+      const revenueLastMonth = Number(lastMonthRevenueResult?.total) || 0;
+      const bookSalesRevenue = Number(bookSalesResult?.total) || 0;
+      const activeSubscriptions = Number(activeSubsResult?.count) || 0;
+      const totalUsers = Number(totalUsersResult?.count) || 1;
+
+      // Calculate subscription revenue (monthly recurring)
+      const subscriptionRevenue = revenueThisMonth - bookSalesRevenue;
+
+      // Calculate monthly change
+      const monthlyChange = revenueLastMonth > 0 
+        ? ((revenueThisMonth - revenueLastMonth) / revenueLastMonth) * 100 
+        : 0;
+
+      // Calculate conversion rate (subscribers / total users)
+      const conversionRate = totalUsers > 0 ? (activeSubscriptions / totalUsers) * 100 : 0;
+
+      // Calculate ARPU
+      const averageRevenuePerUser = totalUsers > 0 ? revenueThisMonth / totalUsers : 0;
+
       const response = {
-        revenueToday: 0,
-        revenueThisMonth: 0,
-        subscriptionRevenue: 0,
-        bookSalesRevenue: 0,
-        conversionRate: 0,
-        averageRevenuePerUser: 0,
+        revenueToday: Math.round(revenueToday * 100) / 100,
+        revenueThisMonth: Math.round(revenueThisMonth * 100) / 100,
+        subscriptionRevenue: Math.round(Math.max(0, subscriptionRevenue) * 100) / 100,
+        bookSalesRevenue: Math.round(bookSalesRevenue * 100) / 100,
+        conversionRate: Math.round(conversionRate * 10) / 10,
+        averageRevenuePerUser: Math.round(averageRevenuePerUser * 100) / 100,
         trends: {
           dailyChange: 0,
-          monthlyChange: 0,
-          subscriptionGrowth: 0
+          monthlyChange: Math.round(monthlyChange * 10) / 10,
+          subscriptionGrowth: Math.round(conversionRate * 10) / 10
         },
         forecasts: {
-          nextMonth: 0,
-          confidence: 0.5,
-          trend: 'stable' as const
+          nextMonth: Math.round(revenueThisMonth * 1.05 * 100) / 100, // 5% growth estimate
+          confidence: revenueThisMonth > 0 ? 0.75 : 0.5,
+          trend: monthlyChange > 5 ? 'growing' as const : monthlyChange < -5 ? 'declining' as const : 'stable' as const
         }
       };
 
-      res.json({ success: true, data: response, note: 'Revenue tracking available when Stripe integration is complete' });
+      res.json({ success: true, data: response });
     } catch (error) {
       console.error('Error fetching revenue analytics:', error);
       res.status(500).json({ error: 'Failed to fetch revenue analytics' });

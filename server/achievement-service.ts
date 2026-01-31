@@ -461,18 +461,30 @@ export class AchievementService {
     
     const totalPoints = completed.reduce((sum, ua) => sum + ua.achievement.pointsValue, 0);
     
-    // Mock recent achievements for this week (would be stored in database)
-    const recentAchievements = completed.slice(-3).map(ua => ({
-      achievement: ua.achievement,
-      completedAt: new Date(),
-      pointsEarned: ua.achievement.pointsValue
-    }));
+    // Get recent achievements completed in the last 7 days with actual completion dates
+    const oneWeekAgo = new Date();
+    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+    
+    const thisWeekCompleted = completed.filter(ua => 
+      ua.completedAt && new Date(ua.completedAt) >= oneWeekAgo
+    );
+    
+    // Get most recent 3 achievements with actual completion dates
+    const recentAchievements = completed
+      .filter(ua => ua.completedAt)
+      .sort((a, b) => new Date(b.completedAt!).getTime() - new Date(a.completedAt!).getTime())
+      .slice(0, 3)
+      .map(ua => ({
+        achievement: ua.achievement,
+        completedAt: ua.completedAt!,
+        pointsEarned: ua.achievement.pointsValue
+      }));
 
     return {
       totalEarned: completed.length,
       totalPoints,
       inProgress: inProgress.length,
-      thisWeek: Math.min(completed.length, 3), // Mock weekly count
+      thisWeek: thisWeekCompleted.length,
       recentAchievements
     };
   }

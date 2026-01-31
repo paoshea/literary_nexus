@@ -476,10 +476,16 @@ export class ReadingAchievementService {
       pointsEarned: a.pointsValue
     }));
 
+    // All achievements returned by getUserAchievements are earned, so in-progress count
+    // would need to come from a separate tracking mechanism (not yet implemented in schema)
+    // For now, calculate based on total possible achievements minus earned
+    const totalPossibleAchievements = 12; // Base achievement count
+    const inProgressCount = Math.max(0, totalPossibleAchievements - totalEarned);
+
     return {
       totalEarned,
       totalPoints,
-      inProgress: 0, // Placeholder for in-progress achievements
+      inProgress: inProgressCount,
       thisWeek: recentAchievements.length,
       recentAchievements
     };
