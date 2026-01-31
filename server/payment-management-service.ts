@@ -435,6 +435,182 @@ export class PaymentManagementService {
     }
   }
 
+  // Live Stripe Analytics for real-time revenue tracking
+  async getLiveRevenueMetrics(startDate?: Date, endDate?: Date): Promise<{
+    totalRevenue: number;
+    subscriptionRevenue: number;
+    oneTimeRevenue: number;
+    refundedAmount: number;
+    netRevenue: number;
+    transactionCount: number;
+    activeSubscriptions: number;
+    averageTransactionValue: number;
+  }> {
+    try {
+      const start = startDate || new Date(new Date().setDate(new Date().getDate() - 30));
+      const end = endDate || new Date();
+      
+      // Get balance transactions for the period with pagination (up to 300 records)
+      // Note: For very active systems, consider implementing full pagination or batching
+      let allTransactions: Stripe.BalanceTransaction[] = [];
+      let hasMore = true;
+      let startingAfter: string | undefined;
+      
+      while (hasMore && allTransactions.length < 300) {
+        const params: Stripe.BalanceTransactionListParams = {
+          created: {
+            gte: Math.floor(start.getTime() / 1000),
+            lte: Math.floor(end.getTime() / 1000),
+          },
+          limit: 100,
+        };
+        if (startingAfter) {
+          params.starting_after = startingAfter;
+        }
+        
+        const batch = await stripe.balanceTransactions.list(params);
+        allTransactions = [...allTransactions, ...batch.data];
+        hasMore = batch.has_more;
+        if (batch.data.length > 0) {
+          startingAfter = batch.data[batch.data.length - 1].id;
+        } else {
+          hasMore = false;
+        }
+      }
+      
+      const balanceTransactions = { data: allTransactions };
+
+      let totalRevenue = 0;
+      let subscriptionRevenue = 0;
+      let oneTimeRevenue = 0;
+      let refundedAmount = 0;
+      let transactionCount = 0;
+
+      for (const txn of balanceTransactions.data) {
+        if (txn.type === 'charge') {
+          totalRevenue += txn.amount / 100;
+          transactionCount++;
+        } else if (txn.type === 'refund') {
+          refundedAmount += Math.abs(txn.amount) / 100;
+        }
+      }
+
+      // Get active subscriptions count
+      const subscriptions = await stripe.subscriptions.list({
+        status: 'active',
+        limit: 100,
+      });
+
+      // Separate recurring from one-time by checking subscription presence
+      for (const txn of balanceTransactions.data) {
+        if (txn.type === 'charge' && txn.source && typeof txn.source === 'object') {
+          const source = txn.source as any;
+          if (source.invoice) {
+            subscriptionRevenue += txn.amount / 100;
+          } else {
+            oneTimeRevenue += txn.amount / 100;
+          }
+        }
+      }
+
+      return {
+        totalRevenue,
+        subscriptionRevenue,
+        oneTimeRevenue,
+        refundedAmount,
+        netRevenue: totalRevenue - refundedAmount,
+        transactionCount,
+        activeSubscriptions: subscriptions.data.length,
+        averageTransactionValue: transactionCount > 0 ? totalRevenue / transactionCount : 0,
+      };
+    } catch (error) {
+      console.error('Error fetching live Stripe metrics:', error);
+      return {
+        totalRevenue: 0,
+        subscriptionRevenue: 0,
+        oneTimeRevenue: 0,
+        refundedAmount: 0,
+        netRevenue: 0,
+        transactionCount: 0,
+        activeSubscriptions: 0,
+        averageTransactionValue: 0,
+      };
+    }
+  }
+
+  async getRevenueByPeriod(period: 'day' | 'week' | 'month' | 'year' = 'month'): Promise<{
+    date: string;
+    revenue: number;
+    count: number;
+  }[]> {
+    try {
+      const now = new Date();
+      let startDate: Date;
+      
+      switch (period) {
+        case 'day':
+          startDate = new Date(now.setDate(now.getDate() - 1));
+          break;
+        case 'week':
+          startDate = new Date(now.setDate(now.getDate() - 7));
+          break;
+        case 'month':
+          startDate = new Date(now.setMonth(now.getMonth() - 1));
+          break;
+        case 'year':
+          startDate = new Date(now.setFullYear(now.getFullYear() - 1));
+          break;
+      }
+
+      // Fetch transactions with pagination (up to 300 records)
+      let allTransactions: Stripe.BalanceTransaction[] = [];
+      let hasMore = true;
+      let startingAfter: string | undefined;
+      
+      while (hasMore && allTransactions.length < 300) {
+        const params: Stripe.BalanceTransactionListParams = {
+          created: {
+            gte: Math.floor(startDate.getTime() / 1000),
+          },
+          limit: 100,
+        };
+        if (startingAfter) {
+          params.starting_after = startingAfter;
+        }
+        
+        const batch = await stripe.balanceTransactions.list(params);
+        allTransactions = [...allTransactions, ...batch.data];
+        hasMore = batch.has_more;
+        if (batch.data.length > 0) {
+          startingAfter = batch.data[batch.data.length - 1].id;
+        } else {
+          hasMore = false;
+        }
+      }
+
+      // Group by date
+      const revenueByDate: { [key: string]: { revenue: number; count: number } } = {};
+      
+      for (const txn of allTransactions) {
+        if (txn.type === 'charge') {
+          const date = new Date(txn.created * 1000).toISOString().split('T')[0];
+          if (!revenueByDate[date]) {
+            revenueByDate[date] = { revenue: 0, count: 0 };
+          }
+          revenueByDate[date].revenue += txn.amount / 100;
+          revenueByDate[date].count++;
+        }
+      }
+
+      return Object.entries(revenueByDate)
+        .map(([date, data]) => ({ date, ...data }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+    } catch (error) {
+      console.error('Error fetching revenue by period:', error);
+      return [];
+    }
+  }
+
   // Helper Methods
   private async getSubscriptionPlan(planId: string): Promise<SubscriptionPlan | null> {
     const plans: SubscriptionPlan[] = [

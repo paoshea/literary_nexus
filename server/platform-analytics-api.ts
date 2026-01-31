@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { comprehensiveAnalyticsService } from './comprehensive-analytics-service';
 import { db } from './db';
-import { users, books, chapters, AuthenticatedUser, bookSales, paymentHistory, userSubscriptions } from '@shared/schema';
+import { users, books, chapters, AuthenticatedUser, bookSales, paymentHistory, userSubscriptions, readingSessions, writingSessionTimers } from '@shared/schema';
 import { eq, gte, desc, count, sum, avg, and, sql, lt } from 'drizzle-orm';
 
 /**
@@ -80,9 +80,39 @@ export function setupPlatformAnalyticsAPI(app: Express) {
         .from(users)
         .groupBy(users.subscriptionTier);
 
+      // Calculate active users using true distinct union of reading and writing activity in last 7 days
+      let activeUsersCount = 0;
+      try {
+        // Use SQL UNION to get true distinct count across both activity sources
+        const [activeResult] = await db.execute(sql`
+          SELECT COUNT(DISTINCT user_id) as count FROM (
+            SELECT user_id FROM reading_sessions WHERE created_at >= ${last7Days}
+            UNION
+            SELECT user_id FROM writing_session_timers WHERE created_at >= ${last7Days}
+          ) AS active_users
+        `);
+        activeUsersCount = Number((activeResult as any)?.count) || 0;
+        
+        // Fallback to recent signups if no activity
+        if (activeUsersCount === 0) {
+          const [recentSignups] = await db
+            .select({ count: count() })
+            .from(users)
+            .where(gte(users.createdAt, last7Days));
+          activeUsersCount = Number(recentSignups?.count) || 0;
+        }
+      } catch (error) {
+        // Fallback to recent signups on error
+        const [recentSignups] = await db
+          .select({ count: count() })
+          .from(users)
+          .where(gte(users.createdAt, last7Days));
+        activeUsersCount = Number(recentSignups?.count) || 0;
+      }
+
       const response = {
         totalUsers: totalUsers[0]?.count || 0,
-        activeUsers: Math.floor((totalUsers[0]?.count || 0) * 0.15), // Estimate 15% active
+        activeUsers: activeUsersCount, // Real count of users active in last 7 days
         signupsToday: signupsToday[0]?.count || 0,
         signupsThisWeek: signupsThisWeek[0]?.count || 0,
         foundingMembers: foundingMembers[0]?.count || 0,
@@ -105,14 +135,14 @@ export function setupPlatformAnalyticsAPI(app: Express) {
     }
   });
 
-  // Revenue Analytics
+  // Revenue Analytics - Combines database records with optional live Stripe data
   app.get('/api/platform-admin/metrics/revenue/live', requirePlatformOwner, async (req: Request, res: Response) => {
     try {
       const now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
       const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+      const includeStripe = req.query.includeStripe === 'true';
 
       // Get today's revenue from payment history
       const [todayRevenueResult] = await db
@@ -180,6 +210,17 @@ export function setupPlatformAnalyticsAPI(app: Express) {
       // Calculate ARPU
       const averageRevenuePerUser = totalUsers > 0 ? revenueThisMonth / totalUsers : 0;
 
+      // Optionally include live Stripe data for real-time transactions
+      let stripeData = null;
+      if (includeStripe) {
+        try {
+          const { paymentService } = await import('./payment-management-service');
+          stripeData = await paymentService.getLiveRevenueMetrics(monthStart, now);
+        } catch (stripeError) {
+          console.log('Note: Stripe live data unavailable:', stripeError);
+        }
+      }
+
       const response = {
         revenueToday: Math.round(revenueToday * 100) / 100,
         revenueThisMonth: Math.round(revenueThisMonth * 100) / 100,
@@ -196,7 +237,8 @@ export function setupPlatformAnalyticsAPI(app: Express) {
           nextMonth: Math.round(revenueThisMonth * 1.05 * 100) / 100, // 5% growth estimate
           confidence: revenueThisMonth > 0 ? 0.75 : 0.5,
           trend: monthlyChange > 5 ? 'growing' as const : monthlyChange < -5 ? 'declining' as const : 'stable' as const
-        }
+        },
+        ...(stripeData && { stripeLive: stripeData })
       };
 
       res.json({ success: true, data: response });

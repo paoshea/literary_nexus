@@ -6,7 +6,15 @@ import {
   userAnalytics,
   notifications,
   writingProgressSessions,
-  photoStories
+  writingSessionTimers,
+  photoStories,
+  readingSessions,
+  readingBookmarks,
+  documentComments,
+  photoComments,
+  bookSales,
+  paymentHistory,
+  userSubscriptions
 } from '@shared/schema';
 import { eq, gte, desc, count, sum, avg, and, sql, lt } from 'drizzle-orm';
 import WebSocket from 'ws';
@@ -259,23 +267,120 @@ class ComprehensiveAnalyticsService {
         )
       ]));
 
-      // Calculate active users (users with recent activity)
+      // Calculate active users using true distinct union of reading and writing activity in last 7 days
       let activeUsersCount = 0;
+      let usedFallback = false;
       try {
-        const activeUsersResult = await db
-          .select({ count: count() })
-          .from(users)
-          .where(gte(users.createdAt, last7Days));
-        activeUsersCount = activeUsersResult[0]?.count || 0;
+        // Use SQL UNION to get true distinct count across both activity sources
+        const [activeResult] = await db.execute(sql`
+          SELECT COUNT(DISTINCT user_id) as count FROM (
+            SELECT user_id FROM reading_sessions WHERE created_at >= ${last7Days}
+            UNION
+            SELECT user_id FROM writing_session_timers WHERE created_at >= ${last7Days}
+          ) AS active_users
+        `);
+        activeUsersCount = Number((activeResult as any)?.count) || 0;
+        
+        // If no activity tables exist or no activity, fall back to recent signups
+        if (activeUsersCount === 0) {
+          const [recentSignups] = await db
+            .select({ count: count() })
+            .from(users)
+            .where(gte(users.createdAt, last7Days));
+          activeUsersCount = Number(recentSignups?.count) || 0;
+          usedFallback = true;
+        }
       } catch (error) {
-        console.log('Note: lastLoginAt field not available for active users calculation');
+        console.log('Note: Active users union query failed, using fallback:', error);
+        // Fallback to recent signups
+        usedFallback = true;
+        try {
+          const [recentSignups] = await db
+            .select({ count: count() })
+            .from(users)
+            .where(gte(users.createdAt, last7Days));
+          activeUsersCount = Number(recentSignups?.count) || 0;
+        } catch (fallbackError) {
+          console.log('Note: Active users fallback also failed');
+        }
       }
 
-      // Get reading progress activity (placeholder until reading progress tracking is available)
+      // Get reading sessions today from readingSessions table
       let readingSessionsToday = 0;
+      try {
+        const [readingResult] = await db
+          .select({ count: count() })
+          .from(readingSessions)
+          .where(gte(readingSessions.createdAt, todayStart));
+        readingSessionsToday = Number(readingResult?.count) || 0;
+      } catch (error) {
+        console.log('Note: Reading sessions query failed:', error);
+      }
 
-      // Get comments today (placeholder until comments table is available)
+      // Get comments today from documentComments and photoComments
       let commentsToday = 0;
+      try {
+        const [docCommentsResult] = await db
+          .select({ count: count() })
+          .from(documentComments)
+          .where(gte(documentComments.createdAt, todayStart));
+        const [photoCommentsResult] = await db
+          .select({ count: count() })
+          .from(photoComments)
+          .where(gte(photoComments.createdAt, todayStart));
+        commentsToday = (Number(docCommentsResult?.count) || 0) + (Number(photoCommentsResult?.count) || 0);
+      } catch (error) {
+        console.log('Note: Comments query failed:', error);
+      }
+
+      // Get bookmarks created today
+      let bookmarksToday = 0;
+      try {
+        const [bookmarksResult] = await db
+          .select({ count: count() })
+          .from(readingBookmarks)
+          .where(gte(readingBookmarks.createdAt, todayStart));
+        bookmarksToday = Number(bookmarksResult?.count) || 0;
+      } catch (error) {
+        console.log('Note: Bookmarks query failed:', error);
+      }
+
+      // Get revenue today from paymentHistory and bookSales
+      let revenueToday = 0;
+      let subscriptionConversions = 0;
+      try {
+        // Payment history revenue
+        const [paymentRevenueResult] = await db
+          .select({ total: sql<number>`COALESCE(SUM(CAST(${paymentHistory.amount} AS DECIMAL)), 0)` })
+          .from(paymentHistory)
+          .where(and(
+            eq(paymentHistory.status, 'succeeded'),
+            gte(paymentHistory.createdAt, todayStart)
+          ));
+        
+        // Book sales revenue
+        const [bookSalesResult] = await db
+          .select({ total: sql<number>`COALESCE(SUM(CAST(${bookSales.salePrice} AS DECIMAL)), 0)` })
+          .from(bookSales)
+          .where(and(
+            eq(bookSales.paymentStatus, 'completed'),
+            gte(bookSales.purchaseDate, todayStart)
+          ));
+        
+        revenueToday = (Number(paymentRevenueResult?.total) || 0) + (Number(bookSalesResult?.total) || 0);
+
+        // Count new active subscriptions today
+        const [subsResult] = await db
+          .select({ count: count() })
+          .from(userSubscriptions)
+          .where(and(
+            eq(userSubscriptions.status, 'active'),
+            gte(userSubscriptions.createdAt, todayStart)
+          ));
+        subscriptionConversions = Number(subsResult?.count) || 0;
+      } catch (error) {
+        console.log('Note: Revenue query failed:', error);
+      }
 
       // Calculate predictions using simple growth analysis
       const userGrowthPrediction = await this.calculateUserGrowthPrediction();
@@ -300,10 +405,10 @@ class ComprehensiveAnalyticsService {
           activeWritingSessions: this.getActiveWritingSessions(),
           readingSessionsToday,
           commentsToday,
-          bookmarksToday: 0, // Implement when bookmarks table is available
+          bookmarksToday,
           
-          revenueToday: 0, // Implement when Stripe integration is complete
-          subscriptionConversions: 0,
+          revenueToday,
+          subscriptionConversions,
           
           systemHealth: {
             status: 'healthy',

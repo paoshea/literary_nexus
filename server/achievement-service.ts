@@ -494,16 +494,18 @@ export class AchievementService {
    */
   private async calculateUserStats(userId: number): Promise<Record<string, number>> {
     try {
-      // Get writing timer stats (using existing writingSessionTimers table)
+      // Get writing timer stats (using existing writingSessionTimers table with actual wordsWritten)
       const timerStatsResult = await db
         .select({
           totalSessions: count(writingSessionTimers.id),
-          totalTimeMinutes: count(writingSessionTimers.actualDuration)
+          totalTimeMinutes: sql<number>`COALESCE(SUM(${writingSessionTimers.actualDuration}), 0)`,
+          totalWords: sql<number>`COALESCE(SUM(${writingSessionTimers.wordsWritten}), 0)`,
+          maxSessionWords: sql<number>`COALESCE(MAX(${writingSessionTimers.wordsWritten}), 0)`
         })
         .from(writingSessionTimers)
         .where(eq(writingSessionTimers.userId, sql`${userId}::text`));
       
-      const timerStats = timerStatsResult[0] || { totalSessions: 0, totalTimeMinutes: 0 };
+      const timerStats = timerStatsResult[0] || { totalSessions: 0, totalTimeMinutes: 0, totalWords: 0, maxSessionWords: 0 };
 
       // Get writing goals completion stats
       const goalStats = await db
@@ -554,13 +556,13 @@ export class AchievementService {
       // Calculate writing streak based on timer sessions
       const currentStreak = await this.calculateWritingStreak(userId);
 
-      // Estimate word count from timer sessions and chapters
-      const estimatedWordCount = (timerStats[0]?.totalTimeMinutes || 0) * 20; // Assume 20 words per minute
-      const maxSessionWords = Math.min(estimatedWordCount / Math.max(timerStats[0]?.totalSessions || 1, 1), 2000);
+      // Use actual word counts from writingSessionTimers table
+      const totalWords = Number(timerStats.totalWords) || 0;
+      const maxSessionWords = Number(timerStats.maxSessionWords) || 0;
 
       return {
-        total_sessions: timerStats[0]?.totalSessions || 0,
-        total_words: estimatedWordCount,
+        total_sessions: Number(timerStats.totalSessions) || 0,
+        total_words: totalWords,
         max_words_per_session: maxSessionWords,
         chapters_completed: chapterStats[0]?.chaptersCount || 0,
         books_completed: bookStats[0]?.booksCount || 0,
