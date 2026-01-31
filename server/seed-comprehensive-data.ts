@@ -1353,14 +1353,29 @@ export async function runComprehensiveSeed(): Promise<SeedSummary> {
   return await seeder.runFullSeed();
 }
 
-export async function checkSeedStatus(): Promise<{ seedDataExists: boolean; seedUserCount: number }> {
+export async function checkSeedStatus(): Promise<{ 
+  hasSeedData: boolean; 
+  seedUsersCount: number;
+  seedBooksCount: number;
+  seedOrganizationsCount: number;
+}> {
   const seedUsers = await db.select({ id: users.id })
     .from(users)
     .where(like(users.id, `${SEED_ID_PREFIX}%`));
   
+  const seedBooks = await db.select({ id: books.id })
+    .from(books)
+    .where(like(books.isbn, `${SEED_ISBN_PREFIX}%`));
+  
+  const seedOrgs = await db.select({ id: organizations.id })
+    .from(organizations)
+    .where(like(organizations.slug, `${SEED_SLUG_PREFIX}%`));
+  
   return {
-    seedDataExists: seedUsers.length > 0,
-    seedUserCount: seedUsers.length,
+    hasSeedData: seedUsers.length > 0 || seedBooks.length > 0 || seedOrgs.length > 0,
+    seedUsersCount: seedUsers.length,
+    seedBooksCount: seedBooks.length,
+    seedOrganizationsCount: seedOrgs.length,
   };
 }
 

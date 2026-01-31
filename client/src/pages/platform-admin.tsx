@@ -418,6 +418,252 @@ function UserManagementModal() {
   );
 }
 
+interface SeedStatus {
+  hasSeedData: boolean;
+  seedUsersCount: number;
+  seedBooksCount: number;
+  seedOrganizationsCount: number;
+  environment: string;
+}
+
+interface SeedResult {
+  success: boolean;
+  message: string;
+  totalCreated: number;
+  totalSkipped: number;
+  recordsCreated: Record<string, number>;
+  recordsSkipped: Record<string, number>;
+}
+
+interface ClearResult {
+  success: boolean;
+  message: string;
+  totalDeleted: number;
+  recordsDeleted: Record<string, number>;
+}
+
+function SeedDataManagement() {
+  const { toast } = useToast();
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+
+  const { data: seedStatus, isLoading: statusLoading, refetch: refetchStatus } = useQuery<SeedStatus>({
+    queryKey: ["/api/admin/seed-database/status"],
+  });
+
+  const seedMutation = useMutation({
+    mutationFn: async (): Promise<SeedResult> => {
+      const res = await apiRequest("POST", "/api/admin/seed-database");
+      return res.json();
+    },
+    onSuccess: (data: SeedResult) => {
+      toast({
+        title: "Database Seeded Successfully",
+        description: `Created ${data.totalCreated} records, skipped ${data.totalSkipped} existing records.`,
+      });
+      refetchStatus();
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Seeding Failed",
+        description: error.message || "Failed to seed database",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const clearMutation = useMutation({
+    mutationFn: async (): Promise<ClearResult> => {
+      const res = await apiRequest("DELETE", "/api/admin/seed-database?confirm=true");
+      return res.json();
+    },
+    onSuccess: (data: ClearResult) => {
+      toast({
+        title: "Seed Data Cleared",
+        description: `Deleted ${data.totalDeleted} seed records from the database.`,
+      });
+      setShowClearConfirm(false);
+      refetchStatus();
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Clear Failed",
+        description: error.message || "Failed to clear seed data",
+        variant: "destructive",
+      });
+    },
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-semibold flex items-center gap-2">
+            <Database className="h-6 w-6" />
+            Seed Data Management
+          </h2>
+          <p className="text-muted-foreground mt-1">
+            Populate or clear sample data for testing and demonstration purposes.
+          </p>
+        </div>
+        {seedStatus?.environment && (
+          <Badge variant={seedStatus.environment === 'production' ? 'destructive' : 'secondary'}>
+            {seedStatus.environment.toUpperCase()}
+          </Badge>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              Seed Users
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {statusLoading ? '...' : (seedStatus?.seedUsersCount || 0)}
+            </div>
+            <p className="text-xs text-muted-foreground">Sample user accounts</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <BookOpen className="h-4 w-4" />
+              Seed Books
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {statusLoading ? '...' : (seedStatus?.seedBooksCount || 0)}
+            </div>
+            <p className="text-xs text-muted-foreground">Sample books with chapters</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <Building2 className="h-4 w-4" />
+              Seed Organizations
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {statusLoading ? '...' : (seedStatus?.seedOrganizationsCount || 0)}
+            </div>
+            <p className="text-xs text-muted-foreground">Sample publisher organizations</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Actions</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div>
+                <h3 className="font-medium">Seed Database</h3>
+                <p className="text-sm text-muted-foreground">
+                  Populate the database with comprehensive sample data including users, books, reviews, forums, and more.
+                </p>
+              </div>
+              <Button
+                onClick={() => seedMutation.mutate()}
+                disabled={seedMutation.isPending || seedStatus?.environment === 'production'}
+              >
+                {seedMutation.isPending ? (
+                  <>
+                    <Activity className="h-4 w-4 mr-2 animate-spin" />
+                    Seeding...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Seed Data
+                  </>
+                )}
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-between p-4 border rounded-lg border-red-200 dark:border-red-900">
+              <div>
+                <h3 className="font-medium text-red-600 dark:text-red-400">Clear Seed Data</h3>
+                <p className="text-sm text-muted-foreground">
+                  Remove all seed data from the database. Only affects records created by the seeding system.
+                </p>
+              </div>
+              {!showClearConfirm ? (
+                <Button
+                  variant="destructive"
+                  onClick={() => setShowClearConfirm(true)}
+                  disabled={!seedStatus?.hasSeedData || seedStatus?.environment === 'production'}
+                >
+                  <Shield className="h-4 w-4 mr-2" />
+                  Clear Seed Data
+                </Button>
+              ) : (
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={() => setShowClearConfirm(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={() => clearMutation.mutate()}
+                    disabled={clearMutation.isPending}
+                  >
+                    {clearMutation.isPending ? (
+                      <>
+                        <Activity className="h-4 w-4 mr-2 animate-spin" />
+                        Clearing...
+                      </>
+                    ) : (
+                      'Confirm Delete'
+                    )}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {seedStatus?.environment === 'production' && (
+            <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+              <p className="text-sm text-yellow-800 dark:text-yellow-200 flex items-center gap-2">
+                <Shield className="h-4 w-4" />
+                Seed operations are disabled in production environment for safety.
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Seed Data Information</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-sm text-muted-foreground space-y-2">
+            <p>Seed data is identifiable by specific patterns:</p>
+            <ul className="list-disc pl-6 space-y-1">
+              <li>User IDs start with <code className="bg-muted px-1 rounded">seed_</code></li>
+              <li>Emails end with <code className="bg-muted px-1 rounded">@seed.bookbridge.com</code></li>
+              <li>Book ISBNs start with <code className="bg-muted px-1 rounded">SEED-ISBN-</code></li>
+              <li>Organization slugs start with <code className="bg-muted px-1 rounded">seed-</code></li>
+            </ul>
+            <p className="mt-4">The seeding process is idempotent - running it multiple times will skip existing records.</p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function PlatformAdmin() {
   const { toast } = useToast();
   const [selectedUsersPage, setSelectedUsersPage] = useState(1);
@@ -687,10 +933,11 @@ export default function PlatformAdmin() {
       </div>
 
       <Tabs defaultValue="organizations" className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 h-auto">
           <TabsTrigger value="organizations" className="text-xs sm:text-sm">Organizations</TabsTrigger>
           <TabsTrigger value="users" className="text-xs sm:text-sm">Users</TabsTrigger>
           <TabsTrigger value="database" className="text-xs sm:text-sm">Database</TabsTrigger>
+          <TabsTrigger value="seed-data" className="text-xs sm:text-sm">Seed Data</TabsTrigger>
           <TabsTrigger value="content-authenticity" className="text-xs sm:text-sm hidden sm:block">Content</TabsTrigger>
           <TabsTrigger value="founding-members" className="text-xs sm:text-sm hidden sm:block">Founding</TabsTrigger>
           <TabsTrigger value="emoji-analytics" className="text-xs sm:text-sm hidden lg:block">Emoji</TabsTrigger>
@@ -1007,6 +1254,10 @@ export default function PlatformAdmin() {
 
         <TabsContent value="database" className="space-y-4 sm:space-y-6">
           <DatabaseMonitoringDashboard />
+        </TabsContent>
+
+        <TabsContent value="seed-data" className="space-y-4 sm:space-y-6">
+          <SeedDataManagement />
         </TabsContent>
 
         <TabsContent value="content-authenticity" className="space-y-4 sm:space-y-6">
