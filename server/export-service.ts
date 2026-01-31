@@ -4,6 +4,12 @@ import {
   exportJobs, 
   scheduledReports, 
   customReports,
+  books,
+  bookSales,
+  users,
+  readingProgress,
+  userSubscriptions,
+  paymentHistory,
   type ExportTemplate,
   type ExportJob,
   type ScheduledReport,
@@ -13,11 +19,46 @@ import {
   type InsertScheduledReport,
   type InsertCustomReport
 } from "../shared/schema";
-import { eq, and, desc, gte, lte } from "drizzle-orm";
+import { eq, and, desc, gte, lte, count, sum, sql } from "drizzle-orm";
 import * as XLSX from 'xlsx';
 import PDFDocument from 'pdfkit';
 import { createObjectCsvWriter } from 'csv-writer';
 import fs from 'fs';
+
+// Type definitions for report widgets
+interface ReportWidget {
+  id?: string;
+  type?: 'chart' | 'metric' | 'table' | 'text';
+  title?: string;
+  dataSource?: string;
+  chartType?: string;
+  configuration?: {
+    timeRange?: string;
+    colors?: string[];
+  };
+  content?: string;
+}
+
+interface ReportConfig {
+  name?: string;
+  widgets?: ReportWidget[];
+}
+
+interface PreviewData {
+  title: string;
+  widgets: Array<{
+    id?: string;
+    type?: string;
+    title?: string;
+    dataSource?: string;
+    chartData?: ReturnType<typeof ExportService.prototype.generateRealChartData>;
+    metricData?: ReturnType<typeof ExportService.prototype.generateRealMetricData>;
+    tableData?: ReturnType<typeof ExportService.prototype.generateRealTableData>;
+    textContent?: string;
+    content?: string;
+  }>;
+  generatedAt: string;
+}
 import path from 'path';
 import { storage } from "./storage";
 
@@ -862,39 +903,38 @@ export class ExportService {
   }
 
   /**
-   * Preview custom report data
+   * Preview custom report data with real database queries
    */
-  async previewCustomReport(reportConfig: any, userId: string): Promise<any> {
-    // Generate sample data based on the report configuration
+  async previewCustomReport(reportConfig: ReportConfig, userId: string): Promise<PreviewData> {
     const { widgets } = reportConfig;
-    const previewData: any = {
+    const previewData: PreviewData = {
       title: reportConfig.name || 'Custom Report Preview',
       widgets: [],
       generatedAt: new Date().toISOString()
     };
 
-    // Process each widget to generate preview data
+    // Process each widget to generate preview data from real sources
     for (const widget of widgets || []) {
-      let widgetData: any = {
+      const widgetData: PreviewData['widgets'][0] = {
         id: widget.id,
         type: widget.type,
         title: widget.title,
         dataSource: widget.dataSource
       };
 
-      // Generate mock data based on widget type and data source
+      // Generate real data based on widget type and data source
       switch (widget.type) {
         case 'chart':
-          widgetData.chartData = await this.generateMockChartData(widget);
+          widgetData.chartData = await this.generateRealChartData(widget, userId);
           break;
         case 'metric':
-          widgetData.metricData = await this.generateMockMetricData(widget);
+          widgetData.metricData = await this.generateRealMetricData(widget, userId);
           break;
         case 'table':
-          widgetData.tableData = await this.generateMockTableData(widget);
+          widgetData.tableData = await this.generateRealTableData(widget, userId);
           break;
         case 'text':
-          widgetData.textContent = 'This is sample text content for the preview.';
+          widgetData.textContent = await this.generateTextContent(widget, userId);
           break;
         default:
           widgetData.content = 'Preview data not available';
@@ -907,69 +947,397 @@ export class ExportService {
   }
 
   /**
-   * Generate mock chart data for preview
+   * Generate real chart data from database using efficient aggregated queries
    */
-  private async generateMockChartData(widget: any): Promise<any> {
-    const { chartType, configuration } = widget;
-    const timeRange = configuration.timeRange || '30d';
-    
-    // Generate mock data points based on time range
+  private async generateRealChartData(widget: ReportWidget, userId: string): Promise<{ labels: string[]; datasets: { label: string; data: number[]; borderColor: string; backgroundColor: string }[] }> {
+    const { chartType, configuration, dataSource } = widget;
+    const timeRange = configuration?.timeRange || '30d';
     const dataPoints = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
-    const labels = [];
-    const values = [];
+    
+    const now = new Date();
+    const startDate = new Date(now);
+    startDate.setDate(startDate.getDate() - dataPoints);
 
+    // Build date labels for all days in range
+    const labels: string[] = [];
+    const dateMap = new Map<string, number>();
     for (let i = dataPoints - 1; i >= 0; i--) {
-      const date = new Date();
+      const date = new Date(now);
       date.setDate(date.getDate() - i);
-      labels.push(date.toLocaleDateString());
-      values.push(Math.floor(Math.random() * 1000) + 100);
+      const dateStr = date.toLocaleDateString();
+      labels.push(dateStr);
+      dateMap.set(dateStr, 0);
     }
+
+    try {
+      // Efficient single aggregated query per data source with user scoping
+      switch (dataSource) {
+        case 'book_sales':
+        case 'revenue':
+          // User-scoped: only sales where user is the seller
+          const salesData = await db
+            .select({
+              dateKey: sql<string>`date_trunc('day', ${bookSales.purchaseDate})::date::text`,
+              total: sql<number>`COALESCE(SUM(CAST(${bookSales.salePrice} AS DECIMAL)), 0)`
+            })
+            .from(bookSales)
+            .where(and(
+              eq(bookSales.sellerId, userId),
+              gte(bookSales.purchaseDate, startDate)
+            ))
+            .groupBy(sql`date_trunc('day', ${bookSales.purchaseDate})`);
+          
+          salesData.forEach((row: { dateKey: string; total: number }) => {
+            const formattedDate = new Date(row.dateKey).toLocaleDateString();
+            if (dateMap.has(formattedDate)) {
+              dateMap.set(formattedDate, Number(row.total) || 0);
+            }
+          });
+          break;
+        case 'users':
+        case 'signups':
+          // Platform-wide signups (admin view only, no user filter for this metric)
+          const userData = await db
+            .select({
+              dateKey: sql<string>`date_trunc('day', ${users.createdAt})::date::text`,
+              count: count()
+            })
+            .from(users)
+            .where(gte(users.createdAt, startDate))
+            .groupBy(sql`date_trunc('day', ${users.createdAt})`);
+          
+          userData.forEach((row: { dateKey: string; count: number }) => {
+            const formattedDate = new Date(row.dateKey).toLocaleDateString();
+            if (dateMap.has(formattedDate)) {
+              dateMap.set(formattedDate, Number(row.count) || 0);
+            }
+          });
+          break;
+        case 'reading_progress':
+        case 'engagement':
+          // User-scoped: only this user's reading progress
+          const progressData = await db
+            .select({
+              dateKey: sql<string>`date_trunc('day', ${readingProgress.updatedAt})::date::text`,
+              count: count()
+            })
+            .from(readingProgress)
+            .where(and(
+              eq(readingProgress.userId, userId),
+              gte(readingProgress.updatedAt, startDate)
+            ))
+            .groupBy(sql`date_trunc('day', ${readingProgress.updatedAt})`);
+          
+          progressData.forEach((row: { dateKey: string; count: number }) => {
+            const formattedDate = new Date(row.dateKey).toLocaleDateString();
+            if (dateMap.has(formattedDate)) {
+              dateMap.set(formattedDate, Number(row.count) || 0);
+            }
+          });
+          break;
+        case 'subscriptions':
+          // User-scoped subscription activations
+          const subsData = await db
+            .select({
+              dateKey: sql<string>`date_trunc('day', ${userSubscriptions.createdAt})::date::text`,
+              count: count()
+            })
+            .from(userSubscriptions)
+            .where(and(
+              eq(userSubscriptions.userId, userId),
+              eq(userSubscriptions.status, 'active'),
+              gte(userSubscriptions.createdAt, startDate)
+            ))
+            .groupBy(sql`date_trunc('day', ${userSubscriptions.createdAt})`);
+          
+          subsData.forEach((row: { dateKey: string; count: number }) => {
+            const formattedDate = new Date(row.dateKey).toLocaleDateString();
+            if (dateMap.has(formattedDate)) {
+              dateMap.set(formattedDate, Number(row.count) || 0);
+            }
+          });
+          break;
+        default:
+          // User-scoped: only books authored by this user
+          const bookData = await db
+            .select({
+              dateKey: sql<string>`date_trunc('day', ${books.createdAt})::date::text`,
+              count: count()
+            })
+            .from(books)
+            .where(and(
+              eq(books.authorUserId, userId),
+              gte(books.createdAt, startDate)
+            ))
+            .groupBy(sql`date_trunc('day', ${books.createdAt})`);
+          
+          bookData.forEach((row: { dateKey: string; count: number }) => {
+            const formattedDate = new Date(row.dateKey).toLocaleDateString();
+            if (dateMap.has(formattedDate)) {
+              dateMap.set(formattedDate, Number(row.count) || 0);
+            }
+          });
+      }
+    } catch (error) {
+      console.error(`Error fetching chart data for ${dataSource}:`, error);
+    }
+
+    // Build values array from date map preserving order
+    const values = labels.map(label => dateMap.get(label) || 0);
 
     return {
       labels,
       datasets: [{
-        label: widget.title,
+        label: widget.title || 'Data',
         data: values,
-        borderColor: configuration.colors?.[0] || '#3B82F6',
-        backgroundColor: chartType === 'area' ? configuration.colors?.[0] + '20' : configuration.colors?.[0] || '#3B82F6'
+        borderColor: configuration?.colors?.[0] || '#3B82F6',
+        backgroundColor: chartType === 'area' ? (configuration?.colors?.[0] || '#3B82F6') + '20' : configuration?.colors?.[0] || '#3B82F6'
       }]
     };
   }
 
   /**
-   * Generate mock metric data for preview
+   * Generate real metric data from database with user scoping
    */
-  private async generateMockMetricData(widget: any): Promise<any> {
-    const mockValue = Math.floor(Math.random() * 10000) + 1000;
-    const mockChange = (Math.random() - 0.5) * 20; // -10% to +10%
+  private async generateRealMetricData(widget: ReportWidget, userId: string): Promise<{ value: string; change: string; trend: 'up' | 'down'; label: string }> {
+    const { dataSource } = widget;
+    let currentValue = 0;
+    let previousValue = 0;
     
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now);
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const sixtyDaysAgo = new Date(now);
+    sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
+
+    try {
+      switch (dataSource) {
+        case 'total_revenue':
+        case 'revenue':
+          // User-scoped: only this user's sales revenue
+          const [currentRevenue] = await db
+            .select({ total: sql<number>`COALESCE(SUM(CAST(${bookSales.salePrice} AS DECIMAL)), 0)` })
+            .from(bookSales)
+            .where(and(
+              eq(bookSales.sellerId, userId),
+              gte(bookSales.purchaseDate, thirtyDaysAgo)
+            ));
+          const [prevRevenue] = await db
+            .select({ total: sql<number>`COALESCE(SUM(CAST(${bookSales.salePrice} AS DECIMAL)), 0)` })
+            .from(bookSales)
+            .where(and(
+              eq(bookSales.sellerId, userId),
+              gte(bookSales.purchaseDate, sixtyDaysAgo),
+              lte(bookSales.purchaseDate, thirtyDaysAgo)
+            ));
+          currentValue = Number(currentRevenue?.total) || 0;
+          previousValue = Number(prevRevenue?.total) || 1;
+          break;
+        case 'total_users':
+        case 'users':
+          // Platform-wide metric (admin only)
+          const [currentUsers] = await db.select({ count: count() }).from(users);
+          const [prevUsers] = await db
+            .select({ count: count() })
+            .from(users)
+            .where(lte(users.createdAt, thirtyDaysAgo));
+          currentValue = Number(currentUsers?.count) || 0;
+          previousValue = Number(prevUsers?.count) || 1;
+          break;
+        case 'active_subscriptions':
+        case 'subscriptions':
+          // User-scoped: this user's subscription
+          const [activeSubs] = await db
+            .select({ count: count() })
+            .from(userSubscriptions)
+            .where(and(
+              eq(userSubscriptions.userId, userId),
+              eq(userSubscriptions.status, 'active')
+            ));
+          currentValue = Number(activeSubs?.count) || 0;
+          previousValue = currentValue;
+          break;
+        case 'total_books':
+        case 'books':
+          // User-scoped: only this user's books
+          const [totalBooks] = await db
+            .select({ count: count() })
+            .from(books)
+            .where(eq(books.authorUserId, userId));
+          const [prevBooks] = await db
+            .select({ count: count() })
+            .from(books)
+            .where(and(
+              eq(books.authorUserId, userId),
+              lte(books.createdAt, thirtyDaysAgo)
+            ));
+          currentValue = Number(totalBooks?.count) || 0;
+          previousValue = Number(prevBooks?.count) || 1;
+          break;
+        default:
+          // Default to user's book count
+          const [defaultResult] = await db
+            .select({ count: count() })
+            .from(books)
+            .where(eq(books.authorUserId, userId));
+          currentValue = Number(defaultResult?.count) || 0;
+          previousValue = currentValue;
+      }
+    } catch (error) {
+      console.error(`Error fetching metric data for ${dataSource}:`, error);
+    }
+
+    const change = previousValue > 0 
+      ? ((currentValue - previousValue) / previousValue) * 100 
+      : 0;
+
     return {
-      value: mockValue.toLocaleString(),
-      change: mockChange.toFixed(1) + '%',
-      trend: mockChange > 0 ? 'up' : 'down',
-      label: widget.title
+      value: dataSource?.includes('revenue') ? `$${currentValue.toLocaleString()}` : currentValue.toLocaleString(),
+      change: change.toFixed(1) + '%',
+      trend: change >= 0 ? 'up' : 'down',
+      label: widget.title || 'Metric'
     };
   }
 
   /**
-   * Generate mock table data for preview
+   * Generate real table data from database with user scoping
    */
-  private async generateMockTableData(widget: any): Promise<any> {
-    const headers = ['Date', 'Metric', 'Value', 'Change'];
-    const rows = [];
-    
-    for (let i = 0; i < 10; i++) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-      rows.push([
-        date.toLocaleDateString(),
-        `Sample Metric ${i + 1}`,
-        (Math.random() * 1000).toFixed(0),
-        (Math.random() * 20 - 10).toFixed(1) + '%'
-      ]);
+  private async generateRealTableData(widget: ReportWidget, userId: string): Promise<{ headers: string[]; rows: (string | number)[][] }> {
+    const { dataSource } = widget;
+    let headers: string[] = [];
+    let rows: (string | number)[][] = [];
+
+    try {
+      switch (dataSource) {
+        case 'book_sales':
+        case 'sales':
+          // User-scoped: only this user's sales as seller
+          headers = ['Date', 'Book', 'Price', 'Revenue'];
+          const salesData = await db.select({
+            date: bookSales.purchaseDate,
+            bookId: bookSales.bookId,
+            price: bookSales.salePrice,
+            revenue: bookSales.authorRevenue
+          })
+            .from(bookSales)
+            .where(eq(bookSales.sellerId, userId))
+            .orderBy(desc(bookSales.purchaseDate))
+            .limit(10);
+          
+          rows = salesData.map((sale: { date: Date | null; bookId: number; price: string; revenue: string }) => [
+            sale.date?.toLocaleDateString() || 'N/A',
+            `Book #${sale.bookId}`,
+            `$${sale.price}`,
+            `$${sale.revenue}`
+          ]);
+          break;
+        case 'users':
+        case 'user_list':
+          // Platform-wide users (admin only - no user scoping for this data source)
+          headers = ['Name', 'Email', 'Tier', 'Joined'];
+          const userData = await db.select({
+            name: users.firstName,
+            email: users.email,
+            tier: users.subscriptionTier,
+            joined: users.createdAt
+          })
+            .from(users)
+            .orderBy(desc(users.createdAt))
+            .limit(10);
+          
+          rows = userData.map((user: { name: string | null; email: string; tier: string | null; joined: Date | null }) => [
+            user.name || 'Unknown',
+            user.email,
+            user.tier || 'Free',
+            user.joined?.toLocaleDateString() || 'N/A'
+          ]);
+          break;
+        case 'books':
+        case 'book_list':
+          // User-scoped: only this user's books
+          headers = ['Title', 'Status', 'Created'];
+          const bookData = await db.select({
+            title: books.title,
+            status: books.status,
+            created: books.createdAt
+          })
+            .from(books)
+            .where(eq(books.authorUserId, userId))
+            .orderBy(desc(books.createdAt))
+            .limit(10);
+          
+          rows = bookData.map((book: { title: string; status: string | null; created: Date | null }) => [
+            book.title,
+            book.status || 'Draft',
+            book.created?.toLocaleDateString() || 'N/A'
+          ]);
+          break;
+        default:
+          // User-scoped: only this user's payment history
+          headers = ['Date', 'Amount', 'Status', 'Method'];
+          const paymentData = await db.select({
+            date: paymentHistory.createdAt,
+            amount: paymentHistory.amount,
+            status: paymentHistory.status,
+            method: paymentHistory.paymentMethod
+          })
+            .from(paymentHistory)
+            .where(eq(paymentHistory.userId, userId))
+            .orderBy(desc(paymentHistory.createdAt))
+            .limit(10);
+          
+          rows = paymentData.map((payment: { date: Date | null; amount: string; status: string; method: string | null }) => [
+            payment.date?.toLocaleDateString() || 'N/A',
+            `$${payment.amount}`,
+            payment.status,
+            payment.method || 'Card'
+          ]);
+      }
+    } catch (error) {
+      console.error(`Error fetching table data for ${dataSource}:`, error);
+      headers = ['Error'];
+      rows = [['Failed to load data']];
     }
 
     return { headers, rows };
+  }
+
+  /**
+   * Generate text content based on real data with user scoping
+   */
+  private async generateTextContent(widget: ReportWidget, userId: string): Promise<string> {
+    const { dataSource } = widget;
+    
+    try {
+      switch (dataSource) {
+        case 'summary':
+          // User-scoped summary
+          const [userBookCount] = await db
+            .select({ count: count() })
+            .from(books)
+            .where(eq(books.authorUserId, userId));
+          const [userSalesCount] = await db
+            .select({ count: count() })
+            .from(bookSales)
+            .where(eq(bookSales.sellerId, userId));
+          return `Your Summary: ${userBookCount?.count || 0} books published, ${userSalesCount?.count || 0} sales transactions.`;
+        case 'insights':
+          // User-scoped insights
+          const [recentSales] = await db
+            .select({ total: sql<number>`COALESCE(SUM(CAST(${bookSales.salePrice} AS DECIMAL)), 0)` })
+            .from(bookSales)
+            .where(and(
+              eq(bookSales.sellerId, userId),
+              gte(bookSales.purchaseDate, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))
+            ));
+          return `Weekly Insights: $${Number(recentSales?.total || 0).toLocaleString()} in your sales over the past 7 days.`;
+        default:
+          return widget.content || 'Report content generated from your platform data.';
+      }
+    } catch (error) {
+      console.error(`Error generating text content for ${dataSource}:`, error);
+      return 'Unable to generate content at this time.';
+    }
   }
 }
 

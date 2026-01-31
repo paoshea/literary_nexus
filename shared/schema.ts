@@ -230,6 +230,8 @@ export const bookSales = pgTable("book_sales", {
   paymentMethod: varchar("payment_method").default("stripe"),
   paymentStatus: varchar("payment_status").default("completed"), // 'pending', 'completed', 'failed', 'refunded'
   transactionId: varchar("transaction_id"),
+  buyerLocation: varchar("buyer_location"), // Country/region for sales analytics (privacy-friendly, no detailed address)
+  buyerCountryCode: varchar("buyer_country_code", { length: 2 }), // ISO 3166-1 alpha-2 country code
   purchaseDate: timestamp("purchase_date").defaultNow(),
   refundedAt: timestamp("refunded_at"),
   refundAmount: decimal("refund_amount", { precision: 10, scale: 2 }),

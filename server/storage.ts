@@ -6310,17 +6310,63 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Writing motivation dashboard methods implementation
+  // Writing motivation dashboard methods implementation with real database queries
   async getMotivationDashboard(userId: string): Promise<any> {
     try {
-      // Return sample motivation dashboard data
+      // Get user's writing streak from userStreaks table
+      const [streakData] = await db.select()
+        .from(userStreaks)
+        .where(eq(userStreaks.userId, userId))
+        .limit(1);
+
+      // Get total writing sessions from writingProgressSessions
+      const [sessionsResult] = await db
+        .select({ 
+          count: count(),
+          totalWords: sql<number>`COALESCE(SUM(${writingProgressSessions.wordsWritten}), 0)`
+        })
+        .from(writingProgressSessions)
+        .where(eq(writingProgressSessions.userId, userId));
+
+      // Get this week's progress
+      const startOfWeek = new Date();
+      startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
+      startOfWeek.setHours(0, 0, 0, 0);
+
+      const [weeklyResult] = await db
+        .select({ totalWords: sql<number>`COALESCE(SUM(${writingProgressSessions.wordsWritten}), 0)` })
+        .from(writingProgressSessions)
+        .where(and(
+          eq(writingProgressSessions.userId, userId),
+          gte(writingProgressSessions.sessionDate, startOfWeek)
+        ));
+
+      // Get user's active writing goals
+      const goals = await this.getWritingGoals(userId);
+      
+      // Calculate weekly progress as percentage (assume 2000 words/week target)
+      const weeklyTarget = 2000;
+      const weeklyWords = Number(weeklyResult?.totalWords) || 0;
+      const weeklyProgress = Math.min(100, Math.round((weeklyWords / weeklyTarget) * 100));
+
+      // Get user achievements
+      const achievementsData = await db.select()
+        .from(userAchievements)
+        .where(eq(userAchievements.userId, userId))
+        .orderBy(desc(userAchievements.completedAt))
+        .limit(5);
+
       return {
-        currentStreak: 5,
-        totalSessions: 23,
-        totalWordsWritten: 12450,
-        goals: await this.getWritingGoals(userId),
-        achievements: [],
-        weeklyProgress: 68
+        currentStreak: streakData?.writingStreak || 0,
+        totalSessions: Number(sessionsResult?.count) || 0,
+        totalWordsWritten: Number(sessionsResult?.totalWords) || 0,
+        goals,
+        achievements: achievementsData.map((a: { id: number; achievementId: number; completedAt: Date | null }) => ({
+          id: a.id,
+          achievementId: a.achievementId,
+          completedAt: a.completedAt
+        })),
+        weeklyProgress
       };
     } catch (error) {
       console.error('Error fetching motivation dashboard:', error);
@@ -6330,31 +6376,44 @@ export class DatabaseStorage implements IStorage {
 
   async getWritingGoals(userId: string): Promise<any[]> {
     try {
-      // Return sample writing goals data for now
-      return [
-        {
-          id: 1,
-          title: "Daily Writing",
-          description: "Write for 30 minutes every day",
-          targetValue: 30,
-          currentValue: 25,
-          unit: "minutes",
-          period: "daily",
-          status: "active",
-          progress: 83
-        },
-        {
-          id: 2,
-          title: "Weekly Word Count",
-          description: "Write 2000 words per week",
-          targetValue: 2000,
-          currentValue: 1350,
-          unit: "words",
-          period: "weekly", 
-          status: "active",
-          progress: 68
-        }
-      ];
+      // Query real writing goals from database
+      const goals = await db.select()
+        .from(writingGoals)
+        .where(and(
+          eq(writingGoals.userId, userId),
+          eq(writingGoals.isActive, true)
+        ))
+        .orderBy(desc(writingGoals.createdAt));
+
+      // Map goal types to display units and periods
+      const goalTypeMap: Record<string, { unit: string; period: string; title: string }> = {
+        'daily_words': { unit: 'words', period: 'daily', title: 'Daily Word Count' },
+        'weekly_words': { unit: 'words', period: 'weekly', title: 'Weekly Word Count' },
+        'monthly_words': { unit: 'words', period: 'monthly', title: 'Monthly Word Count' },
+        'total_words': { unit: 'words', period: 'total', title: 'Total Words Goal' },
+        'chapters': { unit: 'chapters', period: 'total', title: 'Chapter Goal' }
+      };
+
+      return goals.map((goal: WritingGoal) => {
+        const typeInfo = goalTypeMap[goal.goalType] || { unit: 'units', period: 'custom', title: goal.goalType };
+        const progress = goal.targetValue > 0 
+          ? Math.min(100, Math.round((goal.currentProgress || 0) / goal.targetValue * 100))
+          : 0;
+
+        return {
+          id: goal.id,
+          title: typeInfo.title,
+          description: `Reach ${goal.targetValue.toLocaleString()} ${typeInfo.unit}`,
+          targetValue: goal.targetValue,
+          currentValue: goal.currentProgress || 0,
+          unit: typeInfo.unit,
+          period: typeInfo.period,
+          status: goal.isActive ? 'active' : 'inactive',
+          progress,
+          deadline: goal.deadline,
+          createdAt: goal.createdAt
+        };
+      });
     } catch (error) {
       console.error('Error fetching writing goals:', error);
       return [];
@@ -6468,11 +6527,32 @@ export class DatabaseStorage implements IStorage {
 
   async updateGoalProgress(goalId: number, userId: string, progress: number): Promise<any> {
     try {
-      // Update goal progress
+      // Update goal progress in writingGoals table
+      const [updatedGoal] = await db.update(writingGoals)
+        .set({ 
+          currentProgress: progress,
+          updatedAt: new Date()
+        })
+        .where(and(
+          eq(writingGoals.id, goalId),
+          eq(writingGoals.userId, userId)
+        ))
+        .returning();
+
+      if (!updatedGoal) {
+        throw new Error('Goal not found or access denied');
+      }
+
+      const progressPercent = updatedGoal.targetValue > 0 
+        ? Math.min(100, Math.round((progress / updatedGoal.targetValue) * 100))
+        : 0;
+
       return {
-        id: goalId,
-        progress,
-        updatedAt: new Date().toISOString()
+        id: updatedGoal.id,
+        currentProgress: updatedGoal.currentProgress,
+        targetValue: updatedGoal.targetValue,
+        progress: progressPercent,
+        updatedAt: updatedGoal.updatedAt
       };
     } catch (error) {
       console.error('Error updating goal progress:', error);
@@ -6482,16 +6562,75 @@ export class DatabaseStorage implements IStorage {
 
   async getActiveWritingChallenges(userId: string): Promise<any[]> {
     try {
-      return [
-        {
-          id: 1,
-          title: "30-Day Writing Challenge",
-          description: "Write every day for 30 days",
-          progress: 15,
-          target: 30,
-          status: "active"
-        }
-      ];
+      const now = new Date();
+
+      // Get challenges user is participating in (using social-schema challengeParticipants with contribution field)
+      const participations = await db.select({
+        challengeId: challengeParticipants.challengeId,
+        contribution: challengeParticipants.contribution,
+        joinedAt: challengeParticipants.joinedAt
+      })
+        .from(challengeParticipants)
+        .where(eq(challengeParticipants.userId, userId));
+
+      if (participations.length === 0) {
+        // Return active public challenges user could join
+        const publicChallenges = await db.select()
+          .from(writingChallenges)
+          .where(and(
+            eq(writingChallenges.isActive, true),
+            eq(writingChallenges.isPublic, true),
+            gte(writingChallenges.endDate, now)
+          ))
+          .orderBy(writingChallenges.startDate)
+          .limit(5);
+
+        return publicChallenges.map((c: { id: number; title: string; shortDescription: string | null; description: string; targetValue: number; targetMetric: string; difficulty: string | null; startDate: Date; endDate: Date; currentParticipants: number | null }) => ({
+          id: c.id,
+          title: c.title,
+          description: c.shortDescription || c.description,
+          progress: 0,
+          target: c.targetValue,
+          targetMetric: c.targetMetric,
+          status: 'available',
+          difficulty: c.difficulty,
+          startDate: c.startDate,
+          endDate: c.endDate,
+          participants: c.currentParticipants
+        }));
+      }
+
+      // Get challenge details for user's participations - challengeId is varchar in social-schema
+      const challengeIds = participations.map((p: { challengeId: string }) => parseInt(p.challengeId, 10)).filter((id: number) => !isNaN(id));
+      
+      if (challengeIds.length === 0) {
+        return [];
+      }
+      
+      const challenges = await db.select()
+        .from(writingChallenges)
+        .where(inArray(writingChallenges.id, challengeIds));
+
+      return challenges.map((challenge: { id: number; title: string; shortDescription: string | null; description: string; targetValue: number; targetMetric: string; difficulty: string | null; startDate: Date; endDate: Date; currentParticipants: number | null; isActive: boolean | null }) => {
+        const participation = participations.find((p: { challengeId: string }) => parseInt(p.challengeId, 10) === challenge.id);
+        const progress = (participation as { contribution?: number | null })?.contribution || 0;
+        const isActive = challenge.endDate >= now && challenge.isActive;
+
+        return {
+          id: challenge.id,
+          title: challenge.title,
+          description: challenge.shortDescription || challenge.description,
+          progress,
+          target: challenge.targetValue,
+          targetMetric: challenge.targetMetric,
+          status: isActive ? 'active' : 'completed',
+          difficulty: challenge.difficulty,
+          startDate: challenge.startDate,
+          endDate: challenge.endDate,
+          participants: challenge.currentParticipants,
+          joinedAt: (participation as { joinedAt?: Date | null })?.joinedAt
+        };
+      });
     } catch (error) {
       console.error('Error fetching writing challenges:', error);
       return [];

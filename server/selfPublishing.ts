@@ -250,12 +250,14 @@ export class SelfPublishingService {
         .orderBy(sql`count(${bookSales.id}) desc`)
         .limit(5);
 
-      // Get recent sales with buyer info
+      // Get recent sales with buyer info and location data
       const recentSales = await db
         .select({
           bookTitle: books.title,
           saleDate: sql<string>`${bookSales.purchaseDate}::text`,
           amount: sql<number>`${bookSales.salePrice}::numeric`,
+          storedLocation: bookSales.buyerLocation,
+          countryCode: bookSales.buyerCountryCode,
           buyerFirstName: users.firstName,
           buyerEmail: users.email
         })
@@ -286,22 +288,34 @@ export class SelfPublishingService {
           rating: Number(book.rating)
         })),
         recentSales: recentSales.map((sale: any) => {
-          // Create buyer identifier from available data (privacy-friendly display)
-          let buyerLocation = 'Digital Purchase';
-          if (sale.buyerFirstName) {
-            buyerLocation = `${sale.buyerFirstName}'s Library`;
+          // Use stored buyerLocation if available, otherwise derive from available data
+          let displayLocation = 'Digital Purchase';
+          
+          // Priority: 1. Stored location, 2. Country code, 3. Derived from buyer info
+          if (sale.storedLocation) {
+            displayLocation = sale.storedLocation;
+          } else if (sale.countryCode) {
+            // Map country codes to friendly names
+            const countryNames: Record<string, string> = {
+              'US': 'United States', 'GB': 'United Kingdom', 'CA': 'Canada',
+              'AU': 'Australia', 'DE': 'Germany', 'FR': 'France', 'IN': 'India',
+              'JP': 'Japan', 'BR': 'Brazil', 'MX': 'Mexico', 'ES': 'Spain'
+            };
+            displayLocation = countryNames[sale.countryCode] || sale.countryCode;
+          } else if (sale.buyerFirstName) {
+            displayLocation = `${sale.buyerFirstName}'s Library`;
           } else if (sale.buyerEmail) {
             // Extract domain for privacy-friendly location hint
             const domain = sale.buyerEmail.split('@')[1];
             if (domain) {
-              buyerLocation = `${domain.split('.')[0]} Reader`;
+              displayLocation = `${domain.split('.')[0]} Reader`;
             }
           }
           return {
             bookTitle: sale.bookTitle,
             saleDate: sale.saleDate,
             amount: Number(sale.amount),
-            buyerLocation
+            buyerLocation: displayLocation
           };
         })
       };
