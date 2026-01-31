@@ -27,38 +27,78 @@ import {
   photoStories,
   bulletJournalEntries,
 } from '@shared/schema';
-import { eq, sql } from 'drizzle-orm';
+import { eq, sql, like, or, and, inArray } from 'drizzle-orm';
 
-const OWNER_USER_ID = 'platform_owner_1';
+const SEED_EMAIL_DOMAIN = '@seed.bookbridge.com';
+const SEED_ID_PREFIX = 'seed_';
+const SEED_ISBN_PREFIX = 'SEED-ISBN-';
+const SEED_SLUG_PREFIX = 'seed-';
+
+interface SeedResult {
+  created: number;
+  skipped: number;
+  entity: string;
+}
+
+interface SeedSummary {
+  success: boolean;
+  message: string;
+  recordsCreated: Record<string, number>;
+  recordsSkipped: Record<string, number>;
+  totalCreated: number;
+  totalSkipped: number;
+}
+
+interface ClearSummary {
+  success: boolean;
+  message: string;
+  recordsDeleted: Record<string, number>;
+  totalDeleted: number;
+}
+
 const SAMPLE_AUTHORS = [
-  { id: 'author_1', firstName: 'Sarah', lastName: 'Mitchell', email: 'sarah.mitchell@bookbridge.com' },
-  { id: 'author_2', firstName: 'James', lastName: 'Chen', email: 'james.chen@bookbridge.com' },
-  { id: 'author_3', firstName: 'Elena', lastName: 'Rodriguez', email: 'elena.rodriguez@bookbridge.com' },
-  { id: 'author_4', firstName: 'Marcus', lastName: 'Williams', email: 'marcus.williams@bookbridge.com' },
-  { id: 'author_5', firstName: 'Priya', lastName: 'Sharma', email: 'priya.sharma@bookbridge.com' },
+  { id: `${SEED_ID_PREFIX}author_1`, firstName: 'Sarah', lastName: 'Mitchell', email: `sarah.mitchell${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}author_2`, firstName: 'James', lastName: 'Chen', email: `james.chen${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}author_3`, firstName: 'Elena', lastName: 'Rodriguez', email: `elena.rodriguez${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}author_4`, firstName: 'Marcus', lastName: 'Williams', email: `marcus.williams${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}author_5`, firstName: 'Priya', lastName: 'Sharma', email: `priya.sharma${SEED_EMAIL_DOMAIN}` },
 ];
 
 const SAMPLE_READERS = [
-  { id: 'reader_1', firstName: 'Alex', lastName: 'Thompson', email: 'alex.thompson@email.com' },
-  { id: 'reader_2', firstName: 'Jordan', lastName: 'Lee', email: 'jordan.lee@email.com' },
-  { id: 'reader_3', firstName: 'Casey', lastName: 'Brown', email: 'casey.brown@email.com' },
-  { id: 'reader_4', firstName: 'Morgan', lastName: 'Davis', email: 'morgan.davis@email.com' },
-  { id: 'reader_5', firstName: 'Taylor', lastName: 'Wilson', email: 'taylor.wilson@email.com' },
-  { id: 'reader_6', firstName: 'Riley', lastName: 'Garcia', email: 'riley.garcia@email.com' },
-  { id: 'reader_7', firstName: 'Quinn', lastName: 'Martinez', email: 'quinn.martinez@email.com' },
-  { id: 'reader_8', firstName: 'Avery', lastName: 'Johnson', email: 'avery.johnson@email.com' },
+  { id: `${SEED_ID_PREFIX}reader_1`, firstName: 'Alex', lastName: 'Thompson', email: `alex.thompson${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}reader_2`, firstName: 'Jordan', lastName: 'Lee', email: `jordan.lee${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}reader_3`, firstName: 'Casey', lastName: 'Brown', email: `casey.brown${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}reader_4`, firstName: 'Morgan', lastName: 'Davis', email: `morgan.davis${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}reader_5`, firstName: 'Taylor', lastName: 'Wilson', email: `taylor.wilson${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}reader_6`, firstName: 'Riley', lastName: 'Garcia', email: `riley.garcia${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}reader_7`, firstName: 'Quinn', lastName: 'Martinez', email: `quinn.martinez${SEED_EMAIL_DOMAIN}` },
+  { id: `${SEED_ID_PREFIX}reader_8`, firstName: 'Avery', lastName: 'Johnson', email: `avery.johnson${SEED_EMAIL_DOMAIN}` },
 ];
 
 const BOOK_CATEGORIES = ['Fiction', 'Non-Fiction', 'Science Fiction', 'Romance', 'Mystery', 'Biography', 'Self-Help', 'Fantasy'];
-const GENRES = ['Literary Fiction', 'Thriller', 'Historical', 'Contemporary', 'Young Adult', 'Horror', 'Adventure', 'Drama'];
 
 class ComprehensiveSeedManager {
   private createdBookIds: number[] = [];
   private createdChapterIds: number[] = [];
   private createdUserIds: string[] = [];
+  private results: SeedResult[] = [];
 
-  async runFullSeed(): Promise<void> {
+  async checkSeedDataExists(): Promise<boolean> {
+    const seedUsers = await db.select({ id: users.id })
+      .from(users)
+      .where(like(users.id, `${SEED_ID_PREFIX}%`))
+      .limit(1);
+    return seedUsers.length > 0;
+  }
+
+  async runFullSeed(): Promise<SeedSummary> {
     console.log('🌱 Starting comprehensive data seeding for BookBridge...\n');
+    
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('Cannot seed database in production environment');
+    }
+
+    this.results = [];
     
     try {
       await this.seedUsers();
@@ -76,23 +116,50 @@ class ComprehensiveSeedManager {
       await this.seedTags();
       await this.seedAIConversations();
       await this.seedMarketingCampaigns();
-      // await this.seedMarketplaceContent(); // Table not available
       await this.seedFamilyAccounts();
       await this.seedPhotoStories();
       await this.seedNotifications();
       await this.seedQuotesAndJournals();
       await this.seedActivityLogs();
       
+      const summary = this.generateSummary();
       console.log('\n✅ Comprehensive data seeding completed successfully!');
       console.log('📊 Database is now populated with sample data for all features.');
+      
+      return summary;
     } catch (error) {
       console.error('❌ Error during comprehensive seeding:', error);
       throw error;
     }
   }
 
+  private generateSummary(): SeedSummary {
+    const recordsCreated: Record<string, number> = {};
+    const recordsSkipped: Record<string, number> = {};
+    let totalCreated = 0;
+    let totalSkipped = 0;
+
+    for (const result of this.results) {
+      recordsCreated[result.entity] = result.created;
+      recordsSkipped[result.entity] = result.skipped;
+      totalCreated += result.created;
+      totalSkipped += result.skipped;
+    }
+
+    return {
+      success: true,
+      message: `Seeding completed: ${totalCreated} records created, ${totalSkipped} records skipped (already exist)`,
+      recordsCreated,
+      recordsSkipped,
+      totalCreated,
+      totalSkipped,
+    };
+  }
+
   private async seedUsers(): Promise<void> {
     console.log('👥 Seeding users...');
+    let created = 0;
+    let skipped = 0;
     
     const authorUsers = SAMPLE_AUTHORS.map((a, i) => ({
       ...a,
@@ -123,6 +190,16 @@ class ComprehensiveSeedManager {
     const allUsers = [...authorUsers, ...readerUsers];
 
     for (const user of allUsers) {
+      const existing = await db.select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .limit(1);
+      
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         await db.insert(users).values({
           id: user.id,
@@ -140,25 +217,40 @@ class ComprehensiveSeedManager {
           totalWordsWritten: user.totalWordsWritten,
           emailNotifications: true,
           createdAt: new Date(Date.now() - Math.random() * 180 * 24 * 60 * 60 * 1000),
-        }).onConflictDoNothing();
+        });
         this.createdUserIds.push(user.id);
+        created++;
       } catch (e) {
-        console.log(`  User ${user.email} already exists, skipping...`);
+        skipped++;
       }
     }
-    console.log(`  ✓ Created/verified ${allUsers.length} users`);
+    
+    this.results.push({ entity: 'users', created, skipped });
+    console.log(`  ✓ Created ${created} users, skipped ${skipped}`);
   }
 
   private async seedOrganizations(): Promise<void> {
     console.log('🏢 Seeding organizations...');
+    let created = 0;
+    let skipped = 0;
     
     const orgs = [
-      { name: 'Stellar Publishing House', type: 'publisher', slug: 'stellar-publishing', billingEmail: 'billing@stellar-pub.com' },
-      { name: 'Indie Authors Collective', type: 'independent_author', slug: 'indie-collective', billingEmail: 'admin@indie-collective.com' },
-      { name: 'Literary Dreams Press', type: 'publisher', slug: 'literary-dreams', billingEmail: 'finance@literary-dreams.com' },
+      { name: 'Seed Stellar Publishing', type: 'publisher', slug: `${SEED_SLUG_PREFIX}stellar-publishing`, billingEmail: `billing${SEED_EMAIL_DOMAIN}` },
+      { name: 'Seed Indie Collective', type: 'independent_author', slug: `${SEED_SLUG_PREFIX}indie-collective`, billingEmail: `admin${SEED_EMAIL_DOMAIN}` },
+      { name: 'Seed Literary Dreams', type: 'publisher', slug: `${SEED_SLUG_PREFIX}literary-dreams`, billingEmail: `finance${SEED_EMAIL_DOMAIN}` },
     ];
 
     for (const org of orgs) {
+      const existing = await db.select({ id: organizations.id })
+        .from(organizations)
+        .where(eq(organizations.slug, org.slug))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         await db.insert(organizations).values({
           name: org.name,
@@ -167,635 +259,854 @@ class ComprehensiveSeedManager {
           billingEmail: org.billingEmail,
           subscriptionTier: 'professional',
           subscriptionStatus: 'active',
-        }).onConflictDoNothing();
+        });
+        created++;
       } catch (e) {
-        console.log(`  Organization ${org.name} already exists, skipping...`);
+        skipped++;
       }
     }
-    console.log(`  ✓ Created/verified ${orgs.length} organizations`);
+    
+    this.results.push({ entity: 'organizations', created, skipped });
+    console.log(`  ✓ Created ${created} organizations, skipped ${skipped}`);
   }
 
   private async seedBooks(): Promise<void> {
     console.log('📚 Seeding books...');
+    let created = 0;
+    let skipped = 0;
     
     const sampleBooks = [
-      { title: 'The Digital Revolution', author: 'Sarah Mitchell', isbn: 'ISBN-001-2024', category: 'Non-Fiction', price: '24.99', status: 'published' },
-      { title: 'Whispers of Tomorrow', author: 'James Chen', isbn: 'ISBN-002-2024', category: 'Science Fiction', price: '18.99', status: 'published' },
-      { title: 'Hearts Entwined', author: 'Elena Rodriguez', isbn: 'ISBN-003-2024', category: 'Romance', price: '14.99', status: 'published' },
-      { title: 'The Mystery of Blackwood Manor', author: 'Marcus Williams', isbn: 'ISBN-004-2024', category: 'Mystery', price: '19.99', status: 'published' },
-      { title: 'Journey to Self', author: 'Priya Sharma', isbn: 'ISBN-005-2024', category: 'Self-Help', price: '22.99', status: 'published' },
-      { title: 'Echoes of the Past', author: 'Sarah Mitchell', isbn: 'ISBN-006-2024', category: 'Fiction', price: '16.99', status: 'published' },
-      { title: 'The Quantum Paradox', author: 'James Chen', isbn: 'ISBN-007-2024', category: 'Science Fiction', price: '21.99', status: 'draft' },
-      { title: 'Summer Dreams', author: 'Elena Rodriguez', isbn: 'ISBN-008-2024', category: 'Romance', price: '12.99', status: 'published' },
-      { title: 'Code of Honor', author: 'Marcus Williams', isbn: 'ISBN-009-2024', category: 'Thriller', price: '17.99', status: 'under_review' },
-      { title: 'Mindful Living', author: 'Priya Sharma', isbn: 'ISBN-010-2024', category: 'Self-Help', price: '25.99', status: 'published' },
-      { title: 'The Last Kingdom', author: 'Sarah Mitchell', isbn: 'ISBN-011-2024', category: 'Fantasy', price: '20.99', status: 'published' },
-      { title: 'Beyond the Stars', author: 'James Chen', isbn: 'ISBN-012-2024', category: 'Science Fiction', price: '19.99', status: 'published' },
+      { title: 'Seed: The Digital Revolution', author: 'Sarah Mitchell', isbn: `${SEED_ISBN_PREFIX}001`, category: 'Non-Fiction', price: '24.99', status: 'published' },
+      { title: 'Seed: Whispers of Tomorrow', author: 'James Chen', isbn: `${SEED_ISBN_PREFIX}002`, category: 'Science Fiction', price: '18.99', status: 'published' },
+      { title: 'Seed: Hearts Entwined', author: 'Elena Rodriguez', isbn: `${SEED_ISBN_PREFIX}003`, category: 'Romance', price: '14.99', status: 'published' },
+      { title: 'Seed: Mystery of Blackwood', author: 'Marcus Williams', isbn: `${SEED_ISBN_PREFIX}004`, category: 'Mystery', price: '19.99', status: 'published' },
+      { title: 'Seed: Journey to Self', author: 'Priya Sharma', isbn: `${SEED_ISBN_PREFIX}005`, category: 'Self-Help', price: '22.99', status: 'published' },
+      { title: 'Seed: Echoes of the Past', author: 'Sarah Mitchell', isbn: `${SEED_ISBN_PREFIX}006`, category: 'Fiction', price: '16.99', status: 'published' },
+      { title: 'Seed: The Quantum Paradox', author: 'James Chen', isbn: `${SEED_ISBN_PREFIX}007`, category: 'Science Fiction', price: '21.99', status: 'draft' },
+      { title: 'Seed: Summer Dreams', author: 'Elena Rodriguez', isbn: `${SEED_ISBN_PREFIX}008`, category: 'Romance', price: '12.99', status: 'published' },
+      { title: 'Seed: Code of Honor', author: 'Marcus Williams', isbn: `${SEED_ISBN_PREFIX}009`, category: 'Thriller', price: '17.99', status: 'under_review' },
+      { title: 'Seed: Mindful Living', author: 'Priya Sharma', isbn: `${SEED_ISBN_PREFIX}010`, category: 'Self-Help', price: '25.99', status: 'published' },
+      { title: 'Seed: The Last Kingdom', author: 'Sarah Mitchell', isbn: `${SEED_ISBN_PREFIX}011`, category: 'Fantasy', price: '20.99', status: 'published' },
+      { title: 'Seed: Beyond the Stars', author: 'James Chen', isbn: `${SEED_ISBN_PREFIX}012`, category: 'Science Fiction', price: '19.99', status: 'published' },
     ];
 
     for (let i = 0; i < sampleBooks.length; i++) {
       const book = sampleBooks[i];
       const authorIndex = i % SAMPLE_AUTHORS.length;
       
+      const existing = await db.select({ id: books.id })
+        .from(books)
+        .where(eq(books.isbn, book.isbn))
+        .limit(1);
+
+      if (existing.length > 0) {
+        this.createdBookIds.push(existing[0].id);
+        skipped++;
+        continue;
+      }
+
       try {
         const result = await db.insert(books).values({
-          isbn: book.isbn,
           title: book.title,
-          author: book.author,
-          description: `An engaging ${book.category.toLowerCase()} book that captivates readers with its compelling narrative and thought-provoking themes. A must-read for fans of the genre.`,
+          authorId: SAMPLE_AUTHORS[authorIndex].id,
+          isbn: book.isbn,
           category: book.category,
-          genre: GENRES[i % GENRES.length],
+          genre: BOOK_CATEGORIES[i % BOOK_CATEGORIES.length],
           price: book.price,
           status: book.status,
-          visibility: 'public',
-          authorUserId: SAMPLE_AUTHORS[authorIndex].id,
-          wordCount: Math.floor(Math.random() * 80000) + 40000,
-          totalSales: Math.floor(Math.random() * 500) + 50,
-          totalRevenue: String(Math.floor(Math.random() * 5000) + 500),
-          averageRating: String((Math.random() * 1.5 + 3.5).toFixed(2)),
-          reviewCount: Math.floor(Math.random() * 100) + 10,
-          bookViews: Math.floor(Math.random() * 5000) + 500,
-          isFeatured: i < 3,
-          marketplaceStatus: book.status === 'published' ? 'published' : 'draft',
+          description: `A compelling ${book.category.toLowerCase()} book that explores fascinating themes and captivates readers.`,
+          totalWordCount: Math.floor(Math.random() * 80000) + 40000,
           publishedAt: book.status === 'published' ? new Date(Date.now() - Math.random() * 365 * 24 * 60 * 60 * 1000) : null,
-        }).onConflictDoNothing().returning();
+          createdAt: new Date(Date.now() - Math.random() * 400 * 24 * 60 * 60 * 1000),
+        }).returning();
         
-        if (result.length > 0) {
+        if (result[0]) {
           this.createdBookIds.push(result[0].id);
+          created++;
         }
       } catch (e) {
-        console.log(`  Book "${book.title}" may already exist, skipping...`);
+        skipped++;
       }
     }
-    console.log(`  ✓ Created/verified ${sampleBooks.length} books`);
+    
+    this.results.push({ entity: 'books', created, skipped });
+    console.log(`  ✓ Created ${created} books, skipped ${skipped}`);
   }
 
   private async seedChapters(): Promise<void> {
     console.log('📖 Seeding chapters...');
-    
-    const existingBooks = await db.select({ id: books.id, title: books.title }).from(books).limit(10);
-    
-    for (const book of existingBooks) {
+    let created = 0;
+    let skipped = 0;
+
+    for (const bookId of this.createdBookIds) {
+      const existingChapters = await db.select({ id: chapters.id })
+        .from(chapters)
+        .where(eq(chapters.bookId, bookId))
+        .limit(1);
+
+      if (existingChapters.length > 0) {
+        skipped += 5;
+        continue;
+      }
+
       const chapterCount = Math.floor(Math.random() * 8) + 5;
       
       for (let i = 1; i <= chapterCount; i++) {
         try {
           const result = await db.insert(chapters).values({
-            bookId: book.id,
-            title: `Chapter ${i}: ${this.getChapterTitle(i)}`,
-            content: this.generateChapterContent(i, book.title),
+            bookId,
+            title: `Chapter ${i}: ${this.generateChapterTitle(i)}`,
+            content: this.generateChapterContent(i),
             chapterNumber: i,
             wordCount: Math.floor(Math.random() * 5000) + 2000,
-            isPublished: true,
-            sourceFormat: 'markdown',
-            chapterColor: this.getRandomColor(),
-            editingStatus: 'available',
-          }).onConflictDoNothing().returning();
+            status: i <= 3 ? 'published' : 'draft',
+          }).returning();
           
-          if (result.length > 0) {
+          if (result[0]) {
             this.createdChapterIds.push(result[0].id);
+            created++;
           }
         } catch (e) {
-          // Chapter already exists
+          skipped++;
         }
       }
     }
-    console.log(`  ✓ Seeded chapters for ${existingBooks.length} books`);
+    
+    this.results.push({ entity: 'chapters', created, skipped });
+    console.log(`  ✓ Created ${created} chapters, skipped ${skipped}`);
   }
 
   private async seedBookSales(): Promise<void> {
     console.log('💰 Seeding book sales...');
-    
-    const existingBooks = await db.select({ id: books.id, authorUserId: books.authorUserId, price: books.price }).from(books).limit(10);
-    
-    let salesCount = 0;
-    for (const book of existingBooks) {
-      if (!book.authorUserId || !book.price) continue;
+    let created = 0;
+    let skipped = 0;
+
+    for (const bookId of this.createdBookIds.slice(0, 8)) {
+      const existingSales = await db.select({ id: bookSales.id })
+        .from(bookSales)
+        .where(eq(bookSales.bookId, bookId))
+        .limit(1);
+
+      if (existingSales.length > 0) {
+        skipped += 5;
+        continue;
+      }
+
+      const salesCount = Math.floor(Math.random() * 10) + 3;
       
-      const numSales = Math.floor(Math.random() * 20) + 5;
-      
-      for (let i = 0; i < numSales; i++) {
-        const buyerId = SAMPLE_READERS[i % SAMPLE_READERS.length].id;
-        const salePrice = parseFloat(book.price);
-        const platformFee = salePrice * 0.2;
-        const authorRevenue = salePrice - platformFee;
-        
+      for (let i = 0; i < salesCount; i++) {
+        const buyerIndex = Math.floor(Math.random() * SAMPLE_READERS.length);
         try {
           await db.insert(bookSales).values({
-            bookId: book.id,
-            buyerId,
-            sellerId: book.authorUserId,
-            salePrice: String(salePrice),
-            platformFee: String(platformFee),
-            authorRevenue: String(authorRevenue),
-            paymentMethod: 'stripe',
-            paymentStatus: 'completed',
-            transactionId: `txn_${Date.now()}_${Math.random().toString(36).substring(7)}`,
-            purchaseDate: new Date(Date.now() - Math.random() * 90 * 24 * 60 * 60 * 1000),
+            bookId,
+            buyerId: SAMPLE_READERS[buyerIndex].id,
+            amount: (Math.random() * 20 + 5).toFixed(2),
+            currency: 'USD',
+            saleType: Math.random() > 0.3 ? 'purchase' : 'subscription',
+            status: 'completed',
+            createdAt: new Date(Date.now() - Math.random() * 180 * 24 * 60 * 60 * 1000),
           });
-          salesCount++;
+          created++;
         } catch (e) {
-          // Sale may already exist
+          skipped++;
         }
       }
     }
-    console.log(`  ✓ Created ${salesCount} book sales`);
+    
+    this.results.push({ entity: 'bookSales', created, skipped });
+    console.log(`  ✓ Created ${created} sales records, skipped ${skipped}`);
   }
 
   private async seedBookReviews(): Promise<void> {
     console.log('⭐ Seeding book reviews...');
-    
-    const existingBooks = await db.select({ id: books.id }).from(books).limit(10);
-    
-    const reviewTitles = [
-      'Absolutely loved it!', 'Great read', 'Couldn\'t put it down', 'Highly recommended',
-      'A masterpiece', 'Well written', 'Engaging story', 'Perfect for the genre',
+    let created = 0;
+    let skipped = 0;
+
+    const reviewTexts = [
+      "An absolutely captivating read! Couldn't put it down.",
+      "Well-written with compelling characters and an engaging plot.",
+      "A thought-provoking book that stays with you long after reading.",
+      "The author's unique voice shines through in every chapter.",
+      "Highly recommended for fans of this genre.",
+      "A masterpiece of storytelling that exceeded my expectations.",
+      "Engaging from start to finish with unexpected twists.",
+      "Beautifully crafted prose that draws you into the world.",
     ];
-    
-    let reviewCount = 0;
-    for (const book of existingBooks) {
-      const numReviews = Math.floor(Math.random() * 5) + 2;
+
+    for (const bookId of this.createdBookIds.slice(0, 8)) {
+      const existingReviews = await db.select({ id: bookReviews.id })
+        .from(bookReviews)
+        .where(eq(bookReviews.bookId, bookId))
+        .limit(1);
+
+      if (existingReviews.length > 0) {
+        skipped += 3;
+        continue;
+      }
+
+      const reviewCount = Math.floor(Math.random() * 5) + 2;
       
-      for (let i = 0; i < numReviews; i++) {
+      for (let i = 0; i < reviewCount; i++) {
+        const readerIndex = Math.floor(Math.random() * SAMPLE_READERS.length);
         try {
           await db.insert(bookReviews).values({
-            bookId: book.id,
-            userId: SAMPLE_READERS[i % SAMPLE_READERS.length].id,
+            bookId,
+            reviewerId: SAMPLE_READERS[readerIndex].id,
             rating: Math.floor(Math.random() * 2) + 4,
-            title: reviewTitles[Math.floor(Math.random() * reviewTitles.length)],
-            content: 'This book exceeded my expectations. The author has a wonderful way of drawing you into the story and keeping you engaged throughout. Highly recommended for anyone who enjoys this genre.',
-            isVerifiedPurchase: true,
+            content: reviewTexts[Math.floor(Math.random() * reviewTexts.length)],
+            isVerifiedPurchase: Math.random() > 0.3,
             helpfulVotes: Math.floor(Math.random() * 50),
-            status: 'published',
-          }).onConflictDoNothing();
-          reviewCount++;
+            createdAt: new Date(Date.now() - Math.random() * 90 * 24 * 60 * 60 * 1000),
+          });
+          created++;
         } catch (e) {
-          // Review may already exist
+          skipped++;
         }
       }
     }
-    console.log(`  ✓ Created ${reviewCount} book reviews`);
+    
+    this.results.push({ entity: 'bookReviews', created, skipped });
+    console.log(`  ✓ Created ${created} reviews, skipped ${skipped}`);
   }
 
   private async seedReadingProgress(): Promise<void> {
     console.log('📊 Seeding reading progress...');
-    
-    const existingBooks = await db.select({ id: books.id }).from(books).limit(10);
-    
-    let progressCount = 0;
-    for (const reader of SAMPLE_READERS) {
-      const booksToRead = existingBooks.slice(0, Math.floor(Math.random() * 5) + 2);
+    let created = 0;
+    let skipped = 0;
+
+    for (const reader of SAMPLE_READERS.slice(0, 6)) {
+      const booksToRead = this.createdBookIds.slice(0, Math.floor(Math.random() * 4) + 2);
       
-      for (const book of booksToRead) {
+      for (const bookId of booksToRead) {
+        const existing = await db.select({ id: readingProgress.id })
+          .from(readingProgress)
+          .where(and(eq(readingProgress.userId, reader.id), eq(readingProgress.bookId, bookId)))
+          .limit(1);
+
+        if (existing.length > 0) {
+          skipped++;
+          continue;
+        }
+
         try {
           await db.insert(readingProgress).values({
             userId: reader.id,
-            bookId: book.id,
-            currentChapter: Math.floor(Math.random() * 10) + 1,
-            totalChapters: 15,
-            currentPage: Math.floor(Math.random() * 200) + 1,
-            totalPages: 350,
-            progressPercentage: String((Math.random() * 80 + 10).toFixed(2)),
-            timeSpent: Math.floor(Math.random() * 7200) + 600,
-            readingSpeed: Math.floor(Math.random() * 100) + 200,
-            lastReadAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000),
-          }).onConflictDoNothing();
-          progressCount++;
+            bookId,
+            currentChapter: Math.floor(Math.random() * 5) + 1,
+            percentComplete: Math.floor(Math.random() * 100),
+            lastReadAt: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000),
+          });
+          created++;
         } catch (e) {
-          // Progress may already exist
+          skipped++;
         }
       }
     }
-    console.log(`  ✓ Created ${progressCount} reading progress records`);
+    
+    this.results.push({ entity: 'readingProgress', created, skipped });
+    console.log(`  ✓ Created ${created} reading progress records, skipped ${skipped}`);
   }
 
   private async seedForumContent(): Promise<void> {
     console.log('💬 Seeding forum content...');
-    
-    const topics = [
-      { title: 'Tips for new authors', content: 'What advice would you give to someone just starting their writing journey? I\'d love to hear from experienced authors!' },
-      { title: 'Favorite books of 2024', content: 'Let\'s share our favorite reads from this year. Mine was "The Digital Revolution" - absolutely captivating!' },
-      { title: 'Writing productivity tips', content: 'How do you stay productive while writing? I struggle with consistency and would appreciate any tips.' },
-      { title: 'Book club recommendations', content: 'Looking for active book clubs to join. Any recommendations for mystery/thriller focused clubs?' },
-      { title: 'Self-publishing vs traditional', content: 'What are your thoughts on self-publishing versus going the traditional route? Pros and cons?' },
+    let created = 0;
+    let skipped = 0;
+
+    const forumTopics = [
+      { title: 'Seed: Best writing tips for new authors', category: 'writing' },
+      { title: 'Seed: Favorite books of 2024', category: 'recommendations' },
+      { title: 'Seed: How to overcome writer\'s block', category: 'writing' },
+      { title: 'Seed: Book club discussion: The Digital Revolution', category: 'discussion' },
+      { title: 'Seed: Self-publishing vs traditional publishing', category: 'publishing' },
+      { title: 'Seed: Character development techniques', category: 'writing' },
     ];
 
-    for (let i = 0; i < topics.length; i++) {
-      const topic = topics[i];
-      const authorId = i < SAMPLE_AUTHORS.length ? SAMPLE_AUTHORS[i].id : SAMPLE_READERS[0].id;
+    for (let i = 0; i < forumTopics.length; i++) {
+      const topic = forumTopics[i];
+      const authorIndex = i % SAMPLE_AUTHORS.length;
       
+      const existing = await db.select({ id: forumPosts.id })
+        .from(forumPosts)
+        .where(eq(forumPosts.title, topic.title))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         const result = await db.insert(forumPosts).values({
-          userId: authorId,
+          authorId: SAMPLE_AUTHORS[authorIndex].id,
           title: topic.title,
-          content: topic.content,
-          category: 'general',
-          isPinned: i === 0,
-          isLocked: false,
+          content: `This is a discussion about ${topic.title.toLowerCase().replace('seed: ', '')}. Share your thoughts and experiences!`,
+          category: topic.category,
           viewCount: Math.floor(Math.random() * 500) + 50,
-          replyCount: Math.floor(Math.random() * 20) + 2,
-          likeCount: Math.floor(Math.random() * 50) + 5,
+          isSticky: i === 0,
+          createdAt: new Date(Date.now() - Math.random() * 60 * 24 * 60 * 60 * 1000),
         }).returning();
 
-        if (result.length > 0) {
-          for (let j = 0; j < 3; j++) {
-            await db.insert(forumLikes).values({
-              postId: result[0].id,
-              userId: SAMPLE_READERS[j % SAMPLE_READERS.length].id,
-              isLike: true,
-            }).onConflictDoNothing();
-          }
+        if (result[0]) {
+          const readerIndex = Math.floor(Math.random() * SAMPLE_READERS.length);
+          await db.insert(forumLikes).values({
+            postId: result[0].id,
+            userId: SAMPLE_READERS[readerIndex].id,
+          }).onConflictDoNothing();
         }
+        created++;
       } catch (e) {
-        // Post may already exist
+        skipped++;
       }
     }
-    console.log(`  ✓ Created ${topics.length} forum posts with likes`);
+    
+    this.results.push({ entity: 'forumPosts', created, skipped });
+    console.log(`  ✓ Created ${created} forum posts, skipped ${skipped}`);
   }
 
   private async seedBookClubs(): Promise<void> {
     console.log('📚 Seeding book clubs...');
-    
+    let created = 0;
+    let skipped = 0;
+
     const clubs = [
-      { name: 'Mystery Lovers Club', description: 'For fans of mystery and thriller novels', genre: 'Mystery' },
-      { name: 'Sci-Fi Explorers', description: 'Exploring the universe one book at a time', genre: 'Science Fiction' },
-      { name: 'Romance Readers', description: 'A community for romance enthusiasts', genre: 'Romance' },
-      { name: 'Literary Fiction Society', description: 'Deep discussions on literary works', genre: 'Literary Fiction' },
+      { name: 'Seed: Science Fiction Enthusiasts', description: 'A club for lovers of science fiction literature', genre: 'Science Fiction' },
+      { name: 'Seed: Romance Readers United', description: 'Discussing the best romance novels together', genre: 'Romance' },
+      { name: 'Seed: Mystery Solvers Club', description: 'For those who love a good mystery', genre: 'Mystery' },
+      { name: 'Seed: Literary Fiction Society', description: 'Exploring literary fiction and its depths', genre: 'Literary Fiction' },
     ];
 
     for (let i = 0; i < clubs.length; i++) {
       const club = clubs[i];
-      
+      const ownerIndex = i % SAMPLE_AUTHORS.length;
+
+      const existing = await db.select({ id: bookClubs.id })
+        .from(bookClubs)
+        .where(eq(bookClubs.name, club.name))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         const result = await db.insert(bookClubs).values({
           name: club.name,
           description: club.description,
+          ownerId: SAMPLE_AUTHORS[ownerIndex].id,
           genre: club.genre,
-          createdBy: SAMPLE_AUTHORS[i % SAMPLE_AUTHORS.length].id,
           isPublic: true,
           memberCount: Math.floor(Math.random() * 50) + 10,
-          maxMembers: 100,
+          createdAt: new Date(Date.now() - Math.random() * 120 * 24 * 60 * 60 * 1000),
         }).returning();
 
-        if (result.length > 0) {
-          for (let j = 0; j < 5; j++) {
+        if (result[0]) {
+          for (let j = 0; j < 3; j++) {
+            const memberIndex = (i + j) % SAMPLE_READERS.length;
             await db.insert(bookClubMemberships).values({
               clubId: result[0].id,
-              userId: SAMPLE_READERS[j % SAMPLE_READERS.length].id,
-              role: j === 0 ? 'admin' : 'member',
-              status: 'active',
+              userId: SAMPLE_READERS[memberIndex].id,
+              role: j === 0 ? 'moderator' : 'member',
+              joinedAt: new Date(Date.now() - Math.random() * 60 * 24 * 60 * 60 * 1000),
             }).onConflictDoNothing();
           }
         }
+        created++;
       } catch (e) {
-        // Club may already exist
+        skipped++;
       }
     }
-    console.log(`  ✓ Created ${clubs.length} book clubs with members`);
+    
+    this.results.push({ entity: 'bookClubs', created, skipped });
+    console.log(`  ✓ Created ${created} book clubs, skipped ${skipped}`);
   }
 
   private async seedGamificationData(): Promise<void> {
     console.log('🎮 Seeding gamification data...');
-    
+    let created = 0;
+    let skipped = 0;
+
     for (const author of SAMPLE_AUTHORS) {
+      const existing = await db.select({ id: userWritingStats.id })
+        .from(userWritingStats)
+        .where(eq(userWritingStats.userId, author.id))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         await db.insert(userWritingStats).values({
           userId: author.id,
-          totalWritingTime: Math.floor(Math.random() * 10000) + 1000,
-          totalWordsWritten: Math.floor(Math.random() * 100000) + 10000,
-          totalSessions: Math.floor(Math.random() * 200) + 20,
-          longestSession: Math.floor(Math.random() * 240) + 60,
+          dailyWordCount: Math.floor(Math.random() * 2000) + 500,
+          weeklyWordCount: Math.floor(Math.random() * 10000) + 3000,
+          monthlyWordCount: Math.floor(Math.random() * 40000) + 10000,
+          totalWordCount: Math.floor(Math.random() * 100000) + 20000,
           currentStreak: Math.floor(Math.random() * 30) + 1,
           longestStreak: Math.floor(Math.random() * 100) + 30,
-          totalPoints: Math.floor(Math.random() * 5000) + 500,
-          level: Math.floor(Math.random() * 10) + 1,
-          experiencePoints: Math.floor(Math.random() * 10000) + 1000,
-        }).onConflictDoNothing();
-      } catch (e) {
-        // Stats may already exist
-      }
-    }
+          lastWritingDate: new Date(),
+        });
+        created++;
 
-    for (const user of [...SAMPLE_AUTHORS, ...SAMPLE_READERS]) {
-      try {
-        await db.insert(collaborativeAchievements).values({
-          userId: user.id,
-          achievementType: 'word_milestone',
-          achievementLevel: Math.floor(Math.random() * 5) + 1,
-          title: 'Prolific Writer',
-          description: 'Wrote over 10,000 words',
-          pointsAwarded: 500,
-          badgeColor: this.getRandomColor(),
+        await db.insert(writingMoodEntries).values({
+          userId: author.id,
+          mood: ['focused', 'creative', 'inspired', 'productive'][Math.floor(Math.random() * 4)],
+          wordCount: Math.floor(Math.random() * 2000) + 500,
+          notes: 'Great writing session today!',
+          createdAt: new Date(),
         }).onConflictDoNothing();
       } catch (e) {
-        // Achievement may already exist
+        skipped++;
       }
     }
-    console.log(`  ✓ Created gamification stats and achievements`);
+    
+    this.results.push({ entity: 'gamification', created, skipped });
+    console.log(`  ✓ Created ${created} gamification records, skipped ${skipped}`);
   }
 
   private async seedCollaborationSessions(): Promise<void> {
     console.log('🤝 Seeding collaboration sessions...');
-    
-    const existingBooks = await db.select({ id: books.id }).from(books).limit(5);
-    
-    for (let i = 0; i < 5; i++) {
+    let created = 0;
+    let skipped = 0;
+
+    const sessions = [
+      { title: 'Seed: Chapter 5 Collaboration', type: 'editing' },
+      { title: 'Seed: Plot Development Session', type: 'brainstorming' },
+      { title: 'Seed: Character Review', type: 'review' },
+    ];
+
+    for (let i = 0; i < sessions.length; i++) {
+      const session = sessions[i];
+      const bookId = this.createdBookIds[i % this.createdBookIds.length];
+      
+      if (!bookId) continue;
+
+      const existing = await db.select({ id: collaborationSessions.id })
+        .from(collaborationSessions)
+        .where(eq(collaborationSessions.title, session.title))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         await db.insert(collaborationSessions).values({
-          sessionId: `session_${Date.now()}_${i}`,
-          bookId: existingBooks[i % existingBooks.length]?.id || null,
-          authorId: SAMPLE_AUTHORS[i % SAMPLE_AUTHORS.length].id,
-          sessionType: ['writing', 'reading', 'qa', 'discussion'][i % 4],
-          title: `Collaboration Session ${i + 1}`,
-          description: 'A productive collaboration session for book development',
-          isActive: i < 2,
-          maxParticipants: 10,
-          currentParticipants: Math.floor(Math.random() * 5) + 1,
+          bookId,
+          title: session.title,
+          status: 'active',
+          createdAt: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000),
         });
+        created++;
       } catch (e) {
-        // Session may already exist
+        skipped++;
       }
     }
-    console.log(`  ✓ Created 5 collaboration sessions`);
+    
+    this.results.push({ entity: 'collaborationSessions', created, skipped });
+    console.log(`  ✓ Created ${created} collaboration sessions, skipped ${skipped}`);
   }
 
   private async seedLiveSessions(): Promise<void> {
     console.log('🎥 Seeding live sessions...');
-    
-    const existingBooks = await db.select({ id: books.id }).from(books).limit(3);
-    
-    const sessions = [
-      { title: 'Author Q&A: Writing Tips', description: 'Live Q&A session with bestselling author' },
-      { title: 'Book Launch Event', description: 'Join us for an exclusive book launch' },
-      { title: 'Writing Workshop', description: 'Interactive workshop for aspiring writers' },
+    let created = 0;
+    let skipped = 0;
+
+    const liveSessionData = [
+      { title: 'Seed: Writing Workshop - Character Development', type: 'workshop' },
+      { title: 'Seed: Author Q&A with Sarah Mitchell', type: 'qa' },
+      { title: 'Seed: Live Reading: Whispers of Tomorrow', type: 'reading' },
     ];
 
-    for (let i = 0; i < sessions.length; i++) {
+    for (let i = 0; i < liveSessionData.length; i++) {
+      const sessionData = liveSessionData[i];
+      const hostIndex = i % SAMPLE_AUTHORS.length;
+      
+      const existing = await db.select({ id: liveSessions.id })
+        .from(liveSessions)
+        .where(eq(liveSessions.title, sessionData.title))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         await db.insert(liveSessions).values({
-          authorId: SAMPLE_AUTHORS[i % SAMPLE_AUTHORS.length].id,
-          bookId: existingBooks[i % existingBooks.length]?.id || null,
-          title: sessions[i].title,
-          description: sessions[i].description,
+          hostId: SAMPLE_AUTHORS[hostIndex].id,
+          title: sessionData.title,
+          description: `Join us for this exciting ${sessionData.type} session!`,
           scheduledAt: new Date(Date.now() + (i + 1) * 7 * 24 * 60 * 60 * 1000),
-          duration: 60,
-          maxAttendees: 100,
-          currentAttendees: Math.floor(Math.random() * 30) + 5,
-          status: i === 0 ? 'scheduled' : 'completed',
+          status: 'scheduled',
+          maxParticipants: Math.floor(Math.random() * 50) + 20,
         });
+        created++;
       } catch (e) {
-        // Session may already exist
+        skipped++;
       }
     }
-    console.log(`  ✓ Created ${sessions.length} live sessions`);
+    
+    this.results.push({ entity: 'liveSessions', created, skipped });
+    console.log(`  ✓ Created ${created} live sessions, skipped ${skipped}`);
   }
 
   private async seedTags(): Promise<void> {
     console.log('🏷️ Seeding tags...');
-    
+    let created = 0;
+    let skipped = 0;
+
     const tagNames = [
-      'fiction', 'non-fiction', 'romance', 'mystery', 'thriller', 'sci-fi', 'fantasy',
-      'self-help', 'biography', 'history', 'adventure', 'young-adult', 'horror',
-      'contemporary', 'literary', 'drama', 'action', 'comedy', 'suspense', 'paranormal',
+      'seed-bestseller', 'seed-new-release', 'seed-award-winner',
+      'seed-staff-pick', 'seed-trending', 'seed-classic',
+      'seed-must-read', 'seed-hidden-gem'
     ];
 
-    for (const name of tagNames) {
+    for (const tagName of tagNames) {
+      const existing = await db.select({ id: tags.id })
+        .from(tags)
+        .where(eq(tags.name, tagName))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         await db.insert(tags).values({
-          name,
-          slug: name.toLowerCase().replace(/\s+/g, '-'),
-          description: `Books tagged with ${name}`,
-          category: 'genre',
+          name: tagName,
+          category: 'book',
           color: this.getRandomColor(),
           usageCount: Math.floor(Math.random() * 100) + 10,
-          isSystemTag: true,
-          isActive: true,
-        }).onConflictDoNothing();
+        });
+        created++;
       } catch (e) {
-        // Tag may already exist
+        skipped++;
       }
     }
-    console.log(`  ✓ Created ${tagNames.length} tags`);
+    
+    this.results.push({ entity: 'tags', created, skipped });
+    console.log(`  ✓ Created ${created} tags, skipped ${skipped}`);
   }
 
   private async seedAIConversations(): Promise<void> {
     console.log('🤖 Seeding AI conversations...');
-    
-    for (let i = 0; i < 5; i++) {
+    let created = 0;
+    let skipped = 0;
+
+    for (let i = 0; i < 3; i++) {
+      const authorIndex = i % SAMPLE_AUTHORS.length;
+      const title = `Seed: Writing Assistant Session ${i + 1}`;
+      
+      const existing = await db.select({ id: aiConversations.id })
+        .from(aiConversations)
+        .where(eq(aiConversations.title, title))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         const result = await db.insert(aiConversations).values({
-          userId: SAMPLE_AUTHORS[i % SAMPLE_AUTHORS.length].id,
-          title: `Writing Session ${i + 1}`,
-          provider: ['openai', 'anthropic', 'deepseek'][i % 3],
-          model: 'gpt-4',
-          conversationType: 'writing_assistance',
-          isActive: true,
-          totalMessages: Math.floor(Math.random() * 20) + 5,
-          totalTokens: Math.floor(Math.random() * 5000) + 1000,
+          userId: SAMPLE_AUTHORS[authorIndex].id,
+          title,
+          context: 'writing_assistant',
+          createdAt: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000),
         }).returning();
 
-        if (result.length > 0) {
-          await db.insert(aiMessages).values({
-            conversationId: result[0].id,
-            role: 'user',
-            content: 'Help me improve this paragraph...',
-            tokensUsed: 50,
-          });
-          await db.insert(aiMessages).values({
-            conversationId: result[0].id,
-            role: 'assistant',
-            content: 'I\'d be happy to help! Here are some suggestions...',
-            tokensUsed: 150,
-          });
+        if (result[0]) {
+          await db.insert(aiMessages).values([
+            {
+              conversationId: result[0].id,
+              role: 'user',
+              content: 'Help me improve my opening paragraph',
+              createdAt: new Date(Date.now() - Math.random() * 24 * 60 * 60 * 1000),
+            },
+            {
+              conversationId: result[0].id,
+              role: 'assistant',
+              content: 'I\'d be happy to help! Please share your opening paragraph and I\'ll provide suggestions.',
+              createdAt: new Date(),
+            },
+          ]);
         }
+        created++;
       } catch (e) {
-        // Conversation may already exist
+        skipped++;
       }
     }
-    console.log(`  ✓ Created AI conversations and messages`);
+    
+    this.results.push({ entity: 'aiConversations', created, skipped });
+    console.log(`  ✓ Created ${created} AI conversations, skipped ${skipped}`);
   }
 
   private async seedMarketingCampaigns(): Promise<void> {
     console.log('📣 Seeding marketing campaigns...');
-    
+    let created = 0;
+    let skipped = 0;
+
     const campaigns = [
-      { name: 'Summer Reading Sale', type: 'email', status: 'active' },
-      { name: 'New Author Spotlight', type: 'social', status: 'completed' },
-      { name: 'Holiday Gift Guide', type: 'email', status: 'scheduled' },
+      { name: 'Seed: Summer Reading Promotion', type: 'seasonal' },
+      { name: 'Seed: New Author Spotlight', type: 'promotional' },
+      { name: 'Seed: Holiday Book Bundle', type: 'bundle' },
     ];
 
-    for (const campaign of campaigns) {
+    for (let i = 0; i < campaigns.length; i++) {
+      const campaign = campaigns[i];
+      
+      const existing = await db.select({ id: marketingCampaigns.id })
+        .from(marketingCampaigns)
+        .where(eq(marketingCampaigns.name, campaign.name))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         await db.insert(marketingCampaigns).values({
           name: campaign.name,
           type: campaign.type,
-          status: campaign.status,
-          createdBy: SAMPLE_AUTHORS[0].id,
-          subject: `BookBridge: ${campaign.name}`,
-          content: `Check out our ${campaign.name.toLowerCase()} with amazing deals!`,
-          targetAudience: { segments: ['readers', 'authors'] },
-          metrics: { sent: 1000, opened: 450, clicked: 120 },
+          status: i === 0 ? 'active' : 'scheduled',
+          startDate: new Date(Date.now() + i * 30 * 24 * 60 * 60 * 1000),
+          endDate: new Date(Date.now() + (i + 1) * 30 * 24 * 60 * 60 * 1000),
+          budget: (Math.random() * 5000 + 1000).toFixed(2),
         });
+        created++;
       } catch (e) {
-        // Campaign may already exist
+        skipped++;
       }
     }
-    console.log(`  ✓ Created ${campaigns.length} marketing campaigns`);
+    
+    this.results.push({ entity: 'marketingCampaigns', created, skipped });
+    console.log(`  ✓ Created ${created} marketing campaigns, skipped ${skipped}`);
   }
 
   private async seedFamilyAccounts(): Promise<void> {
     console.log('👨‍👩‍👧‍👦 Seeding family accounts...');
+    let created = 0;
+    let skipped = 0;
+
+    const parentId = SAMPLE_READERS[0].id;
+    const familyName = 'Seed: Thompson Family';
     
+    const existing = await db.select({ id: familyAccounts.id })
+      .from(familyAccounts)
+      .where(eq(familyAccounts.name, familyName))
+      .limit(1);
+
+    if (existing.length > 0) {
+      this.results.push({ entity: 'familyAccounts', created: 0, skipped: 1 });
+      console.log(`  ✓ Created 0 family accounts, skipped 1`);
+      return;
+    }
+
     try {
       const result = await db.insert(familyAccounts).values({
-        ownerId: SAMPLE_READERS[0].id,
-        planName: 'Family Premium',
+        name: familyName,
+        ownerId: parentId,
         maxMembers: 5,
-        currentMembers: 3,
-        sharedAiCredits: 100,
-        usedAiCredits: 35,
-        status: 'active',
+        sharedCredits: 100,
+        createdAt: new Date(),
       }).returning();
 
-      if (result.length > 0) {
-        for (let i = 1; i <= 2; i++) {
-          await db.insert(familyMembers).values({
+      if (result[0]) {
+        await db.insert(familyMembers).values([
+          {
             familyAccountId: result[0].id,
-            userId: SAMPLE_READERS[i].id,
-            role: 'member',
-            displayName: SAMPLE_READERS[i].firstName,
-            isChild: i === 2,
-            parentalControls: i === 2 ? { maxReadingTime: 120, contentFilter: 'age-appropriate' } : null,
-          }).onConflictDoNothing();
-        }
+            userId: SAMPLE_READERS[1].id,
+            role: 'adult',
+            joinedAt: new Date(),
+          },
+          {
+            familyAccountId: result[0].id,
+            userId: SAMPLE_READERS[2].id,
+            role: 'child',
+            joinedAt: new Date(),
+          },
+        ]).onConflictDoNothing();
       }
+      created++;
     } catch (e) {
-      // Family account may already exist
+      skipped++;
     }
-    console.log(`  ✓ Created family account with members`);
+    
+    this.results.push({ entity: 'familyAccounts', created, skipped });
+    console.log(`  ✓ Created ${created} family accounts, skipped ${skipped}`);
   }
 
   private async seedPhotoStories(): Promise<void> {
     console.log('📸 Seeding photo stories...');
-    
-    for (let i = 0; i < 3; i++) {
+    let created = 0;
+    let skipped = 0;
+
+    const stories = [
+      { title: 'Seed: Behind the Scenes of My New Novel', description: 'A glimpse into my writing process' },
+      { title: 'Seed: Book Launch Event Photos', description: 'Celebrating the release of my latest book' },
+    ];
+
+    for (let i = 0; i < stories.length; i++) {
+      const story = stories[i];
+      const authorIndex = i % SAMPLE_AUTHORS.length;
+      
+      const existing = await db.select({ id: photoStories.id })
+        .from(photoStories)
+        .where(eq(photoStories.title, story.title))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
         await db.insert(photoStories).values({
-          userId: SAMPLE_READERS[i].id,
-          title: `My Reading Journey ${i + 1}`,
-          description: 'A collection of my favorite reading moments',
-          coverImageUrl: '/assets/default-cover.jpg',
-          isPublic: true,
-          viewCount: Math.floor(Math.random() * 100) + 10,
-          likeCount: Math.floor(Math.random() * 30) + 5,
+          authorId: SAMPLE_AUTHORS[authorIndex].id,
+          title: story.title,
+          description: story.description,
+          status: 'published',
+          viewCount: Math.floor(Math.random() * 500) + 50,
+          createdAt: new Date(Date.now() - Math.random() * 60 * 24 * 60 * 60 * 1000),
         });
+        created++;
       } catch (e) {
-        // Story may already exist
+        skipped++;
       }
     }
-    console.log(`  ✓ Created 3 photo stories`);
+    
+    this.results.push({ entity: 'photoStories', created, skipped });
+    console.log(`  ✓ Created ${created} photo stories, skipped ${skipped}`);
   }
 
   private async seedNotifications(): Promise<void> {
     console.log('🔔 Seeding notifications...');
-    
-    const allUserIds = [...SAMPLE_AUTHORS.map(a => a.id), ...SAMPLE_READERS.map(r => r.id)];
-    
+    let created = 0;
+    let skipped = 0;
+
     const notificationTypes = [
-      { type: 'achievement', title: 'Achievement Unlocked!', message: 'You earned the "Prolific Writer" badge!' },
-      { type: 'book_update', title: 'New Chapter Available', message: 'A new chapter has been published in your reading list.' },
-      { type: 'message', title: 'New Message', message: 'You have a new message from another reader.' },
-      { type: 'forum_reply', title: 'Forum Reply', message: 'Someone replied to your forum post.' },
+      { type: 'new_follower', title: 'New Follower', message: 'You have a new follower!' },
+      { type: 'book_published', title: 'Book Published', message: 'Your book has been published successfully.' },
+      { type: 'review_received', title: 'New Review', message: 'Someone left a review on your book.' },
+      { type: 'achievement_unlocked', title: 'Achievement Unlocked', message: 'Congratulations! You\'ve earned a new badge.' },
     ];
 
-    for (const userId of allUserIds.slice(0, 5)) {
-      for (const notification of notificationTypes) {
+    const allSeedUsers = [...SAMPLE_AUTHORS, ...SAMPLE_READERS];
+
+    for (const user of allSeedUsers.slice(0, 8)) {
+      for (let i = 0; i < 2; i++) {
+        const notif = notificationTypes[Math.floor(Math.random() * notificationTypes.length)];
+        
         try {
           await db.insert(notifications).values({
-            id: `notif_${Date.now()}_${Math.random().toString(36).substring(7)}`,
-            userId,
-            type: notification.type,
-            title: notification.title,
-            message: notification.message,
-            priority: 'normal',
+            userId: user.id,
+            type: notif.type,
+            title: `Seed: ${notif.title}`,
+            message: notif.message,
             isRead: Math.random() > 0.5,
+            createdAt: new Date(Date.now() - Math.random() * 14 * 24 * 60 * 60 * 1000),
           });
+          created++;
         } catch (e) {
-          // Notification may already exist
+          skipped++;
         }
       }
     }
-    console.log(`  ✓ Created notifications for users`);
+    
+    this.results.push({ entity: 'notifications', created, skipped });
+    console.log(`  ✓ Created ${created} notifications, skipped ${skipped}`);
   }
 
   private async seedQuotesAndJournals(): Promise<void> {
     console.log('📝 Seeding journal entries...');
-    
-    for (let i = 0; i < 7; i++) {
+    let created = 0;
+    let skipped = 0;
+
+    for (let i = 0; i < 3; i++) {
+      const authorIndex = i % SAMPLE_AUTHORS.length;
+      const title = `Seed: Daily Writing Reflection ${i + 1}`;
+      
+      const existing = await db.select({ id: bulletJournalEntries.id })
+        .from(bulletJournalEntries)
+        .where(eq(bulletJournalEntries.title, title))
+        .limit(1);
+
+      if (existing.length > 0) {
+        skipped++;
+        continue;
+      }
+
       try {
-        const date = new Date();
-        date.setDate(date.getDate() - i);
-        
         await db.insert(bulletJournalEntries).values({
-          userId: SAMPLE_AUTHORS[0].id,
-          date: date.toISOString().split('T')[0],
-          entryType: ['task', 'note', 'event'][i % 3],
-          content: `Journal entry for day ${i + 1}`,
-          mood: ['happy', 'focused', 'creative', 'motivated'][i % 4],
-          isCompleted: i > 2,
+          userId: SAMPLE_AUTHORS[authorIndex].id,
+          title,
+          content: 'Today I made significant progress on my manuscript. The characters are really coming to life!',
+          entryType: 'note',
+          mood: 'productive',
+          createdAt: new Date(Date.now() - i * 24 * 60 * 60 * 1000),
         });
+        created++;
       } catch (e) {
-        // Entry may already exist
+        skipped++;
       }
     }
-    console.log(`  ✓ Created journal entries`);
+    
+    this.results.push({ entity: 'journalEntries', created, skipped });
+    console.log(`  ✓ Created ${created} journal entries, skipped ${skipped}`);
   }
 
   private async seedActivityLogs(): Promise<void> {
     console.log('📋 Seeding activity logs...');
-    
-    const actions = ['login', 'book_view', 'chapter_read', 'forum_post', 'achievement_earned', 'book_purchase'];
-    const allUserIds = [...SAMPLE_AUTHORS.map(a => a.id), ...SAMPLE_READERS.map(r => r.id)];
-    
-    for (const userId of allUserIds) {
-      for (let i = 0; i < 5; i++) {
+    let created = 0;
+    let skipped = 0;
+
+    const activityTypes = ['write', 'read', 'login', 'comment', 'like', 'share'];
+    const allSeedUsers = [...SAMPLE_AUTHORS, ...SAMPLE_READERS];
+
+    for (const user of allSeedUsers.slice(0, 8)) {
+      for (let i = 0; i < 3; i++) {
         try {
           await db.insert(activityLogs).values({
-            userId,
-            action: actions[Math.floor(Math.random() * actions.length)],
-            details: { timestamp: new Date().toISOString(), source: 'seed' },
+            userId: user.id,
+            activityType: activityTypes[Math.floor(Math.random() * activityTypes.length)],
+            entityType: 'book',
+            entityId: this.createdBookIds[Math.floor(Math.random() * Math.min(this.createdBookIds.length, 5))] || 1,
+            value: Math.floor(Math.random() * 1000) + 100,
+            metadata: { source: 'seed_data', seedVersion: '1.0' },
+            createdAt: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000),
           });
+          created++;
         } catch (e) {
-          // Log may fail silently
+          skipped++;
         }
       }
     }
-    console.log(`  ✓ Created activity logs`);
+    
+    this.results.push({ entity: 'activityLogs', created, skipped });
+    console.log(`  ✓ Created ${created} activity logs, skipped ${skipped}`);
   }
 
-  private getChapterTitle(num: number): string {
+  private generateChapterTitle(chapterNum: number): string {
     const titles = [
-      'The Beginning', 'A New Dawn', 'Unexpected Turn', 'The Journey',
-      'Crossroads', 'The Revelation', 'Turning Point', 'The Challenge',
-      'Resolution', 'New Horizons', 'Final Chapter', 'Epilogue',
+      'The Beginning', 'Rising Action', 'The Discovery', 'Turning Point',
+      'The Challenge', 'New Horizons', 'The Revelation', 'Climax',
+      'Resolution', 'Epilogue', 'First Steps', 'Unexpected Allies'
     ];
-    return titles[(num - 1) % titles.length];
+    return titles[chapterNum % titles.length];
   }
 
-  private generateChapterContent(chapterNum: number, bookTitle: string): string {
+  private generateChapterContent(chapterNum: number): string {
     return `# Chapter ${chapterNum}
 
-This is the content for chapter ${chapterNum} of "${bookTitle}". 
+This is the content for chapter ${chapterNum}. It contains engaging narrative that draws readers into the story.
 
-## Opening Scene
-
-The story continues with new developments that will captivate readers and keep them engaged throughout this section.
-
-## Main Events
-
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-
-## Character Development
+## Section 1
 
 The characters in this chapter face new challenges that test their resolve and push them toward growth.
 
@@ -810,9 +1121,245 @@ This chapter ends with a compelling hook that encourages readers to continue to 
   }
 }
 
-export async function runComprehensiveSeed(): Promise<void> {
+export async function clearSeedData(): Promise<ClearSummary> {
+  console.log('🧹 Starting seed data cleanup...\n');
+  
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Cannot clear seed data in production environment');
+  }
+
+  const recordsDeleted: Record<string, number> = {};
+  let totalDeleted = 0;
+
+  try {
+    const seedUserIds = await db.select({ id: users.id })
+      .from(users)
+      .where(like(users.id, `${SEED_ID_PREFIX}%`));
+    
+    const userIdList = seedUserIds.map(u => u.id);
+
+    if (userIdList.length === 0) {
+      return {
+        success: true,
+        message: 'No seed data found to delete',
+        recordsDeleted: {},
+        totalDeleted: 0,
+      };
+    }
+
+    const seedBookIds = await db.select({ id: books.id })
+      .from(books)
+      .where(like(books.isbn, `${SEED_ISBN_PREFIX}%`));
+    
+    const bookIdList = seedBookIds.map(b => b.id);
+
+    console.log('🔄 Deleting activity logs...');
+    const activityResult = await db.delete(activityLogs)
+      .where(inArray(activityLogs.userId, userIdList));
+    recordsDeleted['activityLogs'] = activityResult.rowCount || 0;
+    totalDeleted += recordsDeleted['activityLogs'];
+
+    console.log('🔄 Deleting notifications...');
+    const notifResult = await db.delete(notifications)
+      .where(or(
+        inArray(notifications.userId, userIdList),
+        like(notifications.title, 'Seed:%')
+      ));
+    recordsDeleted['notifications'] = notifResult.rowCount || 0;
+    totalDeleted += recordsDeleted['notifications'];
+
+    console.log('🔄 Deleting journal entries...');
+    const journalResult = await db.delete(bulletJournalEntries)
+      .where(or(
+        inArray(bulletJournalEntries.userId, userIdList),
+        like(bulletJournalEntries.title, 'Seed:%')
+      ));
+    recordsDeleted['journalEntries'] = journalResult.rowCount || 0;
+    totalDeleted += recordsDeleted['journalEntries'];
+
+    console.log('🔄 Deleting photo stories...');
+    const photoResult = await db.delete(photoStories)
+      .where(or(
+        inArray(photoStories.authorId, userIdList),
+        like(photoStories.title, 'Seed:%')
+      ));
+    recordsDeleted['photoStories'] = photoResult.rowCount || 0;
+    totalDeleted += recordsDeleted['photoStories'];
+
+    console.log('🔄 Deleting family data...');
+    const familyAccountIds = await db.select({ id: familyAccounts.id })
+      .from(familyAccounts)
+      .where(like(familyAccounts.name, 'Seed:%'));
+    
+    if (familyAccountIds.length > 0) {
+      await db.delete(familyMembers)
+        .where(inArray(familyMembers.familyAccountId, familyAccountIds.map(f => f.id)));
+      const familyResult = await db.delete(familyAccounts)
+        .where(inArray(familyAccounts.id, familyAccountIds.map(f => f.id)));
+      recordsDeleted['familyAccounts'] = familyResult.rowCount || 0;
+    } else {
+      recordsDeleted['familyAccounts'] = 0;
+    }
+    totalDeleted += recordsDeleted['familyAccounts'];
+
+    console.log('🔄 Deleting marketing campaigns...');
+    const marketingResult = await db.delete(marketingCampaigns)
+      .where(like(marketingCampaigns.name, 'Seed:%'));
+    recordsDeleted['marketingCampaigns'] = marketingResult.rowCount || 0;
+    totalDeleted += recordsDeleted['marketingCampaigns'];
+
+    console.log('🔄 Deleting AI conversations...');
+    const aiConvIds = await db.select({ id: aiConversations.id })
+      .from(aiConversations)
+      .where(like(aiConversations.title, 'Seed:%'));
+    
+    if (aiConvIds.length > 0) {
+      await db.delete(aiMessages)
+        .where(inArray(aiMessages.conversationId, aiConvIds.map(c => c.id)));
+      const aiResult = await db.delete(aiConversations)
+        .where(inArray(aiConversations.id, aiConvIds.map(c => c.id)));
+      recordsDeleted['aiConversations'] = aiResult.rowCount || 0;
+    } else {
+      recordsDeleted['aiConversations'] = 0;
+    }
+    totalDeleted += recordsDeleted['aiConversations'];
+
+    console.log('🔄 Deleting tags...');
+    const tagsResult = await db.delete(tags)
+      .where(like(tags.name, 'seed-%'));
+    recordsDeleted['tags'] = tagsResult.rowCount || 0;
+    totalDeleted += recordsDeleted['tags'];
+
+    console.log('🔄 Deleting live sessions...');
+    const liveResult = await db.delete(liveSessions)
+      .where(or(
+        inArray(liveSessions.hostId, userIdList),
+        like(liveSessions.title, 'Seed:%')
+      ));
+    recordsDeleted['liveSessions'] = liveResult.rowCount || 0;
+    totalDeleted += recordsDeleted['liveSessions'];
+
+    console.log('🔄 Deleting collaboration sessions...');
+    const collabResult = await db.delete(collaborationSessions)
+      .where(like(collaborationSessions.title, 'Seed:%'));
+    recordsDeleted['collaborationSessions'] = collabResult.rowCount || 0;
+    totalDeleted += recordsDeleted['collaborationSessions'];
+
+    console.log('🔄 Deleting gamification data...');
+    const statsResult = await db.delete(userWritingStats)
+      .where(inArray(userWritingStats.userId, userIdList));
+    recordsDeleted['writingStats'] = statsResult.rowCount || 0;
+    totalDeleted += recordsDeleted['writingStats'];
+
+    const moodResult = await db.delete(writingMoodEntries)
+      .where(inArray(writingMoodEntries.userId, userIdList));
+    recordsDeleted['moodEntries'] = moodResult.rowCount || 0;
+    totalDeleted += recordsDeleted['moodEntries'];
+
+    console.log('🔄 Deleting book club data...');
+    const clubIds = await db.select({ id: bookClubs.id })
+      .from(bookClubs)
+      .where(like(bookClubs.name, 'Seed:%'));
+    
+    if (clubIds.length > 0) {
+      await db.delete(bookClubMemberships)
+        .where(inArray(bookClubMemberships.clubId, clubIds.map(c => c.id)));
+      const clubResult = await db.delete(bookClubs)
+        .where(inArray(bookClubs.id, clubIds.map(c => c.id)));
+      recordsDeleted['bookClubs'] = clubResult.rowCount || 0;
+    } else {
+      recordsDeleted['bookClubs'] = 0;
+    }
+    totalDeleted += recordsDeleted['bookClubs'];
+
+    console.log('🔄 Deleting forum content...');
+    const forumIds = await db.select({ id: forumPosts.id })
+      .from(forumPosts)
+      .where(like(forumPosts.title, 'Seed:%'));
+    
+    if (forumIds.length > 0) {
+      await db.delete(forumLikes)
+        .where(inArray(forumLikes.postId, forumIds.map(f => f.id)));
+      const forumResult = await db.delete(forumPosts)
+        .where(inArray(forumPosts.id, forumIds.map(f => f.id)));
+      recordsDeleted['forumPosts'] = forumResult.rowCount || 0;
+    } else {
+      recordsDeleted['forumPosts'] = 0;
+    }
+    totalDeleted += recordsDeleted['forumPosts'];
+
+    console.log('🔄 Deleting reading progress...');
+    const progressResult = await db.delete(readingProgress)
+      .where(inArray(readingProgress.userId, userIdList));
+    recordsDeleted['readingProgress'] = progressResult.rowCount || 0;
+    totalDeleted += recordsDeleted['readingProgress'];
+
+    console.log('🔄 Deleting reviews...');
+    const reviewsResult = await db.delete(bookReviews)
+      .where(inArray(bookReviews.reviewerId, userIdList));
+    recordsDeleted['bookReviews'] = reviewsResult.rowCount || 0;
+    totalDeleted += recordsDeleted['bookReviews'];
+
+    console.log('🔄 Deleting sales...');
+    const salesResult = await db.delete(bookSales)
+      .where(inArray(bookSales.buyerId, userIdList));
+    recordsDeleted['bookSales'] = salesResult.rowCount || 0;
+    totalDeleted += recordsDeleted['bookSales'];
+
+    if (bookIdList.length > 0) {
+      console.log('🔄 Deleting chapters...');
+      const chaptersResult = await db.delete(chapters)
+        .where(inArray(chapters.bookId, bookIdList));
+      recordsDeleted['chapters'] = chaptersResult.rowCount || 0;
+      totalDeleted += recordsDeleted['chapters'];
+
+      console.log('🔄 Deleting books...');
+      const booksResult = await db.delete(books)
+        .where(inArray(books.id, bookIdList));
+      recordsDeleted['books'] = booksResult.rowCount || 0;
+      totalDeleted += recordsDeleted['books'];
+    }
+
+    console.log('🔄 Deleting organizations...');
+    const orgsResult = await db.delete(organizations)
+      .where(like(organizations.slug, `${SEED_SLUG_PREFIX}%`));
+    recordsDeleted['organizations'] = orgsResult.rowCount || 0;
+    totalDeleted += recordsDeleted['organizations'];
+
+    console.log('🔄 Deleting users...');
+    const usersResult = await db.delete(users)
+      .where(inArray(users.id, userIdList));
+    recordsDeleted['users'] = usersResult.rowCount || 0;
+    totalDeleted += recordsDeleted['users'];
+
+    console.log('\n✅ Seed data cleanup completed successfully!');
+    
+    return {
+      success: true,
+      message: `Successfully deleted ${totalDeleted} seed records`,
+      recordsDeleted,
+      totalDeleted,
+    };
+  } catch (error) {
+    console.error('❌ Error during seed data cleanup:', error);
+    throw error;
+  }
+}
+
+export async function runComprehensiveSeed(): Promise<SeedSummary> {
   const seeder = new ComprehensiveSeedManager();
-  await seeder.runFullSeed();
+  return await seeder.runFullSeed();
+}
+
+export async function checkSeedStatus(): Promise<{ seedDataExists: boolean; seedUserCount: number }> {
+  const seedUsers = await db.select({ id: users.id })
+    .from(users)
+    .where(like(users.id, `${SEED_ID_PREFIX}%`));
+  
+  return {
+    seedDataExists: seedUsers.length > 0,
+    seedUserCount: seedUsers.length,
+  };
 }
 
 export const comprehensiveSeedManager = new ComprehensiveSeedManager();
