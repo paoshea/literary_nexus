@@ -28,7 +28,7 @@ const mockQuotes = [
     author: "Steve Jobs",
     source: "Stanford Commencement Address",
     theme: "inspiration",
-    contributor: { name: "Sarah Chen", avatar: "/api/placeholder/32/32" },
+    contributor: { name: "Sarah Chen", avatar: "https://ui-avatars.com/api/?name=Sarah+Chen&size=32&background=3b82f6&color=fff" },
     createdAt: "2024-01-15T10:30:00Z",
     reactions: [
       { type: "heart", user: "Alex Rodriguez" },
@@ -46,7 +46,7 @@ const mockQuotes = [
     author: "Albert Einstein",
     source: "Personal Letters",
     theme: "wisdom",
-    contributor: { name: "Dr. Michael Thompson", avatar: "/api/placeholder/32/32" },
+    contributor: { name: "Dr. Michael Thompson", avatar: "https://ui-avatars.com/api/?name=Michael+Thompson&size=32&background=10b981&color=fff" },
     createdAt: "2024-01-14T15:45:00Z",
     reactions: [
       { type: "heart", user: "Sarah Chen" },
@@ -62,7 +62,7 @@ const mockQuotes = [
     author: "Eleanor Roosevelt",
     source: "My Day Column",
     theme: "dreams",
-    contributor: { name: "Emma Johnson", avatar: "/api/placeholder/32/32" },
+    contributor: { name: "Emma Johnson", avatar: "https://ui-avatars.com/api/?name=Emma+Johnson&size=32&background=f59e0b&color=fff" },
     createdAt: "2024-01-13T09:20:00Z",
     reactions: [
       { type: "heart", user: "Michael Thompson" },
@@ -74,10 +74,10 @@ const mockQuotes = [
 ];
 
 const mockCollaborators = [
-  { name: "Sarah Chen", role: "Owner", avatar: "/api/placeholder/32/32", quotesCount: 5 },
-  { name: "Dr. Michael Thompson", role: "Editor", avatar: "/api/placeholder/32/32", quotesCount: 3 },
-  { name: "Emma Johnson", role: "Contributor", avatar: "/api/placeholder/32/32", quotesCount: 2 },
-  { name: "Alex Rodriguez", role: "Contributor", avatar: "/api/placeholder/32/32", quotesCount: 1 }
+  { name: "Sarah Chen", role: "Owner", avatar: "https://ui-avatars.com/api/?name=Sarah+Chen&size=32&background=3b82f6&color=fff", quotesCount: 5 },
+  { name: "Dr. Michael Thompson", role: "Editor", avatar: "https://ui-avatars.com/api/?name=Michael+Thompson&size=32&background=10b981&color=fff", quotesCount: 3 },
+  { name: "Emma Johnson", role: "Contributor", avatar: "https://ui-avatars.com/api/?name=Emma+Johnson&size=32&background=f59e0b&color=fff", quotesCount: 2 },
+  { name: "Alex Rodriguez", role: "Contributor", avatar: "https://ui-avatars.com/api/?name=Alex+Rodriguez&size=32&background=8b5cf6&color=fff", quotesCount: 1 }
 ];
 
 const mockInsights = {

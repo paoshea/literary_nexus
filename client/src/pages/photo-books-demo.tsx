@@ -37,21 +37,21 @@ export default function PhotoBooksDemo() {
       id: "memories",
       name: "Family Memories",
       description: "Perfect for capturing family moments and milestones",
-      preview: "/api/placeholder/300/200",
+      preview: "https://picsum.photos/seed/family/300/200",
       category: "Personal"
     },
     {
       id: "travel",
       name: "Travel Adventure",
       description: "Document your journeys with stunning layouts",
-      preview: "/api/placeholder/300/200",
+      preview: "https://picsum.photos/seed/travel/300/200",
       category: "Travel"
     },
     {
       id: "wedding",
       name: "Wedding Story",
       description: "Elegant layouts for your special day",
-      preview: "/api/placeholder/300/200",
+      preview: "https://picsum.photos/seed/wedding/300/200",
       category: "Events"
     }
   ];

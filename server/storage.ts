@@ -126,6 +126,12 @@ import {
   cvTemplates,
   cvDocuments,
   cvGenerationLogs,
+  bookAnnotations,
+  readingGoals,
+  readingBookmarks,
+  type BookAnnotation,
+  type ReadingGoal,
+  type ReadingBookmark,
   type User,
   type WritingGoal,
   type FamilyQuoteExport,
@@ -9736,113 +9742,296 @@ export class DatabaseStorage implements IStorage {
     return session;
   }
 
-  // Additional stub implementations for missing IStorage interface methods
+  // Real implementations for annotation methods using bookAnnotations table
   async getBookAnnotations(userId: string, bookId: number): Promise<Array<{
     id: number;
     userId: string;
     bookId: number;
+    chapterId: number | null;
+    annotationType: string;
     content: string;
-    location: string;
+    selectedText: string | null;
+    position: object | null;
+    color: string;
+    isPrivate: boolean;
+    tags: string[] | null;
     createdAt: Date;
+    updatedAt: Date;
   }>> {
-    return [];
+    const annotations = await db.select()
+      .from(bookAnnotations)
+      .where(and(
+        eq(bookAnnotations.userId, userId),
+        eq(bookAnnotations.bookId, bookId)
+      ))
+      .orderBy(desc(bookAnnotations.createdAt));
+    
+    return annotations.map((a: BookAnnotation) => ({
+      id: a.id,
+      userId: a.userId,
+      bookId: a.bookId,
+      chapterId: a.chapterId || null,
+      annotationType: a.annotationType,
+      content: a.content || '',
+      selectedText: a.selectedText || null,
+      position: a.position as object || null,
+      color: a.color || '#ffeb3b',
+      isPrivate: a.isPrivate ?? true,
+      tags: a.tags || null,
+      createdAt: a.createdAt || new Date(),
+      updatedAt: a.updatedAt || new Date()
+    }));
   }
 
   async createBookAnnotation(userId: string, data: {
     bookId: number;
     content: string;
-    location: string;
+    chapterId?: number;
+    annotationType?: string;
+    selectedText?: string;
+    position?: { paragraph?: number; sentence?: number; word?: number; offset?: number };
+    color?: string;
+    isPrivate?: boolean;
+    tags?: string[];
   }): Promise<{
     id: number;
     userId: string;
     bookId: number;
     content: string;
-    location: string;
+    annotationType: string;
+    position: object | null;
     createdAt: Date;
   }> {
-    return { id: 1, createdAt: new Date(), userId, ...data };
+    const [annotation] = await db.insert(bookAnnotations)
+      .values({
+        userId,
+        bookId: data.bookId,
+        chapterId: data.chapterId || null,
+        content: data.content,
+        annotationType: data.annotationType || 'note',
+        selectedText: data.selectedText || null,
+        position: data.position || null,
+        color: data.color || '#ffeb3b',
+        isPrivate: data.isPrivate ?? true,
+        tags: data.tags || null
+      })
+      .returning();
+    
+    return {
+      id: annotation.id,
+      userId: annotation.userId,
+      bookId: annotation.bookId,
+      content: annotation.content || '',
+      annotationType: annotation.annotationType,
+      position: annotation.position as object || null,
+      createdAt: annotation.createdAt || new Date()
+    };
   }
 
   async updateBookAnnotation(userId: string, annotationId: number, data: {
     content?: string;
-    location?: string;
+    selectedText?: string;
+    position?: { paragraph?: number; sentence?: number; word?: number; offset?: number };
+    color?: string;
+    isPrivate?: boolean;
+    tags?: string[];
   }): Promise<{
     id: number;
     userId: string;
     content: string;
-    location: string;
+    annotationType: string;
+    position: object | null;
     updatedAt: Date;
   }> {
-    return { id: annotationId, userId, updatedAt: new Date(), content: '', location: '', ...data };
+    const updateData: Record<string, any> = { updatedAt: new Date() };
+    if (data.content !== undefined) updateData.content = data.content;
+    if (data.selectedText !== undefined) updateData.selectedText = data.selectedText;
+    if (data.position !== undefined) updateData.position = data.position;
+    if (data.color !== undefined) updateData.color = data.color;
+    if (data.isPrivate !== undefined) updateData.isPrivate = data.isPrivate;
+    if (data.tags !== undefined) updateData.tags = data.tags;
+
+    const [annotation] = await db.update(bookAnnotations)
+      .set(updateData)
+      .where(and(
+        eq(bookAnnotations.id, annotationId),
+        eq(bookAnnotations.userId, userId)
+      ))
+      .returning();
+    
+    return {
+      id: annotation?.id || annotationId,
+      userId,
+      content: annotation?.content || '',
+      annotationType: annotation?.annotationType || 'note',
+      position: annotation?.position as object || null,
+      updatedAt: new Date()
+    };
   }
 
   async deleteBookAnnotation(userId: string, annotationId: number): Promise<void> {
-    return;
+    await db.delete(bookAnnotations)
+      .where(and(
+        eq(bookAnnotations.id, annotationId),
+        eq(bookAnnotations.userId, userId)
+      ));
   }
 
+  // Real implementations for bookmark methods using readingBookmarks table
   async getBookmarksByUser(userId: string): Promise<Array<{
     id: number;
     userId: string;
     bookId: number;
-    chapterId?: number;
-    position: string;
-    note?: string;
+    pageNumber: number;
+    bookTitle: string;
+    chapterTitle?: string;
+    notes?: string;
     createdAt: Date;
   }>> {
-    return [];
+    const bookmarks = await db.select()
+      .from(readingBookmarks)
+      .where(eq(readingBookmarks.userId, userId))
+      .orderBy(desc(readingBookmarks.createdAt));
+    
+    return bookmarks.map((b: ReadingBookmark) => ({
+      id: b.id,
+      userId: b.userId,
+      bookId: b.bookId || 0,
+      pageNumber: b.pageNumber || 0,
+      bookTitle: b.bookTitle,
+      chapterTitle: b.chapterTitle || undefined,
+      notes: b.notes || undefined,
+      createdAt: b.createdAt || new Date()
+    }));
   }
 
   async createBookmark(bookmark: {
     userId: string;
     bookId: number;
-    chapterId?: number;
-    position: string;
-    note?: string;
+    bookTitle: string;
+    pageNumber: number;
+    chapterTitle?: string;
+    notes?: string;
   }): Promise<{
     id: number;
     userId: string;
     bookId: number;
-    chapterId?: number;
-    position: string;
-    note?: string;
+    pageNumber: number;
+    bookTitle: string;
+    chapterTitle?: string;
+    notes?: string;
     createdAt: Date;
   }> {
-    return { id: 1, createdAt: new Date(), ...bookmark };
+    const [created] = await db.insert(readingBookmarks)
+      .values({
+        userId: bookmark.userId,
+        bookId: bookmark.bookId,
+        bookTitle: bookmark.bookTitle,
+        pageNumber: bookmark.pageNumber,
+        chapterTitle: bookmark.chapterTitle || null,
+        notes: bookmark.notes || null
+      })
+      .returning();
+    
+    return {
+      id: created.id,
+      userId: created.userId,
+      bookId: created.bookId || 0,
+      pageNumber: created.pageNumber || 0,
+      bookTitle: created.bookTitle,
+      chapterTitle: created.chapterTitle || undefined,
+      notes: created.notes || undefined,
+      createdAt: created.createdAt || new Date()
+    };
   }
 
   async deleteBookmark(bookmarkId: number): Promise<void> {
-    return;
+    await db.delete(readingBookmarks)
+      .where(eq(readingBookmarks.id, bookmarkId));
   }
 
+  // Real implementations for reading goals using readingGoals table
   async getReadingGoals(userId: string): Promise<Array<{
     id: number;
     userId: string;
-    bookId?: number;
-    targetPages: number;
-    currentPages: number;
-    deadline: Date;
+    goalType: string;
+    title: string;
+    description?: string;
+    targetValue: number;
+    currentProgress: number;
+    deadline?: Date;
     status: string;
+    priority?: string;
     createdAt: Date;
   }>> {
-    return [];
+    const goals = await db.select()
+      .from(readingGoals)
+      .where(eq(readingGoals.userId, userId))
+      .orderBy(desc(readingGoals.createdAt));
+    
+    return goals.map((g: ReadingGoal) => ({
+      id: g.id,
+      userId: g.userId,
+      goalType: g.goalType,
+      title: g.title,
+      description: g.description || undefined,
+      targetValue: g.targetValue,
+      currentProgress: g.currentProgress || 0,
+      deadline: g.deadline || undefined,
+      status: g.status || 'active',
+      priority: g.priority || undefined,
+      createdAt: g.createdAt || new Date()
+    }));
   }
 
   async createReadingGoal(goal: {
     userId: string;
-    bookId?: number;
-    targetPages: number;
-    deadline: Date;
+    goalType: string;
+    title: string;
+    description?: string;
+    targetValue: number;
+    deadline?: Date;
+    priority?: string;
   }): Promise<{
     id: number;
     userId: string;
-    bookId?: number;
-    targetPages: number;
-    currentPages: number;
-    deadline: Date;
+    goalType: string;
+    title: string;
+    description?: string;
+    targetValue: number;
+    currentProgress: number;
+    deadline?: Date;
     status: string;
+    priority?: string;
     createdAt: Date;
   }> {
-    return { id: 1, currentPages: 0, status: 'active', createdAt: new Date(), ...goal };
+    const [created] = await db.insert(readingGoals)
+      .values({
+        userId: goal.userId,
+        goalType: goal.goalType,
+        title: goal.title,
+        description: goal.description || null,
+        targetValue: goal.targetValue,
+        currentProgress: 0,
+        deadline: goal.deadline || null,
+        status: 'active',
+        priority: goal.priority || 'medium'
+      })
+      .returning();
+    
+    return {
+      id: created.id,
+      userId: created.userId,
+      goalType: created.goalType,
+      title: created.title,
+      description: created.description || undefined,
+      targetValue: created.targetValue,
+      currentProgress: created.currentProgress || 0,
+      deadline: created.deadline || undefined,
+      status: created.status || 'active',
+      priority: created.priority || undefined,
+      createdAt: created.createdAt || new Date()
+    };
   }
 
   async updateReadingGoal(goalId: number, updates: {

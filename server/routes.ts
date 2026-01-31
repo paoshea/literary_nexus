@@ -158,8 +158,8 @@ function getCategoryColor(category: string): string {
 }
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
-import { sql, eq, gte, lte, desc, and, or, isNull, sum, count, ilike } from "drizzle-orm";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory } from "../shared/schema";
+import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike } from "drizzle-orm";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
@@ -15552,19 +15552,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing required fields" });
       }
 
-      // Mock invitation for demonstration
-      const invitation = {
-        id: Math.floor(Math.random() * 1000),
-        email,
-        firstName,
-        lastName,
-        role,
-        message: message || "",
-        permissions,
-        token: Math.random().toString(36).substring(2, 15),
-        status: 'pending',
-        createdAt: new Date().toISOString()
-      };
+      // Create real invitation in database with crypto-secure token
+      const crypto = await import('crypto');
+      const token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7); // 7-day expiration
+
+      // Check if organization exists
+      if (!user.primaryOrganizationId) {
+        return res.status(400).json({ message: "No organization found for user" });
+      }
+
+      const [invitation] = await db.insert(authorInvitations)
+        .values({
+          email,
+          firstName,
+          lastName,
+          role,
+          message: message || null,
+          permissions: permissions || {},
+          organizationId: user.primaryOrganizationId,
+          invitedBy: userId,
+          token,
+          status: 'pending',
+          expiresAt
+        })
+        .returning();
 
       res.json({ message: "Invitation sent successfully", invitation });
     } catch (error) {
@@ -15585,18 +15598,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { firstName, lastName, email, role, status } = req.body;
 
-      // Mock updated author for demonstration
-      const updatedAuthor = {
-        id: authorId,
-        firstName,
-        lastName,
-        email,
-        role,
-        status,
-        updatedAt: new Date().toISOString()
+      // Validate role values
+      const validRoles = ['owner', 'admin', 'author', 'reader'];
+      if (role && !validRoles.includes(role)) {
+        return res.status(400).json({ message: `Invalid role. Must be one of: ${validRoles.join(', ')}` });
+      }
+
+      // Validate status values
+      const validStatuses = ['active', 'inactive', 'pending', 'suspended'];
+      if (status && !validStatuses.includes(status)) {
+        return res.status(400).json({ message: `Invalid status. Must be one of: ${validStatuses.join(', ')}` });
+      }
+
+      // Update real organization membership in database
+      const [membership] = await db.select()
+        .from(organizationMemberships)
+        .where(and(
+          eq(organizationMemberships.userId, authorId),
+          eq(organizationMemberships.organizationId, user.primaryOrganizationId!)
+        ))
+        .limit(1);
+
+      if (!membership) {
+        return res.status(404).json({ message: "Author not found in organization" });
+      }
+
+      // Build update object preserving existing permissions and adding status
+      const existingPermissions = (membership.permissions as Record<string, any>) || {};
+      const updatedPermissions = status 
+        ? { ...existingPermissions, status }
+        : existingPermissions;
+
+      const updateFields: { role?: string; permissions: Record<string, any> } = {
+        permissions: updatedPermissions
       };
+      if (role) updateFields.role = role;
+
+      // Update membership role and permissions
+      const [updatedMembership] = await db.update(organizationMemberships)
+        .set(updateFields)
+        .where(eq(organizationMemberships.id, membership.id))
+        .returning();
+
+      // Get author details
+      const author = await storage.getUser(authorId);
       
-      res.json({ message: "Author updated successfully", author: updatedAuthor });
+      res.json({ 
+        message: "Author updated successfully", 
+        author: {
+          id: authorId,
+          firstName: author?.firstName || firstName,
+          lastName: author?.lastName || lastName,
+          email: author?.email || email,
+          role: updatedMembership.role,
+          status,
+          updatedAt: new Date().toISOString()
+        }
+      });
     } catch (error) {
       console.error("Error updating author:", error);
       res.status(500).json({ message: "Failed to update author" });
@@ -15618,7 +15676,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Cannot delete your own account" });
       }
 
-      // Mock author removal for demonstration
+      // Remove author from organization membership
+      const result = await db.delete(organizationMemberships)
+        .where(and(
+          eq(organizationMemberships.userId, authorId),
+          eq(organizationMemberships.organizationId, user.primaryOrganizationId!)
+        ));
+
       res.json({ message: "Author removed successfully" });
     } catch (error) {
       console.error("Error removing author:", error);
@@ -16278,20 +16342,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'No organization found' });
       }
 
-      // Mock revenue data since backend method doesn't exist yet
+      // Get real revenue data from database
+      const now = new Date();
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      
+      // Get last 6 months of revenue data
+      const revenueByMonth = [];
+      let totalRevenue = 0;
+      
+      for (let i = 5; i >= 0; i--) {
+        const monthDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const nextMonth = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+        
+        // Get book sales for this month
+        const [salesResult] = await db
+          .select({
+            amount: sql<number>`COALESCE(SUM(CAST(${bookSales.salePrice} AS DECIMAL)), 0)`,
+            count: count()
+          })
+          .from(bookSales)
+          .innerJoin(books, eq(bookSales.bookId, books.id))
+          .where(and(
+            eq(books.organizationId, user.primaryOrganizationId!),
+            gte(bookSales.purchaseDate, monthDate),
+            sql`${bookSales.purchaseDate} < ${nextMonth}`
+          ));
+
+        // Get subscription revenue from paymentHistory for this month (scoped to organization users)
+        const [paymentResult] = await db
+          .select({
+            amount: sql<number>`COALESCE(SUM(CAST(${paymentHistory.amount} AS DECIMAL)), 0)`,
+            count: count()
+          })
+          .from(paymentHistory)
+          .innerJoin(users, eq(paymentHistory.userId, users.id))
+          .where(and(
+            eq(users.primaryOrganizationId, user.primaryOrganizationId!),
+            eq(paymentHistory.status, 'succeeded'),
+            isNotNull(paymentHistory.subscriptionId),
+            gte(paymentHistory.createdAt, monthDate),
+            sql`${paymentHistory.createdAt} < ${nextMonth}`
+          ));
+
+        const bookSalesAmount = Number(salesResult?.amount) || 0;
+        const subscriptionAmount = Number(paymentResult?.amount) || 0;
+        const monthAmount = bookSalesAmount + subscriptionAmount;
+        totalRevenue += monthAmount;
+
+        revenueByMonth.push({
+          month: monthNames[monthDate.getMonth()],
+          amount: Math.round(monthAmount * 100) / 100,
+          bookSales: Number(salesResult?.count) || 0,
+          bookSalesRevenue: Math.round(bookSalesAmount * 100) / 100,
+          subscriptions: Number(paymentResult?.count) || 0,
+          subscriptionRevenue: Math.round(subscriptionAmount * 100) / 100
+        });
+      }
+
+      // Get total books in organization
+      const [booksResult] = await db
+        .select({ count: count() })
+        .from(books)
+        .where(eq(books.organizationId, user.primaryOrganizationId!));
+
+      // Get active subscriptions scoped to organization users
+      const [activeSubsResult] = await db
+        .select({ count: count() })
+        .from(userSubscriptions)
+        .innerJoin(users, eq(userSubscriptions.userId, users.id))
+        .where(and(
+          eq(users.primaryOrganizationId, user.primaryOrganizationId!),
+          eq(userSubscriptions.status, 'active')
+        ));
+
+      // Calculate monthly growth
+      const lastMonthRevenue = revenueByMonth[revenueByMonth.length - 1]?.amount || 0;
+      const prevMonthRevenue = revenueByMonth[revenueByMonth.length - 2]?.amount || 1;
+      const monthlyGrowth = prevMonthRevenue > 0 
+        ? Math.round(((lastMonthRevenue - prevMonthRevenue) / prevMonthRevenue) * 100 * 10) / 10
+        : 0;
+
       const revenueData = {
-        revenue: [
-          { month: 'Jan', amount: 12500, bookSales: 89, subscriptions: 156 },
-          { month: 'Feb', amount: 15800, bookSales: 112, subscriptions: 203 },
-          { month: 'Mar', amount: 18200, bookSales: 134, subscriptions: 241 },
-          { month: 'Apr', amount: 21300, bookSales: 158, subscriptions: 287 },
-          { month: 'May', amount: 19700, bookSales: 145, subscriptions: 264 },
-          { month: 'Jun', amount: 23400, bookSales: 167, subscriptions: 312 }
-        ],
-        totalRevenue: 110900,
-        monthlyGrowth: 8.5,
-        totalBooks: 342,
-        activeSubscriptions: 1463
+        revenue: revenueByMonth,
+        totalRevenue: Math.round(totalRevenue * 100) / 100,
+        monthlyGrowth,
+        totalBooks: Number(booksResult?.count) || 0,
+        activeSubscriptions: Number(activeSubsResult?.count) || 0
       };
       
       res.json(revenueData);
