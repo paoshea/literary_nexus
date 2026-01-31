@@ -14,6 +14,7 @@ import { Slider } from '@/components/ui/slider';
 import { toast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { useAuth } from '@/hooks/useAuth';
+import { cn } from '@/lib/utils';
 import { 
   BookOpen, 
   Target, 
@@ -35,16 +36,50 @@ import {
   ThumbsUp
 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from 'recharts';
-// Note: Using placeholder components - actual emoji picker and celebration components would be imported here
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
-// Placeholder EmojiPicker component
+const emojiCategories = {
+  reading: {
+    name: 'Reading',
+    emojis: ['📚', '📖', '📕', '📗', '📘', '📙', '📓', '📔', '🔖', '📑']
+  },
+  emotions: {
+    name: 'Emotions',
+    emojis: ['😊', '😍', '🤔', '😢', '😮', '🥳', '😎', '🤩', '😇', '🥰']
+  },
+  achievements: {
+    name: 'Achievements', 
+    emojis: ['🏆', '🎯', '⭐', '🌟', '💪', '🔥', '✨', '💎', '🏅', '🎖️']
+  },
+  reactions: {
+    name: 'Reactions',
+    emojis: ['👍', '👏', '❤️', '💯', '🙌', '👀', '💭', '💡', '🎉', '✅']
+  }
+};
+
 const EmojiPicker = ({ onEmojiSelect, trigger }: { 
   onEmojiSelect: (emoji: string) => void; 
   trigger: React.ReactElement;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const emojis = ['😊', '😍', '🤔', '😢', '😡', '😴', '🤯', '😎', '🥳', '😇'];
+  const [activeCategory, setActiveCategory] = useState<keyof typeof emojiCategories>('reading');
+  const [recentEmojis, setRecentEmojis] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('recentEmojis');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+
+  const handleEmojiSelect = (emoji: string) => {
+    onEmojiSelect(emoji);
+    setIsOpen(false);
+    
+    const updatedRecent = [emoji, ...recentEmojis.filter(e => e !== emoji)].slice(0, 8);
+    setRecentEmojis(updatedRecent);
+    try {
+      localStorage.setItem('recentEmojis', JSON.stringify(updatedRecent));
+    } catch {}
+  };
 
   return (
     <div className="relative">
@@ -52,54 +87,269 @@ const EmojiPicker = ({ onEmojiSelect, trigger }: {
         onClick: () => setIsOpen(!isOpen)
       })}
 
-      {isOpen && (
-        <div className="absolute top-full left-0 mt-2 p-3 bg-white dark:bg-gray-800 border rounded-lg shadow-lg z-50">
-          <div className="grid grid-cols-5 gap-2">
-            {emojis.map((emoji) => (
-              <button
-                key={emoji}
-                onClick={() => {
-                  onEmojiSelect(emoji);
-                  setIsOpen(false);
-                }}
-                className="text-lg hover:bg-gray-100 dark:hover:bg-gray-700 rounded p-1"
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {isOpen && (
+          <>
+            <div 
+              className="fixed inset-0 z-40" 
+              onClick={() => setIsOpen(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: -10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: -10 }}
+              className="absolute top-full left-0 mt-2 p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl z-50 w-72"
+            >
+              {recentEmojis.length > 0 && (
+                <div className="mb-3">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">Recent</p>
+                  <div className="flex flex-wrap gap-1">
+                    {recentEmojis.map((emoji, idx) => (
+                      <button
+                        key={`recent-${idx}`}
+                        onClick={() => handleEmojiSelect(emoji)}
+                        className="text-xl hover:bg-gray-100 dark:hover:bg-gray-700 rounded p-1.5 transition-colors"
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              <div className="flex gap-1 mb-2 border-b border-gray-200 dark:border-gray-700 pb-2">
+                {Object.entries(emojiCategories).map(([key, category]) => (
+                  <button
+                    key={key}
+                    onClick={() => setActiveCategory(key as keyof typeof emojiCategories)}
+                    className={cn(
+                      "px-2 py-1 text-xs rounded transition-colors",
+                      activeCategory === key
+                        ? "bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300"
+                        : "hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400"
+                    )}
+                  >
+                    {category.name}
+                  </button>
+                ))}
+              </div>
+              
+              <div className="grid grid-cols-5 gap-1">
+                {emojiCategories[activeCategory].emojis.map((emoji) => (
+                  <button
+                    key={emoji}
+                    onClick={() => handleEmojiSelect(emoji)}
+                    className="text-xl hover:bg-gray-100 dark:hover:bg-gray-700 rounded p-1.5 transition-colors hover:scale-110"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
 
-// Placeholder AchievementCelebration component
+const tierIcons: Record<string, string> = {
+  bronze: '🥉',
+  silver: '🥈', 
+  gold: '🥇',
+  platinum: '💎',
+  diamond: '👑'
+};
+
+const tierColors: Record<string, string> = {
+  bronze: 'from-amber-600 to-amber-800',
+  silver: 'from-gray-300 to-gray-500',
+  gold: 'from-yellow-400 to-yellow-600',
+  platinum: 'from-cyan-300 to-cyan-500',
+  diamond: 'from-purple-400 to-pink-500'
+};
+
+const confettiColors = ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'];
+
 const AchievementCelebration = ({ achievements, onComplete }: {
-  achievements: any[];
+  achievements: Array<{
+    name?: string;
+    title?: string;
+    description?: string;
+    tier?: string;
+    pointsValue?: number;
+    iconName?: string;
+  }>;
   onComplete: () => void;
 }) => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [showConfetti, setShowConfetti] = useState(true);
+  const [windowHeight, setWindowHeight] = useState(800);
+  
+  const confettiParticles = React.useMemo(() => 
+    [...Array(50)].map((_, i) => ({
+      id: i,
+      left: (i * 2 + (i % 7) * 5) % 100,
+      duration: 2 + (i % 5) * 0.5,
+      delay: (i % 10) * 0.05,
+      rotation: (i * 15) % 360 - 180,
+      color: confettiColors[i % 6]
+    })), []
+  );
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setWindowHeight(window.innerHeight);
+    }
+  }, []);
+  
+  const currentAchievement = achievements[currentIndex];
+  const tier = currentAchievement?.tier || 'gold';
+  const tierIcon = tierIcons[tier] || '🏆';
+  const tierColor = tierColors[tier] || tierColors.gold;
+
+  const handleNext = () => {
+    if (currentIndex < achievements.length - 1) {
+      setCurrentIndex(prev => prev + 1);
+    } else {
+      onComplete();
+    }
+  };
+
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.8 }}
-        className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md mx-4 text-center"
+    <AnimatePresence>
+      <motion.div 
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
       >
-        <div className="text-6xl mb-4">🏆</div>
-        <h2 className="text-2xl font-bold mb-2">Achievement{achievements.length > 1 ? 's' : ''} Unlocked!</h2>
-        {achievements.map((achievement, index) => (
-          <div key={index} className="mb-3">
-            <p className="text-lg font-semibold">{achievement?.name || "New Achievement"}</p>
-            <p className="text-muted-foreground text-sm">{achievement?.description || "You've reached a new milestone!"}</p>
+        {showConfetti && (
+          <div className="absolute inset-0 pointer-events-none overflow-hidden">
+            {confettiParticles.map((particle) => (
+              <motion.div
+                key={particle.id}
+                className="absolute w-3 h-3 rounded-full"
+                style={{
+                  left: `${particle.left}%`,
+                  backgroundColor: particle.color
+                }}
+                initial={{ y: -20, opacity: 1, rotate: 0 }}
+                animate={{ 
+                  y: windowHeight + 20,
+                  opacity: [1, 1, 0],
+                  rotate: particle.rotation
+                }}
+                transition={{ 
+                  duration: particle.duration,
+                  delay: particle.delay,
+                  ease: 'easeOut'
+                }}
+                onAnimationComplete={() => particle.id === 0 && setShowConfetti(false)}
+              />
+            ))}
           </div>
-        ))}
-        <Button onClick={onComplete} className="w-full">
-          Awesome!
-        </Button>
+        )}
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.5, y: 50 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.5, y: 50 }}
+          transition={{ type: 'spring', damping: 15 }}
+          className="relative bg-white dark:bg-gray-800 rounded-2xl p-8 max-w-md mx-4 text-center shadow-2xl border border-gray-200 dark:border-gray-700"
+        >
+          <motion.div
+            className={`absolute -top-8 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full bg-gradient-to-br ${tierColor} flex items-center justify-center shadow-lg`}
+            initial={{ scale: 0, rotate: -180 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: 'spring', delay: 0.2 }}
+          >
+            <span className="text-3xl">{tierIcon}</span>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="mt-6"
+          >
+            <h2 className="text-2xl font-bold mb-1 text-gray-900 dark:text-gray-100">
+              Achievement Unlocked!
+            </h2>
+            {achievements.length > 1 && (
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                {currentIndex + 1} of {achievements.length}
+              </p>
+            )}
+          </motion.div>
+
+          <motion.div
+            key={currentIndex}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            className="my-6"
+          >
+            <motion.div
+              animate={{ scale: [1, 1.1, 1] }}
+              transition={{ repeat: 2, duration: 0.5 }}
+              className="text-6xl mb-4"
+            >
+              {currentAchievement?.iconName || tierIcon}
+            </motion.div>
+            
+            <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+              {currentAchievement?.name || currentAchievement?.title || "New Achievement"}
+            </h3>
+            
+            <p className="text-gray-600 dark:text-gray-400 mb-4">
+              {currentAchievement?.description || "You've reached a new milestone!"}
+            </p>
+
+            {currentAchievement?.pointsValue && (
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.5, type: 'spring' }}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-yellow-100 to-amber-100 dark:from-yellow-900/30 dark:to-amber-900/30 rounded-full"
+              >
+                <Star className="w-5 h-5 text-yellow-500" />
+                <span className="font-bold text-yellow-700 dark:text-yellow-400">
+                  +{currentAchievement.pointsValue} XP
+                </span>
+              </motion.div>
+            )}
+          </motion.div>
+
+          {achievements.length > 1 && (
+            <div className="flex justify-center gap-1.5 mb-4">
+              {achievements.map((_, idx) => (
+                <motion.div
+                  key={idx}
+                  className={`w-2 h-2 rounded-full ${
+                    idx === currentIndex 
+                      ? 'bg-blue-500' 
+                      : idx < currentIndex 
+                        ? 'bg-green-500' 
+                        : 'bg-gray-300 dark:bg-gray-600'
+                  }`}
+                  animate={idx === currentIndex ? { scale: [1, 1.3, 1] } : {}}
+                  transition={{ repeat: Infinity, duration: 1 }}
+                />
+              ))}
+            </div>
+          )}
+
+          <Button 
+            onClick={handleNext} 
+            className="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold py-3"
+            size="lg"
+          >
+            {currentIndex < achievements.length - 1 ? 'Next Achievement' : 'Awesome!'}
+          </Button>
+        </motion.div>
       </motion.div>
-    </div>
+    </AnimatePresence>
   );
 };
 
