@@ -11,6 +11,13 @@ import {
 import { eq, gte, desc, count, sum, avg, and, sql, lt } from 'drizzle-orm';
 import WebSocket from 'ws';
 
+// Configuration constants for robustness
+const METRICS_COLLECTION_INTERVAL = 15000; // 15 seconds (reduced from 5s)
+const QUERY_TIMEOUT_MS = 8000; // 8 second timeout for queries
+const CACHE_TTL_MS = 30000; // 30 second cache TTL
+const MAX_RETRY_ATTEMPTS = 3;
+const INITIAL_RETRY_DELAY_MS = 1000;
+
 export interface LivePlatformMetrics {
   timestamp: string;
   platform: {
@@ -88,10 +95,13 @@ export interface ContentPerformanceMetrics {
 }
 
 class ComprehensiveAnalyticsService {
-  private metricsCache = new Map<string, LivePlatformMetrics>();
+  private metricsCache = new Map<string, { data: LivePlatformMetrics; timestamp: number }>();
   private wsConnections = new Map<string, Set<WebSocket>>();
   private updateInterval: NodeJS.Timeout | null = null;
   private userActivityBuffer: UserActivityEvent[] = [];
+  private isCollecting = false;
+  private consecutiveFailures = 0;
+  private readonly MAX_CONSECUTIVE_FAILURES = 5;
 
   constructor() {
     this.startRealTimeCollection();
@@ -99,18 +109,100 @@ class ComprehensiveAnalyticsService {
   }
 
   /**
-   * Start real-time metrics collection
+   * Execute a database query with timeout protection
+   */
+  private async executeWithTimeout<T>(queryFn: () => Promise<T>, timeoutMs: number = QUERY_TIMEOUT_MS): Promise<T> {
+    return Promise.race([
+      queryFn(),
+      new Promise<never>((_, reject) => 
+        setTimeout(() => reject(new Error('Query timeout')), timeoutMs)
+      )
+    ]);
+  }
+
+  /**
+   * Retry a function with exponential backoff
+   */
+  private async retryWithBackoff<T>(
+    fn: () => Promise<T>,
+    maxRetries: number = MAX_RETRY_ATTEMPTS,
+    initialDelay: number = INITIAL_RETRY_DELAY_MS
+  ): Promise<T> {
+    let lastError: Error | null = null;
+    
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        return await fn();
+      } catch (error) {
+        lastError = error as Error;
+        const isRetryable = 
+          error instanceof Error && 
+          (error.message.includes('timeout') || 
+           error.message.includes('connection') ||
+           error.message.includes('WebSocket') ||
+           error.message.includes('ECONNRESET'));
+        
+        if (!isRetryable || attempt === maxRetries - 1) {
+          throw error;
+        }
+        
+        const delay = initialDelay * Math.pow(2, attempt);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+    
+    throw lastError;
+  }
+
+  /**
+   * Start real-time metrics collection with adaptive interval
    */
   private startRealTimeCollection() {
     // Initial collection with delay
     setTimeout(() => {
-      this.collectLiveMetrics().catch(console.error);
-    }, 3000);
-
-    // Update every 5 seconds
-    this.updateInterval = setInterval(() => {
-      this.collectLiveMetrics().catch(console.error);
+      this.collectLiveMetricsSafe().catch(() => {});
     }, 5000);
+
+    // Update at configured interval (reduced frequency for stability)
+    this.updateInterval = setInterval(() => {
+      this.collectLiveMetricsSafe().catch(() => {});
+    }, METRICS_COLLECTION_INTERVAL);
+  }
+
+  /**
+   * Safe wrapper for metrics collection with circuit breaker
+   */
+  private async collectLiveMetricsSafe(): Promise<void> {
+    // Circuit breaker: skip collection if too many consecutive failures
+    if (this.consecutiveFailures >= this.MAX_CONSECUTIVE_FAILURES) {
+      console.log('⚠️ Analytics collection paused due to repeated failures. Will retry after cache expires.');
+      // Reset after a longer period
+      if (this.consecutiveFailures === this.MAX_CONSECUTIVE_FAILURES) {
+        this.consecutiveFailures++;
+        setTimeout(() => {
+          this.consecutiveFailures = 0;
+          console.log('🔄 Analytics collection circuit breaker reset');
+        }, 60000); // Reset after 1 minute
+      }
+      return;
+    }
+
+    // Prevent concurrent collections
+    if (this.isCollecting) {
+      return;
+    }
+
+    try {
+      this.isCollecting = true;
+      await this.collectLiveMetrics();
+      this.consecutiveFailures = 0; // Reset on success
+    } catch (error) {
+      this.consecutiveFailures++;
+      console.error(`❌ Analytics collection failed (${this.consecutiveFailures}/${this.MAX_CONSECUTIVE_FAILURES}):`, 
+        error instanceof Error ? error.message : 'Unknown error');
+    } finally {
+      this.isCollecting = false;
+    }
   }
 
   /**
@@ -125,18 +217,28 @@ class ComprehensiveAnalyticsService {
   }
 
   /**
-   * Collect comprehensive live platform metrics
+   * Get cached metrics if still valid
+   */
+  private getCachedMetrics(): LivePlatformMetrics | null {
+    const cached = this.metricsCache.get('live-platform-metrics');
+    if (cached && (Date.now() - cached.timestamp) < CACHE_TTL_MS) {
+      return cached.data;
+    }
+    return null;
+  }
+
+  /**
+   * Collect comprehensive live platform metrics with timeout and retry protection
    */
   async collectLiveMetrics(): Promise<LivePlatformMetrics> {
     try {
       const now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const last24Hours = new Date(now.getTime() - 24 * 60 * 60 * 1000);
       const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
       console.log('🔄 Collecting live platform metrics...');
 
-      // Parallel data collection for better performance
+      // Parallel data collection with timeout protection
       const [
         totalUsersResult,
         totalBooksResult,
@@ -145,7 +247,7 @@ class ComprehensiveAnalyticsService {
         booksCreatedTodayResult,
         chaptersWrittenTodayResult,
         foundingMembersResult
-      ] = await Promise.all([
+      ] = await this.executeWithTimeout(() => Promise.all([
         db.select({ count: count() }).from(users),
         db.select({ count: count() }).from(books),
         db.select({ count: count() }).from(chapters),
@@ -155,7 +257,7 @@ class ComprehensiveAnalyticsService {
         db.select({ count: count() }).from(users).where(
           sql`${users.isFoundingAuthor} = true OR ${users.isFoundingReader} = true`
         )
-      ]);
+      ]));
 
       // Calculate active users (users with recent activity)
       let activeUsersCount = 0;
@@ -218,8 +320,11 @@ class ComprehensiveAnalyticsService {
         }
       };
 
-      // Cache the metrics
-      this.metricsCache.set('live-platform-metrics', metrics);
+      // Cache the metrics with timestamp
+      this.metricsCache.set('live-platform-metrics', { 
+        data: metrics, 
+        timestamp: Date.now() 
+      });
 
       // Broadcast to connected Platform Owners
       this.broadcastToSubscribers('platform-metrics-update', metrics);
@@ -228,9 +333,16 @@ class ComprehensiveAnalyticsService {
       return metrics;
 
     } catch (error) {
-      console.error('❌ Error collecting live metrics:', error);
+      console.error('❌ Error collecting live metrics:', error instanceof Error ? error.message : 'Unknown error');
       
-      // Return fallback metrics
+      // Try to return cached metrics first
+      const cached = this.getCachedMetrics();
+      if (cached) {
+        console.log('📦 Returning cached metrics due to collection error');
+        return cached;
+      }
+      
+      // Return fallback metrics if no cache available
       const fallbackMetrics: LivePlatformMetrics = {
         timestamp: new Date().toISOString(),
         platform: {
@@ -440,7 +552,7 @@ class ComprehensiveAnalyticsService {
     this.wsConnections.get(userId)!.add(ws);
 
     // Send current metrics immediately
-    const cachedMetrics = this.metricsCache.get('live-platform-metrics');
+    const cachedMetrics = this.getLiveMetrics();
     if (cachedMetrics) {
       this.sendToWebSocket(ws, 'initial-metrics', cachedMetrics);
     }
@@ -486,10 +598,11 @@ class ComprehensiveAnalyticsService {
   }
 
   /**
-   * Get cached live metrics
+   * Get cached live metrics with graceful degradation
    */
   getLiveMetrics(): LivePlatformMetrics | null {
-    return this.metricsCache.get('live-platform-metrics') || null;
+    const cached = this.metricsCache.get('live-platform-metrics');
+    return cached?.data || null;
   }
 
   /**
