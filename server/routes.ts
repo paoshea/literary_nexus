@@ -8495,39 +8495,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/book-clubs/:id/members', isAuthenticated, async (req, res) => {
     try {
-      const sampleMembers = [
-        {
-          id: "user123",
-          username: "BookLover42",
-          profile_image_url: "/avatars/user1.jpg",
-          role: "admin",
-          joined_at: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
-          reading_progress: 75,
-          contributions: 28,
-          last_active: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: "user456",
-          username: "LiteraryMind",
-          profile_image_url: "/avatars/user2.jpg",
-          role: "moderator",
-          joined_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
-          reading_progress: 82,
-          contributions: 35,
-          last_active: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: "user789",
-          username: "PageTurner",
-          profile_image_url: "/avatars/user3.jpg",
-          role: "member",
-          joined_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-          reading_progress: 68,
-          contributions: 15,
-          last_active: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
-        }
-      ];
-      res.json(sampleMembers);
+      const clubId = parseInt(req.params.id);
+      const members = await storage.getBookClubMembers(clubId);
+      
+      // Transform to expected format
+      const formattedMembers = members.map((member: any) => ({
+        id: member.userId,
+        username: member.firstName && member.lastName 
+          ? `${member.firstName} ${member.lastName}` 
+          : member.email?.split('@')[0] || `User${member.userId}`,
+        profile_image_url: member.profileImage || `/api/placeholder/40/40`,
+        role: member.role || 'member',
+        joined_at: member.joinedAt || new Date().toISOString(),
+        reading_progress: member.readingProgress || 0,
+        contributions: member.contributions || 0,
+        last_active: member.lastActiveAt || new Date().toISOString()
+      }));
+      
+      res.json(formattedMembers);
     } catch (error) {
       console.error('Error fetching club members:', error);
       res.status(500).json({ error: 'Failed to fetch club members' });
@@ -8536,91 +8521,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/book-clubs/:id/discussions', isAuthenticated, async (req, res) => {
     try {
-      const sampleDiscussions = [
-        {
-          id: 1,
-          club_id: parseInt(req.params.id),
-          title: "Character Analysis: Elizabeth Bennet's Development",
-          content: "I found Elizabeth's character arc fascinating in the first few chapters. Her initial prejudice against Darcy really sets up the entire narrative...",
-          author: {
-            id: "user456",
-            username: "LiteraryMind",
-            profile_image_url: "/avatars/user2.jpg"
-          },
-          created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-          replies_count: 12,
-          likes_count: 8,
-          is_pinned: true,
-          chapter_reference: 3
+      const clubId = parseInt(req.params.id);
+      const discussions = await storage.getBookClubDiscussions(clubId);
+      
+      // Transform to expected format
+      const formattedDiscussions = discussions.map((discussion: any) => ({
+        id: discussion.id,
+        club_id: discussion.clubId,
+        title: discussion.title,
+        content: discussion.content,
+        author: {
+          id: discussion.authorId,
+          username: discussion.authorFirstName && discussion.authorLastName 
+            ? `${discussion.authorFirstName} ${discussion.authorLastName}` 
+            : discussion.authorEmail?.split('@')[0] || `User${discussion.authorId}`,
+          profile_image_url: discussion.authorProfileImage || `/api/placeholder/40/40`
         },
-        {
-          id: 2,
-          club_id: parseInt(req.params.id),
-          title: "Themes of Social Class in Regency England",
-          content: "The way Austen weaves social commentary into the romance is brilliant. The class distinctions really drive the conflict...",
-          author: {
-            id: "user789",
-            username: "PageTurner",
-            profile_image_url: "/avatars/user3.jpg"
-          },
-          created_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-          replies_count: 7,
-          likes_count: 15,
-          is_pinned: false,
-          chapter_reference: 5
-        }
-      ];
-      res.json(sampleDiscussions);
+        created_at: discussion.createdAt || new Date().toISOString(),
+        replies_count: discussion.repliesCount || 0,
+        likes_count: discussion.likesCount || 0,
+        is_pinned: discussion.isPinned || false,
+        chapter_reference: discussion.chapterReference
+      }));
+      
+      res.json(formattedDiscussions);
     } catch (error) {
       console.error('Error fetching discussions:', error);
       res.status(500).json({ error: 'Failed to fetch discussions' });
     }
   });
 
-  app.get('/api/book-clubs/:id/events', isAuthenticated, async (req, res) => {
+  app.get('/api/book-clubs/:id/events', isAuthenticated, async (req: any, res) => {
     try {
-      const sampleEvents = [
-        {
-          id: 1,
-          club_id: parseInt(req.params.id),
-          title: "Virtual Discussion: Pride & Prejudice Chapters 1-5",
-          description: "Join us for an in-depth discussion of the opening chapters, character introductions, and initial impressions.",
-          event_type: "discussion",
-          scheduled_at: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-          duration_minutes: 90,
-          attendees_count: 12,
-          max_attendees: 25,
-          is_attending: true,
-          meeting_link: "https://meet.example.com/book-club-1"
-        },
-        {
-          id: 2,
-          club_id: parseInt(req.params.id),
-          title: "Reading Marathon: Finish Chapters 10-15",
-          description: "A focused reading session where we'll read together and share thoughts in real-time.",
-          event_type: "reading_session",
-          scheduled_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-          duration_minutes: 120,
-          attendees_count: 8,
-          max_attendees: 15,
-          is_attending: false,
-          meeting_link: "https://meet.example.com/reading-session-2"
-        },
-        {
-          id: 3,
-          club_id: parseInt(req.params.id),
-          title: "Author Spotlight: Jane Austen's Writing Style",
-          description: "Literary expert Dr. Sarah Johnson will discuss Austen's unique narrative techniques and historical context.",
-          event_type: "author_qa",
-          scheduled_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-          duration_minutes: 60,
-          attendees_count: 22,
-          max_attendees: 50,
-          is_attending: true,
-          meeting_link: "https://meet.example.com/author-qa-3"
-        }
-      ];
-      res.json(sampleEvents);
+      const clubId = parseInt(req.params.id);
+      const userId = req.user?.id;
+      const events = await storage.getBookClubEvents(clubId, true);
+      
+      // Transform to expected format
+      const formattedEvents = events.map((event: any) => ({
+        id: event.id,
+        club_id: event.clubId,
+        title: event.title,
+        description: event.description,
+        event_type: event.eventType || 'discussion',
+        scheduled_at: event.scheduledAt || new Date().toISOString(),
+        duration_minutes: event.durationMinutes || 60,
+        attendees_count: event.attendeesCount || 0,
+        max_attendees: event.maxAttendees || 50,
+        is_attending: event.attendees?.includes(userId) || false,
+        meeting_link: event.meetingLink
+      }));
+      
+      res.json(formattedEvents);
     } catch (error) {
       console.error('Error fetching events:', error);
       res.status(500).json({ error: 'Failed to fetch events' });
@@ -14784,11 +14736,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const aiResult = await aiService.generateContent(user, {
           draftText,
           expansionType: 'enhance_description',
-          styleOptions: { tone: 'formal', complexity: 'moderate', perspective: 'third', tense: 'present', voice: 'active' },
-          targetLength: 'short',
+          styleOptions: { tone: 'formal', perspective: 'third_person', voice: 'active' },
+          targetLength: 'double',
           genre: book.genre || undefined
         });
-        generatedContent = aiResult?.expandedContent || `AI-generated ${metadataType} for ${book.title}`;
+        generatedContent = aiResult?.generatedContent || `AI-generated ${metadataType} for ${book.title}`;
         tokensUsed = 200;
         cost = 0.004;
       } catch (aiError) {
@@ -15221,10 +15173,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const aiResult = await aiService.generateContent(user, {
           draftText: originalText,
           expansionType: 'enhance_description',
-          styleOptions: { tone: 'formal', complexity: 'moderate', perspective: 'third', tense: 'present', voice: 'active' },
-          targetLength: 'short'
+          styleOptions: { tone: 'formal', perspective: 'third_person', voice: 'active' },
+          targetLength: 'double'
         });
-        suggestedText = aiResult?.expandedContent || originalText;
+        suggestedText = aiResult?.generatedContent || originalText;
         explanation = suggestionConfig.explain;
         tokensUsed = 200;
       } catch (aiError) {
@@ -19807,7 +19759,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const userAchievementsList = await db
           .select({ count: count() })
           .from(userAchievements)
-          .where(eq(userAchievements.awardedTo, String(userId)));
+          .where(eq(userAchievements.userId, String(userId)));
         achievementsCount = Number(userAchievementsList[0]?.count) || 0;
       } catch (achievementError) {
         console.log('Could not fetch achievements count');
