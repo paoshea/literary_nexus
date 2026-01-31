@@ -250,16 +250,18 @@ export class SelfPublishingService {
         .orderBy(sql`count(${bookSales.id}) desc`)
         .limit(5);
 
-      // Get recent sales
+      // Get recent sales with buyer info
       const recentSales = await db
         .select({
           bookTitle: books.title,
           saleDate: sql<string>`${bookSales.purchaseDate}::text`,
           amount: sql<number>`${bookSales.salePrice}::numeric`,
-          buyerLocation: sql<string>`'Online'` // Placeholder since we don't track locations
+          buyerFirstName: users.firstName,
+          buyerEmail: users.email
         })
         .from(bookSales)
         .innerJoin(books, eq(bookSales.bookId, books.id))
+        .leftJoin(users, eq(bookSales.buyerId, users.id))
         .where(and(
           eq(books.authorUserId, userId),
           eq(bookSales.paymentStatus, 'completed')
@@ -283,12 +285,25 @@ export class SelfPublishingService {
           revenue: Number(book.revenue),
           rating: Number(book.rating)
         })),
-        recentSales: recentSales.map((sale: any) => ({
-          bookTitle: sale.bookTitle,
-          saleDate: sale.saleDate,
-          amount: Number(sale.amount),
-          buyerLocation: sale.buyerLocation
-        }))
+        recentSales: recentSales.map((sale: any) => {
+          // Create buyer identifier from available data (privacy-friendly display)
+          let buyerLocation = 'Digital Purchase';
+          if (sale.buyerFirstName) {
+            buyerLocation = `${sale.buyerFirstName}'s Library`;
+          } else if (sale.buyerEmail) {
+            // Extract domain for privacy-friendly location hint
+            const domain = sale.buyerEmail.split('@')[1];
+            if (domain) {
+              buyerLocation = `${domain.split('.')[0]} Reader`;
+            }
+          }
+          return {
+            bookTitle: sale.bookTitle,
+            saleDate: sale.saleDate,
+            amount: Number(sale.amount),
+            buyerLocation
+          };
+        })
       };
 
     } catch (error) {

@@ -661,6 +661,11 @@ class GamificationService {
    */
   private async calculateUserStats(userId: number): Promise<Record<string, any>> {
     try {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
       // Get basic writing stats
       const timerStats = await db
         .select({
@@ -677,6 +682,62 @@ class GamificationService {
       const maxWordsPerSession = Math.min(estimatedWords / Math.max(stats.totalSessions || 1, 1), 2000);
       const maxSessionDuration = Math.min((stats.totalTime || 0) / Math.max(stats.totalSessions || 1, 1), 240);
 
+      // Get today's writing stats
+      const todayStats = await db
+        .select({
+          totalTime: sum(writingSessionTimers.actualDuration)
+        })
+        .from(writingSessionTimers)
+        .where(and(
+          eq(writingSessionTimers.userId, sql`${userId}::text`),
+          gte(writingSessionTimers.startedAt, todayStart)
+        ));
+
+      // Get this month's writing stats
+      const monthStats = await db
+        .select({
+          totalTime: sum(writingSessionTimers.actualDuration)
+        })
+        .from(writingSessionTimers)
+        .where(and(
+          eq(writingSessionTimers.userId, sql`${userId}::text`),
+          gte(writingSessionTimers.startedAt, monthStart)
+        ));
+
+      // Get writing days this week
+      const weekDays = await db
+        .select({
+          dayCount: sql<number>`COUNT(DISTINCT DATE(${writingSessionTimers.startedAt}))`
+        })
+        .from(writingSessionTimers)
+        .where(and(
+          eq(writingSessionTimers.userId, sql`${userId}::text`),
+          gte(writingSessionTimers.startedAt, weekStart)
+        ));
+
+      // Get user join date
+      const userRecord = await db
+        .select({ createdAt: users.createdAt })
+        .from(users)
+        .where(eq(users.id, sql`${userId}::text`))
+        .limit(1);
+
+      // Calculate monthly rank based on user points
+      // Note: userPoints table stores cumulative totals, not monthly. Use totalPoints for ranking.
+      const userPointsResult = await db
+        .select({ totalPoints: userPoints.totalPoints })
+        .from(userPoints)
+        .where(eq(userPoints.userId, sql`${userId}::text`))
+        .limit(1);
+
+      const userTotalPoints = Number(userPointsResult[0]?.totalPoints) || 0;
+
+      // Get count of users with more points
+      const higherRankedCount = await db
+        .select({ count: count() })
+        .from(userPoints)
+        .where(sql`${userPoints.totalPoints} > ${userTotalPoints}`);
+
       // Get tag stats
       const tagStats = await db
         .select({ count: count(tags.id) })
@@ -689,6 +750,12 @@ class GamificationService {
         .from(forumPosts)
         .where(eq(forumPosts.authorId, sql`${userId}::text`));
 
+      const wordsToday = (Number(todayStats[0]?.totalTime) || 0) * 20; // 20 words per minute
+      const wordsMonth = (Number(monthStats[0]?.totalTime) || 0) * 20;
+      const writingDaysWeek = Number(weekDays[0]?.dayCount) || 0;
+      const monthlyRank = (Number(higherRankedCount[0]?.count) || 0) + 1;
+      const joinDate = userRecord[0]?.createdAt || new Date();
+
       return {
         total_sessions: stats.totalSessions,
         total_words: estimatedWords,
@@ -697,11 +764,11 @@ class GamificationService {
         writing_streak: Math.min(stats.totalSessions || 0, 30),
         tags_created: tagStats[0]?.count || 0,
         forum_posts: forumStats[0]?.count || 0,
-        monthly_rank: Math.floor(Math.random() * 50) + 1,
-        join_date: new Date('2025-06-01'), // Mock join date
-        words_today: Math.floor(Math.random() * 500),
-        writing_days_week: Math.min(stats.totalSessions || 0, 7),
-        words_month: Math.floor(estimatedWords * 0.3)
+        monthly_rank: monthlyRank,
+        join_date: joinDate,
+        words_today: wordsToday,
+        writing_days_week: writingDaysWeek,
+        words_month: wordsMonth
       };
     } catch (error) {
       console.error('Error calculating user stats:', error);
