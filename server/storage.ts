@@ -7385,13 +7385,37 @@ export class DatabaseStorage implements IStorage {
         .orderBy(desc(books.createdAt))
         .limit(10);
 
+      // Calculate average rating from reading progress ratings (reviews table not yet implemented)
+      let averageRating = 0;
+      try {
+        const [avgRatingResult] = await db
+          .select({ avg: sql<number>`COALESCE(AVG(${readingProgress.rating}), 0)` })
+          .from(readingProgress)
+          .where(sql`${readingProgress.rating} IS NOT NULL AND ${readingProgress.rating} > 0`);
+        averageRating = Math.round((Number(avgRatingResult?.avg) || 0) * 10) / 10;
+      } catch (ratingError) {
+        console.log('Rating calculation not available');
+      }
+
+      // Calculate actual total sales
+      let totalSales = 0;
+      try {
+        const [salesResult] = await db
+          .select({ count: count() })
+          .from(bookSales)
+          .where(eq(bookSales.paymentStatus, 'completed'));
+        totalSales = Number(salesResult?.count) || 0;
+      } catch (salesError) {
+        console.log('Book sales data not available');
+      }
+
       return {
         totalBooks: totalBooks[0]?.count || 0,
         publishedBooks: publishedBooks[0]?.count || 0,
         totalAuthors: totalAuthors[0]?.count || 0,
         recentBooks,
-        averageRating: 4.2, // Placeholder
-        totalSales: 0 // Would need actual sales data
+        averageRating,
+        totalSales
       };
     } catch (error) {
       console.error('Error fetching marketplace statistics:', error);
@@ -7574,12 +7598,69 @@ export class DatabaseStorage implements IStorage {
         .from(userPoints)
         .where(eq(userPoints.userId, userId));
 
+      // Calculate actual rank based on total points
+      let rank = 0;
+      try {
+        const userTotalPoints = totalPoints[0]?.total || 0;
+        const [rankResult] = await db
+          .select({ count: sql<number>`COUNT(DISTINCT ${userPoints.userId})` })
+          .from(userPoints)
+          .where(sql`(SELECT SUM(${userPoints.totalPoints}::integer) FROM ${userPoints} WHERE ${userPoints.userId} = ANY(
+            SELECT DISTINCT ${userPoints.userId} FROM ${userPoints}
+          ) GROUP BY ${userPoints.userId}) > ${userTotalPoints}`);
+        rank = (Number(rankResult?.count) || 0) + 1;
+      } catch (rankError) {
+        // Fallback: calculate rank from simple points comparison
+        const [higherRanked] = await db
+          .select({ count: count() })
+          .from(
+            db.select({ 
+              userId: userPoints.userId, 
+              total: sql<number>`SUM(${userPoints.totalPoints}::integer)` 
+            })
+            .from(userPoints)
+            .groupBy(userPoints.userId)
+            .having(sql`SUM(${userPoints.totalPoints}::integer) > ${totalPoints[0]?.total || 0}`)
+            .as('higher_users')
+          );
+        rank = (Number(higherRanked?.count) || 0) + 1;
+      }
+
+      // Calculate collaboration streak (consecutive days with activity)
+      let streak = 0;
+      if (collaborationActivities.length > 0) {
+        const sortedDates = collaborationActivities
+          .filter((a: { timestamp?: Date | null }) => a.timestamp)
+          .map((a: { timestamp?: Date | null }) => new Date(a.timestamp!).toDateString())
+          .filter((v: string, i: number, a: string[]) => a.indexOf(v) === i) // unique dates
+          .sort((a: string, b: string) => new Date(b).getTime() - new Date(a).getTime());
+        
+        if (sortedDates.length > 0) {
+          streak = 1;
+          const today = new Date().toDateString();
+          const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toDateString();
+          
+          if (sortedDates[0] === today || sortedDates[0] === yesterday) {
+            for (let i = 1; i < sortedDates.length; i++) {
+              const curr = new Date(sortedDates[i - 1]);
+              const prev = new Date(sortedDates[i]);
+              const dayDiff = (curr.getTime() - prev.getTime()) / (1000 * 60 * 60 * 24);
+              if (dayDiff === 1) {
+                streak++;
+              } else {
+                break;
+              }
+            }
+          }
+        }
+      }
+
       return {
         totalContributions: collaborationActivities.length,
         totalPoints: totalPoints[0]?.total || 0,
         recentActivity: collaborationActivities.slice(0, 10),
-        rank: Math.floor(Math.random() * 100) + 1, // Placeholder ranking
-        streak: 0 // Would need actual streak calculation
+        rank,
+        streak
       };
     } catch (error) {
       console.error('Error fetching user collaboration stats:', error);

@@ -14,7 +14,7 @@ import {
   type WritingGoal,
   type Notification
 } from '@shared/schema';
-import { eq, and, gte, lte, desc, sum, count, avg } from 'drizzle-orm';
+import { eq, and, gte, lte, desc, sum, count, avg, sql } from 'drizzle-orm';
 import { enhancedNotificationService } from './enhanced-notification-service';
 import { emailService } from './email-service';
 
@@ -904,11 +904,75 @@ class WritingProgressService {
 
     const currentStreak = await this.calculateWritingStreak(userId);
     
-    // Calculate longest streak (simplified)
-    const longestStreak = currentStreak; // TODO: Implement proper longest streak calculation
+    // Calculate longest streak from historical data
+    let longestStreak = currentStreak;
+    try {
+      // Get all writing days for this user
+      const writingDays = await db
+        .select({ date: userAnalytics.date })
+        .from(userAnalytics)
+        .where(and(
+          eq(userAnalytics.userId, userId),
+          gte(userAnalytics.wordsWritten, 1)
+        ))
+        .orderBy(userAnalytics.date);
+      
+      if (writingDays.length > 0) {
+        let maxStreak = 1;
+        let tempStreak = 1;
+        
+        for (let i = 1; i < writingDays.length; i++) {
+          const prevDate = new Date(writingDays[i - 1].date || '');
+          const currDate = new Date(writingDays[i].date || '');
+          const dayDiff = Math.abs(currDate.getTime() - prevDate.getTime()) / (1000 * 60 * 60 * 24);
+          
+          if (dayDiff === 1) {
+            tempStreak++;
+            maxStreak = Math.max(maxStreak, tempStreak);
+          } else {
+            tempStreak = 1;
+          }
+        }
+        longestStreak = Math.max(currentStreak, maxStreak);
+      }
+    } catch (streakError) {
+      console.error('Error calculating longest streak:', streakError);
+    }
     
-    // Calculate productivity trend (simplified)
-    const productivityTrend: 'increasing' | 'stable' | 'decreasing' = 'stable';
+    // Calculate productivity trend from recent sessions
+    let productivityTrend: 'increasing' | 'stable' | 'decreasing' = 'stable';
+    try {
+      const recentWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const previousWeek = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+      
+      const [recentWords] = await db
+        .select({ total: sql<number>`COALESCE(SUM(${userAnalytics.wordsWritten}), 0)` })
+        .from(userAnalytics)
+        .where(and(
+          eq(userAnalytics.userId, userId),
+          gte(userAnalytics.date, recentWeek.toISOString().split('T')[0])
+        ));
+      
+      const [previousWords] = await db
+        .select({ total: sql<number>`COALESCE(SUM(${userAnalytics.wordsWritten}), 0)` })
+        .from(userAnalytics)
+        .where(and(
+          eq(userAnalytics.userId, userId),
+          gte(userAnalytics.date, previousWeek.toISOString().split('T')[0]),
+          sql`${userAnalytics.date} < ${recentWeek.toISOString().split('T')[0]}`
+        ));
+      
+      const recentTotal = Number(recentWords?.total) || 0;
+      const previousTotal = Number(previousWords?.total) || 0;
+      
+      if (previousTotal > 0) {
+        const growthRate = (recentTotal - previousTotal) / previousTotal;
+        if (growthRate > 0.1) productivityTrend = 'increasing';
+        else if (growthRate < -0.1) productivityTrend = 'decreasing';
+      }
+    } catch (trendError) {
+      console.error('Error calculating productivity trend:', trendError);
+    }
     
     return {
       totalWords: Number(stats?.totalWords) || 0,
