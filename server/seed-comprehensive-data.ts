@@ -26,6 +26,8 @@ import {
   familyMembers,
   photoStories,
   bulletJournalEntries,
+  readingGoals,
+  readingSessions,
 } from '@shared/schema';
 import { eq, sql, like, or, and, inArray } from 'drizzle-orm';
 
@@ -118,6 +120,7 @@ class ComprehensiveSeedManager {
       await this.seedMarketingCampaigns();
       await this.seedFamilyAccounts();
       await this.seedPhotoStories();
+      await this.seedReadingGoalsAndSessions();
       await this.seedNotifications();
       await this.seedQuotesAndJournals();
       await this.seedActivityLogs();
@@ -983,6 +986,80 @@ class ComprehensiveSeedManager {
     console.log(`  ✓ Created ${created} photo stories, skipped ${skipped}`);
   }
 
+  private async seedReadingGoalsAndSessions(): Promise<void> {
+    console.log('📚 Seeding reading goals and sessions...');
+    let goalsCreated = 0;
+    let goalsSkipped = 0;
+    let sessionsCreated = 0;
+    let sessionsSkipped = 0;
+
+    const goalTypes = ['books', 'pages', 'time', 'streak'] as const;
+    const moods = ['excited', 'engaged', 'neutral', 'tired', 'distracted'] as const;
+
+    // Seed reading goals for readers
+    for (const reader of SAMPLE_READERS) {
+      const goalTitle = `Seed: Monthly Reading Goal for ${reader.firstName}`;
+      
+      const existing = await db.select({ id: readingGoals.id })
+        .from(readingGoals)
+        .where(eq(readingGoals.title, goalTitle))
+        .limit(1);
+
+      if (existing.length > 0) {
+        goalsSkipped++;
+      } else {
+        try {
+          const goalType = goalTypes[Math.floor(Math.random() * goalTypes.length)];
+          const targetValue = goalType === 'books' ? Math.floor(Math.random() * 5) + 1 :
+                             goalType === 'pages' ? Math.floor(Math.random() * 200) + 50 :
+                             goalType === 'time' ? Math.floor(Math.random() * 30) + 10 :
+                             Math.floor(Math.random() * 14) + 7;
+          
+          await db.insert(readingGoals).values({
+            userId: reader.id,
+            title: goalTitle,
+            description: `Seed goal: Read more this month`,
+            type: goalType,
+            targetValue,
+            currentProgress: Math.floor(targetValue * Math.random() * 0.8),
+            deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            status: 'active',
+            createdAt: new Date(Date.now() - Math.random() * 14 * 24 * 60 * 60 * 1000),
+          });
+          goalsCreated++;
+        } catch (e) {
+          goalsSkipped++;
+        }
+      }
+
+      // Seed reading sessions for each reader (only if we have seed books)
+      if (this.createdBookIds.length > 0) {
+        for (let i = 0; i < Math.min(3, this.createdBookIds.length); i++) {
+          const sessionDate = new Date(Date.now() - (i + 1) * 24 * 60 * 60 * 1000);
+          
+          try {
+            await db.insert(readingSessions).values({
+              userId: reader.id,
+              bookId: this.createdBookIds[i % this.createdBookIds.length],
+              pagesRead: Math.floor(Math.random() * 50) + 10,
+              duration: Math.floor(Math.random() * 3600) + 900, // 15-75 minutes in seconds
+              sessionStart: sessionDate,
+              createdAt: sessionDate,
+            });
+            sessionsCreated++;
+          } catch (e) {
+            sessionsSkipped++;
+          }
+        }
+      }
+    }
+    
+    this.results.push({ entity: 'readingGoals', created: goalsCreated, skipped: goalsSkipped });
+    this.results.push({ entity: 'readingSessions', created: sessionsCreated, skipped: sessionsSkipped });
+    console.log(`  ✓ Created ${goalsCreated} reading goals, skipped ${goalsSkipped}`);
+    console.log(`  ✓ Created ${sessionsCreated} reading sessions, skipped ${sessionsSkipped}`);
+  }
+
   private async seedNotifications(): Promise<void> {
     console.log('🔔 Seeding notifications...');
     let created = 0;
@@ -1187,6 +1264,21 @@ export async function clearSeedData(): Promise<ClearSummary> {
       ));
     recordsDeleted['photoStories'] = photoResult.rowCount || 0;
     totalDeleted += recordsDeleted['photoStories'];
+
+    console.log('🔄 Deleting reading goals...');
+    const goalsResult = await db.delete(readingGoals)
+      .where(or(
+        inArray(readingGoals.userId, userIdList),
+        like(readingGoals.title, 'Seed:%')
+      ));
+    recordsDeleted['readingGoals'] = goalsResult.rowCount || 0;
+    totalDeleted += recordsDeleted['readingGoals'];
+
+    console.log('🔄 Deleting reading sessions...');
+    const sessionsResult = await db.delete(readingSessions)
+      .where(inArray(readingSessions.userId, userIdList));
+    recordsDeleted['readingSessions'] = sessionsResult.rowCount || 0;
+    totalDeleted += recordsDeleted['readingSessions'];
 
     console.log('🔄 Deleting family data...');
     const familyAccountIds = await db.select({ id: familyAccounts.id })
