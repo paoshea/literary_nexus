@@ -33,11 +33,13 @@ export default function CommunityForum() {
 
   // Fetch all forum posts
   const { data: forumPosts = [], isLoading: postsLoading } = useQuery({
-    queryKey: ["/api/forum/posts", searchTerm],
+    queryKey: ["/api/forum/posts", searchTerm, selectedBookId],
     queryFn: async () => {
-      const url = selectedBookId 
-        ? `/api/forum/posts/book/${selectedBookId}` 
-        : "/api/forum/posts";
+      let url = "/api/forum/posts";
+      const params = new URLSearchParams();
+      if (selectedBookId) params.append("bookId", selectedBookId.toString());
+      if (searchTerm.trim()) params.append("search", searchTerm.trim());
+      if (params.toString()) url += `?${params.toString()}`;
       const response = await fetch(url);
       const data = await response.json();
       return Array.isArray(data) ? data : [];

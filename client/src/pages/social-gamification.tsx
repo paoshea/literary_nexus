@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/hooks/useAuth";
 import { 
   Users, 
   UserPlus, 
@@ -23,7 +25,8 @@ import {
   Star,
   Calendar,
   BookOpen,
-  TrendingUp
+  TrendingUp,
+  Loader2
 } from "lucide-react";
 
 interface Friend {
@@ -65,81 +68,62 @@ interface Achievement {
 export default function SocialGamification() {
   const [activeTab, setActiveTab] = useState("friends");
   const [searchQuery, setSearchQuery] = useState("");
+  const { user, isAuthenticated } = useAuth();
 
-  // Mock data - in real app, fetch from API
-  const friends: Friend[] = [
-    {
-      id: "1",
-      username: "bookworm_sarah",
-      displayName: "Sarah Chen",
-      avatar: "/avatars/sarah.jpg",
-      level: 15,
-      achievements: 24,
-      mutualFriends: 8,
-      isOnline: true,
-      lastActivity: "2 minutes ago"
-    },
-    {
-      id: "2", 
-      username: "writer_james",
-      displayName: "James Rodriguez",
-      avatar: "/avatars/james.jpg",
-      level: 12,
-      achievements: 18,
-      mutualFriends: 5,
-      isOnline: false,
-      lastActivity: "1 hour ago"
-    }
-  ];
+  const { data: readingCompanionsData, isLoading: companionsLoading } = useQuery({
+    queryKey: ["/api/gamification/reading-companions"],
+    enabled: isAuthenticated,
+  });
 
-  const challenges: Challenge[] = [
-    {
-      id: "1",
-      title: "Global Reading Marathon",
-      description: "Read 1 million pages collectively as a community",
-      type: "collaborative",
-      category: "reading", 
-      progress: 68,
-      participants: 2847,
-      timeRemaining: "12 days",
-      reward: "Special Marathon Badge + 500 points",
-      isParticipating: true,
-      userRank: 45
-    },
-    {
-      id: "2",
-      title: "Weekly Writing Sprint", 
-      description: "Write 50,000 words in 7 days with your team",
-      type: "competitive",
-      category: "writing",
-      progress: 34,
-      participants: 156,
-      timeRemaining: "3 days",
-      reward: "Writer's Crown + 1000 points",
-      isParticipating: false
-    }
-  ];
+  const { data: challengesData, isLoading: challengesLoading } = useQuery({
+    queryKey: ["/api/achievements/challenges"],
+    enabled: isAuthenticated,
+  });
 
-  const recentAchievements: Achievement[] = [
-    {
-      id: "1",
-      name: "Friend Magnet",
-      description: "Made 10 friends on BookBridge",
-      tier: "silver",
-      icon: "👥",
-      points: 100,
-      unlockedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)
-    },
-    {
-      id: "2", 
-      name: "Community Helper",
-      description: "Helped 5 new users get started",
-      tier: "gold",
-      icon: "🤝",
-      points: 250,
-      unlockedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000)
-    }
-  ];
+  const { data: recentAchievementsData, isLoading: achievementsLoading } = useQuery({
+    queryKey: ["/api/achievements/recent"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: leaderboardData } = useQuery({
+    queryKey: ["/api/achievements/leaderboard"],
+  });
+
+  const friends: Friend[] = ((readingCompanionsData as any)?.companions || []).map((c: any) => ({
+    id: c.id?.toString() || "1",
+    username: c.username || c.email?.split("@")[0] || "user",
+    displayName: `${c.firstName || ""} ${c.lastName || ""}`.trim() || "BookBridge User",
+    avatar: c.avatarUrl || "",
+    level: c.level || 1,
+    achievements: c.achievementCount || 0,
+    mutualFriends: c.mutualFriends || 0,
+    isOnline: c.isOnline || false,
+    lastActivity: c.lastActive || "recently"
+  }));
+
+  const challenges: Challenge[] = ((challengesData as any)?.challenges || challengesData || []).map((ch: any) => ({
+    id: ch.id?.toString() || "1",
+    title: ch.title || ch.name || "Challenge",
+    description: ch.description || "",
+    type: ch.type || "collaborative" as const,
+    category: ch.category || "reading" as const,
+    progress: ch.progress || 0,
+    participants: ch.participants || ch.participantCount || 0,
+    timeRemaining: ch.timeRemaining || ch.endsAt || "ongoing",
+    reward: ch.reward || `${ch.points || 100} points`,
+    isParticipating: ch.isParticipating || false,
+    userRank: ch.userRank
+  }));
+
+  const recentAchievements: Achievement[] = ((recentAchievementsData as any)?.achievements || recentAchievementsData || []).map((a: any) => ({
+    id: a.id?.toString() || "1",
+    name: a.name || a.title || "Achievement",
+    description: a.description || "",
+    tier: a.tier || "bronze" as const,
+    icon: a.icon || "🏆",
+    points: a.points || 0,
+    unlockedAt: a.unlockedAt ? new Date(a.unlockedAt) : new Date()
+  }));
 
   const getChallengeTypeColor = (type: Challenge["type"]) => {
     switch (type) {

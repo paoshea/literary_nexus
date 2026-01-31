@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,8 +10,32 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { GitBranch, Users, Share, MessageCircle, Plus, Crown, Edit3, Camera, Clock, Settings, Bell, Video, Calendar } from "lucide-react";
+import { GitBranch, Users, Share, MessageCircle, Plus, Crown, Edit3, Camera, Clock, Settings, Bell, Video, Calendar, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { formatDistanceToNow } from "date-fns";
+
+interface PhotoStory {
+  id: number;
+  title: string;
+  description?: string;
+  userId: string;
+  coverImageUrl?: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  photoCount?: number;
+  collaboratorCount?: number;
+  ownerName?: string;
+}
+
+interface Collaborator {
+  id: number;
+  userId: string;
+  role: string;
+  userName?: string;
+  contributions?: number;
+}
 
 export default function PhotoCollaboration() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -20,49 +45,37 @@ export default function PhotoCollaboration() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [isCreatingProject, setIsCreatingProject] = useState(false);
   const { toast } = useToast();
+  const { user, isAuthenticated } = useAuth();
 
-  const collaborativeProjects = [
-    {
-      id: 1,
-      title: "Summer Adventure Chronicles",
-      description: "A collaborative photo journey through multiple cities",
-      contributors: 5,
-      totalPhotos: 47,
-      status: "active",
-      owner: "Sarah Chen",
-      lastActivity: "2 hours ago",
-      coverImage: "/api/placeholder/300/200"
-    },
-    {
-      id: 2,
-      title: "Wedding Memories Collection",
-      description: "Friends and family sharing wedding day moments",
-      contributors: 12,
-      totalPhotos: 156,
-      status: "active",
-      owner: "Mike Johnson",
-      lastActivity: "1 day ago",
-      coverImage: "/api/placeholder/300/200"
-    },
-    {
-      id: 3,
-      title: "Company Retreat Photo Book",
-      description: "Team building memories from our annual retreat",
-      contributors: 23,
-      totalPhotos: 89,
-      status: "completed",
-      owner: "Emily Rodriguez",
-      lastActivity: "3 days ago",
-      coverImage: "/api/placeholder/300/200"
-    }
-  ];
+  const { data: photoStoriesData, isLoading: storiesLoading } = useQuery<PhotoStory[]>({
+    queryKey: ["/api/photo-stories"],
+    enabled: isAuthenticated,
+  });
 
-  const collaborators = [
-    { id: 1, name: "Alex Kim", avatar: "/api/placeholder/40/40", contributions: 12, role: "editor" },
-    { id: 2, name: "Jordan Lee", avatar: "/api/placeholder/40/40", contributions: 8, role: "contributor" },
-    { id: 3, name: "Sam Taylor", avatar: "/api/placeholder/40/40", contributions: 15, role: "contributor" },
-    { id: 4, name: "Casey Brown", avatar: "/api/placeholder/40/40", contributions: 6, role: "viewer" }
-  ];
+  const { data: collaboratorsData, isLoading: collaboratorsLoading } = useQuery<Collaborator[]>({
+    queryKey: ["/api/photo-stories/collaborators"],
+    enabled: isAuthenticated && !!selectedProject,
+  });
+
+  const collaborativeProjects = (photoStoriesData || []).map(story => ({
+    id: story.id,
+    title: story.title,
+    description: story.description || "A collaborative photo project",
+    contributors: story.collaboratorCount || 1,
+    totalPhotos: story.photoCount || 0,
+    status: story.status || "active",
+    owner: story.ownerName || "You",
+    lastActivity: story.updatedAt ? formatDistanceToNow(new Date(story.updatedAt), { addSuffix: true }) : "recently",
+    coverImage: story.coverImageUrl || ""
+  }));
+
+  const collaborators = (collaboratorsData || []).map(collab => ({
+    id: collab.id,
+    name: collab.userName || "Collaborator",
+    avatar: "",
+    contributions: collab.contributions || 0,
+    role: collab.role || "contributor"
+  }));
 
   return (
     <div className="container mx-auto px-4 py-8">

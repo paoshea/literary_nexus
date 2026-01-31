@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 
 export default function CollaborationHub() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Fetch recent community activity for founding members
@@ -34,81 +34,58 @@ export default function CollaborationHub() {
     enabled: Boolean(user?.isFoundingAuthor || user?.isFoundingReader),
   });
 
-  // Mock data for demonstration - replace with real API calls
+  const { data: booksData } = useQuery({
+    queryKey: ["/api/author/books"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: collaborationSessionsData } = useQuery({
+    queryKey: ["/api/collaboration/sessions"],
+    enabled: isAuthenticated,
+  });
+
+  const books = Array.isArray(booksData) ? booksData : [];
+  const sessions = (collaborationSessionsData as any)?.sessions || [];
+
   const collaborationStats = {
-    activeProjects: 3,
-    pendingInvitations: 2,
-    completedChapters: 12,
-    totalCollaborators: 8
+    activeProjects: books.filter((b: any) => b.status === 'published' || b.status === 'draft').length || 0,
+    pendingInvitations: sessions.filter((s: any) => s.pendingInvites > 0).length || 0,
+    completedChapters: books.reduce((sum: number, b: any) => sum + (b.chapterCount || 0), 0) || 0,
+    totalCollaborators: sessions.reduce((sum: number, s: any) => sum + (s.participantCount || 1), 0) || 1
   };
 
-  // Merge collaboration activities with community activities
   const recentActivity = [
-    // Project collaboration activities
-    {
-      id: 1,
-      type: "invitation_sent",
-      message: "You invited Sarah Johnson to write Chapter 3 of 'Digital Horizons'",
-      time: "2 hours ago",
-      status: "pending",
-      category: "collaboration"
-    },
-    {
-      id: 2,
-      type: "chapter_completed",
-      message: "Chapter 5 completed by Michael Chen in 'Future Chronicles'",
-      time: "1 day ago",
-      status: "completed",
-      category: "collaboration"
-    },
-    // Community activities from Family Book
     ...((communityStats as any)?.recentActivity?.map((activity: any, index: number) => ({
       id: 10 + index,
       type: "quote_added",
-      message: `New quote added to Family Book: "${activity.preview}" by ${activity.author}`,
-      time: activity.timeAgo,
+      message: `New activity: "${activity.preview || activity.title}" by ${activity.author || "user"}`,
+      time: activity.timeAgo || "recently",
       status: "active",
       category: "collaboration"
     })) || []),
-    {
-      id: 3,
-      type: "collaboration_started",
-      message: "Real-time editing session started for 'The New Economy'",
-      time: "2 days ago",
-      status: "active",
+    ...books.slice(0, 3).map((book: any, index: number) => ({
+      id: index + 1,
+      type: "book_update",
+      message: `Working on "${book.title}"`,
+      time: book.updatedAt ? new Date(book.updatedAt).toLocaleDateString() : "recently",
+      status: book.status || "active",
       category: "collaboration"
-    }
+    }))
   ];
 
-  const activeCollaborations = [
-    {
-      id: 1,
-      title: "Digital Horizons",
-      totalChapters: 12,
-      completedChapters: 8,
-      collaborators: 4,
-      status: "active",
-      deadline: "2024-02-15"
-    },
-    {
-      id: 2,
-      title: "Future Chronicles",
-      totalChapters: 15,
-      completedChapters: 10,
-      collaborators: 3,
-      status: "active",
-      deadline: "2024-03-01"
-    },
-    {
-      id: 3,
-      title: "The New Economy",
-      totalChapters: 8,
-      completedChapters: 3,
-      collaborators: 2,
-      status: "starting",
-      deadline: "2024-04-10"
-    }
-  ];
+  const activeCollaborations = books.length > 0 
+    ? books.slice(0, 5).map((book: any) => ({
+        id: book.id,
+        title: book.title || "Untitled",
+        totalChapters: book.totalChapters || 10,
+        completedChapters: book.chapterCount || 0,
+        collaborators: book.collaboratorCount || 1,
+        status: book.status || "active",
+        deadline: book.deadline || "Ongoing"
+      }))
+    : [
+        { id: 1, title: "Start your first project", totalChapters: 0, completedChapters: 0, collaborators: 1, status: "starting", deadline: "Get started!" }
+      ];
 
   const getStatusColor = (status: string) => {
     switch (status) {

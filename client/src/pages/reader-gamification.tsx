@@ -1,10 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Trophy, 
   Flame, 
@@ -20,7 +23,8 @@ import {
   CheckCircle,
   BarChart3,
   Coffee,
-  Moon
+  Moon,
+  Loader2
 } from "lucide-react";
 
 interface ReadingMoodEntry {
@@ -52,76 +56,79 @@ interface ReadingStreak {
 }
 
 export default function ReaderGamification() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
   const [selectedMood, setSelectedMood] = useState<string>('');
   const [engagementLevel, setEngagementLevel] = useState(7);
   const [todayPages, setTodayPages] = useState(0);
   const [readingTime, setReadingTime] = useState(0);
   const [moodNotes, setMoodNotes] = useState('');
 
-  // Mock data - in real app this would come from API
+  const { data: streakData, isLoading: streaksLoading } = useQuery({
+    queryKey: ["/api/gamification/streak"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: achievementsData, isLoading: achievementsLoading } = useQuery({
+    queryKey: ["/api/achievements/user"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: pointsData } = useQuery({
+    queryKey: ["/api/achievements/points"],
+    enabled: isAuthenticated,
+  });
+
+  const moodMutation = useMutation({
+    mutationFn: (data: { mood: string; engagement: number; pagesRead: number; readingMinutes: number; notes: string }) =>
+      apiRequest("POST", "/api/gamification/reading-mood", data),
+    onSuccess: () => {
+      toast({ title: "Reading mood logged!", description: "Your reading session has been recorded." });
+      queryClient.invalidateQueries({ queryKey: ["/api/gamification/streak"] });
+      setSelectedMood('');
+      setEngagementLevel(7);
+      setTodayPages(0);
+      setReadingTime(0);
+      setMoodNotes('');
+    },
+  });
+
   const streaks: ReadingStreak[] = [
-    { type: 'reading', current: 18, best: 45, lastActivity: '2025-06-14' },
-    { type: 'mood', current: 7, best: 21, lastActivity: '2025-06-14' },
-    { type: 'engagement', current: 10, best: 30, lastActivity: '2025-06-14' }
+    { 
+      type: 'reading', 
+      current: (streakData as any)?.currentStreak || 0, 
+      best: (streakData as any)?.longestStreak || 0, 
+      lastActivity: (streakData as any)?.lastActivityDate || new Date().toISOString().split('T')[0]
+    },
+    { 
+      type: 'mood', 
+      current: (streakData as any)?.moodStreak || 0, 
+      best: (streakData as any)?.bestMoodStreak || 0, 
+      lastActivity: (streakData as any)?.lastMoodDate || new Date().toISOString().split('T')[0]
+    },
+    { 
+      type: 'engagement', 
+      current: (streakData as any)?.engagementStreak || 0, 
+      best: (streakData as any)?.bestEngagementStreak || 0, 
+      lastActivity: (streakData as any)?.lastEngagementDate || new Date().toISOString().split('T')[0]
+    }
   ];
 
-  const achievements: ReaderAchievement[] = [
-    {
-      id: 'first-book',
-      title: 'Page Turner',
-      description: 'Complete your first book',
-      icon: BookOpen,
-      progress: 1,
-      target: 1,
-      completed: true,
-      tier: 'bronze',
-      points: 100
-    },
-    {
-      id: 'speed-reader',
-      title: 'Speed Reader',
-      description: 'Read 100 pages in a single day',
-      icon: Zap,
-      progress: 75,
-      target: 100,
-      completed: false,
-      tier: 'silver',
-      points: 300
-    },
-    {
-      id: 'night-owl',
-      title: 'Night Owl',
-      description: 'Read for 30 consecutive days',
-      icon: Moon,
-      progress: 18,
-      target: 30,
-      completed: false,
-      tier: 'gold',
-      points: 500
-    },
-    {
-      id: 'mood-master',
-      title: 'Mindful Reader',
-      description: 'Track reading mood for 21 days',
-      icon: Heart,
-      progress: 7,
-      target: 21,
-      completed: false,
-      tier: 'bronze',
-      points: 200
-    },
-    {
-      id: 'book-collector',
-      title: 'Book Collector',
-      description: 'Add 50 books to your library',
-      icon: Trophy,
-      progress: 23,
-      target: 50,
-      completed: false,
-      tier: 'silver',
-      points: 250
-    }
+  const achievementsList = (achievementsData as any)?.achievements || achievementsData || [];
+  const achievements: ReaderAchievement[] = achievementsList.length > 0 ? achievementsList.map((a: any) => ({
+    id: a.id || a.achievementId,
+    title: a.name || a.title || "Achievement",
+    description: a.description || "",
+    icon: a.category === 'reading' ? BookOpen : a.category === 'speed' ? Zap : Trophy,
+    progress: a.progress || 0,
+    target: a.target || 1,
+    completed: a.completed || a.unlockedAt != null,
+    tier: a.tier || 'bronze',
+    points: a.points || 0
+  })) : [
+    { id: 'first-book', title: 'Page Turner', description: 'Complete your first book', icon: BookOpen, progress: 0, target: 1, completed: false, tier: 'bronze' as const, points: 100 },
+    { id: 'speed-reader', title: 'Speed Reader', description: 'Read 100 pages in a single day', icon: Zap, progress: 0, target: 100, completed: false, tier: 'silver' as const, points: 300 },
+    { id: 'night-owl', title: 'Night Owl', description: 'Read for 30 consecutive days', icon: Moon, progress: 0, target: 30, completed: false, tier: 'gold' as const, points: 500 },
   ];
 
   const moodOptions = [
@@ -132,26 +139,21 @@ export default function ReaderGamification() {
     { value: 'distracted', emoji: '🤯', label: 'Distracted', color: 'bg-red-500' }
   ];
 
-  const totalPoints = achievements.filter(a => a.completed).reduce((sum, a) => sum + a.points, 0);
+  const totalPoints = (pointsData as any)?.totalPoints || achievements.filter(a => a.completed).reduce((sum, a) => sum + a.points, 0);
   const currentLevel = Math.floor(totalPoints / 500) + 1;
 
   const handleMoodSubmit = () => {
-    // In real app, this would save to database
-    console.log('Reading mood entry:', {
+    if (!selectedMood) {
+      toast({ title: "Please select a mood", variant: "destructive" });
+      return;
+    }
+    moodMutation.mutate({
       mood: selectedMood,
       engagement: engagementLevel,
-      pages: todayPages,
-      time: readingTime,
-      notes: moodNotes,
-      date: new Date().toISOString().split('T')[0]
+      pagesRead: todayPages,
+      readingMinutes: readingTime,
+      notes: moodNotes
     });
-    
-    // Reset form
-    setSelectedMood('');
-    setEngagementLevel(7);
-    setTodayPages(0);
-    setReadingTime(0);
-    setMoodNotes('');
   };
 
   return (

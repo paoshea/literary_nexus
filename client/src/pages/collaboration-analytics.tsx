@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
+import { formatDistanceToNow } from "date-fns";
 import { 
   Users, 
   BookOpen, 
@@ -48,7 +49,7 @@ interface ProjectStats {
 }
 
 export default function CollaborationAnalytics() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Fetch collaboration statistics
@@ -57,37 +58,34 @@ export default function CollaborationAnalytics() {
     enabled: Boolean(user?.isFoundingAuthor || user?.isFoundingReader),
   }) as { data: any };
 
-  // Mock collaboration stats - replace with real API
+  const { data: collaborationSessionsData } = useQuery({
+    queryKey: ["/api/collaboration/sessions"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: booksData } = useQuery({
+    queryKey: ["/api/author/books"],
+    enabled: isAuthenticated,
+  });
+
+  const sessions = (collaborationSessionsData as any)?.sessions || collaborationSessionsData || [];
+  const books = (booksData as any) || [];
+
   const collaborationStats: CollaborationStats = {
-    activeProjects: 3,
-    totalCollaborators: 8,
-    completedChapters: 12,
-    pendingInvitations: 2
+    activeProjects: sessions.filter((s: any) => s.status === 'active').length || books.length || 0,
+    totalCollaborators: sessions.reduce((sum: number, s: any) => sum + (s.participantCount || 1), 0) || 1,
+    completedChapters: books.reduce((sum: number, b: any) => sum + (b.chapterCount || 0), 0) || 0,
+    pendingInvitations: sessions.filter((s: any) => s.pendingInvites > 0).length || 0
   };
 
-  // Mock project stats - replace with real API
-  const projectStats: ProjectStats[] = [
-    {
-      name: "Family Book of Favorite Quotes",
-      status: "active",
-      contributors: 3,
-      progress: 85,
-      lastActivity: "2 hours ago"
-    },
-    {
-      name: "Community Writing Challenge",
-      status: "active", 
-      contributors: 5,
-      progress: 42,
-      lastActivity: "1 day ago"
-    },
-    {
-      name: "Shared Story Collection",
-      status: "draft",
-      contributors: 2,
-      progress: 15,
-      lastActivity: "3 days ago"
-    }
+  const projectStats: ProjectStats[] = books.length > 0 ? books.slice(0, 5).map((book: any) => ({
+    name: book.title || "Untitled Project",
+    status: book.status || "active" as const,
+    contributors: book.collaboratorCount || 1,
+    progress: book.completionPercent || Math.floor((book.chapterCount || 0) * 10),
+    lastActivity: book.updatedAt ? formatDistanceToNow(new Date(book.updatedAt), { addSuffix: true }) : "recently"
+  })) : [
+    { name: "Start your first project", status: "draft" as const, contributors: 1, progress: 0, lastActivity: "Get started!" }
   ];
 
   return (

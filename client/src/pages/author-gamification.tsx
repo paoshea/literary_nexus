@@ -1,10 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Trophy, 
   Flame, 
@@ -19,7 +22,8 @@ import {
   TrendingUp,
   Award,
   CheckCircle,
-  BarChart3
+  BarChart3,
+  Loader2
 } from "lucide-react";
 
 interface MoodEntry {
@@ -50,64 +54,77 @@ interface Streak {
 }
 
 export default function AuthorGamification() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
   const [selectedMood, setSelectedMood] = useState<string>('');
   const [productivityScore, setProductivityScore] = useState(7);
   const [todayWords, setTodayWords] = useState(0);
   const [moodNotes, setMoodNotes] = useState('');
 
-  // Mock data - in real app this would come from API
+  const { data: streakData, isLoading: streaksLoading } = useQuery({
+    queryKey: ["/api/gamification/streak"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: achievementsData, isLoading: achievementsLoading } = useQuery({
+    queryKey: ["/api/achievements/user"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: pointsData } = useQuery({
+    queryKey: ["/api/achievements/points"],
+    enabled: isAuthenticated,
+  });
+
+  const moodMutation = useMutation({
+    mutationFn: (data: { mood: string; productivity: number; wordsWritten: number; notes: string }) =>
+      apiRequest("POST", "/api/gamification/reading-mood", data),
+    onSuccess: () => {
+      toast({ title: "Mood logged!", description: "Your writing mood has been recorded." });
+      queryClient.invalidateQueries({ queryKey: ["/api/gamification/streak"] });
+      setSelectedMood('');
+      setProductivityScore(7);
+      setTodayWords(0);
+      setMoodNotes('');
+    },
+  });
+
   const streaks: Streak[] = [
-    { type: 'writing', current: 12, best: 28, lastActivity: '2025-06-14' },
-    { type: 'mood', current: 5, best: 15, lastActivity: '2025-06-14' },
-    { type: 'productivity', current: 8, best: 20, lastActivity: '2025-06-14' }
+    { 
+      type: 'writing', 
+      current: (streakData as any)?.currentStreak || 0, 
+      best: (streakData as any)?.longestStreak || 0, 
+      lastActivity: (streakData as any)?.lastActivityDate || new Date().toISOString().split('T')[0]
+    },
+    { 
+      type: 'mood', 
+      current: (streakData as any)?.moodStreak || 0, 
+      best: (streakData as any)?.bestMoodStreak || 0, 
+      lastActivity: (streakData as any)?.lastMoodDate || new Date().toISOString().split('T')[0]
+    },
+    { 
+      type: 'productivity', 
+      current: (streakData as any)?.productivityStreak || 0, 
+      best: (streakData as any)?.bestProductivityStreak || 0, 
+      lastActivity: (streakData as any)?.lastProductivityDate || new Date().toISOString().split('T')[0]
+    }
   ];
 
-  const achievements: Achievement[] = [
-    {
-      id: 'first-chapter',
-      title: 'Chapter Master',
-      description: 'Complete your first chapter',
-      icon: BookOpen,
-      progress: 1,
-      target: 1,
-      completed: true,
-      tier: 'bronze',
-      points: 100
-    },
-    {
-      id: 'word-warrior',
-      title: 'Word Warrior',
-      description: 'Write 10,000 words',
-      icon: PenTool,
-      progress: 7500,
-      target: 10000,
-      completed: false,
-      tier: 'silver',
-      points: 250
-    },
-    {
-      id: 'streak-master',
-      title: 'Streak Master',
-      description: 'Maintain a 30-day writing streak',
-      icon: Flame,
-      progress: 12,
-      target: 30,
-      completed: false,
-      tier: 'gold',
-      points: 500
-    },
-    {
-      id: 'mood-tracker',
-      title: 'Mood Master',
-      description: 'Track your mood for 14 consecutive days',
-      icon: Heart,
-      progress: 5,
-      target: 14,
-      completed: false,
-      tier: 'bronze',
-      points: 150
-    }
+  const achievementsList = (achievementsData as any)?.achievements || achievementsData || [];
+  const achievements: Achievement[] = achievementsList.length > 0 ? achievementsList.map((a: any) => ({
+    id: a.id || a.achievementId,
+    title: a.name || a.title || "Achievement",
+    description: a.description || "",
+    icon: a.category === 'writing' ? PenTool : a.category === 'reading' ? BookOpen : Trophy,
+    progress: a.progress || 0,
+    target: a.target || 1,
+    completed: a.completed || a.unlockedAt != null,
+    tier: a.tier || 'bronze',
+    points: a.points || 0
+  })) : [
+    { id: 'first-chapter', title: 'Chapter Master', description: 'Complete your first chapter', icon: BookOpen, progress: 0, target: 1, completed: false, tier: 'bronze' as const, points: 100 },
+    { id: 'word-warrior', title: 'Word Warrior', description: 'Write 10,000 words', icon: PenTool, progress: 0, target: 10000, completed: false, tier: 'silver' as const, points: 250 },
+    { id: 'streak-master', title: 'Streak Master', description: 'Maintain a 30-day writing streak', icon: Flame, progress: 0, target: 30, completed: false, tier: 'gold' as const, points: 500 },
   ];
 
   const moodOptions = [
@@ -118,23 +135,19 @@ export default function AuthorGamification() {
     { value: 'terrible', emoji: '😰', label: 'Terrible', color: 'bg-red-500' }
   ];
 
-  const totalPoints = achievements.filter(a => a.completed).reduce((sum, a) => sum + a.points, 0);
+  const totalPoints = (pointsData as any)?.totalPoints || achievements.filter(a => a.completed).reduce((sum, a) => sum + a.points, 0);
 
   const handleMoodSubmit = () => {
-    // In real app, this would save to database
-    console.log('Mood entry:', {
+    if (!selectedMood) {
+      toast({ title: "Please select a mood", variant: "destructive" });
+      return;
+    }
+    moodMutation.mutate({
       mood: selectedMood,
       productivity: productivityScore,
-      words: todayWords,
-      notes: moodNotes,
-      date: new Date().toISOString().split('T')[0]
+      wordsWritten: todayWords,
+      notes: moodNotes
     });
-    
-    // Reset form
-    setSelectedMood('');
-    setProductivityScore(7);
-    setTodayWords(0);
-    setMoodNotes('');
   };
 
   return (
