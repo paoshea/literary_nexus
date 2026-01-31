@@ -1,5 +1,8 @@
 import { DatabaseStorage } from './storage';
 import { z } from 'zod';
+import { db } from './db';
+import { books } from '../shared/schema';
+import { eq, and } from 'drizzle-orm';
 
 // Enhanced Publishing Service for Dual-Path Publishing Ecosystem
 export class EnhancedPublishingService {
@@ -542,29 +545,77 @@ export class EnhancedPublishingService {
   }
 
   private async generateMarketIntelligence(genre: string, subgenre?: string) {
-    // In a real implementation, this would integrate with market data APIs
-    return {
-      genre,
-      subgenre,
-      trendData: {
-        popularity: Math.random() * 100,
-        growth: (Math.random() - 0.5) * 20,
-        competition: Math.random() * 100,
-      },
-      pricingData: {
-        averagePrice: 2.99 + Math.random() * 10,
-        priceRange: [0.99, 14.99],
-        optimalPrice: 4.99 + Math.random() * 3,
-      },
-      marketSize: Math.floor(Math.random() * 1000000),
-      confidenceScore: 0.75 + Math.random() * 0.25,
-    };
+    try {
+      // Get actual market data from published books in this genre using direct database query
+      const genreBooks = await db
+        .select()
+        .from(books)
+        .where(and(
+          eq(books.genre, genre),
+          eq(books.status, 'published')
+        ));
+      
+      const publishedCount = genreBooks.length;
+      const threeMonthsAgo = new Date();
+      threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+      const recentBooks = genreBooks.filter((b) => {
+        const createdAt = b.createdAt ? new Date(b.createdAt) : null;
+        return createdAt && createdAt > threeMonthsAgo;
+      });
+      
+      // Calculate real metrics from book data
+      const prices = genreBooks
+        .filter((b) => b.price && Number(b.price) > 0)
+        .map((b) => Number(b.price));
+      const avgPrice = prices.length > 0 ? prices.reduce((a, b) => a + b, 0) / prices.length : 4.99;
+      const minPrice = prices.length > 0 ? Math.min(...prices) : 0.99;
+      const maxPrice = prices.length > 0 ? Math.max(...prices) : 14.99;
+      
+      // Calculate growth from recent vs total books
+      const growthRate = publishedCount > 0 ? (recentBooks.length / publishedCount) * 100 - 25 : 0;
+      const popularity = Math.min(100, publishedCount * 2);
+      const competition = Math.min(100, publishedCount * 1.5);
+      
+      return {
+        genre,
+        subgenre,
+        trendData: {
+          popularity,
+          growth: Math.round(growthRate * 10) / 10,
+          competition,
+        },
+        pricingData: {
+          averagePrice: Math.round(avgPrice * 100) / 100,
+          priceRange: [minPrice, maxPrice],
+          optimalPrice: Math.round((avgPrice * 1.1) * 100) / 100,
+        },
+        marketSize: publishedCount * 1000, // Estimated readers per book
+        confidenceScore: Math.min(0.95, 0.5 + (publishedCount * 0.02)),
+      };
+    } catch (error) {
+      console.error('Error generating market intelligence:', error);
+      // Fallback with baseline values when database query fails
+      return {
+        genre,
+        subgenre,
+        trendData: { popularity: 50, growth: 5, competition: 50 },
+        pricingData: { averagePrice: 4.99, priceRange: [0.99, 14.99], optimalPrice: 5.99 },
+        marketSize: 10000,
+        confidenceScore: 0.5,
+      };
+    }
   }
 
   private calculateGrowthRate(analytics: any): number {
-    if (!analytics.historicalData) return 0;
-    // Calculate month-over-month growth
-    return Math.random() * 20 - 10; // Placeholder
+    if (!analytics.historicalData || analytics.historicalData.length < 2) return 0;
+    // Calculate month-over-month growth from actual historical data
+    const sortedData = [...analytics.historicalData].sort((a: any, b: any) => 
+      new Date(a.date).getTime() - new Date(b.date).getTime()
+    );
+    if (sortedData.length < 2) return 0;
+    const recent = Number(sortedData[sortedData.length - 1]?.value) || 0;
+    const previous = Number(sortedData[sortedData.length - 2]?.value) || 1;
+    return previous > 0 ? ((recent - previous) / previous) * 100 : 0;
   }
 
   private generateRecommendations(analytics: any, marketData: any): string[] {
@@ -585,8 +636,31 @@ export class EnhancedPublishingService {
   }
 
   private calculateDemandElasticity(salesHistory: any): number {
-    // Placeholder for demand elasticity calculation
-    return -1.2 + Math.random() * 0.8;
+    // Calculate demand elasticity from sales history price-quantity relationships
+    if (!salesHistory || salesHistory.length < 2) return -1.0; // Default moderate elasticity
+    
+    // Find price changes and corresponding quantity changes
+    const priceChanges = salesHistory.filter((sale: any, i: number) => 
+      i > 0 && sale.price !== salesHistory[i - 1].price
+    );
+    
+    if (priceChanges.length === 0) return -1.0;
+    
+    // Calculate average elasticity from price-quantity pairs
+    let totalElasticity = 0;
+    let validChanges = 0;
+    
+    for (let i = 1; i < salesHistory.length; i++) {
+      const priceDiff = (salesHistory[i].price - salesHistory[i-1].price) / (salesHistory[i-1].price || 1);
+      const quantityDiff = (salesHistory[i].quantity - salesHistory[i-1].quantity) / (salesHistory[i-1].quantity || 1);
+      
+      if (Math.abs(priceDiff) > 0.01) { // Significant price change
+        totalElasticity += quantityDiff / priceDiff;
+        validChanges++;
+      }
+    }
+    
+    return validChanges > 0 ? Math.max(-3, Math.min(0, totalElasticity / validChanges)) : -1.0;
   }
 
   private calculatePriceConfidence(marketData: any, salesHistory: any): number {

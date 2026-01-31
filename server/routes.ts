@@ -159,7 +159,7 @@ function getCategoryColor(category: string): string {
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, sum, count, ilike } from "drizzle-orm";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions } from "../shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
@@ -16177,16 +16177,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? Math.round(((authorsThisMonth - authorsLastMonth) / authorsLastMonth) * 100 * 10) / 10
         : authorsThisMonth > 0 ? 100 : 0;
 
+      let monthlyRevenue = 0;
+      let yearlyRevenue = 0;
+      let revenueGrowth = 0;
+      
+      try {
+        const yearStart = new Date(now.getFullYear(), 0, 1);
+        
+        const [monthlyResult] = await db
+          .select({ total: sum(paymentHistory.amount) })
+          .from(paymentHistory)
+          .where(and(
+            gte(paymentHistory.createdAt, thisMonthStart),
+            eq(paymentHistory.status, 'succeeded')
+          ));
+        monthlyRevenue = Number(monthlyResult?.total) || 0;
+        
+        const [yearlyResult] = await db
+          .select({ total: sum(paymentHistory.amount) })
+          .from(paymentHistory)
+          .where(and(
+            gte(paymentHistory.createdAt, yearStart),
+            eq(paymentHistory.status, 'succeeded')
+          ));
+        yearlyRevenue = Number(yearlyResult?.total) || 0;
+        
+        const [lastMonthResult] = await db
+          .select({ total: sum(paymentHistory.amount) })
+          .from(paymentHistory)
+          .where(and(
+            gte(paymentHistory.createdAt, lastMonthStart),
+            lte(paymentHistory.createdAt, thisMonthStart),
+            eq(paymentHistory.status, 'succeeded')
+          ));
+        const lastMonthRevenue = Number(lastMonthResult?.total) || 0;
+        
+        revenueGrowth = lastMonthRevenue > 0 
+          ? Math.round(((monthlyRevenue - lastMonthRevenue) / lastMonthRevenue) * 100 * 10) / 10
+          : monthlyRevenue > 0 ? 100 : 0;
+      } catch (revenueError) {
+        console.log('Could not calculate revenue data');
+      }
+
       const stats = {
         totalAuthors: authors.length,
         activeAuthors: authors.filter((a: any) => a.status === 'active').length,
         totalBooks: books.length,
         totalReaders: books.reduce((sum: number, book: any) => sum + (book.readers || 0), 0),
-        monthlyRevenue: 0,
-        yearlyRevenue: 0,
+        monthlyRevenue,
+        yearlyRevenue,
         averageRating: books.length > 0 ? books.reduce((sum: number, book: any) => sum + (book.rating || 0), 0) / books.length : 0,
         totalDownloads: books.reduce((sum: number, book: any) => sum + (book.downloads || 0), 0),
-        revenueGrowth: 0,
+        revenueGrowth,
         authorGrowth
       };
 
@@ -19760,13 +19802,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return storyDate.getTime() === today.getTime();
       }).length;
 
+      let achievementsCount = 0;
+      try {
+        const userAchievementsList = await db
+          .select({ count: count() })
+          .from(userAchievements)
+          .where(eq(userAchievements.awardedTo, String(userId)));
+        achievementsCount = Number(userAchievementsList[0]?.count) || 0;
+      } catch (achievementError) {
+        console.log('Could not fetch achievements count');
+      }
+
       const progressData = {
         currentStreak: streakData.currentStreak || 0,
         longestStreak: streakData.longestStreak || 0,
         level,
         levelProgress: Math.round(levelProgress),
         totalPoints,
-        achievements: 5, // Mock achievements count
+        achievements: achievementsCount,
         todayQuotes,
         weeklyGoal: 7 // Default weekly goal
       };

@@ -10,6 +10,7 @@ import {
   achievements,
   userAchievements,
   userPoints,
+  userStreaks,
   photoStories,
   tags,
   contentTags
@@ -453,29 +454,32 @@ class GamificationService {
    */
   async getLeaderboard(category: 'points' | 'streak' | 'achievements' | 'words', limit: number = 10): Promise<LeaderboardEntry[]> {
     try {
-      // Get real users with gamification stats from database
-      // Using correct column names from schema: totalPoints, currentStreak, totalWordsWritten
+      // Get real users with gamification stats including words written and achievements count
       const usersWithStats = await db
         .select({
           id: users.id,
           firstName: users.firstName,
           lastName: users.lastName,
           email: users.email,
-          totalPoints: users.totalPoints,
-          currentStreak: users.currentStreak,
-          longestStreak: users.longestStreak,
-          totalWordsWritten: users.totalWordsWritten,
+          totalPoints: sql<number>`COALESCE(${userPoints.totalPoints}, 0)`,
+          currentStreak: sql<number>`COALESCE(${userStreaks.writingStreak}, 0)`,
+          longestStreak: sql<number>`COALESCE(${userStreaks.longestWritingStreak}, 0)`,
+          totalWords: sql<number>`COALESCE((SELECT SUM(${writingSessionTimers.wordsWritten}) FROM ${writingSessionTimers} WHERE ${writingSessionTimers.userId} = ${users.id}), 0)`,
+          achievementCount: sql<number>`COALESCE((SELECT COUNT(*) FROM ${userAchievements} WHERE ${userAchievements.userId} = ${users.id}), 0)`,
         })
         .from(users)
+        .leftJoin(userPoints, eq(userPoints.userId, users.id))
+        .leftJoin(userStreaks, eq(userStreaks.userId, users.id))
         .orderBy(desc(
-          category === 'points' ? sql`COALESCE(${users.totalPoints}, 0)` :
-          category === 'streak' ? sql`COALESCE(${users.currentStreak}, 0)` :
-          category === 'words' ? sql`COALESCE(${users.totalWordsWritten}, 0)` :
-          sql`COALESCE(${users.totalPoints}, 0)`
+          category === 'points' ? sql`COALESCE(${userPoints.totalPoints}, 0)` :
+          category === 'streak' ? sql`COALESCE(${userStreaks.writingStreak}, 0)` :
+          category === 'words' ? sql`COALESCE((SELECT SUM(${writingSessionTimers.wordsWritten}) FROM ${writingSessionTimers} WHERE ${writingSessionTimers.userId} = ${users.id}), 0)` :
+          category === 'achievements' ? sql`COALESCE((SELECT COUNT(*) FROM ${userAchievements} WHERE ${userAchievements.userId} = ${users.id}), 0)` :
+          sql`COALESCE(${userPoints.totalPoints}, 0)`
         ))
         .limit(limit);
 
-      return usersWithStats.map((user, index) => ({
+      return usersWithStats.map((user: { id: string; firstName: string | null; lastName: string | null; email: string | null; totalPoints: number; currentStreak: number; longestStreak: number; totalWords: number; achievementCount: number }, index: number) => ({
         userId: user.id,
         username: user.firstName && user.lastName 
           ? `${user.firstName} ${user.lastName}` 
@@ -483,10 +487,11 @@ class GamificationService {
         rank: index + 1,
         score: category === 'points' ? (user.totalPoints || 0) :
                category === 'streak' ? (user.currentStreak || 0) :
-               category === 'words' ? (user.totalWordsWritten || 0) :
+               category === 'words' ? (user.totalWords || 0) :
+               category === 'achievements' ? (user.achievementCount || 0) :
                (user.totalPoints || 0),
         streak: user.currentStreak || 0,
-        achievements: 0, // Would need achievements table tracking
+        achievements: user.achievementCount || 0,
         badge: index < 3 ? ['🥇', '🥈', '🥉'][index] : undefined
       }));
     } catch (error) {
@@ -604,13 +609,30 @@ class GamificationService {
     const earnedAchievements = achievements.filter(a => a.isCompleted);
     const userStats = await this.calculateUserStats(userId);
 
+    const [totalUsersResult] = await db
+      .select({ count: count() })
+      .from(users);
+    const totalUsers = Number(totalUsersResult?.count) || 1;
+
+    const [higherPointsUsersResult] = await db
+      .select({ count: count() })
+      .from(userPoints)
+      .where(sql`${userPoints.totalPoints} > ${totalPoints}`);
+    const rank = (Number(higherPointsUsersResult?.count) || 0) + 1;
+
+    const [longestStreakResult] = await db
+      .select({ longest: sql<number>`COALESCE(MAX(${userStreaks.longestWritingStreak}), 0)` })
+      .from(userStreaks)
+      .where(eq(userStreaks.userId, sql`${userId}::text`));
+    const longestStreak = Number(longestStreakResult?.longest) || userStats.writing_streak || 0;
+
     return {
       level,
       totalPoints,
       weeklyPoints,
       monthlyPoints,
-      rank: Math.floor(Math.random() * 100) + 1, // Mock rank
-      totalUsers: 156, // Mock total users
+      rank: Math.min(rank, totalUsers),
+      totalUsers,
       achievements: {
         total: achievements.length,
         earned: earnedAchievements.length,
@@ -623,7 +645,7 @@ class GamificationService {
       },
       streaks: {
         current: userStats.writing_streak || 0,
-        longest: userStats.writing_streak || 0, // Mock longest streak
+        longest: longestStreak,
         type: 'writing'
       },
       challenges: {
