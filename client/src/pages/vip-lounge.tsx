@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Crown, Mail, Users, BarChart3, Settings, Zap, Star, Lock, Bug } from "lucide-react";
+import { Crown, Mail, Users, BarChart3, Settings, Zap, Star, Lock, Bug, Bot } from "lucide-react";
 import { Link } from "wouter";
 import { TierDebug } from "@/components/tier-debug";
 
@@ -32,6 +32,15 @@ const vipFeatures: VIPFeature[] = [
     icon: Users,
     status: "available",
     route: "/nexus-one/select-traits",
+    category: "advanced_tools"
+  },
+  {
+    id: "ai_book_generation",
+    title: "AI Book Generation",
+    description: "Complete book generation with customizable parameters and AI-powered content creation",
+    icon: Bot,
+    status: "available",
+    route: "/ai-book-generation",
     category: "advanced_tools"
   },
   {

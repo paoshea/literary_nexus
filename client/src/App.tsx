@@ -179,6 +179,7 @@ import ItemDetail from "@/pages/marketplace/item-detail";
 import MarketingDashboard from "@/pages/marketing/index";
 import CampaignWizard from "@/pages/marketing/campaign-wizard";
 import MarketingAnalytics from "@/pages/marketing/analytics";
+import BookGeneration from "@/pages/book-generation";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -282,6 +283,7 @@ function Router() {
         <Route path="/database-monitoring" component={DatabaseMonitoringDashboard} />
         <Route path="/founding-members" component={FoundingMembersPage} />
         <Route path="/vip-lounge" component={VipLounge} />
+        <Route path="/ai-book-generation" component={BookGeneration} />
         <Route path="/email-broadcast" component={EmailBroadcast} />
         <Route path="/user-management" component={UserManagement} />
         <Route path="/nexus-one/select-traits" component={NexusOneSelectTraits} />
