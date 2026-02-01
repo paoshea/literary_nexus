@@ -186,6 +186,7 @@ import CollaborationLeaderboard from "@/pages/collaboration-leaderboard";
 import CollaborationSessions from "@/pages/collaboration-sessions";
 import RealTimeCollaboration from "@/pages/real-time-collaboration";
 import AIEditingSuggestions from "@/pages/ai-editing-suggestions";
+import ContentManagement from "@/pages/content-management";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -398,6 +399,7 @@ function Router() {
         <Route path="/billing" component={PaymentManagement} />
         <Route path="/subscription" component={PaymentManagement} />
         <Route path="/ai-testing-zone" component={AITestingZone} />
+        <Route path="/content-management" component={ContentManagement} />
         <Route path="/api-key-testing" component={ApiKeyTesting} />
         <Route path="/tier-notification-settings" component={TierNotificationSettings} />
         <Route path="/email-templates" component={EmailTemplates} />

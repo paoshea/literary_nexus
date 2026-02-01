@@ -94,7 +94,7 @@ export default function Connect() {
               </Card>
             </Link>
 
-            <Link href="/collaboration">
+            <Link href="/collaboration-hub">
               <Card className="bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 border-indigo-200 cursor-pointer hover:shadow-lg transition-shadow">
                 <CardContent className="p-6">
                   <div className="flex items-center space-x-4">
