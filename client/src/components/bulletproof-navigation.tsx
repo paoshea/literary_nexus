@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -194,6 +194,24 @@ export function BulletproofNavigation() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+
+  const activeSectionId = useMemo(() => {
+    for (const section of NAVIGATION_SECTIONS) {
+      if (section.href === location) return section.id;
+      for (const item of section.items) {
+        if (item.href === location || location.startsWith(item.href + '/')) {
+          return section.id;
+        }
+      }
+    }
+    return null;
+  }, [location]);
+
+  useEffect(() => {
+    if (activeSectionId && !expandedSections.has(activeSectionId)) {
+      setExpandedSections(prev => new Set([...prev, activeSectionId]));
+    }
+  }, [activeSectionId]);
 
   const handleLogout = async () => {
     try {

@@ -64,25 +64,27 @@ export default function WriterDashboard() {
     notes: ''
   });
 
-  const { data: writingStats } = useQuery<WritingStats>({
+  const { data: writingStats, isLoading: statsLoading } = useQuery<WritingStats>({
     queryKey: ['/api/writing/stats'],
     enabled: !!user
   });
 
-  const { data: books = [] } = useQuery<BookWithProgress[]>({
+  const { data: books = [], isLoading: booksLoading } = useQuery<BookWithProgress[]>({
     queryKey: ['/api/author/books'],
     enabled: !!user
   });
 
-  const { data: writingGoals = [] } = useQuery<any[]>({
+  const { data: writingGoals = [], isLoading: goalsLoading } = useQuery<any[]>({
     queryKey: ['/api/writing/goals'],
     enabled: !!user
   });
 
-  const { data: writingAnalytics } = useQuery<any>({
+  const { data: writingAnalytics, isLoading: analyticsLoading } = useQuery<any>({
     queryKey: ['/api/writing/analytics'],
     enabled: !!user
   });
+
+  const isLoading = statsLoading || booksLoading;
 
   const createGoalMutation = useMutation({
     mutationFn: (goalData: any) => apiRequest('POST', '/api/writing/goals', goalData),
@@ -168,6 +170,28 @@ export default function WriterDashboard() {
             <p>Please log in to access your writing dashboard.</p>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto px-4 py-6 space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <div className="h-8 w-64 bg-muted animate-pulse rounded" />
+            <div className="h-4 w-48 bg-muted animate-pulse rounded" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Card key={i}>
+              <CardContent className="p-6">
+                <div className="h-16 bg-muted animate-pulse rounded" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
     );
   }
@@ -509,9 +533,9 @@ export default function WriterDashboard() {
                         <Brain className="w-4 h-4 text-purple-500" />
                         Focus Score
                       </span>
-                      <span className="font-medium">{writingStats?.focusScore || 85}%</span>
+                      <span className="font-medium">{(writingStats as any)?.focusScore || 85}%</span>
                     </div>
-                    <Progress value={writingStats?.focusScore || 85} className="h-2" />
+                    <Progress value={(writingStats as any)?.focusScore || 85} className="h-2" />
                   </div>
 
                   <div className="pt-4 border-t">
