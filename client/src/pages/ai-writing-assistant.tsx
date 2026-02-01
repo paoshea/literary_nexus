@@ -99,7 +99,6 @@ export default function AIWritingAssistant() {
 
   // Nexus-One persona state
   const [showPersonaDetails, setShowPersonaDetails] = useState(false);
-  const [selectedPersonaId, setSelectedPersonaId] = useState<number | null>(null);
 
   // Fetch user favorites
   const { data: favorites = [] } = useQuery({
