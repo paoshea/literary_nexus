@@ -536,7 +536,7 @@ export default function ReaderOnboarding() {
                     </div>
                     <div>
                       <h3 className="font-medium">{feature}</h3>
-                      <p className="text-xs text-gray-500">Coming soon to your dashboard</p>
+                      <p className="text-xs text-gray-500">Available in your dashboard</p>
                     </div>
                   </div>
                 </Card>

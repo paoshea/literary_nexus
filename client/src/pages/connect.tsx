@@ -70,41 +70,45 @@ export default function Connect() {
           </Card>
         </div>
 
-        {/* Coming Soon Features */}
+        {/* Platform Features */}
         <div className="mt-12">
           <h2 className="text-2xl font-semibold text-neutral-900 dark:text-white mb-6 flex items-center gap-2">
             <Zap className="w-6 h-6 text-amber-600" />
-            Coming Soon
+            Explore Features
           </h2>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card className="bg-gradient-to-br from-amber-50 to-orange-100 dark:from-amber-900/20 dark:to-orange-800/20 border-amber-200">
-              <CardContent className="p-6">
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center">
-                    <Heart className="w-6 h-6 text-white" />
+            <Link href="/book-clubs">
+              <Card className="bg-gradient-to-br from-amber-50 to-orange-100 dark:from-amber-900/20 dark:to-orange-800/20 border-amber-200 cursor-pointer hover:shadow-lg transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center">
+                      <Heart className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-amber-900 dark:text-amber-100">Book Clubs</h3>
+                      <p className="text-sm text-amber-700 dark:text-amber-300">Join reading communities and discuss your favorite books with like-minded readers</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-semibold text-amber-900 dark:text-amber-100">Literary Matchmaking</h3>
-                    <p className="text-sm text-amber-700 dark:text-amber-300">AI-powered connections based on reading preferences and writing styles</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </Link>
 
-            <Card className="bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 border-indigo-200">
-              <CardContent className="p-6">
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-indigo-500 rounded-lg flex items-center justify-center">
-                    <Users className="w-6 h-6 text-white" />
+            <Link href="/collaboration">
+              <Card className="bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 border-indigo-200 cursor-pointer hover:shadow-lg transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-12 h-12 bg-indigo-500 rounded-lg flex items-center justify-center">
+                      <Users className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-indigo-900 dark:text-indigo-100">Collaborative Writing</h3>
+                      <p className="text-sm text-indigo-700 dark:text-indigo-300">Real-time collaboration tools for co-authoring and peer feedback</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-semibold text-indigo-900 dark:text-indigo-100">Collaborative Spaces</h3>
-                    <p className="text-sm text-indigo-700 dark:text-indigo-300">Virtual writing rooms and reading lounges for real-time collaboration</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </Link>
           </div>
         </div>
 
