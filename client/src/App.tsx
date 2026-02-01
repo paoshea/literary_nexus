@@ -180,6 +180,10 @@ import MarketingDashboard from "@/pages/marketing/index";
 import CampaignWizard from "@/pages/marketing/campaign-wizard";
 import MarketingAnalytics from "@/pages/marketing/analytics";
 import BookGeneration from "@/pages/book-generation";
+import CollaborationLeaderboard from "@/pages/collaboration-leaderboard";
+import CollaborationSessions from "@/pages/collaboration-sessions";
+import RealTimeCollaboration from "@/pages/real-time-collaboration";
+import AIEditingSuggestions from "@/pages/ai-editing-suggestions";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -374,6 +378,10 @@ function Router() {
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
         <Route path="/collaboration-analytics" component={CollaborationAnalytics} />
         <Route path="/collaboration-rewards" component={CollaborationRewards} />
+        <Route path="/collaboration-leaderboard" component={CollaborationLeaderboard} />
+        <Route path="/collaboration-sessions" component={CollaborationSessions} />
+        <Route path="/real-time-collaboration" component={RealTimeCollaboration} />
+        <Route path="/ai-editing-suggestions" component={AIEditingSuggestions} />
         <Route path="/book-collaboration" component={CollaborationAnalytics} />
         <Route path="/preferences" component={Settings} />
         <Route path="/profile" component={ProfileSettings} />
