@@ -144,17 +144,17 @@ export default function PlatformOwnerAnalytics() {
 
   // Export user analytics
   const exportUserAnalytics = () => {
-    const data = userAnalytics?.recentActivity || [];
+    const data = userAnalytics?.users || userAnalytics?.recentActivity || [];
     exportToCSV(data, 'user_analytics');
   };
 
-  // Export revenue analytics
+  // Export revenue analytics - use monthlyRevenue from backend
   const exportRevenueAnalytics = () => {
-    const data = (revenueAnalytics as any)?.revenueData || [];
+    const data = (revenueAnalytics as any)?.monthlyRevenue || [];
     exportToCSV(data, 'revenue_analytics');
   };
 
-  // Export all analytics summary
+  // Export all analytics summary - use correct field names from backend
   const exportAllAnalytics = () => {
     const summary = [
       {
@@ -164,17 +164,17 @@ export default function PlatformOwnerAnalytics() {
       },
       {
         metric: 'Authors',
-        value: userAnalytics?.authorCount || 0,
+        value: userAnalytics?.usersByType?.find((t: any) => t.type === 'author')?.count || 0,
         period: dateFilter,
       },
       {
         metric: 'Readers',
-        value: userAnalytics?.readerCount || 0,
+        value: userAnalytics?.usersByType?.find((t: any) => t.type === 'reader')?.count || 0,
         period: dateFilter,
       },
       {
-        metric: 'Monthly Revenue',
-        value: (revenueAnalytics as any)?.monthlyRecurringRevenue || 0,
+        metric: 'Total Revenue',
+        value: (revenueAnalytics as any)?.totalRevenue || 0,
         period: dateFilter,
       },
       {
@@ -260,9 +260,10 @@ export default function PlatformOwnerAnalytics() {
     );
   }
 
-  // Real user distribution data
-  const authorCount = (userAnalytics as any)?.authorCount || 0;
-  const readerCount = (userAnalytics as any)?.readerCount || 0;
+  // Real user distribution data from usersByType array
+  const usersByType = (userAnalytics as any)?.usersByType || [];
+  const authorCount = usersByType.find((t: any) => t.type === 'author')?.count || 0;
+  const readerCount = usersByType.find((t: any) => t.type === 'reader')?.count || 0;
   const pieData = [
     { name: 'Authors', value: authorCount, color: '#3b82f6' },
     { name: 'Readers', value: readerCount, color: '#10b981' },
@@ -334,7 +335,7 @@ export default function PlatformOwnerAnalytics() {
                 variant="outline"
                 size="sm"
                 onClick={exportUserAnalytics}
-                disabled={exportLoading || !userAnalytics?.recentActivity?.length}
+                disabled={exportLoading || (!userAnalytics?.users?.length && !userAnalytics?.recentActivity?.length)}
                 className="h-9"
               >
                 <FileDown className="h-4 w-4 mr-1" />
@@ -344,7 +345,7 @@ export default function PlatformOwnerAnalytics() {
                 variant="outline"
                 size="sm"
                 onClick={exportRevenueAnalytics}
-                disabled={exportLoading || !(revenueAnalytics as any)?.revenueData?.length}
+                disabled={exportLoading || !(revenueAnalytics as any)?.monthlyRevenue?.length}
                 className="h-9"
               >
                 <DollarSign className="h-4 w-4 mr-1" />
@@ -388,9 +389,9 @@ export default function PlatformOwnerAnalytics() {
                 </div>
                 <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
                   <div className="text-2xl font-bold text-green-600">
-                    ${((revenueAnalytics as any)?.monthlyRecurringRevenue || 0).toLocaleString()}
+                    ${((revenueAnalytics as any)?.totalRevenue || 0).toLocaleString()}
                   </div>
-                  <div className="text-sm text-muted-foreground">Monthly Revenue</div>
+                  <div className="text-sm text-muted-foreground">Total Revenue</div>
                 </div>
                 <div className="text-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
                   <div className="text-2xl font-bold text-purple-600">
@@ -626,7 +627,7 @@ export default function PlatformOwnerAnalytics() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={(revenueAnalytics as any)?.revenueData || []}>
+                <BarChart data={(revenueAnalytics as any)?.monthlyRevenue || []}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
