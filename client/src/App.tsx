@@ -84,6 +84,10 @@ import ComingSoon from "@/pages/coming-soon";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import ReaderMotivationSimple from "@/pages/reader-motivation-simple";
+import ReaderMotivationDashboard from "@/pages/reader-motivation-dashboard";
+import WriterMotivationDashboard from "@/pages/writer-motivation-dashboard";
+import WritingProductivityDashboard from "@/pages/writing-productivity-dashboard";
+import AdvancedPayment from "@/pages/advanced-payment";
 import WriterDashboardSimple from "@/pages/writer-dashboard-simple";
 import WriterDashboard from "@/pages/writer-dashboard";
 import PhotoBooks from "@/pages/photo-books";
@@ -372,6 +376,10 @@ function Router() {
         <Route path="/writing-motivation-dashboard" component={UnifiedMotivationDashboard} />
         <Route path="/writer-motivation-dashboard" component={UnifiedMotivationDashboard} />
         <Route path="/motivation-dashboard" component={UnifiedMotivationDashboard} />
+        <Route path="/reader-motivation" component={ReaderMotivationDashboard} />
+        <Route path="/writer-motivation" component={WriterMotivationDashboard} />
+        <Route path="/writing-productivity" component={WritingProductivityDashboard} />
+        <Route path="/advanced-payment" component={AdvancedPayment} />
         <Route path="/organizations" component={PublisherDashboard} />
         <Route path="/organization-dashboard" component={OrganizationDashboard} />
         <Route path="/organization-management" component={OrganizationDashboard} />

@@ -47,7 +47,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/reader-dashboard", label: "Reader Dashboard", description: "Reader workspace" },
       { href: "/books", label: "Library", description: "Your books and reading" },
-      { href: "/reader-gamification", label: "Reading Achievements", description: "Goals and progress" }
+      { href: "/reader-gamification", label: "Reading Achievements", description: "Goals and progress" },
+      { href: "/reader-motivation", label: "Reader Motivation", description: "Reading motivation and engagement" }
     ]
   },
   {
@@ -64,7 +65,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
 
       { href: "/writing-goals", label: "Writing Goals", description: "Goal tracking" },
       { href: "/writing-challenges", label: "Writing Challenges", description: "Community challenges" },
-      { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" }
+      { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" },
+      { href: "/writer-motivation", label: "Writer Motivation", description: "Writing motivation and inspiration" }
     ]
   },
   {
@@ -101,6 +103,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/self-publishing-workflow", label: "Publishing Workflow", description: "Automated publishing process with budget templates" },
       { href: "/subscription-management", label: "Billing & Subscription", description: "Manage your plan, payments, and billing" },
       { href: "/payment-analytics", label: "Revenue Analytics", description: "Track earnings and optimize revenue" },
+      { href: "/advanced-payment", label: "Advanced Payment", description: "Advanced payment processing options" },
       { href: "/docs/features/completed/monetization/SELF_PUBLISHER.md", label: "Self-Publisher Guide", description: "Complete self-publisher business documentation" }
     ]
   },
@@ -130,7 +133,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live platform performance metrics" },
       { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting and trends" },
       { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Community engagement and collaboration metrics" },
-      { href: "/prediction-reports", label: "Predictive Reports", description: "Detailed ML prediction analysis with confidence scoring" }
+      { href: "/prediction-reports", label: "Predictive Reports", description: "Detailed ML prediction analysis with confidence scoring" },
+      { href: "/writing-productivity", label: "Writing Productivity", description: "Track writing productivity metrics" }
     ]
   },
   {
