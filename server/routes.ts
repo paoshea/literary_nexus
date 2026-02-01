@@ -158,7 +158,7 @@ function getCategoryColor(category: string): string {
 }
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
-import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike } from "drizzle-orm";
+import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike, inArray } from "drizzle-orm";
 import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
@@ -20939,6 +20939,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error saving persona:", error);
       res.status(500).json({ error: "Failed to save persona" });
+    }
+  });
+
+  // Get all user's Nexus-One personas
+  app.get("/api/nexus-one/my-personas", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      
+      const personas = await db.select().from(nexusOnePersonas)
+        .where(and(eq(nexusOnePersonas.userId, user.id), eq(nexusOnePersonas.isActive, true)))
+        .orderBy(desc(nexusOnePersonas.isDefault), desc(nexusOnePersonas.createdAt));
+
+      res.json(personas);
+    } catch (error) {
+      console.error("Error fetching user personas:", error);
+      res.status(500).json({ error: "Failed to fetch personas" });
+    }
+  });
+
+  // Get a specific persona with expanded data (traits and communication style) for AI use
+  app.get("/api/nexus-one/persona-with-details/:id", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const personaId = parseInt(req.params.id);
+
+      // Get the persona
+      const [persona] = await db.select().from(nexusOnePersonas)
+        .where(and(eq(nexusOnePersonas.id, personaId), eq(nexusOnePersonas.userId, user.id)));
+
+      if (!persona) {
+        return res.status(404).json({ error: "Persona not found" });
+      }
+
+      // Get the associated traits
+      const traitIds = persona.selectedTraitIds || [];
+      let traits: any[] = [];
+      if (traitIds.length > 0) {
+        traits = await db.select().from(personaTraits)
+          .where(inArray(personaTraits.id, traitIds));
+      }
+
+      // Get the communication style
+      let style = null;
+      if (persona.communicationStyleId) {
+        const [communicationStyleResult] = await db.select().from(communicationStyles)
+          .where(eq(communicationStyles.id, persona.communicationStyleId));
+        style = communicationStyleResult;
+      }
+
+      res.json({
+        persona,
+        traits,
+        communicationStyle: style
+      });
+    } catch (error) {
+      console.error("Error fetching persona details:", error);
+      res.status(500).json({ error: "Failed to fetch persona details" });
+    }
+  });
+
+  // Set a persona as the active/default persona for AI interactions
+  app.post("/api/nexus-one/set-active-persona/:id", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const personaId = parseInt(req.params.id);
+
+      // Verify the persona belongs to the user
+      const [persona] = await db.select().from(nexusOnePersonas)
+        .where(and(eq(nexusOnePersonas.id, personaId), eq(nexusOnePersonas.userId, user.id)));
+
+      if (!persona) {
+        return res.status(404).json({ error: "Persona not found" });
+      }
+
+      // Set all user's personas as non-default
+      await db.update(nexusOnePersonas)
+        .set({ isDefault: false })
+        .where(eq(nexusOnePersonas.userId, user.id));
+
+      // Set the selected persona as default
+      await db.update(nexusOnePersonas)
+        .set({ isDefault: true })
+        .where(eq(nexusOnePersonas.id, personaId));
+
+      res.json({ success: true, message: "Active persona updated" });
+    } catch (error) {
+      console.error("Error setting active persona:", error);
+      res.status(500).json({ error: "Failed to set active persona" });
+    }
+  });
+
+  // Get the user's default/active persona for AI interactions
+  app.get("/api/nexus-one/active-persona", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+
+      // Find the default persona
+      const [defaultPersona] = await db.select().from(nexusOnePersonas)
+        .where(and(
+          eq(nexusOnePersonas.userId, user.id),
+          eq(nexusOnePersonas.isDefault, true),
+          eq(nexusOnePersonas.isActive, true)
+        ));
+
+      if (!defaultPersona) {
+        return res.json({ persona: null, traits: [], communicationStyle: null });
+      }
+
+      // Get the associated traits
+      const traitIds = defaultPersona.selectedTraitIds || [];
+      let traits: any[] = [];
+      if (traitIds.length > 0) {
+        traits = await db.select().from(personaTraits)
+          .where(inArray(personaTraits.id, traitIds));
+      }
+
+      // Get the communication style
+      let style = null;
+      if (defaultPersona.communicationStyleId) {
+        const [communicationStyleResult] = await db.select().from(communicationStyles)
+          .where(eq(communicationStyles.id, defaultPersona.communicationStyleId));
+        style = communicationStyleResult;
+      }
+
+      res.json({
+        persona: defaultPersona,
+        traits,
+        communicationStyle: style
+      });
+    } catch (error) {
+      console.error("Error fetching active persona:", error);
+      res.status(500).json({ error: "Failed to fetch active persona" });
     }
   });
 
