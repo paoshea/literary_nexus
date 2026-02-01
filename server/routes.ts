@@ -24718,6 +24718,10 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Setup Platform Analytics API
   setupPlatformAnalyticsAPI(app);
   
+  // Setup Database Health API (must be before Vite middleware)
+  const { setupDatabaseHealthAPI } = await import('./database-health-api');
+  setupDatabaseHealthAPI(app);
+  
   // Setup Vite middleware for development (after all API routes)
   if (process.env.NODE_ENV === 'development') {
     const { setupVite } = await import('./vite');

@@ -21,9 +21,11 @@ try {
 }
 
 export function setupDatabaseHealthAPI(app: Application) {
+  console.log('[DB Health API] Registering database health routes...');
   
   // Database health check endpoint
   app.get('/api/admin/database/health', async (req, res) => {
+    console.log('[DB Health API] /health endpoint hit - returning JSON');
     try {
       const startTime = Date.now();
       
@@ -63,13 +65,16 @@ export function setupDatabaseHealthAPI(app: Application) {
         issues.push(`Connections waiting: ${poolStats.waitingCount}`);
       }
 
-      res.json({
+      const responseData = {
         status,
         responseTime: `${responseTime}ms`,
         timestamp: new Date().toISOString(),
         poolStats,
         issues: issues.length > 0 ? issues : ['No issues detected']
-      });
+      };
+      console.log('[DB Health API] Sending response:', JSON.stringify(responseData));
+      res.setHeader('Content-Type', 'application/json');
+      return res.json(responseData);
 
     } catch (error) {
       res.status(500).json({

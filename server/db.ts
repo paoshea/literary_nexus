@@ -22,15 +22,15 @@ try {
   // Enhanced connection configuration for improved performance
   pool = new Pool({ 
     connectionString: process.env.DATABASE_URL,
-    connectionTimeoutMillis: 5000,     // Reduced from 15000ms
-    idleTimeoutMillis: 10000,          // Reduced from 30000ms
-    max: 15,                           // Reduced from 20 to prevent pool exhaustion
-    min: 2,                            // Reduced minimum connections
+    connectionTimeoutMillis: 15000,    // Increased to 15s for Neon serverless cold starts
+    idleTimeoutMillis: 30000,          // Increased to 30s for stability
+    max: 10,                           // Reduced to prevent pool exhaustion on Neon
+    min: 1,                            // Minimal connections to avoid cold start issues
     allowExitOnIdle: false,
     maxUses: 7500,                     // Rotate connections to prevent memory leaks
     // Additional Neon-specific configuration
     ssl: process.env.DATABASE_URL?.includes('neon.tech') ? { rejectUnauthorized: false } : false,
-    keepAliveInitialDelayMillis: 5000, // Reduced from 10000ms
+    keepAliveInitialDelayMillis: 10000,
     keepAlive: true
   });
 

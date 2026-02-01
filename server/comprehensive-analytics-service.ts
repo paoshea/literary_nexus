@@ -20,8 +20,8 @@ import { eq, gte, desc, count, sum, avg, and, sql, lt } from 'drizzle-orm';
 import WebSocket from 'ws';
 
 // Configuration constants for robustness
-const METRICS_COLLECTION_INTERVAL = 15000; // 15 seconds (reduced from 5s)
-const QUERY_TIMEOUT_MS = 8000; // 8 second timeout for queries
+const METRICS_COLLECTION_INTERVAL = 30000; // 30 seconds for stability with Neon serverless
+const QUERY_TIMEOUT_MS = 12000; // 12 second timeout for queries (under connection timeout)
 const CACHE_TTL_MS = 30000; // 30 second cache TTL
 const MAX_RETRY_ATTEMPTS = 3;
 const INITIAL_RETRY_DELAY_MS = 1000;

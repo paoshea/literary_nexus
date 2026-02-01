@@ -113,20 +113,16 @@ app.use((req, res, next) => {
       });
     });
 
-    // Apply immediate database performance improvements BEFORE Vite setup
-    // so API routes are registered before catch-all Vite middleware
+    // Apply immediate database performance improvements
     try {
       console.log('🚀 Applying database performance optimizations...');
       const { applyPerformanceIndexes } = await import('./performance-indexes');
-      const { setupDatabaseHealthAPI } = await import('./database-health-api');
       
       // Apply performance indexes
       const indexResults = await applyPerformanceIndexes();
       console.log(`✅ Database optimization complete: ${indexResults.applied} indexes applied`);
       
-      // Setup health monitoring endpoints
-      setupDatabaseHealthAPI(app);
-      console.log('📊 Database health monitoring API configured');
+      // Note: Database health API is now set up inside routes.ts before Vite middleware
       
     } catch (error) {
       console.warn('Database optimization warning:', error);
@@ -135,13 +131,9 @@ app.use((req, res, next) => {
 
     console.log('📦 Setting up static file serving...');
     
-    // importantly only setup vite in development and after
-    // setting up all the other routes so the catch-all route
-    // doesn't interfere with the other routes
-    if (app.get("env") === "development") {
-      console.log('🔧 Development mode: Setting up Vite');
-      await setupVite(app, server);
-    } else {
+    // Note: Vite is now set up inside routes.ts after all API routes
+    // This section handles production static serving only
+    if (app.get("env") !== "development") {
       console.log('🏭 Production mode: Direct static serving');
       
       // Direct static file serving for production deployment

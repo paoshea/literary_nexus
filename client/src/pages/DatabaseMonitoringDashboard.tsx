@@ -198,14 +198,14 @@ export default function DatabaseMonitoringDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {liveMetrics?.pool_stats.active || 0}/{liveMetrics?.pool_stats.total || 20}
+              {liveMetrics?.pool_stats?.active ?? 0}/{liveMetrics?.pool_stats?.total ?? 20}
             </div>
             <Progress 
-              value={liveMetrics?.pool_stats.utilization_percent || 0} 
+              value={liveMetrics?.pool_stats?.utilization_percent ?? 0} 
               className="mt-2"
             />
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-              {liveMetrics?.pool_stats.utilization_percent || 0}% utilized
+              {liveMetrics?.pool_stats?.utilization_percent ?? 0}% utilized
             </p>
           </CardContent>
         </Card>
@@ -234,10 +234,10 @@ export default function DatabaseMonitoringDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {performanceData?.summary.totalQueries || 0}
+              {performanceData?.summary?.totalQueries ?? 0}
             </div>
             <p className="text-xs text-gray-600 dark:text-gray-400">
-              Slow: {performanceData?.summary.slowQueryCount || 0}
+              Slow: {performanceData?.summary?.slowQueryCount ?? 0}
             </p>
           </CardContent>
         </Card>
@@ -283,19 +283,19 @@ export default function DatabaseMonitoringDashboard() {
             {configData ? (
               <div className="space-y-3">
                 <div>
-                  <strong>Database:</strong> {configData.database_type}
+                  <strong>Database:</strong> {configData.database_type ?? 'PostgreSQL'}
                 </div>
                 <div>
-                  <strong>ORM:</strong> {configData.orm}
+                  <strong>ORM:</strong> {configData.orm ?? 'Drizzle'}
                 </div>
                 <div>
-                  <strong>Max Connections:</strong> {configData.connection_pool.max_connections}
+                  <strong>Max Connections:</strong> {configData.connection_pool?.max_connections ?? 'N/A'}
                 </div>
                 <div>
-                  <strong>Health Checks:</strong> {configData.monitoring.health_checks}
+                  <strong>Health Checks:</strong> {configData.monitoring?.health_checks ?? 'N/A'}
                 </div>
                 <div>
-                  <strong>Slow Query Threshold:</strong> {configData.monitoring.slow_query_threshold}
+                  <strong>Slow Query Threshold:</strong> {configData.monitoring?.slow_query_threshold ?? 'N/A'}
                 </div>
               </div>
             ) : (
