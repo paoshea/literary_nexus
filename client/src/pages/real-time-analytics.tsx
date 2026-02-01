@@ -22,7 +22,7 @@ export default function RealTimeAnalytics() {
     
     setConnectionStatus('connecting');
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    const wsUrl = `${protocol}//${window.location.host}/analytics-ws`;
     
     try {
       wsRef.current = new WebSocket(wsUrl);
@@ -30,11 +30,12 @@ export default function RealTimeAnalytics() {
       wsRef.current.onopen = () => {
         setConnectionStatus('connected');
         setIsConnected(true);
-        // Subscribe to real-time analytics stream
+        // Authenticate with real-time analytics server
         wsRef.current?.send(JSON.stringify({
-          type: 'subscribe',
-          channel: 'analytics',
-          userId: user?.id
+          type: 'authenticate',
+          userId: user?.id?.toString(),
+          subscriptionTier: user?.subscriptionTier || 'free',
+          dashboardType: 'reader'
         }));
       };
       

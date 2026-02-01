@@ -393,8 +393,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create HTTP server
   const httpServer = createServer(app);
 
-  // ===== WEBSOCKET SETUP FOR Q&A SESSIONS =====
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  // ===== WEBSOCKET SERVERS (noServer mode for consolidated upgrade handling) =====
+  const wss = new WebSocketServer({ noServer: true }); // Q&A and general features
+  
+  // Note: WebSocket upgrade handling is consolidated in a single handler below
+  // after all WebSocket servers are created (near line 17300+)
   
   // Store active Q&A session connections
   const qaSessionConnections = new Map<number, Set<WebSocket>>();
@@ -17294,10 +17297,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Enhanced Real-Time Analytics WebSocket Server
   const { realTimeAnalyticsEngine } = await import('./real-time-analytics-engine');
-  const analyticsWss = new WebSocketServer({ server: httpServer, path: '/analytics-ws' });
+  const analyticsWss = new WebSocketServer({ noServer: true });
   
-  // Main WebSocket server for general use (including bullet journal real-time features)
-  const mainWss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  // ===== CONSOLIDATED WebSocket Upgrade Handler =====
+  // Single handler that routes to appropriate WebSocket server by path
+  httpServer.on('upgrade', (request, socket, head) => {
+    const url = new URL(request.url || '', `http://${request.headers.host}`);
+    const pathname = url.pathname;
+    
+    console.log(`[WebSocket] Upgrade request for path: ${pathname}`);
+    
+    if (pathname === '/analytics-ws') {
+      analyticsWss.handleUpgrade(request, socket, head, (ws) => {
+        console.log('[WebSocket] Analytics connection established');
+        analyticsWss.emit('connection', ws, request);
+      });
+    } else if (pathname === '/ws') {
+      // Main WebSocket for Q&A sessions and general features
+      wss.handleUpgrade(request, socket, head, (ws) => {
+        console.log('[WebSocket] Main /ws connection established');
+        wss.emit('connection', ws, request);
+      });
+    } else if (pathname === '/main-ws') {
+      // Bullet journal and ping/pong
+      mainWss.handleUpgrade(request, socket, head, (ws) => {
+        console.log('[WebSocket] Main-ws connection established');
+        mainWss.emit('connection', ws, request);
+      });
+    }
+    // Unknown paths are left for Vite HMR to handle (it has its own upgrade listener)
+  });
   
   // Store connected analytics clients by user ID
   const analyticsClients = new Map<string, Set<WebSocket>>();
@@ -17380,7 +17409,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Main WebSocket connection handler
+  // Main WebSocket server for general use (bullet journal, ping/pong)
+  // Note: Upgrade handling is done in the consolidated handler above
+  const mainWss = new WebSocketServer({ noServer: true });
+  
+  // Main WebSocket connection handler  
   mainWss.on('connection', (ws, req) => {
     console.log('Main WebSocket connection established');
     
@@ -17394,7 +17427,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Handle bullet journal real-time updates
         if (data.type === 'bullet-journal-update') {
-          // Broadcast to other connected clients if needed
           mainWss.clients.forEach((client) => {
             if (client !== ws && client.readyState === WebSocket.OPEN) {
               client.send(JSON.stringify({
@@ -17413,7 +17445,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Main WebSocket connection closed');
     });
 
-    ws.on('error', (error) => {
+    ws.on('error', (error: Error) => {
       console.error('Main WebSocket error:', error);
     });
   });
