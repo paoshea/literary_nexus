@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-type BaseTheme = 'light' | 'dark' | 'warm' | 'contrast' | 'blue-hour' | 'system';
+type BaseTheme = 'light' | 'dark' | 'warm' | 'contrast' | 'blue-hour' | 'forest' | 'lavender' | 'rose' | 'ocean' | 'sunset' | 'midnight' | 'system';
 type TierTheme = 'tier-personalized' | 'none';
 type TimeBasedTheme = 'time-adaptive' | 'manual';
 
@@ -67,6 +67,54 @@ const THEME_OPTIONS: ThemeOption[] = [
     description: 'Deep blue tones for evening sessions',
     preview: 'bg-blue-950 text-blue-100',
     category: 'core'
+  },
+  {
+    id: 'forest',
+    name: 'Forest Retreat',
+    description: 'Natural green tones for focused writing',
+    preview: 'bg-emerald-950 text-emerald-100',
+    category: 'tier',
+    tier: 'author'
+  },
+  {
+    id: 'lavender',
+    name: 'Lavender Dreams',
+    description: 'Soft purple hues for creative inspiration',
+    preview: 'bg-purple-950 text-purple-100',
+    category: 'tier',
+    tier: 'author'
+  },
+  {
+    id: 'rose',
+    name: 'Rose Gold',
+    description: 'Elegant pink tones with golden accents',
+    preview: 'bg-pink-950 text-pink-100',
+    category: 'tier',
+    tier: 'self_publisher'
+  },
+  {
+    id: 'ocean',
+    name: 'Ocean Depths',
+    description: 'Deep sea blues for immersive reading',
+    preview: 'bg-cyan-950 text-cyan-100',
+    category: 'tier',
+    tier: 'self_publisher'
+  },
+  {
+    id: 'sunset',
+    name: 'Sunset Glow',
+    description: 'Warm orange and amber evening tones',
+    preview: 'bg-orange-950 text-orange-100',
+    category: 'tier',
+    tier: 'publisher'
+  },
+  {
+    id: 'midnight',
+    name: 'Midnight Noir',
+    description: 'Pure black with silver accents',
+    preview: 'bg-zinc-950 text-zinc-100',
+    category: 'tier',
+    tier: 'publisher'
   }
 ];
 
@@ -149,8 +197,8 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
       
       console.log('Applying theme:', currentTheme, 'Settings:', settings);
       
-      // Remove all theme classes
-      root.classList.remove('light', 'dark', 'warm', 'contrast', 'blue-hour');
+      // Remove all theme classes (including premium themes)
+      root.classList.remove('light', 'dark', 'warm', 'contrast', 'blue-hour', 'forest', 'lavender', 'rose', 'ocean', 'sunset', 'midnight');
       
       // Apply current theme
       root.classList.add(currentTheme);
@@ -248,6 +296,72 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
         themeVars['--border'] = '215 25% 20%';             // #334155
         themeVars['--primary'] = '213 94% 68%';            // #60a5fa
         themeVars['--primary-foreground'] = '222 47% 11%'; // #0f172a
+        break;
+      case 'forest':
+        themeVars['--background'] = '155 50% 8%';          // #0f1a14
+        themeVars['--foreground'] = '152 76% 90%';         // #d1fae5
+        themeVars['--muted'] = '155 35% 12%';              // #14291e
+        themeVars['--muted-foreground'] = '152 35% 65%';   // #6ee7b7
+        themeVars['--card'] = '155 35% 12%';               // #14291e
+        themeVars['--card-foreground'] = '152 76% 90%';    // #d1fae5
+        themeVars['--border'] = '155 40% 18%';             // #166534
+        themeVars['--primary'] = '160 84% 39%';            // #10b981
+        themeVars['--primary-foreground'] = '0 0% 100%';   // #ffffff
+        break;
+      case 'lavender':
+        themeVars['--background'] = '270 35% 12%';         // #1a1625
+        themeVars['--foreground'] = '270 100% 95%';        // #f3e8ff
+        themeVars['--muted'] = '270 40% 20%';              // #2e2145
+        themeVars['--muted-foreground'] = '270 67% 82%';   // #d8b4fe
+        themeVars['--card'] = '270 40% 20%';               // #2e2145
+        themeVars['--card-foreground'] = '270 100% 95%';   // #f3e8ff
+        themeVars['--border'] = '270 50% 34%';             // #4c2a85
+        themeVars['--primary'] = '270 91% 65%';            // #a855f7
+        themeVars['--primary-foreground'] = '0 0% 100%';   // #ffffff
+        break;
+      case 'rose':
+        themeVars['--background'] = '345 20% 10%';         // #1f1517
+        themeVars['--foreground'] = '330 100% 95%';        // #fce7f3
+        themeVars['--muted'] = '340 25% 19%';              // #3b2731
+        themeVars['--muted-foreground'] = '330 90% 82%';   // #f9a8d4
+        themeVars['--card'] = '340 25% 19%';               // #3b2731
+        themeVars['--card-foreground'] = '330 100% 95%';   // #fce7f3
+        themeVars['--border'] = '335 55% 28%';             // #6b2044
+        themeVars['--primary'] = '330 81% 60%';            // #ec4899
+        themeVars['--primary-foreground'] = '0 0% 100%';   // #ffffff
+        break;
+      case 'ocean':
+        themeVars['--background'] = '205 55% 10%';         // #0c1929
+        themeVars['--foreground'] = '199 95% 93%';         // #e0f2fe
+        themeVars['--muted'] = '205 60% 17%';              // #0f2847
+        themeVars['--muted-foreground'] = '199 92% 74%';   // #7dd3fc
+        themeVars['--card'] = '205 60% 17%';               // #0f2847
+        themeVars['--card-foreground'] = '199 95% 93%';    // #e0f2fe
+        themeVars['--border'] = '205 75% 23%';             // #0e4166
+        themeVars['--primary'] = '199 89% 48%';            // #0ea5e9
+        themeVars['--primary-foreground'] = '0 0% 100%';   // #ffffff
+        break;
+      case 'sunset':
+        themeVars['--background'] = '20 24% 9%';           // #1c1412
+        themeVars['--foreground'] = '45 100% 93%';         // #fef3c7
+        themeVars['--muted'] = '25 28% 14%';               // #2d211b
+        themeVars['--muted-foreground'] = '42 94% 63%';    // #fcd34d
+        themeVars['--card'] = '25 28% 14%';                // #2d211b
+        themeVars['--card-foreground'] = '45 100% 93%';    // #fef3c7
+        themeVars['--border'] = '30 35% 25%';              // #593d2a
+        themeVars['--primary'] = '38 92% 50%';             // #f59e0b
+        themeVars['--primary-foreground'] = '20 24% 9%';   // #1c1412
+        break;
+      case 'midnight':
+        themeVars['--background'] = '224 71% 4%';          // #09090b
+        themeVars['--foreground'] = '0 0% 98%';            // #fafafa
+        themeVars['--muted'] = '240 6% 10%';               // #18181b
+        themeVars['--muted-foreground'] = '240 5% 64%';    // #a1a1aa
+        themeVars['--card'] = '240 6% 10%';                // #18181b
+        themeVars['--card-foreground'] = '0 0% 98%';       // #fafafa
+        themeVars['--border'] = '240 4% 16%';              // #27272a
+        themeVars['--primary'] = '0 0% 90%';               // #e4e4e7
+        themeVars['--primary-foreground'] = '224 71% 4%';  // #09090b
         break;
     }
     

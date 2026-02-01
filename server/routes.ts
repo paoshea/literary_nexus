@@ -159,7 +159,7 @@ function getCategoryColor(category: string): string {
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike } from "drizzle-orm";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions } from "../shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
@@ -1252,6 +1252,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error saving theme preferences:", error);
       res.status(500).json({ message: "Failed to save theme preferences" });
+    }
+  });
+
+  app.post('/api/user/custom-themes', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const userId = user.id;
+      const customTheme = req.body;
+      
+      // Insert into user_custom_themes table
+      const result = await db.insert(userCustomThemes).values({
+        themeId: customTheme.id,
+        userId: userId,
+        name: customTheme.name,
+        description: customTheme.description || '',
+        colors: customTheme.colors,
+        isActive: customTheme.isActive || false,
+      }).returning();
+      
+      res.json({ success: true, message: "Custom theme saved successfully", theme: result[0] });
+    } catch (error) {
+      console.error("Error saving custom theme:", error);
+      res.status(500).json({ message: "Failed to save custom theme" });
+    }
+  });
+
+  app.get('/api/user/custom-themes', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const userId = user.id;
+      
+      // Fetch from user_custom_themes table
+      const themes = await db.select().from(userCustomThemes).where(eq(userCustomThemes.userId, userId));
+      
+      // Transform to match frontend format
+      const formattedThemes = themes.map(t => ({
+        id: t.themeId,
+        name: t.name,
+        description: t.description,
+        colors: t.colors,
+        createdAt: t.createdAt?.toISOString(),
+        isActive: t.isActive,
+      }));
+      
+      res.json({ themes: formattedThemes });
+    } catch (error) {
+      console.error("Error fetching custom themes:", error);
+      res.status(500).json({ message: "Failed to fetch custom themes" });
+    }
+  });
+
+  app.delete('/api/user/custom-themes/:themeId', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const userId = user.id;
+      const { themeId } = req.params;
+      
+      // Delete from user_custom_themes table
+      await db.delete(userCustomThemes).where(
+        and(
+          eq(userCustomThemes.themeId, themeId),
+          eq(userCustomThemes.userId, userId)
+        )
+      );
+      
+      res.json({ success: true, message: "Custom theme deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting custom theme:", error);
+      res.status(500).json({ message: "Failed to delete custom theme" });
     }
   });
 

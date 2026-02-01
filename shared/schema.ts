@@ -160,6 +160,19 @@ export const passwordResetTokens = pgTable("password_reset_tokens", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// User custom themes for Advanced Theme Builder
+export const userCustomThemes = pgTable("user_custom_themes", {
+  id: serial("id").primaryKey(),
+  themeId: varchar("theme_id").notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  colors: jsonb("colors").notNull(),
+  isActive: boolean("is_active").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // AI Custom Fields table for storing user custom fields across AI tabs
 export const aiCustomFields = pgTable("ai_custom_fields", {
   id: serial("id").primaryKey(),

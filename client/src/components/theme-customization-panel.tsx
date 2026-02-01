@@ -5,14 +5,16 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 
 import { useEnhancedTheme } from './enhanced-theme-provider';
 import type { ThemeSettings } from './enhanced-theme-provider';
 import { ThemeStatusIndicator } from './theme-status-indicator';
+import { CustomThemeBuilder } from './custom-theme-builder';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserTier, TIER_COLORS } from '@/lib/subscription-utils';
 import { useToast } from '@/hooks/use-toast';
-import { Palette, Sun, Moon, Eye, Type, Zap, Clock, Star, Lock, CheckCircle } from 'lucide-react';
+import { Palette, Sun, Moon, Eye, Type, Zap, Clock, Star, Lock, CheckCircle, Sparkles } from 'lucide-react';
 
 export function ThemeCustomizationPanel() {
   const { settings, updateSettings, previewTheme, resetPreview, currentTheme } = useEnhancedTheme();
@@ -146,11 +148,17 @@ export function ThemeCustomizationPanel() {
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {[
-                  { id: 'blue-hour', name: 'Blue Hour', tier: 'free' },
-                  { id: 'light', name: 'Light Classic', tier: 'free' },
-                  { id: 'dark', name: 'Dark Premium', tier: 'free' },
-                  { id: 'warm', name: 'Warm Reading', tier: 'free' },
-                  { id: 'contrast', name: 'High Contrast', tier: 'reader' }
+                  { id: 'blue-hour', name: 'Blue Hour', tier: 'free', description: 'Deep blue tones for evening sessions', preview: 'bg-blue-950 text-blue-100' },
+                  { id: 'light', name: 'Light Classic', tier: 'free', description: 'Clean, professional white background', preview: 'bg-white text-gray-900' },
+                  { id: 'dark', name: 'Dark Premium', tier: 'free', description: 'Sophisticated dark mode', preview: 'bg-gray-900 text-gray-100' },
+                  { id: 'warm', name: 'Warm Reading', tier: 'free', description: 'Sepia tones for reading comfort', preview: 'bg-amber-50 text-amber-900' },
+                  { id: 'contrast', name: 'High Contrast', tier: 'reader', description: 'Accessibility-focused', preview: 'bg-black text-white' },
+                  { id: 'forest', name: 'Forest Retreat', tier: 'author', description: 'Natural green tones', preview: 'bg-emerald-950 text-emerald-100' },
+                  { id: 'lavender', name: 'Lavender Dreams', tier: 'author', description: 'Soft purple hues', preview: 'bg-purple-950 text-purple-100' },
+                  { id: 'rose', name: 'Rose Gold', tier: 'self_publisher', description: 'Elegant pink tones', preview: 'bg-pink-950 text-pink-100' },
+                  { id: 'ocean', name: 'Ocean Depths', tier: 'self_publisher', description: 'Deep sea blues', preview: 'bg-cyan-950 text-cyan-100' },
+                  { id: 'sunset', name: 'Sunset Glow', tier: 'publisher', description: 'Warm orange evening tones', preview: 'bg-orange-950 text-orange-100' },
+                  { id: 'midnight', name: 'Midnight Noir', tier: 'publisher', description: 'Pure black with silver', preview: 'bg-zinc-950 text-zinc-100' }
                 ].map(theme => (
                   <div key={theme.id} className="space-y-2">
                     <div className="relative">
@@ -374,19 +382,21 @@ export function ThemeCustomizationPanel() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button 
-                  variant="outline" 
-                  className="w-full hover:bg-purple-50 hover:border-purple-300 transition-colors"
-                  onClick={() => {
-                    console.log('Custom Theme Builder clicked');
-                    // Future: Navigate to custom theme builder page
-                    alert('Custom Theme Builder coming soon for Publisher tier users!');
-                  }}
-                >
-                  <Palette className="w-4 h-4 mr-2" />
-                  Custom Theme Builder
-                  <Badge className="ml-2">Publisher</Badge>
-                </Button>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button 
+                      variant="outline" 
+                      className="w-full hover:bg-purple-50 hover:border-purple-300 dark:hover:bg-purple-950 dark:hover:border-purple-700 transition-colors"
+                    >
+                      <Palette className="w-4 h-4 mr-2" />
+                      Custom Theme Builder
+                      <Badge className="ml-2">Publisher</Badge>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+                    <CustomThemeBuilder />
+                  </DialogContent>
+                </Dialog>
               </CardContent>
             </Card>
           )}
