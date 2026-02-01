@@ -344,51 +344,75 @@ export default function WorkflowAutomation() {
   ];
 
   useEffect(() => {
-    setTemplates(workflowTemplates);
+    loadWorkflowTemplates();
     setAgents(aiAgents);
     loadActiveWorkflows();
   }, []);
 
+  const loadWorkflowTemplates = async () => {
+    try {
+      const response = await apiRequest("GET", "/api/ai-systems/workflows/templates");
+      const result = await response.json();
+      if (result.success && result.data && result.data.length > 0) {
+        setTemplates(result.data);
+      } else {
+        setTemplates(workflowTemplates);
+      }
+    } catch (error) {
+      console.log("Using local workflow templates");
+      setTemplates(workflowTemplates);
+    }
+  };
+
   const loadActiveWorkflows = async () => {
     try {
-      const response = await apiRequest("GET", "/api/workflows/active");
-      const workflowsData = await response.json();
-      setActiveWorkflows(workflowsData);
+      const response = await apiRequest("GET", "/api/ai-systems/workflows/executions");
+      const result = await response.json();
+      if (result.success && result.data && Array.isArray(result.data)) {
+        setActiveWorkflows(result.data.map((exec: any) => ({
+          id: exec.id || exec.executionId,
+          templateId: exec.workflowId,
+          name: exec.name || "Workflow",
+          status: exec.status === 'running' ? 'active' : exec.status,
+          progress: exec.progress || 0,
+          currentStep: exec.currentStepIndex || 0,
+          startedAt: new Date(exec.startedAt || Date.now()),
+          estimatedCompletion: new Date(exec.estimatedCompletion || Date.now() + 7 * 24 * 60 * 60 * 1000),
+          assignedUsers: exec.assignedUsers || [],
+          context: exec.context || {}
+        })));
+      }
     } catch (error) {
-      // Demo data for now
-      setActiveWorkflows([
-        {
-          id: "wf-001",
-          templateId: "manuscript-to-publish",
-          name: "My Novel - Publication Workflow",
-          status: "active",
-          progress: 35,
-          currentStep: 2,
-          startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-          estimatedCompletion: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-          assignedUsers: ["author", "editor"],
-          context: { bookTitle: "My Amazing Novel" }
-        }
-      ]);
+      setActiveWorkflows([]);
     }
   };
 
   const startWorkflow = async (template: WorkflowTemplate) => {
     setIsLoading(true);
     try {
-      const response = await apiRequest("POST", "/api/workflows/start", {
+      const createResponse = await apiRequest("POST", "/api/ai-systems/workflows/create", {
         templateId: template.id,
-        customization: {}
+        name: `${template.name} - ${new Date().toLocaleDateString()}`,
+        createdBy: user?.id || 'system'
       });
+      const createResult = await createResponse.json();
       
-      toast({
-        title: "Workflow Started",
-        description: `${template.name} workflow has been initiated successfully.`
-      });
-      
-      loadActiveWorkflows();
+      if (createResult.success && createResult.data?.workflowId) {
+        const startResponse = await apiRequest("POST", "/api/ai-systems/workflows/start", {
+          workflowId: createResult.data.workflowId,
+          entityId: createResult.data.workflowId,
+          entityType: template.category,
+          triggeredBy: user?.id || 'system'
+        });
+        
+        toast({
+          title: "Workflow Started",
+          description: `${template.name} workflow has been initiated successfully.`
+        });
+        
+        loadActiveWorkflows();
+      }
     } catch (error) {
-      // Demo simulation
       const newWorkflow: ActiveWorkflow = {
         id: `wf-${Date.now()}`,
         templateId: template.id,
@@ -398,7 +422,7 @@ export default function WorkflowAutomation() {
         currentStep: 0,
         startedAt: new Date(),
         estimatedCompletion: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        assignedUsers: template.roles,
+        assignedUsers: template.roles || [],
         context: {}
       };
       
@@ -406,7 +430,7 @@ export default function WorkflowAutomation() {
       
       toast({
         title: "Workflow Started",
-        description: `${template.name} workflow has been initiated successfully.`
+        description: `${template.name} workflow has been initiated (demo mode).`
       });
     } finally {
       setIsLoading(false);
@@ -582,18 +606,18 @@ export default function WorkflowAutomation() {
                       
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Steps:</span>
-                        <span>{template.steps.length}</span>
+                        <span>{(template.steps || []).length}</span>
                       </div>
                       
                       <div className="flex gap-2 flex-wrap">
-                        {template.roles.slice(0, 3).map(role => (
+                        {(template.roles || []).slice(0, 3).map(role => (
                           <Badge key={role} variant="outline" className="text-xs">
                             {role}
                           </Badge>
                         ))}
-                        {template.roles.length > 3 && (
+                        {(template.roles || []).length > 3 && (
                           <Badge variant="outline" className="text-xs">
-                            +{template.roles.length - 3} more
+                            +{(template.roles || []).length - 3} more
                           </Badge>
                         )}
                       </div>

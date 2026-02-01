@@ -513,6 +513,37 @@ export class WorkflowAutomationEngine {
   }
   
   /**
+   * Get all active workflow executions
+   */
+  async getActiveExecutions(userId?: string, statusFilter?: string): Promise<any[]> {
+    try {
+      const executions = await db.select()
+        .from(workflowExecutions)
+        .orderBy(workflowExecutions.startedAt);
+      
+      return executions.map((exec: any) => ({
+        id: exec.id,
+        workflowId: exec.workflowId,
+        name: exec.entityType || 'Workflow',
+        status: exec.status,
+        progress: 0,
+        currentStepIndex: exec.currentStep || 0,
+        startedAt: exec.startedAt,
+        estimatedCompletion: exec.completedAt,
+        assignedUsers: [],
+        context: exec.executionData || {}
+      }));
+    } catch (error: any) {
+      if (error?.code === '42P01') {
+        console.log('Workflow executions table not yet created - returning empty list');
+      } else {
+        console.error('Error getting active executions:', error);
+      }
+      return [];
+    }
+  }
+
+  /**
    * Private helper methods
    */
   

@@ -132,6 +132,7 @@ import CollaborationHub from "@/pages/collaboration-hub";
 import CollaborationAnalytics from "@/pages/collaboration-analytics";
 import CollaborationRewards from "@/pages/collaboration-rewards";
 import LearningCenter from "@/pages/learning-center";
+import VoiceAI from "@/pages/voice-ai";
 import WorkflowAutomation from "@/pages/workflow-automation";
 import PublisherOrganizations from "@/pages/publisher-organizations";
 import AIPersonalities from "@/pages/ai-personalities";
@@ -354,6 +355,7 @@ function Router() {
         <Route path="/writing-challenges" component={WritingChallenges} />
         <Route path="/collaboration-hub" component={CollaborationHub} />
         <Route path="/learning-center" component={LearningCenter} />
+        <Route path="/voice-ai" component={VoiceAI} />
         <Route path="/workflow-automation" component={WorkflowAutomation} />
         <Route path="/self-publishing-workflow" component={WorkflowAutomation} />
         <Route path="/ai-personalities" component={AIPersonalities} />

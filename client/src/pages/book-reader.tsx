@@ -42,6 +42,7 @@ import {
   Users,
   RefreshCw as Sync,
 } from "lucide-react";
+import { VoiceReaderControls } from "@/components/VoiceReaderControls";
 
 interface BookContent {
   id: number;
@@ -837,6 +838,30 @@ export default function BookReader() {
                 __html: currentChapterData?.content?.replace(/\n/g, '<br />') || ''
               }}
             />
+
+            {/* Voice Reader Controls */}
+            <div className="mt-8">
+              <VoiceReaderControls
+                content={currentChapterData?.content || ''}
+                onNavigate={(action) => {
+                  if (action === 'next_page' || action === 'next_chapter') {
+                    setCurrentChapter(Math.min(book.chapters.length - 1, currentChapter + 1));
+                  } else if (action === 'prev_page' || action === 'prev_chapter') {
+                    setCurrentChapter(Math.max(0, currentChapter - 1));
+                  }
+                }}
+                onBookmark={() => {
+                  const annotation = {
+                    bookId: parseInt(bookId!),
+                    chapterId: currentChapterData?.id,
+                    annotationType: 'bookmark',
+                    color: '#f59e0b',
+                    position: { chapter: currentChapter, offset: 0 }
+                  };
+                  createAnnotationMutation.mutate(annotation as any);
+                }}
+              />
+            </div>
 
             {/* Chapter Navigation */}
             <div className="flex justify-between items-center mt-12 pt-8 border-t">

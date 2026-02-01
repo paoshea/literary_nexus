@@ -150,6 +150,16 @@ router.post('/workflows/start', async (req, res) => {
   }
 });
 
+router.get('/workflows/executions', async (req, res) => {
+  try {
+    const { userId, status } = req.query;
+    const executions = await workflowAutomationEngine.getActiveExecutions(userId as string, status as string);
+    res.json({ success: true, data: executions });
+  } catch (error: any) {
+    res.json({ success: true, data: [] });
+  }
+});
+
 router.get('/workflows/execution/:executionId', async (req, res) => {
   try {
     const { executionId } = req.params;
