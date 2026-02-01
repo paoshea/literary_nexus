@@ -5,15 +5,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  LineChart, Line, PieChart, Pie, Cell, Area, AreaChart
+  LineChart, Line, PieChart, Pie, Cell, Area, AreaChart, Legend
 } from "recharts";
 import { 
   Users, TrendingUp, DollarSign, BookOpen, MessageSquare, Settings,
   UserPlus, Shield, Activity, Database, AlertTriangle, CheckCircle,
-  Clock, Download, Eye, Star, Heart, Share2, Tag, Hash, Zap, Target
+  Clock, Download, Eye, Star, Heart, Share2, Tag, Hash, Zap, Target,
+  Calendar, FileDown, FileSpreadsheet
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -47,10 +49,30 @@ export default function PlatformOwnerAnalytics() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
   const [adminEmail, setAdminEmail] = useState("");
+  
+  // Date filter state
+  const [dateFilter, setDateFilter] = useState<string>("30d");
+  const [customStartDate, setCustomStartDate] = useState<string>("");
+  const [customEndDate, setCustomEndDate] = useState<string>("");
+  const [exportLoading, setExportLoading] = useState(false);
 
-  // Real analytics data from new endpoints
-  const { data: userAnalytics, isLoading: userLoading } = useQuery<any>({
-    queryKey: ['/api/admin/user-analytics'],
+  // Build query params for date filtering
+  const getDateParams = () => {
+    if (dateFilter === "custom" && customStartDate && customEndDate) {
+      return `?startDate=${customStartDate}&endDate=${customEndDate}`;
+    }
+    return `?period=${dateFilter}`;
+  };
+
+  // Real analytics data from new endpoints with date filtering
+  const { data: userAnalytics, isLoading: userLoading, refetch: refetchUserAnalytics } = useQuery<any>({
+    queryKey: ['/api/admin/user-analytics', dateFilter, customStartDate, customEndDate],
+    queryFn: async () => {
+      const params = getDateParams();
+      const response = await fetch(`/api/admin/user-analytics${params}`, { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch user analytics');
+      return response.json();
+    },
     enabled: isAuthenticated,
   });
 
@@ -70,6 +92,104 @@ export default function PlatformOwnerAnalytics() {
     enabled: isAuthenticated,
   });
   const [loading, setLoading] = useState(false);
+
+  // Export data as CSV
+  const exportToCSV = (data: any[], filename: string) => {
+    if (!data || data.length === 0) {
+      toast({
+        title: "No Data",
+        description: "No data available to export.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setExportLoading(true);
+    try {
+      const headers = Object.keys(data[0]);
+      const csvContent = [
+        headers.join(','),
+        ...data.map(row => 
+          headers.map(header => {
+            const value = row[header];
+            if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
+              return `"${value.replace(/"/g, '""')}"`;
+            }
+            return value ?? '';
+          }).join(',')
+        )
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `${filename}_${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+
+      toast({
+        title: "Export Complete",
+        description: `${filename} has been downloaded.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Export Failed",
+        description: "Failed to export data. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  // Export user analytics
+  const exportUserAnalytics = () => {
+    const data = userAnalytics?.recentActivity || [];
+    exportToCSV(data, 'user_analytics');
+  };
+
+  // Export revenue analytics
+  const exportRevenueAnalytics = () => {
+    const data = (revenueAnalytics as any)?.revenueData || [];
+    exportToCSV(data, 'revenue_analytics');
+  };
+
+  // Export all analytics summary
+  const exportAllAnalytics = () => {
+    const summary = [
+      {
+        metric: 'Total Users',
+        value: userAnalytics?.totalUsers || 0,
+        period: dateFilter,
+      },
+      {
+        metric: 'Authors',
+        value: userAnalytics?.authorCount || 0,
+        period: dateFilter,
+      },
+      {
+        metric: 'Readers',
+        value: userAnalytics?.readerCount || 0,
+        period: dateFilter,
+      },
+      {
+        metric: 'Monthly Revenue',
+        value: (revenueAnalytics as any)?.monthlyRecurringRevenue || 0,
+        period: dateFilter,
+      },
+      {
+        metric: 'Active Users',
+        value: advancedMetrics?.activeUsers || 0,
+        period: dateFilter,
+      },
+      {
+        metric: 'User Retention',
+        value: `${advancedMetrics?.userRetention || 0}%`,
+        period: dateFilter,
+      },
+    ];
+    exportToCSV(summary, 'analytics_summary');
+  };
 
   // Check if user is platform owner (admin)
   const isPlatformOwner = user?.isPlatformAdmin || user?.email === 'philip.a.oshea@gmail.com';
@@ -152,15 +272,87 @@ export default function PlatformOwnerAnalytics() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-8 max-w-7xl">
       <div className="mb-4 sm:mb-8">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold flex items-center gap-2">
-            <BarChart className="h-6 w-6 sm:h-8 sm:w-8" />
-            <span className="truncate">Platform Owner Analytics</span>
-          </h1>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold flex items-center gap-2">
+              <BarChart className="h-6 w-6 sm:h-8 sm:w-8" />
+              <span className="truncate">Platform Owner Analytics</span>
+            </h1>
+            <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1 sm:mt-2">
+              Comprehensive platform insights and admin management
+            </p>
+          </div>
+          
+          {/* Date Filters and Export Controls */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <Select value={dateFilter} onValueChange={setDateFilter}>
+                <SelectTrigger className="w-[140px] h-9">
+                  <SelectValue placeholder="Select period" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7d">Last 7 days</SelectItem>
+                  <SelectItem value="30d">Last 30 days</SelectItem>
+                  <SelectItem value="90d">Last 90 days</SelectItem>
+                  <SelectItem value="1y">Last year</SelectItem>
+                  <SelectItem value="custom">Custom range</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            {dateFilter === "custom" && (
+              <div className="flex items-center gap-2">
+                <Input
+                  type="date"
+                  value={customStartDate}
+                  onChange={(e) => setCustomStartDate(e.target.value)}
+                  className="w-[130px] h-9"
+                />
+                <span className="text-muted-foreground">to</span>
+                <Input
+                  type="date"
+                  value={customEndDate}
+                  onChange={(e) => setCustomEndDate(e.target.value)}
+                  className="w-[130px] h-9"
+                />
+              </div>
+            )}
+            
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={exportAllAnalytics}
+                disabled={exportLoading}
+                className="h-9"
+              >
+                <FileSpreadsheet className="h-4 w-4 mr-1" />
+                Export Summary
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={exportUserAnalytics}
+                disabled={exportLoading || !userAnalytics?.recentActivity?.length}
+                className="h-9"
+              >
+                <FileDown className="h-4 w-4 mr-1" />
+                User Data
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={exportRevenueAnalytics}
+                disabled={exportLoading || !(revenueAnalytics as any)?.revenueData?.length}
+                className="h-9"
+              >
+                <DollarSign className="h-4 w-4 mr-1" />
+                Revenue
+              </Button>
+            </div>
+          </div>
         </div>
-        <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1 sm:mt-2">
-          Comprehensive platform insights and admin management
-        </p>
       </div>
 
       <Tabs defaultValue="realtime" className="space-y-4 sm:space-y-6">

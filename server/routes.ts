@@ -13859,8 +13859,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
+      // Support date filtering
+      const { startDate, endDate, period } = req.query;
+      
       const analytics = await storage.getAllUsersAnalytics(1, 100);
-      res.json(analytics);
+      
+      // Filter recent activity by date range if provided
+      let filteredActivity = analytics.recentActivity || [];
+      if (startDate && endDate) {
+        const start = new Date(startDate as string);
+        const end = new Date(endDate as string);
+        filteredActivity = filteredActivity.filter((item: any) => {
+          const itemDate = new Date(item.date);
+          return itemDate >= start && itemDate <= end;
+        });
+      } else if (period) {
+        const now = new Date();
+        let periodStart = new Date();
+        switch (period) {
+          case '7d': periodStart.setDate(now.getDate() - 7); break;
+          case '30d': periodStart.setDate(now.getDate() - 30); break;
+          case '90d': periodStart.setDate(now.getDate() - 90); break;
+          case '1y': periodStart.setFullYear(now.getFullYear() - 1); break;
+          default: periodStart.setDate(now.getDate() - 30);
+        }
+        filteredActivity = filteredActivity.filter((item: any) => {
+          const itemDate = new Date(item.date);
+          return itemDate >= periodStart && itemDate <= now;
+        });
+      }
+
+      res.json({
+        ...analytics,
+        recentActivity: filteredActivity
+      });
     } catch (error) {
       console.error("Error fetching user analytics:", error);
       res.status(500).json({ message: "Failed to fetch user analytics" });
