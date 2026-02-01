@@ -6,6 +6,19 @@ import { useAuth } from "@/hooks/useAuth";
 import { hasAccess, getUserTier, getUpgradeInfo, TIER_NAMES, TIER_COLORS, TIER_ICONS, TIER_MESSAGES } from "@/lib/subscription-utils";
 import { Lock } from "lucide-react";
 
+interface NavItem {
+  path: string;
+  label: string;
+  desc: string;
+  priority?: 'high' | 'normal';
+}
+
+interface NavSection {
+  key: string;
+  label: string;
+  items: NavItem[];
+}
+
 export function UltraDeploymentSafeHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [forceRender, setForceRender] = useState(0);
@@ -14,11 +27,14 @@ export function UltraDeploymentSafeHeader() {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     home: true,
     reading: false,
-    author: false,
+    writing: false,
+    tools: false,
     'self-publishing': false,
     publishing: false,
     analytics: false,
     community: false,
+    family: false,
+    marketplace: false,
     vip: false,
     account: false
   });
@@ -55,7 +71,7 @@ export function UltraDeploymentSafeHeader() {
   };
 
   // FULL 12-SECTION NAVIGATION STRUCTURE - Desktop/Mobile Parity (85 items total)
-  const navigationSections = [
+  const navigationSections: NavSection[] = [
     {
       key: "home",
       label: "Home",
@@ -454,7 +470,7 @@ export function UltraDeploymentSafeHeader() {
                             }}
                             className={`w-full text-left p-2 rounded-md transition-colors group ${
                               hasAccessToFeature 
-                                ? (item as any).priority === 'high' 
+                                ? item.priority === 'high' 
                                   ? 'hover:bg-blue-50 dark:hover:bg-blue-900/30 bg-blue-25 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700' 
                                   : 'hover:bg-gray-50 dark:hover:bg-gray-800' 
                                 : 'opacity-50 cursor-not-allowed'
@@ -468,14 +484,14 @@ export function UltraDeploymentSafeHeader() {
                                 {!hasAccessToFeature && <Lock className="w-3 h-3 text-gray-400" />}
                                 <div className={`text-sm font-medium ${
                                   hasAccessToFeature 
-                                    ? (item as any).priority === 'high'
+                                    ? item.priority === 'high'
                                       ? 'text-blue-700 dark:text-blue-200 group-hover:text-blue-900 dark:group-hover:text-blue-100'
                                       : 'text-gray-700 dark:text-gray-100 group-hover:text-gray-900 dark:group-hover:text-white' 
                                     : 'text-gray-400'
                                 }`}>
                                   {item.label}
                                 </div>
-                                {(item as any).priority === 'high' && hasAccessToFeature && (
+                                {item.priority === 'high' && hasAccessToFeature && (
                                   <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-200">
                                     ⭐
                                   </span>
@@ -488,7 +504,7 @@ export function UltraDeploymentSafeHeader() {
                               )}
                             </div>
                             <div className={`text-xs mt-0.5 ${
-                              (item as any).priority === 'high' && hasAccessToFeature
+                              item.priority === 'high' && hasAccessToFeature
                                 ? 'text-blue-600 dark:text-blue-300 font-medium'
                                 : 'text-gray-600 dark:text-gray-200'
                             }`}>
