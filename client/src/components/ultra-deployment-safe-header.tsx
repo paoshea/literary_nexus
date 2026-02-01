@@ -1,10 +1,11 @@
 // DEPLOYMENT VERSION: 2025-06-15-v4 - Safari mobile navigation fix
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight, Target } from "lucide-react";
+import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight, Target, Sun, Moon } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { hasAccess, getUserTier, getUpgradeInfo, TIER_NAMES, TIER_COLORS, TIER_ICONS, TIER_MESSAGES } from "@/lib/subscription-utils";
 import { Lock } from "lucide-react";
+import { useEnhancedTheme } from "@/components/enhanced-theme-provider";
 
 interface NavItem {
   path: string;
@@ -24,6 +25,15 @@ export function UltraDeploymentSafeHeader() {
   const [forceRender, setForceRender] = useState(0);
   const [, setLocation] = useLocation(); // Proper wouter navigation
   const { user } = useAuth();
+  const { settings, updateSettings } = useEnhancedTheme();
+  
+  const toggleTheme = () => {
+    const isDarkMode = settings.baseTheme === 'blue-hour' || settings.baseTheme === 'dark' || settings.baseTheme === 'midnight';
+    const newTheme = isDarkMode ? 'light' : 'blue-hour';
+    updateSettings({ baseTheme: newTheme });
+  };
+  
+  const isDarkMode = settings.baseTheme === 'blue-hour' || settings.baseTheme === 'dark' || settings.baseTheme === 'midnight';
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     home: true,
     reading: false,
@@ -378,6 +388,13 @@ export function UltraDeploymentSafeHeader() {
 
           {/* Quick Access Buttons - Right Side */}
           <div className="flex items-center space-x-2">
+            <button 
+              onClick={toggleTheme}
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-600 dark:hover:text-gray-300 h-8 w-8 bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600"
+              title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             <button 
               onClick={() => navigateToPage("/search")}
               className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-gray-100 hover:text-gray-600 h-8 w-8 bg-gray-50 text-gray-600 border border-gray-200"

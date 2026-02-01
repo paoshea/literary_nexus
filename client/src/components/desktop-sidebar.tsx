@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/useAuth";
 import { hasAccess, isLocked, getUserTier, getUpgradeInfo } from "@/lib/subscription-utils";
-import { Lock } from "lucide-react";
+import { Lock, Sun, Moon } from "lucide-react";
+import { useEnhancedTheme } from "@/components/enhanced-theme-provider";
 import { 
   BookOpen, 
   PenTool, 
@@ -209,6 +210,15 @@ export function DesktopSidebar() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [isCollapsed, setIsCollapsed] = useState(false);
   const { user } = useAuth();
+  const { theme, setTheme } = useEnhancedTheme();
+  
+  // Check if current theme is a dark mode variant
+  const isDarkMode = theme === 'blue-hour' || theme === 'dark' || theme === 'midnight';
+  
+  const toggleTheme = () => {
+    // Toggle between light and blue-hour (the default dark theme)
+    setTheme(isDarkMode ? 'light' : 'blue-hour');
+  };
 
   // Initialize with all sections expanded for full functionality
   useEffect(() => {
@@ -264,14 +274,29 @@ export function DesktopSidebar() {
     }`}>
       <div className={`flex items-center justify-between border-b border-glass-border-light ${isCollapsed ? 'p-2' : 'p-4'}`}>
         {!isCollapsed && <span className="font-semibold">Navigation</span>}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={toggleSidebar}
-          className="h-8 w-8 p-0"
-        >
-          <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}`} />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleTheme}
+            className="h-8 w-8 p-0"
+            title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDarkMode ? (
+              <Sun className="h-4 w-4 text-amber-400" />
+            ) : (
+              <Moon className="h-4 w-4 text-slate-600" />
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleSidebar}
+            className="h-8 w-8 p-0"
+          >
+            <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}`} />
+          </Button>
+        </div>
       </div>
       <ScrollArea className="h-full">
         <div className={`space-y-1 ${isCollapsed ? 'p-2' : 'p-4'}`}>

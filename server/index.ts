@@ -113,6 +113,26 @@ app.use((req, res, next) => {
       });
     });
 
+    // Apply immediate database performance improvements BEFORE Vite setup
+    // so API routes are registered before catch-all Vite middleware
+    try {
+      console.log('🚀 Applying database performance optimizations...');
+      const { applyPerformanceIndexes } = await import('./performance-indexes');
+      const { setupDatabaseHealthAPI } = await import('./database-health-api');
+      
+      // Apply performance indexes
+      const indexResults = await applyPerformanceIndexes();
+      console.log(`✅ Database optimization complete: ${indexResults.applied} indexes applied`);
+      
+      // Setup health monitoring endpoints
+      setupDatabaseHealthAPI(app);
+      console.log('📊 Database health monitoring API configured');
+      
+    } catch (error) {
+      console.warn('Database optimization warning:', error);
+      // Don't fail server startup for optimization issues
+    }
+
     console.log('📦 Setting up static file serving...');
     
     // importantly only setup vite in development and after
@@ -140,25 +160,6 @@ app.use((req, res, next) => {
         // Fallback to development mode if no built assets
         await setupVite(app, server);
       }
-    }
-
-    // Apply immediate database performance improvements
-    try {
-      console.log('🚀 Applying database performance optimizations...');
-      const { applyPerformanceIndexes } = await import('./performance-indexes');
-      const { setupDatabaseHealthAPI } = await import('./database-health-api');
-      
-      // Apply performance indexes
-      const indexResults = await applyPerformanceIndexes();
-      console.log(`✅ Database optimization complete: ${indexResults.applied} indexes applied`);
-      
-      // Setup health monitoring endpoints
-      setupDatabaseHealthAPI(app);
-      console.log('📊 Database health monitoring API configured');
-      
-    } catch (error) {
-      console.warn('Database optimization warning:', error);
-      // Don't fail server startup for optimization issues
     }
 
     console.log('🌐 Starting server listener...');

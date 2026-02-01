@@ -11,16 +11,22 @@ import { motion } from "framer-motion";
 
 interface LeaderboardEntry {
   userId: string;
-  userName: string;
+  userName?: string;
   profileImageUrl?: string;
-  totalPoints: number;
-  totalContributions: number;
-  rank: number;
-  level: number;
-  levelTitle: string;
-  weeklyPoints: number;
-  monthlyPoints: number;
-  contributionBreakdown: {
+  totalPoints: number | string;
+  totalContributions?: number;
+  rank?: number;
+  level?: number;
+  levelTitle?: string;
+  weeklyPoints?: number;
+  monthlyPoints?: number;
+  user?: {
+    id: string;
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+  };
+  contributionBreakdown?: {
     chapters: number;
     reviews: number;
     edits: number;
@@ -28,6 +34,27 @@ interface LeaderboardEntry {
     feedback: number;
   };
 }
+
+const getDisplayName = (entry: LeaderboardEntry): string => {
+  if (entry.userName) return entry.userName;
+  if (entry.user?.firstName || entry.user?.lastName) {
+    return `${entry.user?.firstName || ''} ${entry.user?.lastName || ''}`.trim();
+  }
+  return 'Anonymous';
+};
+
+const getPoints = (entry: LeaderboardEntry): number => {
+  return typeof entry.totalPoints === 'string' ? parseInt(entry.totalPoints, 10) : entry.totalPoints;
+};
+
+const getLevel = (points: number): { level: number; title: string } => {
+  if (points >= 1000) return { level: 10, title: 'Grand Master' };
+  if (points >= 500) return { level: 8, title: 'Master Collaborator' };
+  if (points >= 250) return { level: 6, title: 'Expert Writer' };
+  if (points >= 100) return { level: 4, title: 'Active Contributor' };
+  if (points >= 50) return { level: 2, title: 'Rising Star' };
+  return { level: 1, title: 'Newcomer' };
+};
 
 interface TeamStats {
   teamName: string;
@@ -135,11 +162,11 @@ export default function CollaborationLeaderboard() {
                   </div>
                   <Avatar className="h-20 w-20 mx-auto mb-4 border-4 border-white">
                     <AvatarImage src={leaderboard[1]?.profileImageUrl} />
-                    <AvatarFallback>{leaderboard[1]?.userName?.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback>{getDisplayName(leaderboard[1])?.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <h3 className="text-xl font-bold mb-2">{leaderboard[1]?.userName}</h3>
-                  <p className="text-sm opacity-90 mb-2">{leaderboard[1]?.levelTitle}</p>
-                  <div className="text-2xl font-bold">{leaderboard[1]?.totalPoints.toLocaleString()}</div>
+                  <h3 className="text-xl font-bold mb-2">{getDisplayName(leaderboard[1])}</h3>
+                  <p className="text-sm opacity-90 mb-2">{leaderboard[1]?.levelTitle || getLevel(getPoints(leaderboard[1])).title}</p>
+                  <div className="text-2xl font-bold">{getPoints(leaderboard[1]).toLocaleString()}</div>
                   <p className="text-sm opacity-75">points</p>
                 </CardContent>
               </Card>
@@ -159,11 +186,11 @@ export default function CollaborationLeaderboard() {
                   </div>
                   <Avatar className="h-24 w-24 mx-auto mb-4 border-4 border-white">
                     <AvatarImage src={leaderboard[0]?.profileImageUrl} />
-                    <AvatarFallback>{leaderboard[0]?.userName?.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback>{getDisplayName(leaderboard[0])?.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <h3 className="text-2xl font-bold mb-2">{leaderboard[0]?.userName}</h3>
-                  <p className="text-sm opacity-90 mb-2">{leaderboard[0]?.levelTitle}</p>
-                  <div className="text-3xl font-bold">{leaderboard[0]?.totalPoints.toLocaleString()}</div>
+                  <h3 className="text-2xl font-bold mb-2">{getDisplayName(leaderboard[0])}</h3>
+                  <p className="text-sm opacity-90 mb-2">{leaderboard[0]?.levelTitle || getLevel(getPoints(leaderboard[0])).title}</p>
+                  <div className="text-3xl font-bold">{getPoints(leaderboard[0]).toLocaleString()}</div>
                   <p className="text-sm opacity-75">points</p>
                 </CardContent>
               </Card>
@@ -183,11 +210,11 @@ export default function CollaborationLeaderboard() {
                   </div>
                   <Avatar className="h-20 w-20 mx-auto mb-4 border-4 border-white">
                     <AvatarImage src={leaderboard[2]?.profileImageUrl} />
-                    <AvatarFallback>{leaderboard[2]?.userName?.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback>{leaderboard[2] ? getDisplayName(leaderboard[2])?.slice(0, 2).toUpperCase() : 'NA'}</AvatarFallback>
                   </Avatar>
-                  <h3 className="text-xl font-bold mb-2">{leaderboard[2]?.userName}</h3>
-                  <p className="text-sm opacity-90 mb-2">{leaderboard[2]?.levelTitle}</p>
-                  <div className="text-2xl font-bold">{leaderboard[2]?.totalPoints.toLocaleString()}</div>
+                  <h3 className="text-xl font-bold mb-2">{leaderboard[2] ? getDisplayName(leaderboard[2]) : 'TBD'}</h3>
+                  <p className="text-sm opacity-90 mb-2">{leaderboard[2]?.levelTitle || (leaderboard[2] ? getLevel(getPoints(leaderboard[2])).title : 'Pending')}</p>
+                  <div className="text-2xl font-bold">{leaderboard[2] ? getPoints(leaderboard[2]).toLocaleString() : '0'}</div>
                   <p className="text-sm opacity-75">points</p>
                 </CardContent>
               </Card>
@@ -219,35 +246,35 @@ export default function CollaborationLeaderboard() {
                   >
                     <div className="flex items-center space-x-4">
                       <div className="w-8 flex justify-center">
-                        {getRankIcon(entry.rank)}
+                        {getRankIcon(entry.rank || (index + 4))}
                       </div>
                       <Avatar className="h-12 w-12">
                         <AvatarImage src={entry.profileImageUrl} />
-                        <AvatarFallback>{entry.userName?.slice(0, 2).toUpperCase()}</AvatarFallback>
+                        <AvatarFallback>{getDisplayName(entry)?.slice(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
                       <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white">{entry.userName}</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-300">{entry.levelTitle}</p>
+                        <h4 className="font-semibold text-gray-900 dark:text-white">{getDisplayName(entry)}</h4>
+                        <p className="text-sm text-gray-600 dark:text-gray-300">{entry.levelTitle || getLevel(getPoints(entry)).title}</p>
                       </div>
                     </div>
 
                     <div className="flex items-center space-x-6">
                       <div className="text-center">
                         <div className="text-lg font-bold text-gray-900 dark:text-white">
-                          {entry.totalPoints.toLocaleString()}
+                          {getPoints(entry).toLocaleString()}
                         </div>
                         <p className="text-xs text-gray-500">points</p>
                       </div>
                       
                       <div className="text-center">
                         <div className="text-lg font-bold text-gray-900 dark:text-white">
-                          {entry.totalContributions}
+                          {entry.totalContributions || 0}
                         </div>
                         <p className="text-xs text-gray-500">contributions</p>
                       </div>
 
-                      <Badge className={`${getLevelColor(entry.level)} text-white`}>
-                        Level {entry.level}
+                      <Badge className={`${getLevelColor(entry.level || getLevel(getPoints(entry)).level)} text-white`}>
+                        Level {entry.level || getLevel(getPoints(entry)).level}
                       </Badge>
                     </div>
                   </motion.div>
