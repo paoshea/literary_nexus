@@ -118,156 +118,170 @@ export default function RealTimeAnalytics() {
   const isSelfPublisher = subscriptionTier === 'self_publisher';
 
   return (
-    <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-8 max-w-7xl">
-      <div className="mb-4 sm:mb-8">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold flex items-center gap-2">
-            <Activity className="h-6 w-6 sm:h-8 sm:w-8" />
-            <span className="truncate">Real-Time Analytics</span>
-          </h1>
+    <div className="min-h-screen bg-literary px-4 sm:px-6 py-4 sm:py-8 pt-20 sm:pt-16">
+      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
+        {/* Enhanced Header with Literary Glassmorphic Styling */}
+        <div className="glass-card p-6 sm:p-8 content-reveal">
+          <div className="flex flex-col space-y-4 lg:flex-row lg:justify-between lg:items-center lg:space-y-0">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="glass-widget p-2 rounded-lg">
+                  <Activity className="h-6 w-6 text-amber-600" />
+                </div>
+                <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-primary-amber">
+                  Real-Time Analytics
+                </h1>
+              </div>
+              <p className="font-body text-sm sm:text-base text-text-primary/70 max-w-2xl">
+                Live dashboard updates powered by WebSocket technology with AI-driven insights
+              </p>
+            </div>
+          </div>
         </div>
-        <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1 sm:mt-2">
-          Live dashboard updates powered by WebSocket technology
-        </p>
-      </div>
 
-      {/* Live Connection Status */}
-      <div className="mb-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              WebSocket Live Streaming
-              {isConnected ? (
-                <Wifi className="h-4 w-4 text-green-500" />
-              ) : (
-                <WifiOff className="h-4 w-4 text-red-500" />
-              )}
-            </CardTitle>
-            <div className="flex gap-2">
+        {/* Live Connection Status with Glass Styling */}
+        <div className="glass-widget p-6 content-reveal">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="glass-widget-icon p-2 rounded-lg bg-blue-50/50">
+                {isConnected ? (
+                  <Wifi className="h-5 w-5 text-green-500" />
+                ) : (
+                  <WifiOff className="h-5 w-5 text-red-500" />
+                )}
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-semibold text-primary-amber">WebSocket Live Streaming</h3>
+                <p className="font-body text-sm text-text-primary/60">Real-time ML processing pipeline with live data streaming</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
               <Badge 
                 variant={connectionStatus === 'connected' ? 'default' : 'secondary'}
-                className="text-xs"
+                className="glass-badge"
               >
                 {connectionStatus}
               </Badge>
               <Button
                 size="sm"
-                variant="outline"
                 onClick={isConnected ? disconnectWebSocket : connectWebSocket}
-                className="text-xs"
+                className="glass-button touch-target"
               >
                 {isConnected ? 'Disconnect' : 'Connect'}
               </Button>
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-xs text-muted-foreground mb-2">
-              Real-time ML processing pipeline with live data streaming
+          </div>
+          {(mlProcessingStatus || liveMetrics) && (
+            <div className="mt-4 pt-4 border-t border-amber-200/20 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {mlProcessingStatus && (
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-green-500 shimmer-loading"></div>
+                  <span className="font-body text-sm text-text-primary/70">
+                    Processing: {mlProcessingStatus.stage || 'Initializing'} - {mlProcessingStatus.progress || 0}%
+                  </span>
+                </div>
+              )}
+              {liveMetrics && (
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-blue-500 shimmer-loading"></div>
+                  <span className="font-body text-sm text-text-primary/70">
+                    Live: {liveMetrics.activeUsers || 0} users, {liveMetrics.dataPoints || 0} data points
+                  </span>
+                </div>
+              )}
             </div>
-            {mlProcessingStatus && (
-              <div className="text-xs">
-                <span className="text-green-600">Processing: </span>
-                {mlProcessingStatus.stage || 'Initializing'} - {mlProcessingStatus.progress || 0}%
+          )}
+        </div>
+
+        {/* Enhanced Feature Overview with Glassmorphic Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
+          <div className="glass-widget p-5 content-reveal hover:glass-hover-effect transition-all duration-300">
+            <div className="flex items-center justify-between mb-3">
+              <div className="glass-widget-icon p-2 rounded-lg bg-yellow-50/50">
+                <Zap className="h-4 w-4 text-yellow-600" />
               </div>
-            )}
-            {liveMetrics && (
-              <div className="text-xs mt-1">
-                <span className="text-blue-600">Live Metrics: </span>
-                {liveMetrics.activeUsers || 0} users, {liveMetrics.dataPoints || 0} data points
+              <Badge variant="secondary" className="glass-badge text-xs">New</Badge>
+            </div>
+            <h4 className="font-display text-sm font-semibold text-primary-amber mb-2">Enhanced Live Streaming</h4>
+            <p className="font-body text-xs text-text-primary/60">
+              AI-powered real-time analytics with ML processing pipeline
+            </p>
+          </div>
+
+          <div className="glass-widget p-5 content-reveal hover:glass-hover-effect transition-all duration-300">
+            <div className="flex items-center justify-between mb-3">
+              <div className="glass-widget-icon p-2 rounded-lg bg-blue-50/50">
+                <Globe className="h-4 w-4 text-blue-600" />
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Enhanced Feature Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Enhanced Live Streaming</CardTitle>
-            <Zap className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xs text-muted-foreground">
-              AI-powered real-time analytics with ML processing pipeline and 5-second updates
+              <Badge variant="secondary" className="glass-badge text-xs">AI</Badge>
             </div>
-            <Badge variant="outline" className="mt-2 text-xs">NEW: ML Integration</Badge>
-          </CardContent>
-        </Card>
+            <h4 className="font-display text-sm font-semibold text-primary-amber mb-2">Predictive Insights</h4>
+            <p className="font-body text-xs text-text-primary/60">
+              Live forecasting with confidence scoring
+            </p>
+          </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Predictive Insights</CardTitle>
-            <Globe className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xs text-muted-foreground">
-              Live forecasting using enhanced predictive analytics service with confidence scoring
+          <div className="glass-widget p-5 content-reveal hover:glass-hover-effect transition-all duration-300">
+            <div className="flex items-center justify-between mb-3">
+              <div className="glass-widget-icon p-2 rounded-lg bg-green-50/50">
+                <Server className="h-4 w-4 text-green-600" />
+              </div>
+              <Badge variant="secondary" className="glass-badge text-xs">Live</Badge>
             </div>
-            <Badge variant="outline" className="mt-2 text-xs">AI-Powered</Badge>
-          </CardContent>
-        </Card>
+            <h4 className="font-display text-sm font-semibold text-primary-amber mb-2">System Intelligence</h4>
+            <p className="font-body text-xs text-text-primary/60">
+              Real-time system health monitoring
+            </p>
+          </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">System Intelligence</CardTitle>
-            <Server className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xs text-muted-foreground">
-              Real-time system health monitoring with performance optimization insights
+          <div className="glass-widget p-5 content-reveal hover:glass-hover-effect transition-all duration-300">
+            <div className="flex items-center justify-between mb-3">
+              <div className="glass-widget-icon p-2 rounded-lg bg-purple-50/50">
+                <Users className="h-4 w-4 text-purple-600" />
+              </div>
             </div>
-            <Badge variant="outline" className="mt-2 text-xs">Live Monitoring</Badge>
-          </CardContent>
-        </Card>
+            <h4 className="font-display text-sm font-semibold text-primary-amber mb-2">Role-Based Analytics</h4>
+            <p className="font-body text-xs text-text-primary/60">
+              Personalized dashboards for all roles
+            </p>
+          </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Role-Based Analytics</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xs text-muted-foreground">
-              Personalized dashboards for Platform Owners, Publishers, Self-Publishers, Authors, and Readers
+          <div className="glass-widget p-5 content-reveal hover:glass-hover-effect transition-all duration-300">
+            <div className="flex items-center justify-between mb-3">
+              <div className="glass-widget-icon p-2 rounded-lg bg-amber-50/50">
+                <TrendingUp className="h-4 w-4 text-amber-600" />
+              </div>
             </div>
-          </CardContent>
-        </Card>
+            <h4 className="font-display text-sm font-semibold text-primary-amber mb-2">Competitive Edge</h4>
+            <p className="font-body text-xs text-text-primary/60">
+              Advanced analytics for premium tiers
+            </p>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Competitive Edge</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xs text-muted-foreground">
-              Advanced real-time analytics for premium subscription tiers
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Tabs defaultValue={isPlatformOwner ? "platform" : isPublisher ? "publisher" : isSelfPublisher ? "self-publisher" : isAuthor ? "author" : "reader"} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto">
+        {/* Enhanced Tabs with Glassmorphic Styling */}
+        <Tabs defaultValue={isPlatformOwner ? "platform" : isPublisher ? "publisher" : isSelfPublisher ? "self-publisher" : isAuthor ? "author" : "reader"} className="space-y-6 sm:space-y-8">
+          <TabsList className="glass-card grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto p-1">
           {isPlatformOwner && (
-            <TabsTrigger value="platform" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
+            <TabsTrigger value="platform" className="glass-button font-body text-xs sm:text-sm px-2 sm:px-4 py-3 touch-target">
               Platform Owner
             </TabsTrigger>
           )}
           {(isPublisher || isPlatformOwner) && (
-            <TabsTrigger value="publisher" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
-              Publisher Analytics
+            <TabsTrigger value="publisher" className="glass-button font-body text-xs sm:text-sm px-2 sm:px-4 py-3 touch-target">
+              Publisher
             </TabsTrigger>
           )}
           {(isSelfPublisher || isPlatformOwner || isPublisher) && (
-            <TabsTrigger value="self-publisher" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
+            <TabsTrigger value="self-publisher" className="glass-button font-body text-xs sm:text-sm px-2 sm:px-4 py-3 touch-target">
               Self-Publisher
             </TabsTrigger>
           )}
-          <TabsTrigger value="author" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
-            Author Analytics
+          <TabsTrigger value="author" className="glass-button font-body text-xs sm:text-sm px-2 sm:px-4 py-3 touch-target">
+            Author
           </TabsTrigger>
-          <TabsTrigger value="reader" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
-            Reader Analytics
+          <TabsTrigger value="reader" className="glass-button font-body text-xs sm:text-sm px-2 sm:px-4 py-3 touch-target">
+            Reader
           </TabsTrigger>
         </TabsList>
 
@@ -430,6 +444,7 @@ export default function RealTimeAnalytics() {
           </div>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

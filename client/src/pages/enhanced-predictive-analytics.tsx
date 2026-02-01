@@ -115,10 +115,6 @@ export default function EnhancedPredictiveAnalytics() {
     enabled: isAuthenticated,
   });
 
-  // Debug logging
-  console.log('Enhanced Predictive Analytics - Models Data:', modelsData);
-  console.log('Enhanced Predictive Analytics - Models Loading:', modelsLoading);
-  console.log('Enhanced Predictive Analytics - Is Authenticated:', isAuthenticated);
 
   // Fetch model performance data
   const { data: performanceData, isLoading: performanceLoading } = useQuery<PerformanceData>({
@@ -135,8 +131,6 @@ export default function EnhancedPredictiveAnalytics() {
   // Enhanced prediction mutation
   const enhancedPredictionMutation = useMutation({
     mutationFn: async (params: { type: string; timeframe: string }) => {
-      console.log('Generating prediction with params:', params);
-
       try {
         const response = await fetch('/api/predictive-analytics/generate', {
           method: 'POST',
@@ -154,20 +148,16 @@ export default function EnhancedPredictiveAnalytics() {
         }
 
         const data = await response.json();
-        console.log('Prediction response received:', data);
         return data;
       } catch (error) {
-        console.error('Request failed:', error);
         throw error;
       }
     },
     onSuccess: (data) => {
-      console.log('Prediction response received:', data);
       if (data && data.type && data.prediction) {
         setEnhancedPrediction(data);
         toast({ title: "Forecast Generated", description: "AI-powered prediction completed successfully with comprehensive insights." });
       } else {
-        console.error('Invalid prediction data structure:', data);
         toast({ title: "Generation Failed", description: "Received invalid prediction data. Please try again.", variant: "destructive" });
       }
     },
@@ -190,7 +180,6 @@ export default function EnhancedPredictiveAnalytics() {
       });
 
       const result = await response.json();
-      console.log('Seeding response:', response.status, result);
 
       if (!response.ok) {
         throw new Error(result.message || `HTTP error! status: ${response.status}`);
@@ -198,8 +187,7 @@ export default function EnhancedPredictiveAnalytics() {
 
       return result;
     },
-    onSuccess: (data) => {
-      console.log('Seeding successful:', data);
+    onSuccess: () => {
       toast({ 
         title: "Analytics data seeded", 
         description: "Successfully generated comprehensive platform analytics data with 450 users, 1,247 books, and $18,750 revenue metrics." 
@@ -223,7 +211,6 @@ export default function EnhancedPredictiveAnalytics() {
   // Load enhanced prediction on component mount
   useEffect(() => {
     if (isAuthenticated && selectedModel === 'enhanced' && !enhancedPrediction && !enhancedPredictionMutation.isPending) {
-      console.log('Auto-generating prediction:', { selectedMetric, selectedTimeframe });
       const timer = setTimeout(() => {
         enhancedPredictionMutation.mutate({
           type: selectedMetric,
@@ -268,100 +255,113 @@ export default function EnhancedPredictiveAnalytics() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4">
-        <div className="text-center sm:text-left">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">Predictive Analytics</h1>
-          <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1">
-            AI-powered machine learning forecasting with comprehensive validation
-          </p>
+    <div className="min-h-screen bg-literary px-4 sm:px-6 py-4 sm:py-8 pt-20 sm:pt-16">
+      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
+        {/* Enhanced Header with Literary Glassmorphic Styling */}
+        <div className="glass-card p-6 sm:p-8 content-reveal">
+          <div className="flex flex-col space-y-4 lg:flex-row lg:justify-between lg:items-center lg:space-y-0">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="glass-widget p-2 rounded-lg">
+                  <Brain className="h-6 w-6 text-amber-600" />
+                </div>
+                <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-primary-amber">
+                  Predictive Analytics Module
+                </h1>
+              </div>
+              <p className="font-body text-sm sm:text-base text-text-primary/70 max-w-2xl">
+                AI-powered machine learning forecasting with comprehensive validation and ensemble predictions
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Controls - Mobile First Design */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-          <Select value={selectedModel} onValueChange={setSelectedModel}>
-            <SelectTrigger className="h-9 text-xs sm:text-sm">
-              <SelectValue placeholder="Select model" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="enhanced">Enhanced ML</SelectItem>
-              <SelectItem value="simple">Simple Analytics</SelectItem>
-            </SelectContent>
-          </Select>
+        {/* Controls - Mobile First Design with Glass Styling */}
+        <div className="glass-widget p-4 content-reveal">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <Select value={selectedModel} onValueChange={setSelectedModel}>
+              <SelectTrigger className="glass-input h-10 text-xs sm:text-sm touch-target">
+                <SelectValue placeholder="Select model" />
+              </SelectTrigger>
+              <SelectContent className="glass-card border-amber-200/30">
+                <SelectItem value="enhanced">Enhanced ML</SelectItem>
+                <SelectItem value="simple">Simple Analytics</SelectItem>
+              </SelectContent>
+            </Select>
 
-          <Select value={selectedMetric} onValueChange={setSelectedMetric}>
-            <SelectTrigger className="h-9 text-xs sm:text-sm">
-              <SelectValue placeholder="Select metric" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="revenue">Revenue Forecast</SelectItem>
-              <SelectItem value="users">User Growth</SelectItem>
+            <Select value={selectedMetric} onValueChange={setSelectedMetric}>
+              <SelectTrigger className="glass-input h-10 text-xs sm:text-sm touch-target">
+                <SelectValue placeholder="Select metric" />
+              </SelectTrigger>
+              <SelectContent className="glass-card border-amber-200/30">
+                <SelectItem value="revenue">Revenue Forecast</SelectItem>
+                <SelectItem value="users">User Growth</SelectItem>
               <SelectItem value="engagement">Engagement Metrics</SelectItem>
               <SelectItem value="churn">Churn Prediction</SelectItem>
               <SelectItem value="ltv">Customer LTV</SelectItem>
             </SelectContent>
           </Select>
 
-          <Select value={selectedTimeframe} onValueChange={setSelectedTimeframe}>
-            <SelectTrigger className="h-9 text-xs sm:text-sm">
-              <SelectValue placeholder="Select timeframe" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="1week">1 Week</SelectItem>
-              <SelectItem value="1month">1 Month</SelectItem>
-              <SelectItem value="3months">3 Months</SelectItem>
-              <SelectItem value="6months">6 Months</SelectItem>
-              <SelectItem value="1year">1 Year</SelectItem>
-            </SelectContent>
-          </Select>
+            <Select value={selectedTimeframe} onValueChange={setSelectedTimeframe}>
+              <SelectTrigger className="glass-input h-10 text-xs sm:text-sm touch-target">
+                <SelectValue placeholder="Select timeframe" />
+              </SelectTrigger>
+              <SelectContent className="glass-card border-amber-200/30">
+                <SelectItem value="1week">1 Week</SelectItem>
+                <SelectItem value="1month">1 Month</SelectItem>
+                <SelectItem value="3months">3 Months</SelectItem>
+                <SelectItem value="6months">6 Months</SelectItem>
+                <SelectItem value="1year">1 Year</SelectItem>
+              </SelectContent>
+            </Select>
 
-          <Button 
-            className="h-9 text-xs sm:text-sm"
-            onClick={() => {
-              if (selectedModel === 'enhanced') {
-                enhancedPredictionMutation.mutate({ type: selectedMetric, timeframe: selectedTimeframe });
-              } else {
-                queryClient.invalidateQueries({ queryKey: ['/api/predictive-analytics'] });
-              }
-            }}
-            disabled={analyticsLoading || enhancedPredictionMutation.isPending}
-          >
-            <Brain className="w-4 h-4 mr-2" />
-            {enhancedPredictionMutation.isPending ? 'Generating...' : 'Generate Forecast'}
-          </Button>
+            <Button 
+              className="glass-button h-10 text-xs sm:text-sm touch-target"
+              onClick={() => {
+                if (selectedModel === 'enhanced') {
+                  enhancedPredictionMutation.mutate({ type: selectedMetric, timeframe: selectedTimeframe });
+                } else {
+                  queryClient.invalidateQueries({ queryKey: ['/api/predictive-analytics'] });
+                }
+              }}
+              disabled={analyticsLoading || enhancedPredictionMutation.isPending}
+            >
+              <Brain className="w-4 h-4 mr-2" />
+              {enhancedPredictionMutation.isPending ? 'Generating...' : 'Generate Forecast'}
+            </Button>
 
-          <Button 
-            className="h-9 text-xs sm:text-sm"
-            onClick={() => seedDataMutation.mutate()}
-            disabled={seedDataMutation.isPending}
-            variant="outline"
-          >
-            <Database className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-            <span className="hidden sm:inline">{seedDataMutation.isPending ? 'Seeding...' : 'Seed Test Data'}</span>
-            <span className="sm:hidden">{seedDataMutation.isPending ? 'Seeding...' : 'Seed'}</span>
-          </Button>
+            <Button 
+              className="glass-button h-10 text-xs sm:text-sm touch-target"
+              onClick={() => seedDataMutation.mutate()}
+              disabled={seedDataMutation.isPending}
+              variant="outline"
+            >
+              <Database className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+              <span className="hidden sm:inline">{seedDataMutation.isPending ? 'Seeding...' : 'Seed Test Data'}</span>
+              <span className="sm:hidden">{seedDataMutation.isPending ? 'Seeding...' : 'Seed'}</span>
+            </Button>
+          </div>
         </div>
-      </div>
 
-      <Tabs defaultValue="predictions" className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-5 h-11 sm:h-10">
-          <TabsTrigger value="predictions" className="text-xs sm:text-sm">
-            Predictions
-          </TabsTrigger>
-          <TabsTrigger value="ml-insights" className="text-xs sm:text-sm">
-            ML Insights
-          </TabsTrigger>
-          <TabsTrigger value="validation" className="text-xs sm:text-sm">
-            Validation
-          </TabsTrigger>
-          <TabsTrigger value="models" className="text-xs sm:text-sm">
-            Models
-          </TabsTrigger>
-          <TabsTrigger value="trends" className="text-xs sm:text-sm">
-            Trends
-          </TabsTrigger>
-        </TabsList>
+        {/* Enhanced Tabs with Glassmorphic Styling */}
+        <Tabs defaultValue="predictions" className="space-y-6 sm:space-y-8">
+          <TabsList className="glass-card grid w-full grid-cols-5 h-auto p-1">
+            <TabsTrigger value="predictions" className="glass-button font-body text-xs sm:text-sm px-2 sm:px-4 py-3 touch-target">
+              Predictions
+            </TabsTrigger>
+            <TabsTrigger value="ml-insights" className="glass-button font-body text-xs sm:text-sm px-2 sm:px-4 py-3 touch-target">
+              ML Insights
+            </TabsTrigger>
+            <TabsTrigger value="validation" className="glass-button font-body text-xs sm:text-sm px-2 sm:px-4 py-3 touch-target">
+              Validation
+            </TabsTrigger>
+            <TabsTrigger value="models" className="glass-button font-body text-xs sm:text-sm px-2 sm:px-4 py-3 touch-target">
+              Models
+            </TabsTrigger>
+            <TabsTrigger value="trends" className="glass-button font-body text-xs sm:text-sm px-2 sm:px-4 py-3 touch-target">
+              Trends
+            </TabsTrigger>
+          </TabsList>
 
         <TabsContent value="predictions" className="space-y-4 sm:space-y-6">
           {enhancedPredictionMutation.isPending && (
@@ -398,107 +398,97 @@ export default function EnhancedPredictiveAnalytics() {
           )}
 
           {selectedModel === 'enhanced' && enhancedPrediction ? (
-            <div className="space-y-6">
-              {/* Enhanced Prediction Overview */}
+            <div className="space-y-6 sm:space-y-8">
+              {/* Enhanced Prediction Overview with Glassmorphic Cards */}
               <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">ML Prediction</CardTitle>
-                      <Sparkles className="w-5 h-5 text-blue-600" />
+                <div className="glass-widget p-6 content-reveal hover:glass-hover-effect transition-all duration-300">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="glass-widget-icon p-2 rounded-lg bg-blue-50/50">
+                      <Sparkles className="h-5 w-5 text-blue-600" />
                     </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="text-2xl font-bold text-blue-600">
-                        {selectedMetric === 'revenue' ? '$' : ''}
-                        {enhancedPrediction.prediction?.value?.toLocaleString() || 'N/A'}
-                        {selectedMetric === 'users' ? ' users' : selectedMetric === 'revenue' ? '' : ` ${selectedMetric}`}
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <TrendingUp className="w-4 h-4 text-blue-600" />
-                        <span className="text-sm text-muted-foreground">
-                          {enhancedPrediction.prediction?.seasonality?.trend} trend
-                        </span>
-                      </div>
-                      <Progress value={(enhancedPrediction.confidence?.overall || 0) * 100} className="w-full" />
-                      <div className="text-xs text-muted-foreground">
-                        {Math.round((enhancedPrediction.confidence?.overall || 0) * 100)}% confidence
-                      </div>
+                    <Badge variant="secondary" className="glass-badge">ML</Badge>
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-display text-lg font-semibold text-primary-amber">ML Prediction</h3>
+                    <div className="text-3xl font-bold text-text-primary">
+                      {selectedMetric === 'revenue' ? '$' : ''}
+                      {enhancedPrediction.prediction?.value?.toLocaleString() || 'N/A'}
+                      {selectedMetric === 'users' ? ' users' : selectedMetric === 'revenue' ? '' : ''}
                     </div>
-                  </CardContent>
-                </Card>
+                    <div className="flex items-center space-x-2 pt-1">
+                      <TrendingUp className="w-4 h-4 text-blue-600" />
+                      <span className="font-body text-sm text-text-primary/60">
+                        {enhancedPrediction.prediction?.seasonality?.trend} trend
+                      </span>
+                    </div>
+                    <Progress value={(enhancedPrediction.confidence?.overall || 0) * 100} className="w-full mt-2" />
+                    <div className="text-xs text-text-primary/50">
+                      {Math.round((enhancedPrediction.confidence?.overall || 0) * 100)}% confidence
+                    </div>
+                  </div>
+                </div>
 
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">Historical Accuracy</CardTitle>
-                      <Award className="w-5 h-5 text-green-600" />
+                <div className="glass-widget p-6 content-reveal hover:glass-hover-effect transition-all duration-300">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="glass-widget-icon p-2 rounded-lg bg-green-50/50">
+                      <Award className="h-5 w-5 text-green-600" />
                     </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="text-2xl font-bold text-green-600">
-                        {Math.round((enhancedPrediction.historicalValidation?.averageAccuracy || 0) * 100)}%
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <CheckCircle className="w-4 h-4 text-green-600" />
-                        <span className="text-sm text-muted-foreground">
-                          Avg accuracy
-                        </span>
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        Based on {enhancedPrediction.historicalValidation?.validationHistory?.length || 0} predictions
-                      </div>
+                    <Badge variant="secondary" className="glass-badge">Accuracy</Badge>
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-display text-lg font-semibold text-primary-amber">Historical Accuracy</h3>
+                    <div className="text-3xl font-bold text-text-primary">
+                      {Math.round((enhancedPrediction.historicalValidation?.averageAccuracy || 0) * 100)}%
                     </div>
-                  </CardContent>
-                </Card>
+                    <div className="flex items-center space-x-2 pt-1">
+                      <CheckCircle className="w-4 h-4 text-green-600" />
+                      <span className="font-body text-sm text-text-primary/60">Avg accuracy</span>
+                    </div>
+                    <div className="text-xs text-text-primary/50">
+                      Based on {enhancedPrediction.historicalValidation?.validationHistory?.length || 0} predictions
+                    </div>
+                  </div>
+                </div>
 
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">Model Reliability</CardTitle>
-                      <Shield className="w-5 h-5 text-purple-600" />
+                <div className="glass-widget p-6 content-reveal hover:glass-hover-effect transition-all duration-300">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="glass-widget-icon p-2 rounded-lg bg-purple-50/50">
+                      <Shield className="h-5 w-5 text-purple-600" />
                     </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="text-2xl font-bold text-purple-600">
-                        {Math.round((enhancedPrediction.historicalValidation?.modelReliability || 0) * 100)}%
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Cpu className="w-4 h-4 text-purple-600" />
-                        <span className="text-sm text-muted-foreground">
-                          Model strength
-                        </span>
-                      </div>
-                      <Progress value={(enhancedPrediction.historicalValidation?.modelReliability || 0) * 100} className="w-full" />
+                    <Badge variant="secondary" className="glass-badge">Reliability</Badge>
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-display text-lg font-semibold text-primary-amber">Model Reliability</h3>
+                    <div className="text-3xl font-bold text-text-primary">
+                      {Math.round((enhancedPrediction.historicalValidation?.modelReliability || 0) * 100)}%
                     </div>
-                  </CardContent>
-                </Card>
+                    <div className="flex items-center space-x-2 pt-1">
+                      <Cpu className="w-4 h-4 text-purple-600" />
+                      <span className="font-body text-sm text-text-primary/60">Model strength</span>
+                    </div>
+                    <Progress value={(enhancedPrediction.historicalValidation?.modelReliability || 0) * 100} className="w-full mt-2" />
+                  </div>
+                </div>
 
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">Data Quality</CardTitle>
-                      <Database className="w-5 h-5 text-orange-600" />
+                <div className="glass-widget p-6 content-reveal hover:glass-hover-effect transition-all duration-300">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="glass-widget-icon p-2 rounded-lg bg-orange-50/50">
+                      <Database className="h-5 w-5 text-orange-600" />
                     </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="text-2xl font-bold text-orange-600">
-                        {Math.round((enhancedPrediction.confidence?.dataQuality || 0) * 100)}%
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Activity className="w-4 h-4 text-orange-600" />
-                        <span className="text-sm text-muted-foreground">
-                          Training data
-                        </span>
-                      </div>
-                      <Progress value={(enhancedPrediction.confidence?.dataQuality || 0) * 100} className="w-full" />
+                    <Badge variant="secondary" className="glass-badge">Quality</Badge>
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-display text-lg font-semibold text-primary-amber">Data Quality</h3>
+                    <div className="text-3xl font-bold text-text-primary">
+                      {Math.round((enhancedPrediction.confidence?.dataQuality || 0) * 100)}%
                     </div>
-                  </CardContent>
-                </Card>
+                    <div className="flex items-center space-x-2 pt-1">
+                      <Activity className="w-4 h-4 text-orange-600" />
+                      <span className="font-body text-sm text-text-primary/60">Training data</span>
+                    </div>
+                    <Progress value={(enhancedPrediction.confidence?.dataQuality || 0) * 100} className="w-full mt-2" />
+                  </div>
+                </div>
               </div>
 
               {/* Prediction Factors */}
@@ -1096,8 +1086,9 @@ export default function EnhancedPredictiveAnalytics() {
               </CardContent>
             </Card>
           )}
-        </TabsContent>
-      </Tabs>
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 }
