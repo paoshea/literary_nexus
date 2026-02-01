@@ -7,9 +7,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { User, Settings, Shield, Key, Bell, Palette } from "lucide-react";
+import { User, Settings, Shield, Key, Bell, Palette, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { Link } from "wouter";
 
 export default function Profile() {
   const { user, isLoading } = useAuth();
@@ -273,9 +274,16 @@ export default function Profile() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8 text-gray-500">
-                  <Bell className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>Notification preferences coming soon</p>
+                <div className="text-center py-8">
+                  <Bell className="w-12 h-12 mx-auto mb-4 text-primary" />
+                  <p className="text-muted-foreground mb-4">Manage your email and platform notifications</p>
+                  <Link href="/author-notification-settings">
+                    <Button>
+                      <Settings className="w-4 h-4 mr-2" />
+                      Open Notification Settings
+                      <ExternalLink className="w-4 h-4 ml-2" />
+                    </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>
@@ -294,9 +302,16 @@ export default function Profile() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8 text-gray-500">
-                  <Palette className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>Theme and appearance settings coming soon</p>
+                <div className="text-center py-8">
+                  <Palette className="w-12 h-12 mx-auto mb-4 text-primary" />
+                  <p className="text-muted-foreground mb-4">Personalize your theme, colors, and visual preferences</p>
+                  <Link href="/theme-settings">
+                    <Button>
+                      <Palette className="w-4 h-4 mr-2" />
+                      Open Theme Settings
+                      <ExternalLink className="w-4 h-4 ml-2" />
+                    </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>

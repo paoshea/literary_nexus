@@ -58,6 +58,7 @@ const vipFeatures: VIPFeature[] = [
     description: "Beta AI features including voice learning and workflow automation",
     icon: Zap,
     status: "beta",
+    route: "/voice-ai",
     category: "experimental"
   },
   {
