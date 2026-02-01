@@ -17,7 +17,18 @@ import {
   ChevronRight,
   Home,
   FileText,
-  Crown
+  Crown,
+  UsersRound,
+  ShoppingBag,
+  Bot,
+  Volume2,
+  Sparkles,
+  Wand2,
+  Database,
+  FlaskConical,
+  Shield,
+  Trophy,
+  Radio
 } from "lucide-react";
 
 // Original 10-section navigation structure (restored from unauthorized consolidation)
@@ -62,10 +73,15 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: Settings,
     items: [
       { href: "/ai-assistant", label: "AI Writing Assistant", description: "AI-powered writing help and content generation" },
+      { href: "/voice-ai", label: "Voice AI", description: "Text-to-speech, voice commands, and audiobook generation" },
+      { href: "/ai-personalities", label: "AI Personalities", description: "Create and manage AI persona characters" },
+      { href: "/ai-book-generation", label: "AI Book Generation", description: "Generate complete books with AI assistance" },
+      { href: "/ai-editing-suggestions", label: "AI Editing", description: "AI-powered editing recommendations" },
       { href: "/connect", label: "Connect", description: "Direct messaging with authors, readers, and publishers" },
       { href: "/reading-timer", label: "Session Timer", description: "Track reading and writing time and focus" },
       { href: "/tag-recommendations", label: "Tag Discovery", description: "Find relevant tags for your content" },
       { href: "/tag-management", label: "Tag Management", description: "Organize and manage content tags" },
+      { href: "/tag-explorer", label: "Tag Explorer", description: "Browse and discover content tags" },
       { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
       { href: "/multimedia-tools", label: "Media Tools", description: "Professional media processing" },
       { href: "/cv-builder", label: "CV Builder", description: "Create professional literary-focused CVs with LaTeX templates" },
@@ -127,9 +143,30 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/community-forum", label: "Forum", description: "Community discussions" },
       { href: "/book-clubs", label: "Book Clubs", description: "Community reading groups" },
       { href: "/live-sessions", label: "Live Sessions", description: "Real-time events" },
+      { href: "/collaboration-leaderboard", label: "Collaboration Leaderboard", description: "Top collaborators and rankings" },
+      { href: "/collaboration-sessions", label: "Active Sessions", description: "View and join collaboration sessions" },
+      { href: "/real-time-collaboration", label: "Real-Time Collaboration", description: "Live collaborative editing" },
       { href: "/collaboration-rewards", label: "Collaboration Rewards", description: "Community achievements" },
       { href: "/book-collaboration", label: "Multi Author Coordination", description: "Collaborative writing projects and analytics" },
       { href: "/community-guide", label: "Community Guide", description: "Complete community engagement and collaboration documentation" }
+    ]
+  },
+  {
+    id: "family",
+    title: "Family Plan",
+    icon: UsersRound,
+    items: [
+      { href: "/family", label: "Family Dashboard", description: "Manage your family account and members" },
+      { href: "/family/tutor", label: "AI Tutor", description: "AI educational tutor for children" }
+    ]
+  },
+  {
+    id: "marketplace",
+    title: "Marketplace",
+    icon: ShoppingBag,
+    items: [
+      { href: "/marketplace", label: "AI Content Marketplace", description: "Browse and purchase AI-generated content" },
+      { href: "/marketplace/creator", label: "Creator Dashboard", description: "Sell your AI content and track earnings" }
     ]
   },
   {
@@ -140,7 +177,12 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/vip-lounge", label: "VIP Dashboard", description: "Platform Owner exclusive dashboard" },
       { href: "/nexus-one/select-traits", label: "Nexus-One Character Builder", description: "Advanced AI persona creation tool" },
       { href: "/email-broadcast", label: "Email Broadcast", description: "Send platform updates to users" },
-      { href: "/user-management", label: "User Management", description: "Manage platform users" }
+      { href: "/user-management", label: "User Management", description: "Manage platform users" },
+      { href: "/author-management", label: "Author Management", description: "Manage authors with performance analytics" },
+      { href: "/database-monitoring", label: "Database Monitoring", description: "Database health and performance" },
+      { href: "/ai-testing-zone", label: "AI Testing Zone", description: "Test AI providers and models" },
+      { href: "/content-management", label: "Content Management", description: "Content moderation tools" },
+      { href: "/platform-owner-analytics", label: "Platform Owner Analytics", description: "Advanced analytics with date filtering and CSV export" }
     ]
   },
   {
