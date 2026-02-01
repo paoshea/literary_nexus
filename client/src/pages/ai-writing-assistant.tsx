@@ -9,8 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Link } from "wouter";
 import { 
   MessageSquare,
   Palette,
@@ -22,8 +24,53 @@ import {
   Star,
   Save,
   Trash2,
-  Plus
+  Plus,
+  Brain,
+  Sparkles,
+  Settings,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink
 } from "lucide-react";
+
+interface NexusOnePersona {
+  id: number;
+  name: string;
+  description: string;
+  creativityLevel: number;
+  formalityPreference: string;
+  responseLength: string;
+  conversationStyle: string;
+  specialInterests: string[];
+  expertise: string[];
+  personalityQuirks: string | null;
+  communicationGoals: string | null;
+  isDefault: boolean;
+}
+
+interface PersonaTrait {
+  id: number;
+  name: string;
+  description: string;
+  category: string;
+  emoji: string;
+}
+
+interface CommunicationStyle {
+  id: number;
+  name: string;
+  description: string;
+  tone: string;
+  formalityLevel: string;
+  characteristics: string[];
+  emoji: string;
+}
+
+interface ActivePersonaData {
+  persona: NexusOnePersona | null;
+  traits: PersonaTrait[];
+  communicationStyle: CommunicationStyle | null;
+}
 
 export default function AIWritingAssistant() {
   const { toast } = useToast();
@@ -50,10 +97,96 @@ export default function AIWritingAssistant() {
     configuration: any;
   } | null>(null);
 
+  // Nexus-One persona state
+  const [showPersonaDetails, setShowPersonaDetails] = useState(false);
+  const [selectedPersonaId, setSelectedPersonaId] = useState<number | null>(null);
+
   // Fetch user favorites
   const { data: favorites = [] } = useQuery({
     queryKey: ['/api/ai-assistant/favorites'],
   }) as { data: any[] };
+
+  // Fetch user's Nexus-One personas
+  const { data: personas = [], isLoading: personasLoading } = useQuery<NexusOnePersona[]>({
+    queryKey: ['/api/nexus-one/my-personas'],
+  });
+
+  // Fetch active persona with full details
+  const { data: activePersonaData, isLoading: activePersonaLoading } = useQuery<ActivePersonaData>({
+    queryKey: ['/api/nexus-one/active-persona'],
+  });
+
+  // Set active persona mutation
+  const setActivePersonaMutation = useMutation({
+    mutationFn: async (personaId: number) => {
+      const response = await apiRequest("POST", `/api/nexus-one/set-active-persona/${personaId}`);
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/nexus-one/active-persona'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/nexus-one/my-personas'] });
+      toast({
+        title: "Persona Activated",
+        description: "Your AI assistant will now use this persona for interactions.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to change active persona.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Helper function to build persona context for AI requests
+  const buildPersonaContext = (): string => {
+    if (!activePersonaData?.persona) return "";
+    
+    const { persona, traits, communicationStyle } = activePersonaData;
+    
+    let context = `You are acting as "${persona.name}" - ${persona.description}.\n\n`;
+    
+    if (traits.length > 0) {
+      context += `Personality Traits:\n`;
+      traits.forEach(trait => {
+        context += `- ${trait.name}: ${trait.description}\n`;
+      });
+      context += "\n";
+    }
+    
+    if (communicationStyle) {
+      context += `Communication Style: ${communicationStyle.name} (${communicationStyle.tone})\n`;
+      context += `${communicationStyle.description}\n`;
+      if (communicationStyle.characteristics?.length > 0) {
+        context += `Key characteristics: ${communicationStyle.characteristics.join(", ")}\n`;
+      }
+      context += "\n";
+    }
+    
+    context += `Creativity Level: ${persona.creativityLevel}/5\n`;
+    context += `Formality: ${persona.formalityPreference}\n`;
+    context += `Response Length: ${persona.responseLength}\n`;
+    context += `Conversation Style: ${persona.conversationStyle}\n`;
+    
+    if (persona.specialInterests?.length > 0) {
+      context += `Areas of Interest: ${persona.specialInterests.join(", ")}\n`;
+    }
+    
+    if (persona.expertise?.length > 0) {
+      context += `Expertise: ${persona.expertise.join(", ")}\n`;
+    }
+    
+    if (persona.personalityQuirks) {
+      context += `Personality Quirks: ${persona.personalityQuirks}\n`;
+    }
+    
+    if (persona.communicationGoals) {
+      context += `Communication Goals: ${persona.communicationGoals}\n`;
+    }
+    
+    return context;
+  };
 
   // Save favorite mutation
   const saveFavoriteMutation = useMutation({
@@ -85,22 +218,30 @@ export default function AIWritingAssistant() {
     },
   });
 
-  // Context AI mutation for targeted feedback
+  // Context AI mutation for targeted feedback (with persona context)
   const contextAiMutation = useMutation({
     mutationFn: async (request: { 
       text: string; 
       request: string; 
       type: string; 
       genre: string; 
-      targetAudience: string; 
+      targetAudience: string;
+      personaContext?: string;
     }) => {
-      const response = await apiRequest("POST", "/api/ai/context-ai", request);
+      const personaContext = buildPersonaContext();
+      const enhancedRequest = {
+        ...request,
+        personaContext: personaContext || undefined
+      };
+      const response = await apiRequest("POST", "/api/ai/context-ai", enhancedRequest);
       return await response.json();
     },
     onSuccess: () => {
       toast({
         title: "Context Analysis Complete",
-        description: "AI has analyzed your text and provided targeted feedback.",
+        description: activePersonaData?.persona 
+          ? `${activePersonaData.persona.name} has analyzed your text.`
+          : "AI has analyzed your text and provided targeted feedback.",
       });
     },
     onError: () => {
@@ -279,6 +420,194 @@ export default function AIWritingAssistant() {
             Get targeted AI feedback and analysis for your writing across multiple dimensions
           </p>
         </div>
+
+        {/* Nexus-One Persona Selector */}
+        <Card className="border-2 border-violet-200 dark:border-violet-800 bg-gradient-to-r from-violet-50/50 to-indigo-50/50 dark:from-violet-900/20 dark:to-indigo-900/20">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-violet-700 dark:text-violet-300">
+                <Brain className="h-5 w-5" />
+                Nexus-One AI Persona
+              </CardTitle>
+              <div className="flex items-center gap-2">
+                {personas.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowPersonaDetails(!showPersonaDetails)}
+                    className="text-violet-600 dark:text-violet-400"
+                  >
+                    {showPersonaDetails ? (
+                      <>
+                        <ChevronUp className="h-4 w-4 mr-1" />
+                        Hide Details
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-4 w-4 mr-1" />
+                        Show Details
+                      </>
+                    )}
+                  </Button>
+                )}
+                <Link href="/nexus-one/select-traits">
+                  <Button variant="outline" size="sm" className="border-violet-300 dark:border-violet-700">
+                    <Plus className="h-4 w-4 mr-1" />
+                    Create Persona
+                  </Button>
+                </Link>
+              </div>
+            </div>
+            <CardDescription>
+              Select a custom AI personality to shape how the assistant analyzes and responds to your writing
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {personasLoading || activePersonaLoading ? (
+              <div className="flex items-center gap-2 text-gray-500">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-violet-600"></div>
+                Loading personas...
+              </div>
+            ) : personas.length === 0 ? (
+              <div className="text-center py-4">
+                <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center">
+                  <Sparkles className="h-8 w-8 text-violet-500" />
+                </div>
+                <p className="text-gray-600 dark:text-gray-400 mb-2">No AI personas created yet</p>
+                <p className="text-sm text-gray-500 dark:text-gray-500 mb-4">
+                  Create a custom Nexus-One persona to personalize your AI writing assistant experience
+                </p>
+                <Link href="/nexus-one/select-traits">
+                  <Button className="bg-violet-600 hover:bg-violet-700">
+                    <Brain className="h-4 w-4 mr-2" />
+                    Build Your First Persona
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Active Persona Display */}
+                {activePersonaData?.persona && (
+                  <div className="flex items-center gap-4 p-4 bg-white dark:bg-gray-800 rounded-lg border border-violet-200 dark:border-violet-700">
+                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center">
+                      <Brain className="h-6 w-6 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold text-gray-900 dark:text-white truncate">
+                          {activePersonaData.persona.name}
+                        </h3>
+                        <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                          Active
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
+                        {activePersonaData.persona.description}
+                      </p>
+                    </div>
+                    {personas.length > 1 && (
+                      <Select
+                        value={activePersonaData.persona.id.toString()}
+                        onValueChange={(value) => setActivePersonaMutation.mutate(parseInt(value))}
+                      >
+                        <SelectTrigger className="w-[180px]">
+                          <SelectValue placeholder="Switch persona" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {personas.map((persona) => (
+                            <SelectItem key={persona.id} value={persona.id.toString()}>
+                              {persona.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+                )}
+
+                {/* Expanded Persona Details */}
+                {showPersonaDetails && activePersonaData?.persona && (
+                  <div className="grid md:grid-cols-2 gap-4 p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+                    {/* Traits */}
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-violet-500" />
+                        Personality Traits
+                      </h4>
+                      <div className="flex flex-wrap gap-1">
+                        {activePersonaData.traits.map((trait) => (
+                          <Badge key={trait.id} variant="outline" className="text-xs">
+                            {trait.emoji} {trait.name}
+                          </Badge>
+                        ))}
+                        {activePersonaData.traits.length === 0 && (
+                          <span className="text-xs text-gray-500">No traits defined</span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Communication Style */}
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+                        <MessageSquare className="h-4 w-4 text-blue-500" />
+                        Communication Style
+                      </h4>
+                      {activePersonaData.communicationStyle ? (
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">{activePersonaData.communicationStyle.emoji}</span>
+                          <div>
+                            <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                              {activePersonaData.communicationStyle.name}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {activePersonaData.communicationStyle.tone} • {activePersonaData.communicationStyle.formalityLevel}
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-500">No style defined</span>
+                      )}
+                    </div>
+
+                    {/* Customization Settings */}
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+                        <Settings className="h-4 w-4 text-green-500" />
+                        Settings
+                      </h4>
+                      <div className="space-y-1 text-xs text-gray-600 dark:text-gray-400">
+                        <p>Creativity: Level {activePersonaData.persona.creativityLevel}/5</p>
+                        <p>Formality: {activePersonaData.persona.formalityPreference}</p>
+                        <p>Response: {activePersonaData.persona.responseLength}</p>
+                        <p>Style: {activePersonaData.persona.conversationStyle}</p>
+                      </div>
+                    </div>
+
+                    {/* Expertise */}
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+                        <Star className="h-4 w-4 text-amber-500" />
+                        Expertise & Interests
+                      </h4>
+                      <div className="flex flex-wrap gap-1">
+                        {activePersonaData.persona.expertise?.map((exp, i) => (
+                          <Badge key={i} variant="secondary" className="text-xs bg-amber-50 dark:bg-amber-900/20">
+                            {exp}
+                          </Badge>
+                        ))}
+                        {activePersonaData.persona.specialInterests?.map((int, i) => (
+                          <Badge key={`int-${i}`} variant="outline" className="text-xs">
+                            {int}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Text Input Area */}
         <Card>
