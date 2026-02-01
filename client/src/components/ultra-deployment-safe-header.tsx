@@ -54,7 +54,7 @@ export function UltraDeploymentSafeHeader() {
     }));
   };
 
-  // ORIGINAL 10-SECTION NAVIGATION STRUCTURE (restored from unauthorized consolidation)
+  // FULL 12-SECTION NAVIGATION STRUCTURE - Desktop/Mobile Parity (85 items total)
   const navigationSections = [
     {
       key: "home",
@@ -67,14 +67,10 @@ export function UltraDeploymentSafeHeader() {
       key: "reading",
       label: "Reading",
       items: [
-        { path: "/reading-now", label: "📖 Reading Now", desc: "Continue your current book", priority: "high" },
         { path: "/reader-dashboard", label: "Reader Dashboard", desc: "Reader workspace" },
         { path: "/books", label: "Library", desc: "Your books and reading" },
-        { path: "/reading-stats", label: "📊 Goals & Streaks", desc: "Track reading progress and daily streaks", priority: "high" },
-        { path: "/reader-gamification", label: "Reading Achievements", desc: "Unlock milestones and badges" },
-        { path: "/mobile-reader", label: "📱 Mobile Reader", desc: "Optimized reading experience" },
-        { path: "/offline-library", label: "💾 Offline Reading", desc: "Download books for offline access" },
-        { path: "/reading-mood-tracker", label: "😊 Reading Mood", desc: "Track your reading mood and preferences" }
+        { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
+        { path: "/reader-motivation", label: "Reader Motivation", desc: "Reading motivation and engagement" }
       ]
     },
     {
@@ -82,17 +78,15 @@ export function UltraDeploymentSafeHeader() {
       label: "Writing",
       items: [
         { path: "/writer-dashboard", label: "Author's Library", desc: "Your writing workspace and book collection" },
-        { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
-        { path: "/bullet-journal", label: "Bullet Journal", desc: "Daily journal, goals, and AI prompts" },
-
-        { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
-        { path: "/new-book", label: "New Book", desc: "Start writing projects" },
-        { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
+        { path: "/author-dashboard", label: "Author Dashboard", desc: "Writing workspace" },
+        { path: "/create-book", label: "Create Book", desc: "Start new book" },
+        { path: "/author-books", label: "Book Editor", desc: "Edit existing books" },
+        { path: "/quote-books", label: "Quote Books", desc: "Personal quote collections" },
         { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content creation" },
-
-        { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress tracking" },
-
-        { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" }
+        { path: "/writing-goals", label: "Writing Goals", desc: "Goal tracking" },
+        { path: "/writing-challenges", label: "Writing Challenges", desc: "Community challenges" },
+        { path: "/bullet-journal", label: "Bullet Journal", desc: "Writing organization" },
+        { path: "/writer-motivation", label: "Writer Motivation", desc: "Writing motivation and inspiration" }
       ]
     },
     {
@@ -100,11 +94,19 @@ export function UltraDeploymentSafeHeader() {
       label: "Tools",
       items: [
         { path: "/ai-assistant", label: "AI Writing Assistant", desc: "AI-powered writing help and content generation" },
+        { path: "/voice-ai", label: "Voice AI", desc: "Text-to-speech, voice commands, and audiobook generation" },
+        { path: "/ai-personalities", label: "AI Personalities", desc: "Create and manage AI persona characters" },
+        { path: "/ai-book-generation", label: "AI Book Generation", desc: "Generate complete books with AI assistance" },
+        { path: "/ai-editing-suggestions", label: "AI Editing", desc: "AI-powered editing recommendations" },
+        { path: "/connect", label: "Connect", desc: "Direct messaging with authors, readers, and publishers" },
         { path: "/reading-timer", label: "Session Timer", desc: "Track reading and writing time and focus" },
         { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
         { path: "/tag-management", label: "Tag Management", desc: "Organize and manage content tags" },
+        { path: "/tag-explorer", label: "Tag Explorer", desc: "Browse and discover content tags" },
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
+        { path: "/cv-builder", label: "CV Builder", desc: "Create professional literary-focused CVs with LaTeX templates" },
+        { path: "/marketing", label: "Marketing Automation", desc: "Email campaigns and reader engagement" },
         { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Advanced analytics and custom reports" },
         { path: "/data-export-center", label: "Data Export Centre", desc: "Export and analyze your platform data" },
         { path: "/repository", label: "Repository", desc: "Export, view, download, and email family book quotes" }
@@ -119,6 +121,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/self-publishing-workflow", label: "Publishing Workflow", desc: "Automated publishing process with budget templates" },
         { path: "/subscription-management", label: "Billing & Subscription", desc: "Manage your plan, payments, and billing" },
         { path: "/payment-analytics", label: "Revenue Analytics", desc: "Track earnings and optimize revenue" },
+        { path: "/advanced-payment", label: "Advanced Payment", desc: "Advanced payment processing options" },
         { path: "/docs/features/completed/monetization/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
       ]
     },
@@ -126,14 +129,13 @@ export function UltraDeploymentSafeHeader() {
       key: "publishing",
       label: "Publishing",
       items: [
-        { path: "/publishing-dashboard", label: "Publishing Dashboard", desc: "Advanced publisher tools with Overview/Analytics/Market Intelligence" },
-        { path: "/organization-dashboard", label: "Organization Management", desc: "Comprehensive organization management - teams, workflows, enterprise features" },
-        { path: "/subscription-management", label: "Billing & Subscription", desc: "Comprehensive billing management - plans, payments, usage, revenue processing" },
-        { path: "/payment-analytics", label: "Payment Analytics", desc: "Advanced payment tracking and revenue analytics for publishers" },
+        { path: "/enhanced-publisher-dashboard", label: "Publishing Dashboard", desc: "Advanced publisher tools with Overview/Authors/Revenue/Submissions" },
+        { path: "/organization-dashboard", label: "Organization Management", desc: "Comprehensive organization management - teams, collaborative workflows, enterprise multi-tenant dashboard with white-label branding" },
+        { path: "/subscription-management", label: "Billing & Subscription", desc: "Comprehensive billing management - plans, payments, usage, and revenue processing" },
+        { path: "/payment-analytics", label: "Payment Analytics", desc: "Advanced revenue insights and optimization" },
         { path: "/docs/features/completed/monetization/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     },
-
     {
       key: "analytics",
       label: "Analytics",
@@ -141,27 +143,47 @@ export function UltraDeploymentSafeHeader() {
         { path: "/achievements", label: "Achievements", desc: "Unlock milestones and track progress" },
         { path: "/reading-stats", label: "Reading Analytics", desc: "Reading progress tracking and insights" },
         { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights and writing metrics" },
-        { path: "/sales-analytics", label: "Self-Publishing Analytics", desc: "Sales performance and business insights" },
-        { path: "/publisher-dashboard", label: "Publisher Analytics", desc: "Advanced analytics and data visualization for publisher performance tracking" },
+        { path: "/revenue-analytics", label: "Self-Publishing Analytics", desc: "Sales performance and business insights" },
+        { path: "/publisher-dashboard", label: "Publisher Analytics", desc: "Business analytics and insights" },
         { path: "/tag-analysis", label: "Tag Analysis", desc: "Comprehensive tag usage insights and trends" },
         { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live platform performance metrics" },
         { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting and trends" },
         { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Community engagement and collaboration metrics" },
-        { path: "/prediction-reports", label: "Predictive Reports", desc: "Detailed ML prediction analysis with confidence scoring" }
+        { path: "/prediction-reports", label: "Predictive Reports", desc: "Detailed ML prediction analysis with confidence scoring" },
+        { path: "/writing-productivity", label: "Writing Productivity", desc: "Track writing productivity metrics" }
       ]
     },
     {
       key: "community",
       label: "Community",
       items: [
-        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Community project coordination and real-time collaboration" },
-        { path: "/community", label: "Collaborative Collections", desc: "Access collaborative Family Book and shared quote collections" },
-        { path: "/community-forum", label: "Forum", desc: "Community discussions, questions, and knowledge sharing" },
-        { path: "/book-clubs", label: "Book Clubs", desc: "Community reading groups and discussions" },
-        { path: "/live-sessions", label: "Live Sessions", desc: "Real-time reading sessions and community events" },
-        { path: "/collaboration-rewards", label: "Collaboration Rewards", desc: "Recognition system for community contributions and engagement" },
-        { path: "/book-collaboration", label: "Book Collaboration", desc: "Multi-author writing projects and collaborative book creation" },
+        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Work together on projects" },
+        { path: "/community", label: "Collaborative Collections", desc: "Family Book access" },
+        { path: "/community-forum", label: "Forum", desc: "Community discussions" },
+        { path: "/book-clubs", label: "Book Clubs", desc: "Community reading groups" },
+        { path: "/live-sessions", label: "Live Sessions", desc: "Real-time events" },
+        { path: "/collaboration-leaderboard", label: "Collaboration Leaderboard", desc: "Top collaborators and rankings" },
+        { path: "/collaboration-sessions", label: "Active Sessions", desc: "View and join collaboration sessions" },
+        { path: "/real-time-collaboration", label: "Real-Time Collaboration", desc: "Live collaborative editing" },
+        { path: "/collaboration-rewards", label: "Collaboration Rewards", desc: "Community achievements" },
+        { path: "/book-collaboration", label: "Multi Author Coordination", desc: "Collaborative writing projects and analytics" },
         { path: "/community-guide", label: "Community Guide", desc: "Complete community engagement and collaboration documentation" }
+      ]
+    },
+    {
+      key: "family",
+      label: "Family Plan",
+      items: [
+        { path: "/family", label: "Family Dashboard", desc: "Manage your family account and members" },
+        { path: "/family/tutor", label: "AI Tutor", desc: "AI educational tutor for children" }
+      ]
+    },
+    {
+      key: "marketplace",
+      label: "Marketplace",
+      items: [
+        { path: "/marketplace", label: "AI Content Marketplace", desc: "Browse and purchase AI-generated content" },
+        { path: "/marketplace/creator", label: "Creator Dashboard", desc: "Sell your AI content and track earnings" }
       ]
     },
     {
@@ -171,7 +193,12 @@ export function UltraDeploymentSafeHeader() {
         { path: "/vip-lounge", label: "VIP Dashboard", desc: "Platform Owner exclusive dashboard" },
         { path: "/nexus-one/select-traits", label: "Nexus-One Character Builder", desc: "Advanced AI persona creation tool" },
         { path: "/email-broadcast", label: "Email Broadcast", desc: "Send platform updates to users" },
-        { path: "/user-management", label: "User Management", desc: "Manage platform users" }
+        { path: "/user-management", label: "User Management", desc: "Manage platform users" },
+        { path: "/author-management", label: "Author Management", desc: "Manage authors with performance analytics" },
+        { path: "/database-monitoring", label: "Database Monitoring", desc: "Database health and performance" },
+        { path: "/ai-testing-zone", label: "AI Testing Zone", desc: "Test AI providers and models" },
+        { path: "/content-management", label: "Content Management", desc: "Content moderation tools" },
+        { path: "/platform-owner-analytics", label: "Platform Owner Analytics", desc: "Advanced analytics with date filtering and CSV export" }
       ]
     },
     {
@@ -427,7 +454,7 @@ export function UltraDeploymentSafeHeader() {
                             }}
                             className={`w-full text-left p-2 rounded-md transition-colors group ${
                               hasAccessToFeature 
-                                ? item.priority === 'high' 
+                                ? (item as any).priority === 'high' 
                                   ? 'hover:bg-blue-50 dark:hover:bg-blue-900/30 bg-blue-25 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700' 
                                   : 'hover:bg-gray-50 dark:hover:bg-gray-800' 
                                 : 'opacity-50 cursor-not-allowed'
@@ -441,14 +468,14 @@ export function UltraDeploymentSafeHeader() {
                                 {!hasAccessToFeature && <Lock className="w-3 h-3 text-gray-400" />}
                                 <div className={`text-sm font-medium ${
                                   hasAccessToFeature 
-                                    ? item.priority === 'high'
+                                    ? (item as any).priority === 'high'
                                       ? 'text-blue-700 dark:text-blue-200 group-hover:text-blue-900 dark:group-hover:text-blue-100'
                                       : 'text-gray-700 dark:text-gray-100 group-hover:text-gray-900 dark:group-hover:text-white' 
                                     : 'text-gray-400'
                                 }`}>
                                   {item.label}
                                 </div>
-                                {item.priority === 'high' && hasAccessToFeature && (
+                                {(item as any).priority === 'high' && hasAccessToFeature && (
                                   <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-200">
                                     ⭐
                                   </span>
@@ -461,7 +488,7 @@ export function UltraDeploymentSafeHeader() {
                               )}
                             </div>
                             <div className={`text-xs mt-0.5 ${
-                              item.priority === 'high' && hasAccessToFeature
+                              (item as any).priority === 'high' && hasAccessToFeature
                                 ? 'text-blue-600 dark:text-blue-300 font-medium'
                                 : 'text-gray-600 dark:text-gray-200'
                             }`}>
