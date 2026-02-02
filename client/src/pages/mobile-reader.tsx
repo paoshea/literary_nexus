@@ -167,6 +167,47 @@ export default function MobileReader(props: any) {
     );
   }
 
+  // Handle case when no bookId is provided - show book selection prompt
+  if (!bookId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="w-5 h-5" />
+              Mobile Reader
+            </CardTitle>
+            <CardDescription>
+              Select a book to start reading on mobile.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              To use the mobile reader, please select a book from your library or continue where you left off.
+            </p>
+            <div className="flex flex-col gap-2">
+              <Button
+                onClick={() => setLocation('/library')}
+                className="w-full"
+              >
+                <BookOpen className="w-4 h-4 mr-2" />
+                Browse Library
+              </Button>
+              <Button
+                onClick={() => setLocation('/author-books')}
+                variant="outline"
+                className="w-full"
+              >
+                My Books
+              </Button>
+            </div>
+            <PersistentContinueReading />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   if (!displayBook || chapters.length === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -174,16 +215,19 @@ export default function MobileReader(props: any) {
           <CardHeader>
             <CardTitle>No Content Available</CardTitle>
             <CardDescription>
-              This book appears to be empty or corrupted.
+              This book appears to be empty or has no chapters yet.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              The book you're trying to read doesn't have any content available. This could mean the author is still working on it.
+            </p>
             <Button
-              onClick={() => setLocation('/author-books')}
+              onClick={() => setLocation('/library')}
               className="w-full"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Library
+              Browse Library
             </Button>
           </CardContent>
         </Card>
