@@ -95,10 +95,17 @@ export default function SubscriptionManagement() {
     enabled: !!user,
   });
 
-  const { data: paymentHistory = [], isLoading: historyLoading } = useQuery<PaymentHistory[]>({
+  const { data: paymentHistoryRaw, isLoading: historyLoading } = useQuery<PaymentHistory[] | { success?: boolean; data?: PaymentHistory[] }>({
     queryKey: ['/api/subscription/payment-history'],
     enabled: !!user,
   });
+  
+  // Normalize paymentHistory to always be an array (handle { success, data } wrapper format)
+  const paymentHistory: PaymentHistory[] = Array.isArray(paymentHistoryRaw) 
+    ? paymentHistoryRaw 
+    : (paymentHistoryRaw && 'data' in paymentHistoryRaw && Array.isArray(paymentHistoryRaw.data)) 
+      ? paymentHistoryRaw.data 
+      : [];
 
   // Cancel subscription mutation
   const cancelSubscriptionMutation = useMutation({

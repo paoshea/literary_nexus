@@ -35,7 +35,8 @@ interface LeaderboardEntry {
   };
 }
 
-const getDisplayName = (entry: LeaderboardEntry): string => {
+const getDisplayName = (entry: LeaderboardEntry | null | undefined): string => {
+  if (!entry) return 'Anonymous';
   if (entry.userName) return entry.userName;
   if (entry.user?.firstName || entry.user?.lastName) {
     return `${entry.user?.firstName || ''} ${entry.user?.lastName || ''}`.trim();
@@ -43,8 +44,13 @@ const getDisplayName = (entry: LeaderboardEntry): string => {
   return 'Anonymous';
 };
 
-const getPoints = (entry: LeaderboardEntry): number => {
-  return typeof entry.totalPoints === 'string' ? parseInt(entry.totalPoints, 10) : entry.totalPoints;
+const getPoints = (entry: LeaderboardEntry | null | undefined): number => {
+  if (!entry) return 0;
+  if (typeof entry.totalPoints === 'string') {
+    const parsed = parseInt(entry.totalPoints, 10);
+    return isNaN(parsed) ? 0 : parsed;
+  }
+  return entry.totalPoints || 0;
 };
 
 const getLevel = (points: number): { level: number; title: string } => {
@@ -69,13 +75,19 @@ export default function CollaborationLeaderboard() {
   const [selectedPeriod, setSelectedPeriod] = useState<'weekly' | 'monthly' | 'allTime'>('weekly');
   const [selectedTab, setSelectedTab] = useState('individual');
 
-  const { data: leaderboard, isLoading } = useQuery<LeaderboardEntry[]>({
+  const { data: leaderboardData, isLoading } = useQuery<LeaderboardEntry[]>({
     queryKey: ['/api/collaboration/leaderboard', selectedPeriod],
   });
+  
+  // Ensure leaderboard is always an array
+  const leaderboard = Array.isArray(leaderboardData) ? leaderboardData : [];
 
-  const { data: teamStats } = useQuery<TeamStats[]>({
+  const { data: teamStatsData } = useQuery<TeamStats[]>({
     queryKey: ['/api/collaboration/team-stats'],
   });
+  
+  // Ensure teamStats is always an array
+  const teamStats = Array.isArray(teamStatsData) ? teamStatsData : [];
 
   const getRankIcon = (rank: number) => {
     if (rank === 1) return <Crown className="h-6 w-6 text-yellow-500" />;

@@ -7857,11 +7857,22 @@ export class DatabaseStorage implements IStorage {
 
   async getTeamCollaborationStats(teamId: string): Promise<any> {
     try {
+      // Validate teamId before parsing - return empty stats for invalid IDs
+      const parsedTeamId = parseInt(teamId);
+      if (isNaN(parsedTeamId) || !teamId || teamId === 'undefined' || teamId === 'null') {
+        return {
+          totalMembers: 0,
+          totalContributions: 0,
+          totalPoints: 0,
+          activeMembers: 0
+        };
+      }
+      
       // For now, treating organizations as teams
       const orgMembers = await db
         .select()
         .from(organizationMemberships)
-        .where(eq(organizationMemberships.organizationId, parseInt(teamId)));
+        .where(eq(organizationMemberships.organizationId, parsedTeamId));
 
       const memberIds = orgMembers.map((m: any) => m.userId);
       
