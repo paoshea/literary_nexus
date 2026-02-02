@@ -363,6 +363,7 @@ function Router() {
         <Route path="/writing-goals" component={WritingGoals} />
         <Route path="/writing-challenges" component={WritingChallenges} />
         <Route path="/collaboration-hub" component={CollaborationHub} />
+        <Route path="/collaboration" component={CollaborationHub} />
         <Route path="/learning-center" component={LearningCenter} />
         <Route path="/voice-ai" component={VoiceAI} />
         <Route path="/workflow-automation" component={WorkflowAutomation} />
