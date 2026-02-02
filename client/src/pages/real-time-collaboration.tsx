@@ -406,15 +406,124 @@ export default function RealTimeCollaborationPage() {
   }
 
   if (!session) {
+    // Show session picker/creation UI when no session is found or no sessionId provided
     return (
-      <div className="container mx-auto py-8">
-        <Card>
-          <CardContent className="p-8 text-center">
-            <AlertCircle className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Session Not Found</h3>
-            <p className="text-muted-foreground">
-              The collaboration session you're looking for doesn't exist or has been removed.
-            </p>
+      <div className="container mx-auto py-8 max-w-4xl">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold tracking-tight mb-2">Real-Time Collaboration</h1>
+          <p className="text-muted-foreground">
+            Collaborate with other writers in real-time. Create or join a session to get started.
+          </p>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Create New Session */}
+          <Card className="hover:shadow-lg transition-shadow">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Edit3 className="h-5 w-5 text-blue-500" />
+                Start New Session
+              </CardTitle>
+              <CardDescription>
+                Create a new collaboration session and invite others to write together
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-4">
+                Perfect for starting a new writing project with collaborators. You'll have full control over who can join and edit.
+              </p>
+              <Button 
+                className="w-full"
+                onClick={() => window.location.href = '/collaboration-hub'}
+              >
+                <UserPlus className="h-4 w-4 mr-2" />
+                Create Session
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Join Existing Session */}
+          <Card className="hover:shadow-lg transition-shadow">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5 text-green-500" />
+                Join Existing Session
+              </CardTitle>
+              <CardDescription>
+                Browse active sessions or enter a session code to join
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-4">
+                Join an ongoing collaboration session created by another writer. Contribute your ideas and work together.
+              </p>
+              <Button 
+                variant="outline" 
+                className="w-full"
+                onClick={() => window.location.href = '/collaboration-hub'}
+              >
+                <Eye className="h-4 w-4 mr-2" />
+                Browse Sessions
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Recent Sessions */}
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <History className="h-5 w-5" />
+              Your Recent Sessions
+            </CardTitle>
+            <CardDescription>
+              Sessions you've participated in recently
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-8 text-muted-foreground">
+              <Clock className="mx-auto h-12 w-12 mb-4 opacity-50" />
+              <p>No recent sessions found</p>
+              <p className="text-sm mt-2">Create or join a session to get started collaborating</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* How It Works */}
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle>How Real-Time Collaboration Works</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="text-center">
+                <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center mx-auto mb-3">
+                  <FileText className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                </div>
+                <h4 className="font-semibold mb-1">1. Create or Join</h4>
+                <p className="text-sm text-muted-foreground">
+                  Start a new session or join an existing one using a session code
+                </p>
+              </div>
+              <div className="text-center">
+                <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center mx-auto mb-3">
+                  <Edit3 className="h-6 w-6 text-green-600 dark:text-green-400" />
+                </div>
+                <h4 className="font-semibold mb-1">2. Write Together</h4>
+                <p className="text-sm text-muted-foreground">
+                  See changes in real-time as multiple authors collaborate
+                </p>
+              </div>
+              <div className="text-center">
+                <div className="w-12 h-12 rounded-full bg-purple-100 dark:bg-purple-900 flex items-center justify-center mx-auto mb-3">
+                  <MessageSquare className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                </div>
+                <h4 className="font-semibold mb-1">3. Communicate</h4>
+                <p className="text-sm text-muted-foreground">
+                  Chat with collaborators and discuss ideas without leaving the editor
+                </p>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
