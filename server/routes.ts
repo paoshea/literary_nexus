@@ -2889,12 +2889,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/forum/posts/:id/replies', isAuthenticated, async (req: any, res) => {
     try {
       const postId = parseInt(req.params.id);
-      const replyData = insertForumReplySchema.parse(req.body);
       const userId = req.user.id;
-      
-      replyData.postId = postId;
-      replyData.authorId = userId;
-      
+      const replyData = insertForumReplySchema.parse({
+        ...req.body,
+        postId,
+        authorId: userId,
+      });
       const reply = await storage.createForumReply(replyData);
       res.json(reply);
     } catch (error) {

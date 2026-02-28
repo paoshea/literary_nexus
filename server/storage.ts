@@ -1475,32 +1475,58 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createForumReply(reply: InsertForumReply): Promise<ForumReply> {
-    const [newReply] = await db.insert(forumReplies).values(reply).returning();
-    
+    const result = await db.execute(sql`
+      INSERT INTO forum_replies (post_id, user_id, content)
+      VALUES (${reply.postId}, ${reply.authorId}, ${reply.content})
+      RETURNING id, post_id AS "postId", user_id AS "authorId", content, likes AS "likeCount", created_at AS "createdAt"
+    `);
+    const newReply = result.rows[0];
+
     // Update reply count
     await db
       .update(forumPosts)
       .set({ replyCount: sql`${forumPosts.replyCount} + 1` })
       .where(eq(forumPosts.id, reply.postId));
-    
-    return newReply;
+
+    return newReply as any;
   }
 
   async getForumReplies(postId: number): Promise<(ForumReply & { user: User })[]> {
-    return await db
-      .select({
-        id: forumReplies.id,
-        postId: forumReplies.postId,
-        authorId: forumReplies.authorId,
-        content: forumReplies.content,
-        likeCount: forumReplies.likeCount,
-        createdAt: forumReplies.createdAt,
-        user: users,
-      })
-      .from(forumReplies)
-      .innerJoin(users, eq(forumReplies.authorId, users.id))
-      .where(eq(forumReplies.postId, postId))
-      .orderBy(forumReplies.createdAt);
+    const result = await db.execute(sql`
+      SELECT
+        fr.id,
+        fr.post_id AS "postId",
+        fr.user_id AS "authorId",
+        fr.content,
+        fr.likes AS "likeCount",
+        fr.created_at AS "createdAt",
+        u.id AS "userId",
+        u.email,
+        u.first_name AS "firstName",
+        u.last_name AS "lastName",
+        u.subscription_tier AS "subscriptionTier",
+        u.profile_image_url AS "profileImage"
+      FROM forum_replies fr
+      LEFT JOIN users u ON fr.user_id = u.id
+      WHERE fr.post_id = ${postId}
+      ORDER BY fr.created_at ASC
+    `);
+    const rows = result.rows as any[];
+    return rows.map((r: any) => ({
+      id: r.id,
+      postId: r.postId,
+      authorId: r.authorId,
+      content: r.content,
+      likeCount: r.likeCount ?? 0,
+      createdAt: r.createdAt,
+      user: {
+        id: r.userId,
+        email: r.email,
+        displayName: r.firstName ? `${r.firstName} ${r.lastName || ''}`.trim() : r.email?.split('@')[0],
+        subscriptionTier: r.subscriptionTier,
+        profileImage: r.profileImage,
+      },
+    })) as any;
   }
 
   async likeForumPost(postId: number): Promise<void> {
