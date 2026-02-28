@@ -143,6 +143,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Community",
     icon: Users,
     items: [
+      { href: "/feed", label: "Activity Feed", description: "Live activity from authors & readers you follow" },
       { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together on projects" },
       { href: "/community", label: "Collaborative Collections", description: "Family Book access" },
       { href: "/community-forum", label: "Forum", description: "Community discussions" },

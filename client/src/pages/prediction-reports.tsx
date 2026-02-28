@@ -37,6 +37,19 @@ export default function PredictionReports() {
     }
   });
 
+  // Fetch real platform stats for input data display
+  const { data: platformStats } = useQuery({
+    queryKey: ['/api/admin/stats'],
+    queryFn: async () => {
+      const response = await fetch('/api/admin/stats', { credentials: 'include' });
+      if (!response.ok) return null;
+      return response.json();
+    }
+  });
+  const totalUsers = platformStats?.users?.totalUsers ? Number(platformStats.users.totalUsers) : null;
+  const publishedBooks = platformStats?.content?.publishedBooks ? Number(platformStats.content.publishedBooks) : null;
+  const totalChapters = platformStats?.content?.totalChapters ? Number(platformStats.content.totalChapters) : null;
+
   // Fetch recent prediction reports
   const { data: reports, isLoading } = useQuery({
     queryKey: ['/api/prediction-reports'],
@@ -407,15 +420,15 @@ export default function PredictionReports() {
                         <div className="space-y-2 text-sm">
                           <div className="flex justify-between">
                             <span>Total Users:</span>
-                            <span className="font-mono">156</span>
+                            <span className="font-mono">{totalUsers ?? '—'}</span>
                           </div>
                           <div className="flex justify-between">
                             <span>Published Books:</span>
-                            <span className="font-mono">2</span>
+                            <span className="font-mono">{publishedBooks ?? '—'}</span>
                           </div>
                           <div className="flex justify-between">
                             <span>Total Chapters:</span>
-                            <span className="font-mono">8</span>
+                            <span className="font-mono">{totalChapters ?? '—'}</span>
                           </div>
                           <div className="flex justify-between">
                             <span>Time Range:</span>
@@ -491,7 +504,7 @@ export default function PredictionReports() {
                         <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold">1</div>
                         <div className="flex-1">
                           <h4 className="font-semibold text-blue-900">Data Extraction</h4>
-                          <p className="text-sm text-blue-800">Retrieved 156 user records, 2 books, 8 chapters from PostgreSQL database</p>
+                          <p className="text-sm text-blue-800">Retrieved {totalUsers ?? '—'} user records, {publishedBooks ?? '—'} books, {totalChapters ?? '—'} chapters from PostgreSQL database</p>
                         </div>
                         <div className="text-green-600">✓</div>
                       </div>
@@ -884,7 +897,7 @@ export default function PredictionReports() {
               <div className="bg-blue-50 p-4 rounded-lg mb-6">
                 <h4 className="font-semibold text-blue-900 mb-2">Live Processing Status</h4>
                 <p className="text-sm text-blue-800">
-                  The system is currently generating real predictions using actual platform data from 156 users, 2 books, and 8 chapters. Processing takes 25-30 seconds for authentic ML analysis.
+                  The system is currently generating real predictions using actual platform data from {totalUsers ?? '—'} users, {publishedBooks ?? '—'} books, and {totalChapters ?? '—'} chapters. Processing takes 25-30 seconds for authentic ML analysis.
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-3">

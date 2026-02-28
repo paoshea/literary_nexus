@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { useAuth } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface BookProject {
   id: string;
@@ -38,7 +40,26 @@ interface BookProject {
 
 function CurrentlyWritingSection() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [localStarred, setLocalStarred] = useState<Record<string, boolean>>({});
+
+  const starMutation = useMutation({
+    mutationFn: (bookId: string) =>
+      apiRequest('PATCH', `/api/books/${bookId}/featured`),
+    onMutate: (bookId) => {
+      setLocalStarred(prev => ({ ...prev, [bookId]: !prev[bookId] }));
+    },
+    onSuccess: (data: any, bookId) => {
+      setLocalStarred(prev => ({ ...prev, [bookId]: data.isFeatured }));
+      queryClient.invalidateQueries({ queryKey: ["/api/books", "author", user?.id] });
+    },
+    onError: (_err, bookId) => {
+      setLocalStarred(prev => ({ ...prev, [bookId]: !prev[bookId] }));
+      toast({ title: "Could not update starred status", variant: "destructive" });
+    }
+  });
 
   // Fetch real books data
   const { data: authorBooks = [] } = useQuery<any[]>({
@@ -70,7 +91,7 @@ function CurrentlyWritingSection() {
         targetWordCount: book.targetWordCount || 50000,
         lastModified: book.updatedAt || book.createdAt,
         createdAt: book.createdAt,
-        isStarred: false,
+        isStarred: book.isFeatured ?? false,
         chapterCount: (() => {
           try {
             return book.chapters ? JSON.parse(book.chapters).length : 0;
@@ -149,9 +170,12 @@ function CurrentlyWritingSection() {
   };
 
   const toggleStarred = (bookId: string) => {
-    // In a real implementation, this would update the database
-    console.log(`Toggling starred status for book ${bookId}`);
+    if (bookId.startsWith('story-')) return; // photo stories use different endpoint
+    starMutation.mutate(bookId);
   };
+
+  const isBookStarred = (book: BookProject) =>
+    book.id in localStarred ? localStarred[book.id] : book.isStarred;
 
   if (books.length === 0) {
     return (
@@ -226,7 +250,7 @@ function CurrentlyWritingSection() {
                   }}
                   className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                 >
-                  <Star className={`w-3 h-3 ${book.isStarred ? 'fill-yellow-400 text-yellow-400' : 'text-gray-400'}`} />
+                  <Star className={`w-3 h-3 ${isBookStarred(book) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-400'}`} />
                 </Button>
               </div>
               <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-2">

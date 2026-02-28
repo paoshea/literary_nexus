@@ -191,17 +191,63 @@ export function EnhancedPreviewShare({
 
   const downloadAsPdf = async () => {
     toast({
-      title: "Generating PDF...",
-      description: "Your photo story is being converted to PDF format"
+      title: "Opening print dialog...",
+      description: "Use your browser's 'Save as PDF' option to download"
     });
-    
-    // Mock PDF generation - in real implementation, this would call a backend service
-    setTimeout(() => {
-      toast({
-        title: "PDF ready!",
-        description: "Your photo story has been downloaded as a PDF"
-      });
-    }, 2000);
+
+    const htmlContent = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>${storyTitle}</title>
+  <style>
+    body { font-family: Georgia, serif; line-height: 1.8; max-width: 750px; margin: 0 auto; padding: 40px 20px; color: #1a1a1a; }
+    h1 { font-size: 2rem; text-align: center; margin-bottom: 8px; }
+    .subtitle { text-align: center; color: #666; font-style: italic; margin-bottom: 40px; font-size: 1rem; }
+    .chapter { margin-bottom: 48px; page-break-inside: avoid; }
+    .chapter h2 { font-size: 1.3rem; border-bottom: 1px solid #ddd; padding-bottom: 8px; margin-bottom: 16px; }
+    .chapter p { margin-bottom: 12px; text-align: justify; }
+    img { max-width: 100%; border-radius: 4px; margin: 12px 0; }
+    @media print {
+      body { padding: 20px; }
+      .chapter { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <h1>${storyTitle}</h1>
+  ${storyDescription ? `<p class="subtitle">${storyDescription}</p>` : ''}
+  ${chapters
+    .sort((a, b) => a.order - b.order)
+    .map(ch => `
+    <div class="chapter">
+      <h2>${ch.title}</h2>
+      ${ch.photos.map(src => `<img src="${src}" alt="" />`).join('')}
+      ${ch.content.split('\n').filter(Boolean).map(p => `<p>${p}</p>`).join('')}
+    </div>
+  `).join('')}
+</body>
+</html>`;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      printWindow.onload = () => {
+        printWindow.focus();
+        printWindow.print();
+      };
+    } else {
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${storyTitle.replace(/[^a-zA-Z0-9]/g, '-')}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
   };
 
   const createVersion = () => {

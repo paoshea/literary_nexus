@@ -683,11 +683,13 @@ class AIService {
     throw new Error('No valid AI API keys configured. Please add your OpenAI, Anthropic, or DeepSeek API key in Profile Settings.');
   }
 
-  async generateBook(user: User, request: BookGenerationRequest): Promise<BookGenerationResponse> {
+  async generateBook(user: User, request: BookGenerationRequest, onProgress?: (step: string, progress: number) => void): Promise<BookGenerationResponse> {
     const startTime = Date.now();
+    const totalChapters = parseInt(String(request.chapterCount));
     try {
       const { client, provider, model } = await this.getUserAIClient(user);
       
+      onProgress?.('Generating title...', 5);
       // Generate book title first
       const titleResponse = await this.makeAICall(client, provider, model, [
         {
@@ -701,6 +703,7 @@ class AIService {
       ], 200, true);
 
       const titleData = this.parseBookTitle(titleResponse.content || '{"title": "Untitled Book"}');
+      onProgress?.('Building chapter outline...', 15);
 
       // Generate detailed outline
       const outlineResponse = await this.makeAICall(client, provider, model, [
@@ -717,8 +720,10 @@ class AIService {
       const outline = this.parseBookOutline(outlineResponse.content || '{}');
       // Generate chapters based on outline
       const chapters = [];
-      for (let i = 0; i < request.chapterCount; i++) {
+      for (let i = 0; i < totalChapters; i++) {
         const chapter = outline.outline?.[i] || { title: `Chapter ${i + 1}`, summary: `Chapter ${i + 1} content` };
+        const chapterProgress = 20 + Math.round(((i) / totalChapters) * 70);
+        onProgress?.(`Writing Chapter ${i + 1} of ${totalChapters}: "${chapter.title}"`, chapterProgress);
         
         const chapterResponse = await this.makeAICall(client, provider, model, [
           {
@@ -743,6 +748,7 @@ class AIService {
           cost: chapterResponse.cost
         });
       }
+      onProgress?.('Finalizing your book...', 95);
 
       // Calculate total tokens and estimated cost
       const totalTokensUsed = titleResponse.tokensUsed + 

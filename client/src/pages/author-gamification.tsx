@@ -39,6 +39,9 @@ interface Achievement {
   title: string;
   description: string;
   icon: any;
+  badgeIcon?: string;
+  badgeColor?: string;
+  rarity?: string;
   progress: number;
   target: number;
   completed: boolean;
@@ -111,17 +114,24 @@ export default function AuthorGamification() {
   ];
 
   const achievementsList = (achievementsData as any)?.achievements || achievementsData || [];
-  const achievements: Achievement[] = achievementsList.length > 0 ? achievementsList.map((a: any) => ({
-    id: a.id || a.achievementId,
-    title: a.name || a.title || "Achievement",
-    description: a.description || "",
-    icon: a.category === 'writing' ? PenTool : a.category === 'reading' ? BookOpen : Trophy,
-    progress: a.progress || 0,
-    target: a.target || 1,
-    completed: a.completed || a.unlockedAt != null,
-    tier: a.tier || 'bronze',
-    points: a.points || 0
-  })) : [
+  const achievements: Achievement[] = achievementsList.length > 0 ? achievementsList.map((a: any) => {
+    const ach = a.achievement || a;
+    const category = ach.category || a.category;
+    return {
+      id: String(ach.id || a.id || a.achievementId),
+      title: ach.name || ach.title || a.name || a.title || "Achievement",
+      description: ach.description || a.description || "",
+      icon: category === 'writing' ? PenTool : category === 'reading' ? BookOpen : Trophy,
+      badgeIcon: ach.badgeIcon || ach.badge_icon || null,
+      badgeColor: ach.badgeColor || ach.badge_color || null,
+      rarity: ach.rarity || null,
+      progress: Math.round((a.progressPercentage || a.progress || 0)),
+      target: 100,
+      completed: a.isCompleted || a.completed || false,
+      tier: (ach.rarity === 'legendary' || ach.rarity === 'epic') ? 'gold' : ach.rarity === 'rare' ? 'silver' : 'bronze',
+      points: ach.points || a.points || 0
+    };
+  }) : [
     { id: 'first-chapter', title: 'Chapter Master', description: 'Complete your first chapter', icon: BookOpen, progress: 0, target: 1, completed: false, tier: 'bronze' as const, points: 100 },
     { id: 'word-warrior', title: 'Word Warrior', description: 'Write 10,000 words', icon: PenTool, progress: 0, target: 10000, completed: false, tier: 'silver' as const, points: 250 },
     { id: 'streak-master', title: 'Streak Master', description: 'Maintain a 30-day writing streak', icon: Flame, progress: 0, target: 30, completed: false, tier: 'gold' as const, points: 500 },
@@ -348,11 +358,21 @@ export default function AuthorGamification() {
                   <CardContent className="p-4 sm:p-6">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start space-x-2 sm:space-x-4 min-w-0 flex-1">
+                        {achievement.badgeIcon ? (
+                        <div
+                          className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex-shrink-0 flex items-center justify-center text-xl sm:text-2xl"
+                          style={{ backgroundColor: achievement.badgeColor ? `${achievement.badgeColor}22` : undefined }}
+                          title={achievement.rarity || undefined}
+                        >
+                          {achievement.badgeIcon}
+                        </div>
+                      ) : (
                         <div className={`p-2 sm:p-3 rounded-full flex-shrink-0 ${
                           achievement.completed ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-600'
                         }`}>
                           <IconComponent className="w-4 h-4 sm:w-6 sm:h-6" />
                         </div>
+                      )}
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-2">
                             <h3 className="font-semibold text-sm sm:text-base truncate">{achievement.title}</h3>

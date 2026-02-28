@@ -71,10 +71,18 @@ export default function CollaborationAnalytics() {
   const sessions = (collaborationSessionsData as any)?.sessions || collaborationSessionsData || [];
   const books = (booksData as any) || [];
 
+  const totalChapters = books.reduce((sum: number, b: any) => sum + (b.chapterCount || 0), 0);
+  const publishedBooks = books.filter((b: any) => b.status === 'published').length;
+  const completionRate = books.length > 0
+    ? Math.round((publishedBooks / books.length) * 100)
+    : sessions.length > 0
+    ? Math.round((sessions.filter((s: any) => s.status === 'completed').length / sessions.length) * 100)
+    : 0;
+
   const collaborationStats: CollaborationStats = {
     activeProjects: sessions.filter((s: any) => s.status === 'active').length || books.length || 0,
     totalCollaborators: sessions.reduce((sum: number, s: any) => sum + (s.participantCount || 1), 0) || 1,
-    completedChapters: books.reduce((sum: number, b: any) => sum + (b.chapterCount || 0), 0) || 0,
+    completedChapters: totalChapters,
     pendingInvitations: sessions.filter((s: any) => s.pendingInvites > 0).length || 0
   };
 
@@ -318,11 +326,11 @@ export default function CollaborationAnalytics() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm">Completion Rate</span>
-                    <span className="font-semibold">67%</span>
+                    <span className="font-semibold">{completionRate}%</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm">Avg. Response Time</span>
-                    <span className="font-semibold">2.3 hours</span>
+                    <span className="text-sm">Chapters Written</span>
+                    <span className="font-semibold">{totalChapters}</span>
                   </div>
                 </div>
               </CardContent>
@@ -337,22 +345,22 @@ export default function CollaborationAnalytics() {
                   <div className="flex items-center gap-3">
                     <TrendingUp className="h-5 w-5 text-green-600" />
                     <div>
-                      <p className="text-sm font-medium">Productivity Up</p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400">25% increase this month</p>
+                      <p className="text-sm font-medium">Published Books</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">{publishedBooks} of {books.length} book{books.length !== 1 ? "s" : ""} published</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
                     <Users className="h-5 w-5 text-blue-600" />
                     <div>
-                      <p className="text-sm font-medium">New Collaborators</p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400">3 joined this week</p>
+                      <p className="text-sm font-medium">Total Collaborators</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">{collaborationStats.totalCollaborators} collaborator{collaborationStats.totalCollaborators !== 1 ? "s" : ""} across all projects</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
                     <FileText className="h-5 w-5 text-purple-600" />
                     <div>
-                      <p className="text-sm font-medium">Content Created</p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400">12 chapters completed</p>
+                      <p className="text-sm font-medium">Chapters Written</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">{totalChapters} chapter{totalChapters !== 1 ? "s" : ""} across all books</p>
                     </div>
                   </div>
                 </div>

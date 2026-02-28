@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Book, User, FileText, Clock, Star, Crown, Zap } from "lucide-react";
+import { Search, Book, User, FileText, Clock, Star, Crown, Zap, MessageSquare, Users } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -36,6 +36,8 @@ export default function SearchPage() {
     books?: Array<any>;
     authors?: Array<any>;
     chapters?: Array<any>;
+    forumPosts?: Array<any>;
+    bookClubs?: Array<any>;
     totalResults?: number;
   } | undefined;
 
@@ -43,6 +45,8 @@ export default function SearchPage() {
   const books = typedResults?.books || [];
   const authors = typedResults?.authors || [];
   const chapters = typedResults?.chapters || [];
+  const forumPosts = typedResults?.forumPosts || [];
+  const bookClubs = typedResults?.bookClubs || [];
 
   // Debug logging
   useEffect(() => {
@@ -91,7 +95,7 @@ export default function SearchPage() {
     setShowSuggestions(false);
   };
 
-  const totalResults = books.length + authors.length + chapters.length;
+  const totalResults = books.length + authors.length + chapters.length + forumPosts.length + bookClubs.length;
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
@@ -158,26 +162,24 @@ export default function SearchPage() {
 
           {/* Results Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1">
+            <TabsList className="flex flex-wrap gap-1 h-auto">
               <TabsTrigger value="all" className="text-xs sm:text-sm px-2 sm:px-3">
-                <span className="hidden sm:inline">All Results</span>
-                <span className="sm:hidden">All</span>
-                {totalResults > 0 && <span className="ml-1">({totalResults})</span>}
+                All {totalResults > 0 && `(${totalResults})`}
               </TabsTrigger>
               <TabsTrigger value="books" className="text-xs sm:text-sm px-2 sm:px-3">
-                <Book className="h-3 w-3 sm:h-4 sm:w-4 mr-1 flex-shrink-0" />
-                <span className="truncate">Books</span>
-                {books.length > 0 && <span className="ml-1">({books.length})</span>}
+                <Book className="h-3 w-3 mr-1" />Books {books.length > 0 && `(${books.length})`}
               </TabsTrigger>
               <TabsTrigger value="authors" className="text-xs sm:text-sm px-2 sm:px-3">
-                <User className="h-3 w-3 sm:h-4 sm:w-4 mr-1 flex-shrink-0" />
-                <span className="truncate">Authors</span>
-                {authors.length > 0 && <span className="ml-1">({authors.length})</span>}
+                <User className="h-3 w-3 mr-1" />Authors {authors.length > 0 && `(${authors.length})`}
               </TabsTrigger>
               <TabsTrigger value="chapters" className="text-xs sm:text-sm px-2 sm:px-3">
-                <FileText className="h-3 w-3 sm:h-4 sm:w-4 mr-1 flex-shrink-0" />
-                <span className="truncate">Chapters</span>
-                {chapters.length > 0 && <span className="ml-1">({chapters.length})</span>}
+                <FileText className="h-3 w-3 mr-1" />Chapters {chapters.length > 0 && `(${chapters.length})`}
+              </TabsTrigger>
+              <TabsTrigger value="forum" className="text-xs sm:text-sm px-2 sm:px-3">
+                <MessageSquare className="h-3 w-3 mr-1" />Forum {forumPosts.length > 0 && `(${forumPosts.length})`}
+              </TabsTrigger>
+              <TabsTrigger value="clubs" className="text-xs sm:text-sm px-2 sm:px-3">
+                <Users className="h-3 w-3 mr-1" />Clubs {bookClubs.length > 0 && `(${bookClubs.length})`}
               </TabsTrigger>
             </TabsList>
 
@@ -277,15 +279,78 @@ export default function SearchPage() {
                     </div>
                   )}
 
+                  {/* Forum Posts Section */}
+                  {forumPosts.length > 0 && (
+                    <div>
+                      <h3 className="text-xl font-semibold mb-4 flex items-center">
+                        <MessageSquare className="h-5 w-5 mr-2" />
+                        Forum Discussions ({forumPosts.length})
+                      </h3>
+                      <div className="space-y-3">
+                        {forumPosts.slice(0, 4).map((post: any) => (
+                          <Link key={post.id} href="/community-forum">
+                            <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                              <CardContent className="p-4">
+                                <h4 className="font-medium line-clamp-1 mb-1">{post.title}</h4>
+                                <p className="text-sm text-muted-foreground line-clamp-2">{post.content}</p>
+                                <div className="flex gap-3 mt-2 text-xs text-muted-foreground">
+                                  <span>{post.replyCount || 0} replies</span>
+                                  <span>{post.likeCount || 0} likes</span>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          </Link>
+                        ))}
+                      </div>
+                      {forumPosts.length > 4 && (
+                        <Button variant="outline" className="mt-4" onClick={() => setActiveTab("forum")}>
+                          View all {forumPosts.length} forum posts
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Book Clubs Section */}
+                  {bookClubs.length > 0 && (
+                    <div>
+                      <h3 className="text-xl font-semibold mb-4 flex items-center">
+                        <Users className="h-5 w-5 mr-2" />
+                        Book Clubs ({bookClubs.length})
+                      </h3>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        {bookClubs.slice(0, 4).map((club: any) => (
+                          <Link key={club.id} href="/book-clubs">
+                            <Card className="cursor-pointer hover:shadow-md transition-shadow h-full">
+                              <CardContent className="p-4">
+                                <h4 className="font-medium line-clamp-1 mb-1">{club.name}</h4>
+                                {club.description && (
+                                  <p className="text-sm text-muted-foreground line-clamp-2">{club.description}</p>
+                                )}
+                                {club.category && (
+                                  <Badge variant="outline" className="text-xs mt-2">{club.category}</Badge>
+                                )}
+                              </CardContent>
+                            </Card>
+                          </Link>
+                        ))}
+                      </div>
+                      {bookClubs.length > 4 && (
+                        <Button variant="outline" className="mt-4" onClick={() => setActiveTab("clubs")}>
+                          View all {bookClubs.length} book clubs
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
                   {/* No results message */}
-                  {books.length === 0 && authors.length === 0 && chapters.length === 0 && (
+                  {books.length === 0 && authors.length === 0 && chapters.length === 0 && forumPosts.length === 0 && bookClubs.length === 0 && (
                     <div className="text-center py-12">
                       <Search className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                       <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
                         No results found
                       </h3>
                       <p className="text-gray-600 dark:text-gray-400 mb-4">
-                        No books, authors, or chapters match "{searchQuery}"
+                        Nothing matches "{searchQuery}"
                       </p>
                       <div className="text-sm text-gray-500 dark:text-gray-400">
                         <p>Try:</p>
@@ -342,6 +407,67 @@ export default function SearchPage() {
               ) : (
                 <p className="text-gray-600 dark:text-gray-400 text-center py-8">
                   No chapters found for "{searchQuery}"
+                </p>
+              )}
+            </TabsContent>
+
+            {/* Forum Tab */}
+            <TabsContent value="forum">
+              {forumPosts.length > 0 ? (
+                <div className="space-y-3">
+                  {forumPosts.map((post: any) => (
+                    <Link key={post.id} href="/community-forum">
+                      <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                        <CardContent className="p-4">
+                          <h4 className="font-medium mb-1">{post.title}</h4>
+                          <p className="text-sm text-muted-foreground line-clamp-3">{post.content}</p>
+                          <div className="flex gap-3 mt-2 text-xs text-muted-foreground">
+                            <span><MessageSquare className="inline h-3 w-3 mr-1" />{post.replyCount || 0} replies</span>
+                            <span>{post.likeCount || 0} likes</span>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-600 dark:text-gray-400 text-center py-8">
+                  No forum posts found for "{searchQuery}"
+                </p>
+              )}
+            </TabsContent>
+
+            {/* Book Clubs Tab */}
+            <TabsContent value="clubs">
+              {bookClubs.length > 0 ? (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {bookClubs.map((club: any) => (
+                    <Link key={club.id} href="/book-clubs">
+                      <Card className="cursor-pointer hover:shadow-md transition-shadow h-full">
+                        <CardContent className="p-4">
+                          <div className="flex items-start gap-3">
+                            <div className="p-2 rounded-lg bg-indigo-100 dark:bg-indigo-900">
+                              <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-medium">{club.name}</h4>
+                              {club.description && (
+                                <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{club.description}</p>
+                              )}
+                              <div className="flex gap-2 mt-2">
+                                {club.category && <Badge variant="outline" className="text-xs">{club.category}</Badge>}
+                                {club.privacy && <Badge variant="secondary" className="text-xs">{club.privacy}</Badge>}
+                              </div>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-600 dark:text-gray-400 text-center py-8">
+                  No book clubs found for "{searchQuery}"
                 </p>
               )}
             </TabsContent>
@@ -490,6 +616,7 @@ function AuthorCard({ author }: { author: any }) {
   const isFoundingMember = author.isFoundingAuthor || author.lifetimeMembership;
   
   return (
+    <Link href={`/profile/${author.id}`}>
     <Card className="hover:shadow-md transition-shadow cursor-pointer">
       <CardContent className="p-4">
         <div className="flex items-center space-x-3">
@@ -548,6 +675,7 @@ function AuthorCard({ author }: { author: any }) {
         </div>
       </CardContent>
     </Card>
+    </Link>
   );
 }
 

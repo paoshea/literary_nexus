@@ -159,7 +159,7 @@ function getCategoryColor(category: string): string {
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike, inArray } from "drizzle-orm";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes } from "../shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes, userPoints } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
@@ -388,6 +388,15 @@ function generateTierAnalytics(userTier?: string, platformRole?: string) {
     }
   };
 }
+
+// In-memory job tracker for book generation progress
+const generationJobs = new Map<string, {
+  step: string;
+  progress: number;
+  status: 'running' | 'complete' | 'error';
+  result?: any;
+  error?: string;
+}>();
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Create HTTP server
@@ -4532,7 +4541,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             totalPoints: stats.totalPoints || 0,
             averageLevel: stats.totalMembers > 0 ? Math.min(10, (stats.totalPoints / stats.totalMembers / 100) + 1) : 1,
             topContributor: "Team Leader",
-            weeklyGrowth: Math.floor(Math.random() * 15) + 1
+            weeklyGrowth: stats.totalPoints > 0 ? Math.min(25, Math.round((stats.totalPoints / 100))) : 0
           };
         })
       );
@@ -8400,6 +8409,139 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ── Follow System ──────────────────────────────────────────────────────────
+  // GET public profile
+  app.get('/api/users/:userId/profile', async (req: any, res) => {
+    try {
+      const { userId } = req.params;
+      const requesterId = req.user?.id;
+      const profile = await storage.getPublicProfile(userId, requesterId);
+      if (!profile) return res.status(404).json({ message: "User not found" });
+      res.json(profile);
+    } catch (error) {
+      console.error("Error fetching public profile:", error);
+      res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  });
+
+  // GET followers / following lists
+  app.get('/api/users/:userId/followers', async (req, res) => {
+    try {
+      const followers = await storage.getFollowers(req.params.userId);
+      res.json(followers);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch followers" });
+    }
+  });
+
+  app.get('/api/users/:userId/following', async (req, res) => {
+    try {
+      const following = await storage.getFollowing(req.params.userId);
+      res.json(following);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch following" });
+    }
+  });
+
+  // POST follow a user
+  app.post('/api/users/:userId/follow', isAuthenticated, async (req: any, res) => {
+    try {
+      const followerId = req.user?.id;
+      const followeeId = req.params.userId;
+      if (followerId === followeeId) return res.status(400).json({ message: "Cannot follow yourself" });
+      await storage.followUser(followerId, followeeId);
+      res.json({ followed: true });
+    } catch (error) {
+      console.error("Error following user:", error);
+      res.status(500).json({ message: "Failed to follow user" });
+    }
+  });
+
+  // DELETE unfollow a user
+  app.delete('/api/users/:userId/follow', isAuthenticated, async (req: any, res) => {
+    try {
+      const followerId = req.user?.id;
+      const followeeId = req.params.userId;
+      await storage.unfollowUser(followerId, followeeId);
+      res.json({ followed: false });
+    } catch (error) {
+      console.error("Error unfollowing user:", error);
+      res.status(500).json({ message: "Failed to unfollow user" });
+    }
+  });
+
+  // Global activity feed — shows activities from followed users (or recent platform activity if not following anyone)
+  app.get('/api/activity/feed', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      const limit = Math.min(parseInt(req.query.limit as string) || 20, 50);
+      const offset = parseInt(req.query.offset as string) || 0;
+
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+
+      // Get list of followed user IDs
+      const following = await storage.getFollowing(userId, 200);
+      const followedIds = following.map((f: any) => f.id || f.userId);
+
+      // Build SQL to fetch activity logs with user display info
+      let activityRows: any[] = [];
+      if (followedIds.length > 0) {
+        const idList = followedIds.map((id: string) => `'${id.replace(/'/g, "''")}'`).join(',');
+        const rows = await db.execute(sql.raw(`
+          SELECT al.id, al.user_id, al.activity_type, al.entity_type, al.entity_id, al.value, al.metadata, al.created_at,
+                 u.first_name, u.last_name, u.email, u.profile_image_url, u.is_author
+          FROM activity_logs al
+          JOIN users u ON u.id = al.user_id
+          WHERE al.user_id IN (${idList})
+            AND al.activity_type NOT IN ('login')
+          ORDER BY al.created_at DESC
+          LIMIT ${limit} OFFSET ${offset}
+        `));
+        activityRows = Array.isArray(rows) ? rows : (rows as any).rows || [];
+      }
+
+      // If following nobody or no activities, fall back to recent platform activity (excluding logins)
+      if (activityRows.length === 0) {
+        const rows = await db.execute(sql.raw(`
+          SELECT al.id, al.user_id, al.activity_type, al.entity_type, al.entity_id, al.value, al.metadata, al.created_at,
+                 u.first_name, u.last_name, u.email, u.profile_image_url, u.is_author
+          FROM activity_logs al
+          JOIN users u ON u.id = al.user_id
+          WHERE al.user_id != '${userId.replace(/'/g, "''")}'
+            AND al.activity_type NOT IN ('login')
+          ORDER BY al.created_at DESC
+          LIMIT ${limit} OFFSET ${offset}
+        `));
+        activityRows = Array.isArray(rows) ? rows : (rows as any).rows || [];
+      }
+
+      const activities = activityRows.map((row: any) => {
+        const displayName = row.first_name && row.last_name
+          ? `${row.first_name} ${row.last_name}`
+          : row.email ? row.email.split('@')[0] : 'Unknown User';
+        return {
+          id: row.id,
+          userId: row.user_id,
+          displayName,
+          profileImageUrl: row.profile_image_url || null,
+          isAuthor: row.is_author || false,
+          activityType: row.activity_type,
+          entityType: row.entity_type,
+          entityId: row.entity_id,
+          value: row.value,
+          metadata: row.metadata || {},
+          createdAt: row.created_at,
+          isFromFollowing: followedIds.includes(row.user_id)
+        };
+      });
+
+      res.json({ activities, isFollowingFeed: followedIds.length > 0 });
+    } catch (error) {
+      console.error("Error fetching activity feed:", error);
+      res.status(500).json({ message: "Failed to fetch activity feed" });
+    }
+  });
+
   // Public endpoint for founding members showcase (counts only, no personal data)
   app.get('/api/founding-members/public-stats', async (req, res) => {
     try {
@@ -9403,16 +9545,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
         characterNotes
       };
 
+      const jobId: string | undefined = req.body.jobId;
+      if (jobId) {
+        generationJobs.set(jobId, { step: 'Starting generation...', progress: 2, status: 'running' });
+      }
+
+      const onProgress = jobId ? (step: string, progress: number) => {
+        generationJobs.set(jobId, { step, progress, status: 'running' });
+      } : undefined;
+
       const { aiService } = await import('./ai-service');
-      const bookGeneration = await aiService.generateBook(user, bookRequest);
+      const bookGeneration = await aiService.generateBook(user, bookRequest, onProgress);
+
+      if (jobId) {
+        generationJobs.set(jobId, { step: 'Complete!', progress: 100, status: 'complete', result: bookGeneration });
+        // Clean up job after 5 minutes
+        setTimeout(() => generationJobs.delete(jobId), 300_000);
+      }
+
       res.json(bookGeneration);
 
     } catch (error: any) {
       console.error("Error in book generation:", error);
+      const jobId: string | undefined = (req.body as any)?.jobId;
+      if (jobId) {
+        generationJobs.set(jobId, { step: 'Failed', progress: 0, status: 'error', error: error.message });
+      }
       res.status(500).json({ 
         message: error.message || "Failed to generate book"
       });
     }
+  });
+
+  // Book generation job status endpoint
+  app.get('/api/ai/generate-book/status/:jobId', isAuthenticated, (req, res) => {
+    const { jobId } = req.params;
+    const job = generationJobs.get(jobId);
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found or expired' });
+    }
+    res.json(job);
   });
 
   // AI Conversations endpoints
@@ -10060,6 +10232,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("📚 Error fetching author books:", error);
       res.status(500).json({ message: "Failed to fetch author books" });
+    }
+  });
+
+  // Toggle book featured/starred status
+  app.patch('/api/books/:bookId/featured', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      const bookId = parseInt(req.params.bookId);
+      if (isNaN(bookId)) return res.status(400).json({ message: "Invalid book ID" });
+
+      const [book] = await db.select().from(books).where(eq(books.id, bookId)).limit(1);
+      if (!book) return res.status(404).json({ message: "Book not found" });
+      if (book.authorUserId !== userId) return res.status(403).json({ message: "Not your book" });
+
+      const newFeatured = !book.isFeatured;
+      await db.update(books).set({ isFeatured: newFeatured }).where(eq(books.id, bookId));
+      res.json({ id: bookId, isFeatured: newFeatured });
+    } catch (error) {
+      console.error("Error toggling book featured:", error);
+      res.status(500).json({ message: "Failed to toggle featured status" });
     }
   });
 
@@ -14480,6 +14673,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/achievements/leaderboard', async (req, res) => {
+    try {
+      const category = req.query.category as string || 'total';
+      const limit = parseInt(req.query.limit as string) || 10;
+      const leaderboard = await storage.getLeaderboard(category, limit);
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch leaderboard" });
+    }
+  });
+
+  // Get current weekly challenge — must be BEFORE /api/achievements/:id wildcard
+  app.get('/api/achievements/weekly-challenge', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      const weeklyChallenge = await storage.getCurrentWeeklyChallenge();
+      res.json(weeklyChallenge);
+    } catch (error) {
+      console.error("Error fetching weekly challenge:", error);
+      res.status(500).json({ message: "Failed to fetch weekly challenge" });
+    }
+  });
+
   app.get('/api/achievements/:id', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;
@@ -14851,22 +15071,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user stats:", error);
       res.status(500).json({ message: "Failed to fetch user stats" });
-    }
-  });
-
-  // Get current weekly challenge
-  app.get('/api/achievements/weekly-challenge', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = (req.user as any)?.id;
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
-      const weeklyChallenge = await storage.getCurrentWeeklyChallenge();
-      res.json(weeklyChallenge);
-    } catch (error) {
-      console.error("Error fetching weekly challenge:", error);
-      res.status(500).json({ message: "Failed to fetch weekly challenge" });
     }
   });
 
@@ -20424,16 +20628,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/leaderboards', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/leaderboards', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = (req.user as any)?.id;
+      const [topUsers, totalUsersResult, userPointsRow] = await Promise.all([
+        storage.getLeaderboard('total', 100),
+        db.select({ count: sql<number>`COUNT(*)` }).from(users),
+        userId ? db.select().from(userPoints).where(eq(userPoints.userId, userId)).limit(1) : Promise.resolve([])
+      ]);
+      const totalUsersCount = Number(totalUsersResult[0]?.count) || 0;
+      const userRow = userPointsRow[0] as any;
+      const userRank = userId
+        ? (topUsers.findIndex((u: any) => u.userId === userId) + 1) || totalUsersCount
+        : 0;
       res.json({
-        categories: ['Daily Quotes', 'Weekly Writing', 'Community Help'],
-        userRank: Math.floor(Math.random() * 50) + 1,
-        totalUsers: 156,
+        categories: ['Total', 'Writing', 'Reading', 'Social', 'Collaboration'],
+        userRank,
+        totalUsers: totalUsersCount,
         userStats: {
-          quotes: 24,
-          writings: 8,
-          helpfulness: 12
+          totalPoints: userRow?.totalPoints || 0,
+          writingPoints: userRow?.writingPoints || 0,
+          readingPoints: userRow?.readingPoints || 0,
+          socialPoints: userRow?.socialPoints || 0,
+          collaborationPoints: userRow?.collaborationPoints || 0,
+          level: userRow?.currentLevel || 1
         }
       });
     } catch (error) {

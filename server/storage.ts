@@ -296,6 +296,7 @@ import {
   type InsertDocumentComment,
   type InsertLiveReadingSession,
   type InsertReadingSessionParticipant,
+  userFollows,
 } from "../shared/schema";
 import {
   friendships,
@@ -476,9 +477,17 @@ export interface IStorage {
     books: (Book & { relevanceScore: number })[];
     authors: (User & { relevanceScore: number })[];
     chapters: (Chapter & { book: Pick<Book, 'id' | 'title'> } & { relevanceScore: number })[];
+    forumPosts: any[];
+    bookClubs: any[];
     totalResults: number;
   }>;
   getSearchSuggestions(query: string, limit: number): Promise<string[]>;
+  followUser(followerId: string, followeeId: string): Promise<void>;
+  unfollowUser(followerId: string, followeeId: string): Promise<void>;
+  isFollowing(followerId: string, followeeId: string): Promise<boolean>;
+  getFollowers(userId: string, limit?: number): Promise<any[]>;
+  getFollowing(userId: string, limit?: number): Promise<any[]>;
+  getPublicProfile(userId: string, requesterId?: string): Promise<any | null>;
 
   // Notification operations
   createNotification(notification: InsertNotification): Promise<Notification>;
@@ -2385,10 +2394,12 @@ export class DatabaseStorage implements IStorage {
     books: (Book & { relevanceScore: number })[];
     authors: (User & { relevanceScore: number })[];
     chapters: (Chapter & { book: Pick<Book, 'id' | 'title'> } & { relevanceScore: number })[];
+    forumPosts: any[];
+    bookClubs: any[];
     totalResults: number;
   }> {
     const searchTerm = `%${query.toLowerCase()}%`;
-    let results: any = { books: [], authors: [], chapters: [], totalResults: 0 };
+    let results: any = { books: [], authors: [], chapters: [], forumPosts: [], bookClubs: [], totalResults: 0 };
 
     try {
       // Search books if no type filter or type is 'books'
@@ -2473,13 +2484,65 @@ export class DatabaseStorage implements IStorage {
         }));
       }
 
+      // Search forum posts if no type filter or type is 'forum'
+      if (!options.type || options.type === 'forum') {
+        try {
+          const forumRows = await db.execute(sql.raw(`
+            SELECT id, title, content, user_id as "authorId", reply_count as "replyCount", likes as "likeCount", created_at as "createdAt"
+            FROM forum_posts
+            WHERE LOWER(title) LIKE '${query.toLowerCase().replace(/'/g, "''")}%'
+               OR LOWER(content) LIKE '%${query.toLowerCase().replace(/'/g, "''")}%'
+            ORDER BY created_at DESC
+            LIMIT ${options.limit} OFFSET ${options.offset}
+          `));
+          const forumArr: any[] = Array.isArray(forumRows) ? forumRows : (forumRows as any).rows || [];
+          results.forumPosts = forumArr.map((p: any) => ({
+            ...p,
+            type: 'forum_post',
+            relevanceScore: p.title?.toLowerCase().includes(query.toLowerCase()) ? 3 : 2
+          }));
+        } catch (forumErr) {
+          console.error('Forum search error:', forumErr);
+        }
+      }
+
+      // Search book clubs if no type filter or type is 'clubs'
+      if (!options.type || options.type === 'clubs') {
+        const { bookClubs } = await import("../shared/schema");
+        const clubResults = await db
+          .select({
+            id: bookClubs.id,
+            name: bookClubs.name,
+            description: bookClubs.description,
+            privacy: bookClubs.privacy,
+            category: bookClubs.category,
+            status: bookClubs.status,
+            createdAt: bookClubs.createdAt
+          })
+          .from(bookClubs)
+          .where(
+            and(
+              eq(bookClubs.status, 'active'),
+              sql`LOWER(${bookClubs.name}) LIKE ${searchTerm} OR LOWER(${bookClubs.description}) LIKE ${searchTerm}`
+            )
+          )
+          .limit(options.limit)
+          .offset(options.offset);
+        results.bookClubs = clubResults.map((c: any) => ({
+          ...c,
+          type: 'book_club',
+          relevanceScore: c.name.toLowerCase().includes(query.toLowerCase()) ? 3 : 2
+        }));
+      }
+
       // Calculate total results
-      results.totalResults = results.books.length + results.authors.length + results.chapters.length;
+      results.totalResults = results.books.length + results.authors.length + results.chapters.length
+        + results.forumPosts.length + results.bookClubs.length;
       
       return results;
     } catch (error) {
       console.error('Global search error:', error);
-      return { books: [], authors: [], chapters: [], totalResults: 0 };
+      return { books: [], authors: [], chapters: [], forumPosts: [], bookClubs: [], totalResults: 0 };
     }
   }
 
@@ -2521,6 +2584,103 @@ export class DatabaseStorage implements IStorage {
       console.error('Search suggestions error:', error);
       return [];
     }
+  }
+
+  // Follow System operations
+  async followUser(followerId: string, followeeId: string): Promise<void> {
+    await db.insert(userFollows).values({ followerId, followeeId }).onConflictDoNothing();
+  }
+
+  async unfollowUser(followerId: string, followeeId: string): Promise<void> {
+    await db.delete(userFollows)
+      .where(and(eq(userFollows.followerId, followerId), eq(userFollows.followeeId, followeeId)));
+  }
+
+  async isFollowing(followerId: string, followeeId: string): Promise<boolean> {
+    const result = await db.select({ id: userFollows.id })
+      .from(userFollows)
+      .where(and(eq(userFollows.followerId, followerId), eq(userFollows.followeeId, followeeId)))
+      .limit(1);
+    return result.length > 0;
+  }
+
+  async getFollowers(userId: string, limit = 50): Promise<any[]> {
+    const rows = await db.execute(sql.raw(`
+      SELECT u.id, u.first_name, u.last_name, u.email, u.profile_image_url, u.subscription_tier, uf.created_at as followed_at
+      FROM user_follows uf
+      INNER JOIN users u ON uf.follower_id = u.id
+      WHERE uf.followee_id = '${userId}'
+      ORDER BY uf.created_at DESC
+      LIMIT ${limit}
+    `));
+    const result: any = rows;
+    const arr = Array.isArray(result) ? result : result.rows || [];
+    return arr.map((r: any) => ({
+      id: r.id,
+      displayName: r.first_name && r.last_name ? `${r.first_name} ${r.last_name}` : (r.email?.split('@')[0] || 'Anonymous'),
+      profileImageUrl: r.profile_image_url,
+      subscriptionTier: r.subscription_tier,
+      followedAt: r.followed_at
+    }));
+  }
+
+  async getFollowing(userId: string, limit = 50): Promise<any[]> {
+    const rows = await db.execute(sql.raw(`
+      SELECT u.id, u.first_name, u.last_name, u.email, u.profile_image_url, u.subscription_tier, uf.created_at as followed_at
+      FROM user_follows uf
+      INNER JOIN users u ON uf.followee_id = u.id
+      WHERE uf.follower_id = '${userId}'
+      ORDER BY uf.created_at DESC
+      LIMIT ${limit}
+    `));
+    const result: any = rows;
+    const arr = Array.isArray(result) ? result : result.rows || [];
+    return arr.map((r: any) => ({
+      id: r.id,
+      displayName: r.first_name && r.last_name ? `${r.first_name} ${r.last_name}` : (r.email?.split('@')[0] || 'Anonymous'),
+      profileImageUrl: r.profile_image_url,
+      subscriptionTier: r.subscription_tier,
+      followedAt: r.followed_at
+    }));
+  }
+
+  async getPublicProfile(userId: string, requesterId?: string): Promise<any | null> {
+    const user = await this.getUser(userId);
+    if (!user) return null;
+
+    const [userBooksResult, followerCountResult, followingCountResult] = await Promise.all([
+      db.select({ id: books.id, title: books.title, description: books.description, coverImageUrl: books.coverImageUrl, status: books.status, genre: books.genre, averageRating: books.averageRating, reviewCount: books.reviewCount })
+        .from(books)
+        .where(and(eq(books.authorUserId, userId), eq(books.visibility, 'public')))
+        .orderBy(desc(books.createdAt))
+        .limit(10),
+      db.execute(sql.raw(`SELECT COUNT(*) as count FROM user_follows WHERE followee_id = '${userId}'`)),
+      db.execute(sql.raw(`SELECT COUNT(*) as count FROM user_follows WHERE follower_id = '${userId}'`))
+    ]);
+
+    const followerCount = Number((Array.isArray(followerCountResult) ? followerCountResult[0] : (followerCountResult as any).rows?.[0])?.count || 0);
+    const followingCount = Number((Array.isArray(followingCountResult) ? followingCountResult[0] : (followingCountResult as any).rows?.[0])?.count || 0);
+
+    let isFollowing = false;
+    if (requesterId && requesterId !== userId) {
+      isFollowing = await this.isFollowing(requesterId, userId);
+    }
+
+    return {
+      id: user.id,
+      displayName: user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : (user.email?.split('@')[0] || 'Anonymous'),
+      firstName: user.firstName,
+      lastName: user.lastName,
+      profileImageUrl: user.profileImageUrl,
+      isAuthor: user.isAuthor,
+      subscriptionTier: user.subscriptionTier,
+      memberSince: user.createdAt,
+      books: userBooksResult,
+      followerCount,
+      followingCount,
+      isFollowing,
+      isOwnProfile: requesterId === userId
+    };
   }
 
   // Notification operations
@@ -7974,7 +8134,9 @@ export class DatabaseStorage implements IStorage {
   async getCurrentWeeklyChallenge(): Promise<any> {
     try {
       const currentDate = new Date();
-      const [challenge] = await db
+
+      // First try to find a challenge with current date in range
+      const [activeChallenge] = await db
         .select()
         .from(weeklyChallenge)
         .where(
@@ -7985,25 +8147,62 @@ export class DatabaseStorage implements IStorage {
           )
         )
         .limit(1);
-      
-      return challenge || {
-        id: 1,
-        title: "Weekly Writing Sprint",
-        description: "Write 1000 words this week",
-        targetWords: 1000,
-        startDate: new Date(),
-        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        isActive: true
+
+      if (activeChallenge) return activeChallenge;
+
+      // No active challenge — rotate from pool using ISO week number
+      const allChallenges = await db
+        .select()
+        .from(weeklyChallenge)
+        .where(eq(weeklyChallenge.isActive, true));
+
+      if (allChallenges.length === 0) {
+        // Absolute fallback
+        return {
+          id: 0,
+          title: "Weekly Writing Sprint",
+          description: "Write 1000 words this week to earn bonus points!",
+          challengeType: "writing",
+          targetValue: 1000,
+          points: 50,
+          startDate: currentDate,
+          endDate: new Date(currentDate.getTime() + 7 * 24 * 60 * 60 * 1000),
+          isActive: true
+        };
+      }
+
+      // Pick challenge by ISO week number rotation
+      const startOfYear = new Date(currentDate.getFullYear(), 0, 1);
+      const weekNumber = Math.ceil(((currentDate.getTime() - startOfYear.getTime()) / 86400000 + startOfYear.getDay() + 1) / 7);
+      const picked = allChallenges[weekNumber % allChallenges.length];
+
+      // Compute this week's Monday–Sunday window
+      const dayOfWeek = currentDate.getDay(); // 0=Sun
+      const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(currentDate);
+      monday.setDate(currentDate.getDate() + mondayOffset);
+      monday.setHours(0, 0, 0, 0);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      sunday.setHours(23, 59, 59, 999);
+
+      return {
+        ...picked,
+        startDate: monday,
+        endDate: sunday
       };
     } catch (error) {
       console.error('Error fetching current weekly challenge:', error);
+      const now = new Date();
       return {
-        id: 1,
+        id: 0,
         title: "Weekly Writing Sprint",
-        description: "Write 1000 words this week",
-        targetWords: 1000,
-        startDate: new Date(),
-        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        description: "Write 1000 words this week to earn bonus points!",
+        challengeType: "writing",
+        targetValue: 1000,
+        points: 50,
+        startDate: now,
+        endDate: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
         isActive: true
       };
     }
@@ -11100,7 +11299,52 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLeaderboard(category: string, limit?: number): Promise<any[]> {
-    return [];
+    const limitNum = limit || 10;
+    const columnMap: Record<string, string> = {
+      writing: 'writing_points',
+      reading: 'reading_points',
+      social: 'social_points',
+      collaboration: 'collaboration_points',
+      streak: 'streak_points',
+      total: 'total_points'
+    };
+    const sortCol = columnMap[category] || 'total_points';
+
+    try {
+      const result = await db.execute(sql.raw(`
+        SELECT
+          up.user_id AS "userId",
+          up.total_points AS "totalPoints",
+          up.${sortCol} AS "categoryPoints",
+          up.current_level AS "currentLevel",
+          u.first_name AS "firstName",
+          u.last_name AS "lastName",
+          u.email AS "email",
+          u.profile_image_url AS "profileImageUrl",
+          u.subscription_tier AS "subscriptionTier"
+        FROM user_points up
+        INNER JOIN users u ON up.user_id = u.id
+        ORDER BY up.${sortCol} DESC
+        LIMIT ${limitNum}
+      `));
+
+      const rows: any[] = Array.isArray(result) ? result : (result as any).rows || [];
+      return rows.map((r: any, index: number) => ({
+        rank: index + 1,
+        userId: r.userId,
+        displayName: r.firstName && r.lastName
+          ? `${r.firstName} ${r.lastName}`
+          : (r.email ? r.email.split('@')[0] : 'Anonymous'),
+        profileImageUrl: r.profileImageUrl,
+        level: r.currentLevel,
+        totalPoints: r.totalPoints,
+        categoryPoints: Number(r.categoryPoints) || 0,
+        subscriptionTier: r.subscriptionTier
+      }));
+    } catch (err) {
+      console.error('getLeaderboard error:', err);
+      return [];
+    }
   }
 
   async logUserEvent(userId: string, event: any): Promise<any> {

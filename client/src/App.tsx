@@ -48,6 +48,8 @@ import AdminLogin from "@/pages/admin-login";
 import ForgotPassword from "@/pages/forgot-password";
 import ResetPassword from "@/pages/reset-password";
 import Search from "@/pages/search";
+import PublicProfile from "@/pages/public-profile";
+import ActivityFeed from "@/pages/activity-feed";
 import Notifications from "@/pages/notifications";
 import LiveSessionsPage from "@/pages/live-sessions-page";
 import OfflineWritingDemo from "@/pages/offline-writing-demo";
@@ -266,6 +268,8 @@ function Router() {
         <Route path="/onboarding-showcase" component={OnboardingShowcase} />
         <Route path="/settings" component={Settings} />
         <Route path="/search" component={Search} />
+        <Route path="/feed" component={ActivityFeed} />
+        <Route path="/activity-feed" component={ActivityFeed} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/live-sessions" component={LiveSessionsPage} />
         <Route path="/sessions" component={LiveSessionsPage} />
@@ -441,6 +445,7 @@ function Router() {
         <Route path="/marketplace" component={MarketplaceStorefront} />
         <Route path="/marketplace/creator" component={CreatorDashboard} />
         <Route path="/marketplace/item/:slug" component={ItemDetail} />
+        <Route path="/profile/:userId" component={PublicProfile} />
         
         <Route component={NotFound} />
       </Switch>

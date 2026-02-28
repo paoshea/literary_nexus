@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -117,37 +117,31 @@ export function BookGenerator() {
 
   const [generationProgress, setGenerationProgress] = useState(0);
   const [currentStep, setCurrentStep] = useState("");
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const bookMutation = useMutation({
-    mutationFn: async (request: BookGenerationRequest) => {
-      console.log("Starting book generation request:", request);
+    mutationFn: async (request: BookGenerationRequest & { jobId?: string }) => {
       try {
-        console.log("Making API request to /api/ai/generate-book");
         const response = await apiRequest("POST", "/api/ai/generate-book", request);
-        console.log("Book generation response received:", response.status);
         const data = await response.json();
-        console.log("Book generation data:", data);
         return data as BookGenerationResponse;
       } catch (error: any) {
-        console.error("Book generation error details:", {
-          message: error?.message || String(error),
-          stack: error?.stack,
-          error: error
-        });
+        console.error("Book generation error:", error?.message || String(error));
         throw error;
       }
     },
     onSuccess: (data: BookGenerationResponse) => {
-      console.log("Book generation successful:", data);
       toast({
         title: "Book Generated Successfully",
         description: `"${data.title}" completed with ${data.totalWordCount.toLocaleString()} words`,
       });
       setGenerationProgress(100);
       setCurrentStep("Generation complete!");
+      setJobId(null);
+      setIsGenerating(false);
     },
     onError: (error: Error) => {
-      console.error("Book generation mutation error:", error);
       toast({
         title: "Generation Failed",
         description: error.message,
@@ -155,8 +149,20 @@ export function BookGenerator() {
       });
       setGenerationProgress(0);
       setCurrentStep("");
+      setJobId(null);
+      setIsGenerating(false);
     },
   });
+
+  // Poll real server-side generation progress when a job is running
+  const { data: jobStatus } = useQuery<{ step: string; progress: number; status: string }>({
+    queryKey: ['/api/ai/generate-book/status', jobId],
+    enabled: isGenerating && !!jobId,
+    refetchInterval: 1000,
+  });
+
+  const displayProgress = (isGenerating && jobStatus) ? jobStatus.progress : generationProgress;
+  const displayStep = (isGenerating && jobStatus) ? jobStatus.step : currentStep;
 
   const handleGenerate = () => {
     if (!prompt.trim()) {
@@ -189,29 +195,12 @@ export function BookGenerator() {
       characterNotes: characterNotes || undefined
     };
 
-    setGenerationProgress(0);
-    setCurrentStep("Starting book generation...");
-    bookMutation.mutate(request);
-
-    // Simulate progress updates (in a real implementation, this would come from the server via WebSocket)
-    const progressInterval = setInterval(() => {
-      setGenerationProgress(prev => {
-        if (prev >= 90) {
-          clearInterval(progressInterval);
-          return prev;
-        }
-        const increment = Math.random() * 15;
-        const newProgress = Math.min(prev + increment, 90);
-        
-        if (newProgress < 20) setCurrentStep("Analyzing prompt and creating outline...");
-        else if (newProgress < 40) setCurrentStep("Developing characters and plot structure...");
-        else if (newProgress < 60) setCurrentStep("Generating chapters...");
-        else if (newProgress < 80) setCurrentStep("Refining content and style...");
-        else setCurrentStep("Finalizing book...");
-        
-        return newProgress;
-      });
-    }, 2000);
+    const newJobId = `job_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    setJobId(newJobId);
+    setIsGenerating(true);
+    setGenerationProgress(2);
+    setCurrentStep("Starting generation...");
+    bookMutation.mutate({ ...request, jobId: newJobId });
   };
 
   const downloadBook = (format: 'txt' | 'md' | 'html' | 'epub') => {
@@ -592,9 +581,9 @@ export function BookGenerator() {
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 animate-spin" />
-                <span className="text-sm font-medium">{currentStep}</span>
+                <span className="text-sm font-medium">{displayStep}</span>
               </div>
-              <Progress value={generationProgress} className="w-full" />
+              <Progress value={displayProgress} className="w-full" />
               <div className="text-sm text-muted-foreground text-center">
                 This may take several minutes for longer books...
               </div>

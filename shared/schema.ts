@@ -6521,3 +6521,17 @@ export type InsertAbTestVariant = z.infer<typeof insertAbTestVariantSchema>;
 export type InsertAudienceSegment = z.infer<typeof insertAudienceSegmentSchema>;
 export type InsertCampaignConversion = z.infer<typeof insertCampaignConversionSchema>;
 
+// ─── Follow System ────────────────────────────────────────────────────────────
+export const userFollows = pgTable("user_follows", {
+  id: serial("id").primaryKey(),
+  followerId: varchar("follower_id").notNull().references(() => users.id),
+  followeeId: varchar("followee_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_user_follows_follower").on(table.followerId),
+  index("idx_user_follows_followee").on(table.followeeId),
+]);
+export type UserFollow = typeof userFollows.$inferSelect;
+export const insertUserFollowSchema = createInsertSchema(userFollows).omit({ id: true, createdAt: true });
+export type InsertUserFollow = z.infer<typeof insertUserFollowSchema>;
+
