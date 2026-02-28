@@ -30,7 +30,7 @@ export function BookCard({ book, showActions = true, className = "" }: BookCardP
     }
   };
 
-  const mockReaderCount = Math.floor(Math.random() * 5000) + 100;
+  const readerCount = (book as any).viewCount ?? (book as any).readerCount ?? 0;
 
   return (
     <Card className={`group glass-card glass-hover-effect transition-all duration-200 ${className}`}>
@@ -78,7 +78,7 @@ export function BookCard({ book, showActions = true, className = "" }: BookCardP
             <div className="flex items-center space-x-4 text-xs text-gray-500 pt-2">
               <div className="flex items-center space-x-1">
                 <Users className="w-3 h-3" />
-                <span>{mockReaderCount.toLocaleString()} readers</span>
+                <span>{readerCount.toLocaleString()} readers</span>
               </div>
               {book.publishedYear && (
                 <span>Published {book.publishedYear}</span>

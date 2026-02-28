@@ -202,20 +202,20 @@ export default function WriterDashboard() {
   const completedBooks = books.filter((book: any) => book.status === 'published').length;
 
   const weeklyData = writingAnalytics?.weeklyProgress || [
-    { day: 'Mon', words: Math.floor(Math.random() * 1000) + 200 },
-    { day: 'Tue', words: Math.floor(Math.random() * 1000) + 200 },
-    { day: 'Wed', words: Math.floor(Math.random() * 1000) + 200 },
-    { day: 'Thu', words: Math.floor(Math.random() * 1000) + 200 },
-    { day: 'Fri', words: Math.floor(Math.random() * 1000) + 200 },
-    { day: 'Sat', words: Math.floor(Math.random() * 1000) + 200 },
-    { day: 'Sun', words: Math.floor(Math.random() * 1000) + 200 },
+    { day: 'Mon', words: 0 },
+    { day: 'Tue', words: 0 },
+    { day: 'Wed', words: 0 },
+    { day: 'Thu', words: 0 },
+    { day: 'Fri', words: 0 },
+    { day: 'Sat', words: 0 },
+    { day: 'Sun', words: 0 },
   ];
 
   const monthlyData = writingAnalytics?.monthlyProgress || [
-    { week: 'Week 1', words: Math.floor(Math.random() * 5000) + 1000 },
-    { week: 'Week 2', words: Math.floor(Math.random() * 5000) + 1000 },
-    { week: 'Week 3', words: Math.floor(Math.random() * 5000) + 1000 },
-    { week: 'Week 4', words: Math.floor(Math.random() * 5000) + 1000 },
+    { week: 'Week 1', words: 0 },
+    { week: 'Week 2', words: 0 },
+    { week: 'Week 3', words: 0 },
+    { week: 'Week 4', words: 0 },
   ];
 
   return (

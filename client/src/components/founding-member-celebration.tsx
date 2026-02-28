@@ -53,49 +53,24 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
       });
       
       if (isFoundingMember) {
-        // Check if celebration has been shown before for this user
         const celebrationKey = `founding-member-celebration-${user.id}`;
         const hasSeenCelebration = localStorage.getItem(celebrationKey);
-        
-        console.log('🎉 Celebration Check:', {
-          celebrationKey,
-          hasSeenCelebration,
-          localStorage: typeof localStorage
-        });
-        
-        // FOR TESTING: Temporarily always trigger for Platform Owner
-        if (!hasSeenCelebration || user.platformRole === 'platform_owner') {
-          console.log('🎉 Triggering celebration for first time visit or Platform Owner test');
-          
-          // Clear localStorage for testing
-          if (user.platformRole === 'platform_owner') {
-            localStorage.removeItem(celebrationKey);
-            console.log('🎉 Cleared localStorage for Platform Owner testing');
-          }
-          
-          // Proper delay to ensure page is fully loaded and authenticated
+
+        if (!hasSeenCelebration) {
           setTimeout(() => {
             setShowCelebration(true);
             setShowWelcome(true);
             setHasTriggered(true);
-            
-            // Mark celebration as seen (but not for Platform Owner during testing)
-            if (user.platformRole !== 'platform_owner') {
-              localStorage.setItem(celebrationKey, 'true');
-            }
-            console.log('🎉 Celebration triggered - showing celebration components');
-            
-            // Hide celebration after 6 seconds for better timing
+            localStorage.setItem(celebrationKey, 'true');
+
             setTimeout(() => {
               setShowCelebration(false);
               setTimeout(() => {
                 setShowWelcome(false);
                 onCelebrationComplete?.();
-              }, 1500); // Longer fade-out transition
+              }, 1500);
             }, 6000);
-          }, 2000); // Increased delay for proper page load
-        } else {
-          console.log('🎉 Celebration already seen, skipping');
+          }, 2000);
         }
       }
     }

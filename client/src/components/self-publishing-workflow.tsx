@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ interface SelfPublishingWorkflowProps {
 export function SelfPublishingWorkflow({ book }: SelfPublishingWorkflowProps) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const { data: limits, isLoading: limitsLoading } = useQuery<SelfPublishingLimits>({
     queryKey: ['/api/self-publishing/limits'],
@@ -68,6 +70,30 @@ export function SelfPublishingWorkflow({ book }: SelfPublishingWorkflowProps) {
       });
     },
   });
+
+  const downloadBookFiles = async () => {
+    setIsDownloading(true);
+    try {
+      const res = await apiRequest("GET", `/api/books/${book.id}/chapters`);
+      const chapters: Array<{ chapterNumber: number; title: string; content: string }> = await res.json();
+      const content = chapters.map(c =>
+        `Chapter ${c.chapterNumber}: ${c.title}\n${'='.repeat(60)}\n\n${c.content}\n\n`
+      ).join('\n');
+      const fullText = `${book.title}\n${'='.repeat(60)}\n\n${content}`;
+      const blob = new Blob([fullText], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${book.title.replace(/[^a-z0-9]/gi, '_')}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({ title: "Download started", description: `"${book.title}" downloaded as text file.` });
+    } catch {
+      toast({ title: "Download failed", description: "Could not fetch book chapters.", variant: "destructive" });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   if (limitsLoading) {
     return (
@@ -335,19 +361,18 @@ export function SelfPublishingWorkflow({ book }: SelfPublishingWorkflowProps) {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => {/* Generate formats */}}
+                onClick={downloadBookFiles}
                 className="justify-start"
-                disabled
+                disabled={isDownloading}
               >
-                Download Book Files (Coming Soon)
+                {isDownloading ? "Downloading..." : "Download Book Files"}
               </Button>
               <Button
                 variant="outline"
-                onClick={() => {/* Create landing page */}}
+                onClick={() => navigate("/marketing")}
                 className="justify-start"
-                disabled
               >
-                Create Marketing Page (Coming Soon)
+                Create Marketing Campaign
               </Button>
             </div>
           </CardContent>

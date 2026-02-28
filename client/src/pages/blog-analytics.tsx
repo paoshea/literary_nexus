@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -104,11 +105,37 @@ const mockAnalytics: BlogAnalytics[] = [
 ];
 
 export default function BlogAnalytics() {
-  const [selectedBlog, setSelectedBlog] = useState<BlogAnalytics>(mockAnalytics[0]);
+  const { data: rawPosts = [], isLoading } = useQuery<any[]>({
+    queryKey: ['/api/journal/blog-posts']
+  });
+
+  const analyticsData: BlogAnalytics[] = useMemo(() => {
+    if (rawPosts.length === 0) return mockAnalytics;
+    return rawPosts.map((p: any) => ({
+      id: String(p.id),
+      title: p.title,
+      url: `bookbridge.app/blog/${p.slug || p.id}`,
+      publishedDate: p.published_at || p.publishedAt || p.created_at,
+      views: p.views || 0,
+      uniqueVisitors: p.unique_visitors || p.uniqueVisitors || 0,
+      averageReadTime: "—",
+      shares: p.shares || 0,
+      comments: p.comments || 0,
+      clickThroughRate: 0,
+      topReferrers: [],
+      viewsOverTime: [],
+      geographicData: []
+    }));
+  }, [rawPosts]);
+
+  const [selectedBlog, setSelectedBlog] = useState<BlogAnalytics | null>(null);
+  const activeBlog = selectedBlog || analyticsData[0] || mockAnalytics[0];
   
-  const totalViews = mockAnalytics.reduce((sum, blog) => sum + blog.views, 0);
-  const totalShares = mockAnalytics.reduce((sum, blog) => sum + blog.shares, 0);
-  const averageCTR = mockAnalytics.reduce((sum, blog) => sum + blog.clickThroughRate, 0) / mockAnalytics.length;
+  const totalViews = analyticsData.reduce((sum, blog) => sum + blog.views, 0);
+  const totalShares = analyticsData.reduce((sum, blog) => sum + blog.shares, 0);
+  const averageCTR = analyticsData.length > 0
+    ? analyticsData.reduce((sum, blog) => sum + blog.clickThroughRate, 0) / analyticsData.length
+    : 0;
 
   return (
     <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8">
@@ -153,7 +180,7 @@ export default function BlogAnalytics() {
               <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600 mr-3" />
               <div>
                 <p className="text-xs sm:text-sm font-medium text-gray-600">Published Blogs</p>
-                <p className="text-lg sm:text-2xl font-bold">{mockAnalytics.length}</p>
+                <p className="text-lg sm:text-2xl font-bold">{analyticsData.length}</p>
               </div>
             </div>
           </CardContent>
@@ -180,11 +207,11 @@ export default function BlogAnalytics() {
               <CardTitle className="text-lg sm:text-xl">Published Blogs</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {mockAnalytics.map((blog) => (
+              {analyticsData.map((blog) => (
                 <div
                   key={blog.id}
                   className={`p-3 sm:p-4 border rounded-lg cursor-pointer transition-colors ${
-                    selectedBlog.id === blog.id
+                    activeBlog.id === blog.id
                       ? "border-primary bg-primary/5"
                       : "border-gray-200 dark:border-gray-700 hover:border-gray-300"
                   }`}
@@ -214,12 +241,12 @@ export default function BlogAnalytics() {
           <Card>
             <CardHeader>
               <CardTitle className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <span className="text-lg sm:text-xl">Analytics for "{selectedBlog.title}"</span>
+                <span className="text-lg sm:text-xl">Analytics for "{activeBlog.title}"</span>
                 <div className="flex gap-2">
                   <Button 
                     variant="outline" 
                     size="sm"
-                    onClick={() => window.open(`https://${selectedBlog.url}`, '_blank')}
+                    onClick={() => window.open(`https://${activeBlog.url}`, '_blank')}
                   >
                     <ExternalLink className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
                     <span className="text-xs sm:text-sm">View Blog</span>
@@ -247,7 +274,7 @@ export default function BlogAnalytics() {
                         <Eye className="w-4 h-4 text-blue-600 mr-2" />
                         <span className="text-sm font-medium">Total Views</span>
                       </div>
-                      <p className="text-2xl font-bold">{selectedBlog.views.toLocaleString()}</p>
+                      <p className="text-2xl font-bold">{activeBlog.views.toLocaleString()}</p>
                       <p className="text-xs text-gray-600 mt-1">+12% from last period</p>
                     </div>
 
@@ -256,8 +283,8 @@ export default function BlogAnalytics() {
                         <Users className="w-4 h-4 text-green-600 mr-2" />
                         <span className="text-sm font-medium">Unique Visitors</span>
                       </div>
-                      <p className="text-2xl font-bold">{selectedBlog.uniqueVisitors.toLocaleString()}</p>
-                      <p className="text-xs text-gray-600 mt-1">{((selectedBlog.uniqueVisitors / selectedBlog.views) * 100).toFixed(1)}% of total views</p>
+                      <p className="text-2xl font-bold">{activeBlog.uniqueVisitors.toLocaleString()}</p>
+                      <p className="text-xs text-gray-600 mt-1">{((activeBlog.uniqueVisitors / activeBlog.views) * 100).toFixed(1)}% of total views</p>
                     </div>
 
                     <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
@@ -265,7 +292,7 @@ export default function BlogAnalytics() {
                         <Clock className="w-4 h-4 text-purple-600 mr-2" />
                         <span className="text-sm font-medium">Avg. Read Time</span>
                       </div>
-                      <p className="text-2xl font-bold">{selectedBlog.averageReadTime}</p>
+                      <p className="text-2xl font-bold">{activeBlog.averageReadTime}</p>
                       <p className="text-xs text-gray-600 mt-1">High engagement rate</p>
                     </div>
                   </div>
@@ -273,7 +300,7 @@ export default function BlogAnalytics() {
                   <div className="p-4 border rounded-lg">
                     <h4 className="text-sm font-medium mb-3">Views Over Time</h4>
                     <div className="space-y-2">
-                      {selectedBlog.viewsOverTime.slice(-7).map((day, index) => (
+                      {activeBlog.viewsOverTime.slice(-7).map((day, index) => (
                         <div key={day.date} className="flex items-center justify-between">
                           <span className="text-xs text-gray-600">
                             {new Date(day.date).toLocaleDateString()}
@@ -281,7 +308,7 @@ export default function BlogAnalytics() {
                           <div className="flex items-center">
                             <div 
                               className="h-2 bg-blue-500 rounded mr-2"
-                              style={{ width: `${(day.views / Math.max(...selectedBlog.viewsOverTime.map(d => d.views))) * 100}px` }}
+                              style={{ width: `${(day.views / Math.max(...activeBlog.viewsOverTime.map(d => d.views))) * 100}px` }}
                             />
                             <span className="text-xs font-medium">{day.views}</span>
                           </div>
@@ -295,7 +322,7 @@ export default function BlogAnalytics() {
                   <div className="p-4 border rounded-lg">
                     <h4 className="text-sm font-medium mb-3">Top Referrers</h4>
                     <div className="space-y-3">
-                      {selectedBlog.topReferrers.map((referrer, index) => (
+                      {activeBlog.topReferrers.map((referrer, index) => (
                         <div key={referrer.source} className="flex items-center justify-between">
                           <div className="flex items-center">
                             <div className="w-6 h-6 bg-gray-200 rounded mr-3 flex items-center justify-center">
@@ -306,7 +333,7 @@ export default function BlogAnalytics() {
                           <div className="flex items-center">
                             <div 
                               className="h-2 bg-green-500 rounded mr-2"
-                              style={{ width: `${(referrer.visits / Math.max(...selectedBlog.topReferrers.map(r => r.visits))) * 80}px` }}
+                              style={{ width: `${(referrer.visits / Math.max(...activeBlog.topReferrers.map(r => r.visits))) * 80}px` }}
                             />
                             <span className="text-sm font-medium">{referrer.visits}</span>
                           </div>
@@ -318,7 +345,7 @@ export default function BlogAnalytics() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
                       <h4 className="text-sm font-medium mb-2">Click-through Rate</h4>
-                      <p className="text-2xl font-bold text-blue-600">{selectedBlog.clickThroughRate}%</p>
+                      <p className="text-2xl font-bold text-blue-600">{activeBlog.clickThroughRate}%</p>
                       <p className="text-xs text-gray-600 mt-1">Above average performance</p>
                     </div>
 
@@ -337,7 +364,7 @@ export default function BlogAnalytics() {
                         <Share className="w-4 h-4 text-blue-600 mr-2" />
                         <span className="text-sm font-medium">Shares</span>
                       </div>
-                      <p className="text-2xl font-bold">{selectedBlog.shares}</p>
+                      <p className="text-2xl font-bold">{activeBlog.shares}</p>
                       <p className="text-xs text-gray-600 mt-1">+8% this week</p>
                     </div>
 
@@ -346,7 +373,7 @@ export default function BlogAnalytics() {
                         <MessageCircle className="w-4 h-4 text-green-600 mr-2" />
                         <span className="text-sm font-medium">Comments</span>
                       </div>
-                      <p className="text-2xl font-bold">{selectedBlog.comments}</p>
+                      <p className="text-2xl font-bold">{activeBlog.comments}</p>
                       <p className="text-xs text-gray-600 mt-1">High engagement</p>
                     </div>
 
@@ -387,7 +414,7 @@ export default function BlogAnalytics() {
                   <div className="p-4 border rounded-lg">
                     <h4 className="text-sm font-medium mb-3">Visitors by Country</h4>
                     <div className="space-y-3">
-                      {selectedBlog.geographicData.map((country, index) => (
+                      {activeBlog.geographicData.map((country, index) => (
                         <div key={country.country} className="flex items-center justify-between">
                           <div className="flex items-center">
                             <div className="w-6 h-6 bg-gray-200 rounded mr-3 flex items-center justify-center">
@@ -398,7 +425,7 @@ export default function BlogAnalytics() {
                           <div className="flex items-center">
                             <div 
                               className="h-2 bg-purple-500 rounded mr-2"
-                              style={{ width: `${(country.visitors / Math.max(...selectedBlog.geographicData.map(c => c.visitors))) * 80}px` }}
+                              style={{ width: `${(country.visitors / Math.max(...activeBlog.geographicData.map(c => c.visitors))) * 80}px` }}
                             />
                             <span className="text-sm font-medium">{country.visitors}</span>
                           </div>
@@ -410,13 +437,13 @@ export default function BlogAnalytics() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
                       <h4 className="text-sm font-medium mb-2">Top Region</h4>
-                      <p className="text-lg font-bold">{selectedBlog.geographicData[0].country}</p>
-                      <p className="text-xs text-gray-600 mt-1">{((selectedBlog.geographicData[0].visitors / selectedBlog.uniqueVisitors) * 100).toFixed(1)}% of total visitors</p>
+                      <p className="text-lg font-bold">{activeBlog.geographicData[0].country}</p>
+                      <p className="text-xs text-gray-600 mt-1">{((activeBlog.geographicData[0].visitors / activeBlog.uniqueVisitors) * 100).toFixed(1)}% of total visitors</p>
                     </div>
 
                     <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
                       <h4 className="text-sm font-medium mb-2">International Reach</h4>
-                      <p className="text-lg font-bold">{selectedBlog.geographicData.length} countries</p>
+                      <p className="text-lg font-bold">{activeBlog.geographicData.length} countries</p>
                       <p className="text-xs text-gray-600 mt-1">Global audience reach</p>
                     </div>
                   </div>

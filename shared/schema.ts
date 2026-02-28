@@ -4952,6 +4952,30 @@ export const insertBulletJournalGoalSchema = createInsertSchema(bulletJournalGoa
 export const insertGoalProgressUpdateSchema = createInsertSchema(goalProgressUpdates);
 export const insertBulletJournalPromptSchema = createInsertSchema(bulletJournalPrompts);
 
+// Journal Blog Posts - published blogs created from journal entries
+export const journalBlogPosts = pgTable("journal_blog_posts", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  title: varchar("title", { length: 300 }).notNull(),
+  intro: text("intro"),
+  coverImage: varchar("cover_image"),
+  theme: varchar("theme").default("modern"), // 'clean', 'modern', 'minimal'
+  entryIds: integer("entry_ids").array().default([]),
+  isPublic: boolean("is_public").default(true),
+  slug: varchar("slug", { length: 300 }),
+  views: integer("views").default(0),
+  uniqueVisitors: integer("unique_visitors").default(0),
+  shares: integer("shares").default(0),
+  comments: integer("comments").default(0),
+  publishedAt: timestamp("published_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertJournalBlogPostSchema = createInsertSchema(journalBlogPosts).omit({ id: true, createdAt: true, updatedAt: true });
+export type JournalBlogPost = typeof journalBlogPosts.$inferSelect;
+export type InsertJournalBlogPost = z.infer<typeof insertJournalBlogPostSchema>;
+
 // Bullet Journal Types
 export type BulletJournalEntry = typeof bulletJournalEntries.$inferSelect;
 export type BulletJournalGoal = typeof bulletJournalGoals.$inferSelect;

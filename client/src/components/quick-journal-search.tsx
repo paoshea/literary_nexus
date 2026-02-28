@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -92,16 +93,33 @@ export function QuickJournalSearch({
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [filteredStories, setFilteredStories] = useState<JournalStory[]>([]);
-  const [recentStories, setRecentStories] = useState<JournalStory[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  // Get recent stories (last 5 modified)
-  useEffect(() => {
-    const recent = [...mockJournalStories]
-      .sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime())
-      .slice(0, 5);
-    setRecentStories(recent);
-  }, []);
+  const { data: rawEntries = [] } = useQuery<any[]>({ queryKey: ['/api/bullet-journal/entries'] });
+
+  const allStories: JournalStory[] = useMemo(() => {
+    if (rawEntries.length > 0) {
+      return rawEntries.map((e: any) => ({
+        id: String(e.id),
+        title: e.title || "Untitled Entry",
+        description: e.content ? e.content.substring(0, 120) + (e.content.length > 120 ? '...' : '') : "",
+        template: 'journal' as const,
+        status: (e.isPublic ? 'published' : 'draft') as 'draft' | 'completed' | 'published',
+        createdAt: e.createdAt ? new Date(e.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        lastModified: e.updatedAt ? new Date(e.updatedAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        tags: Array.isArray(e.tags) ? e.tags : (e.tags ? [e.tags] : []),
+        entryCount: 1,
+        photoCount: 0,
+        isStarred: false
+      }));
+    }
+    return mockJournalStories;
+  }, [rawEntries]);
+
+  const recentStories = useMemo(() =>
+    [...allStories].sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime()).slice(0, 5),
+    [allStories]
+  );
 
   // Filter stories based on search query and template type
   useEffect(() => {
@@ -110,7 +128,7 @@ export function QuickJournalSearch({
       return;
     }
 
-    let filtered = mockJournalStories.filter(story => 
+    let filtered = allStories.filter(story => 
       story.title.toLowerCase().includes(query.toLowerCase()) ||
       story.description.toLowerCase().includes(query.toLowerCase()) ||
       story.tags.some(tag => tag.toLowerCase().includes(query.toLowerCase()))
@@ -344,9 +362,11 @@ export function QuickYearFilter({
   onYearSelect: (year: string) => void;
   className?: string;
 }) {
+  const { data: rawEntries = [] } = useQuery<any[]>({ queryKey: ['/api/bullet-journal/entries'] });
+  const stories = rawEntries.length > 0 ? rawEntries : mockJournalStories;
   const availableYears = Array.from(new Set(
-    mockJournalStories.map(story => new Date(story.createdAt).getFullYear())
-  )).sort((a, b) => b - a);
+    stories.map((s: any) => new Date(s.createdAt).getFullYear())
+  )).sort((a: number, b: number) => b - a);
 
   return (
     <div className={`flex flex-wrap gap-2 ${className}`}>
@@ -379,8 +399,10 @@ export function QuickTagFilter({
   onTagSelect: (tag: string) => void;
   className?: string;
 }) {
-  const popularTags = Array.from(new Set(mockJournalStories.flatMap(story => story.tags)))
-    .slice(0, 6);
+  const { data: rawEntries = [] } = useQuery<any[]>({ queryKey: ['/api/bullet-journal/entries'] });
+  const stories = rawEntries.length > 0 ? rawEntries : mockJournalStories;
+  const popularTags = Array.from(new Set(stories.flatMap((s: any) => Array.isArray(s.tags) ? s.tags : [])))
+    .slice(0, 6) as string[];
 
   return (
     <div className={`flex flex-wrap gap-1 ${className}`}>
@@ -409,19 +431,21 @@ export function TemplateTypeFilter({
   onTemplateSelect: (template: string) => void;
   className?: string;
 }) {
+  const { data: rawEntries = [] } = useQuery<any[]>({ queryKey: ['/api/bullet-journal/entries'] });
+  const stories = rawEntries.length > 0 ? rawEntries : mockJournalStories;
   const templateTypes = [
-    { value: 'all', label: 'All Types', icon: BookOpen, count: mockJournalStories.length },
+    { value: 'all', label: 'All Types', icon: BookOpen, count: stories.length },
     { 
       value: 'journal', 
       label: 'Journal', 
       icon: BookOpen, 
-      count: mockJournalStories.filter(s => s.template === 'journal').length 
+      count: stories.filter((s: any) => !s.template || s.template === 'journal').length 
     },
     { 
       value: 'photo_story', 
       label: 'Photo Story', 
       icon: Camera, 
-      count: mockJournalStories.filter(s => s.template === 'photo_story').length 
+      count: stories.filter((s: any) => s.template === 'photo_story').length 
     }
   ];
 

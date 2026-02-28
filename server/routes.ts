@@ -15473,10 +15473,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Writing Sessions API endpoints - Direct access for platform owner
-  app.get('/api/writing/sessions', async (req: any, res) => {
+  app.get('/api/writing/analytics', isAuthenticated, async (req: any, res) => {
     try {
-      // Direct access for platform owner testing
-      const userId = "9023199";
+      const userId = req.user?.id?.toString();
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const now = new Date();
+
+      const weekResult = await db.execute(sql`
+        SELECT 
+          EXTRACT(DOW FROM created_at) AS dow,
+          COALESCE(SUM(actual_word_count), 0) AS words
+        FROM writing_sessions
+        WHERE user_id = ${userId}
+          AND created_at >= NOW() - INTERVAL '7 days'
+        GROUP BY dow
+      `);
+
+      const weeklyMap: Record<number, number> = {};
+      for (const row of weekResult.rows as any[]) {
+        weeklyMap[parseInt(row.dow)] = parseInt(row.words) || 0;
+      }
+
+      const weeklyProgress = days.map((day, idx) => ({
+        day,
+        words: weeklyMap[idx] || 0
+      }));
+
+      const monthResult = await db.execute(sql`
+        SELECT 
+          CEIL(EXTRACT(DAY FROM created_at) / 7.0) AS week_num,
+          COALESCE(SUM(actual_word_count), 0) AS words
+        FROM writing_sessions
+        WHERE user_id = ${userId}
+          AND created_at >= DATE_TRUNC('month', NOW())
+        GROUP BY week_num
+        ORDER BY week_num
+      `);
+
+      const monthlyMap: Record<number, number> = {};
+      for (const row of monthResult.rows as any[]) {
+        monthlyMap[parseInt(row.week_num)] = parseInt(row.words) || 0;
+      }
+
+      const monthlyProgress = [1, 2, 3, 4].map(w => ({
+        week: `Week ${w}`,
+        words: monthlyMap[w] || 0
+      }));
+
+      const totalResult = await db.execute(sql`
+        SELECT COALESCE(SUM(actual_word_count), 0) AS total
+        FROM writing_sessions
+        WHERE user_id = ${userId}
+      `);
+      const totalWords = parseInt((totalResult.rows[0] as any)?.total) || 0;
+
+      res.json({ weeklyProgress, monthlyProgress, totalWords });
+    } catch (error) {
+      console.error("Error fetching writing analytics:", error);
+      res.status(500).json({ message: "Failed to fetch writing analytics" });
+    }
+  });
+
+  app.get('/api/writing/sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
       
       const sessionResult = await db.execute(sql`
         SELECT * FROM writing_sessions 
@@ -15491,9 +15554,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/writing/sessions', async (req: any, res) => {
+  app.post('/api/writing/sessions', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = "9023199";
+      const userId = req.user?.id?.toString();
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
       
       // Simple manual validation since schema might not be imported properly
       const sessionData = {
@@ -15529,9 +15593,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/writing/sessions/:id', async (req: any, res) => {
+  app.patch('/api/writing/sessions/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = "9023199";
+      const userId = req.user?.id?.toString();
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
       const sessionId = parseInt(req.params.id);
       
       const updateData = {
@@ -15565,9 +15630,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/writing/sessions/:id', async (req: any, res) => {
+  app.delete('/api/writing/sessions/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = "9023199";
+      const userId = req.user?.id?.toString();
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
       const sessionId = parseInt(req.params.id);
       
       const deleteResult = await db.execute(sql`
@@ -19841,6 +19907,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Journal Blog Posts - published blogs from journal entries
+  app.get("/api/journal/blog-posts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      const result = await db.execute(sql`
+        SELECT * FROM journal_blog_posts
+        WHERE user_id = ${userId}
+        ORDER BY published_at DESC
+      `);
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching journal blog posts:", error);
+      res.status(500).json({ message: "Failed to fetch blog posts" });
+    }
+  });
+
+  app.post("/api/journal/blog-posts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      const { title, intro, coverImage, theme, entryIds, isPublic } = req.body;
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 100) + '-' + Date.now();
+      const result = await db.execute(sql`
+        INSERT INTO journal_blog_posts (user_id, title, intro, cover_image, theme, entry_ids, is_public, slug)
+        VALUES (${userId}, ${title}, ${intro || null}, ${coverImage || null}, ${theme || 'modern'}, ${JSON.stringify(entryIds || [])}, ${isPublic !== false}, ${slug})
+        RETURNING *
+      `);
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Error creating journal blog post:", error);
+      res.status(500).json({ message: "Failed to create blog post" });
+    }
+  });
+
+  app.patch("/api/journal/blog-posts/:id/track-view", async (req: any, res) => {
+    try {
+      const postId = parseInt(req.params.id);
+      await db.execute(sql`
+        UPDATE journal_blog_posts
+        SET views = views + 1, updated_at = NOW()
+        WHERE id = ${postId}
+      `);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to track view" });
+    }
+  });
+
   app.post("/api/bullet-journal/prompts/generate", isAuthenticated, async (req, res) => {
     try {
       const { keywords } = req.body;
@@ -21481,21 +21596,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/tags/usage-metrics', isAuthenticated, async (req: any, res) => {
     try {
       const { timeRange = '30d', contentType = 'all' } = req.query;
-      
-      // Generate comprehensive usage metrics
+      const [bookRows, chapterRows, tagRows, userRows] = await Promise.all([
+        db.execute(sql`SELECT COUNT(*) as count FROM books`),
+        db.execute(sql`SELECT COUNT(*) as count FROM chapters`),
+        db.execute(sql`SELECT COUNT(DISTINCT name) as count FROM tags`),
+        db.execute(sql`SELECT COUNT(*) as count FROM users`)
+      ]);
+      const bookCount = Number((bookRows as any)[0]?.count ?? 0);
+      const chapterCount = Number((chapterRows as any)[0]?.count ?? 0);
+      const tagCount = Number((tagRows as any)[0]?.count ?? 0);
+      const userCount = Number((userRows as any)[0]?.count ?? 1);
+      const total = bookCount + chapterCount || 1;
       const metrics = {
-        totalTags: Math.floor(Math.random() * 500) + 200,
-        activeUsers: Math.floor(Math.random() * 100) + 50,
-        tagsPerUser: (Math.random() * 10 + 5).toFixed(1),
-        averageUsagePerTag: (Math.random() * 20 + 10).toFixed(1),
+        totalTags: tagCount,
+        activeUsers: userCount,
+        tagsPerUser: userCount > 0 ? (tagCount / userCount).toFixed(1) : '0.0',
+        averageUsagePerTag: tagCount > 0 ? ((bookCount + chapterCount) / tagCount).toFixed(1) : '0.0',
         contentTypeDistribution: [
-          { type: 'book', count: Math.floor(Math.random() * 200) + 50, percentage: 35 },
-          { type: 'chapter', count: Math.floor(Math.random() * 150) + 30, percentage: 25 },
-          { type: 'quote', count: Math.floor(Math.random() * 180) + 40, percentage: 30 },
-          { type: 'photo_story', count: Math.floor(Math.random() * 80) + 20, percentage: 10 }
+          { type: 'book', count: bookCount, percentage: Math.round((bookCount / total) * 100) },
+          { type: 'chapter', count: chapterCount, percentage: Math.round((chapterCount / total) * 100) },
+          { type: 'quote', count: 0, percentage: 0 },
+          { type: 'photo_story', count: 0, percentage: 0 }
         ]
       };
-      
       res.json(metrics);
     } catch (error) {
       console.error('Error fetching usage metrics:', error);

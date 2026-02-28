@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,11 +98,25 @@ const mockEntries: JournalEntry[] = [
 ];
 
 export default function JournalSharing() {
-  const [entries] = useState<JournalEntry[]>(mockEntries);
+  const { data: rawEntries = [] } = useQuery<any[]>({ queryKey: ['/api/bullet-journal/entries'] });
+
+  const entries: JournalEntry[] = useMemo(() => {
+    if (rawEntries.length === 0) return mockEntries;
+    return rawEntries.map((e: any) => ({
+      id: String(e.id),
+      title: (e.content || "").split('\n')[0].slice(0, 80) || "Untitled Entry",
+      content: e.content || "",
+      date: e.entryDate || new Date(e.createdAt).toISOString().split('T')[0],
+      photos: [],
+      tags: e.tags || [],
+      mood: e.mood || undefined,
+    }));
+  }, [rawEntries]);
+
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState({ start: "", end: "" });
   const [selectedEntries, setSelectedEntries] = useState<string[]>([]);
-  const [filteredEntries, setFilteredEntries] = useState<JournalEntry[]>(entries);
+  const [filteredEntries, setFilteredEntries] = useState<JournalEntry[]>([]);
   const [showBlogBuilder, setShowBlogBuilder] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showPublishOptions, setShowPublishOptions] = useState(false);
@@ -193,19 +209,28 @@ export default function JournalSharing() {
 
   const publishBlog = async (accessLevel: 'public' | 'private') => {
     setIsPublishing(true);
-    
-    // Simulate publishing process
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    const url = generateBlogUrl(blogTitle);
-    setPublishedUrl(url);
-    setIsPublishing(false);
-    setShowPublishOptions(true);
-
-    toast({
-      title: "Blog published successfully!",
-      description: `Your journal blog is now ${accessLevel === 'public' ? 'publicly' : 'privately'} available.`
-    });
+    try {
+      const response = await apiRequest("POST", "/api/journal/blog-posts", {
+        title: blogTitle,
+        intro: blogIntro,
+        coverImage: coverImage || null,
+        theme: selectedTheme,
+        entryIds: selectedEntries.map(id => parseInt(id)).filter(n => !isNaN(n)),
+        isPublic: accessLevel === 'public'
+      });
+      const post = await response.json();
+      const url = `bookbridge.app/blog/${post.slug || post.id}`;
+      setPublishedUrl(url);
+      setShowPublishOptions(true);
+      toast({
+        title: "Blog published successfully!",
+        description: `Your journal blog is now ${accessLevel === 'public' ? 'publicly' : 'privately'} available.`
+      });
+    } catch (error) {
+      toast({ title: "Failed to publish", description: "Please try again.", variant: "destructive" });
+    } finally {
+      setIsPublishing(false);
+    }
   };
 
   const copyToClipboard = (text: string) => {

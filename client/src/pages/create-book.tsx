@@ -53,6 +53,7 @@ export default function CreateBook() {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
   
   const [formData, setFormData] = useState<CreateBookRequest>({
     title: "",
@@ -154,6 +155,21 @@ export default function CreateBook() {
   const removeTag = (tagToRemove: string) => {
     const newTags = formData.tags?.filter(tag => tag !== tagToRemove) || [];
     handleInputChange("tags", newTags);
+  };
+
+  const handleImportFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target?.result as string;
+      const lines = text.split('\n').filter(l => l.trim());
+      const guessedTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
+      const description = lines.slice(0, 3).join(' ').substring(0, 300);
+      setFormData(prev => ({ ...prev, title: guessedTitle, description }));
+      toast({ title: "File imported", description: `Title set from "${file.name}". Review and fill in the remaining fields.` });
+    };
+    reader.readAsText(file);
   };
 
   const handleTagKeyPress = (event: React.KeyboardEvent) => {
@@ -696,14 +712,16 @@ export default function CreateBook() {
               <div className="text-center space-y-4">
                 <BookOpen className="h-12 w-12 mx-auto text-blue-500" />
                 <div>
-                  <h3 className="font-medium text-lg">Browse Templates</h3>
+                  <h3 className="font-medium text-lg">AI Book Generator</h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Start with professionally designed book templates
+                    Generate a complete book structure using AI
                   </p>
                 </div>
-                <Button variant="outline" className="w-full" disabled>
-                  Coming Soon
-                </Button>
+                <Link href="/ai-book-generation">
+                  <Button variant="outline" className="w-full">
+                    Try AI Generator
+                  </Button>
+                </Link>
               </div>
             </CardContent>
           </Card>
@@ -715,11 +733,18 @@ export default function CreateBook() {
                 <div>
                   <h3 className="font-medium text-lg">Import & Convert</h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Upload existing documents and convert to book format
+                    Upload a text file to auto-fill your book details
                   </p>
                 </div>
-                <Button variant="outline" className="w-full" disabled>
-                  Coming Soon
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept=".txt,.md,.text"
+                  onChange={handleImportFile}
+                  className="hidden"
+                />
+                <Button variant="outline" className="w-full" onClick={() => importInputRef.current?.click()}>
+                  Import Text File
                 </Button>
               </div>
             </CardContent>

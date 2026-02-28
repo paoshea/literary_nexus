@@ -457,10 +457,15 @@ export default function WorkflowAutomation() {
         const last7Days = Array.from({ length: 7 }, (_, i) => {
           const date = new Date();
           date.setDate(date.getDate() - (6 - i));
+          const dayStr = date.toISOString().split('T')[0];
+          const dayExecs = executions.filter((e: any) => {
+            const d = new Date(e.startedAt || e.createdAt || 0).toISOString().split('T')[0];
+            return d === dayStr;
+          });
           return {
             date: date.toLocaleDateString('en-US', { weekday: 'short' }),
-            completed: Math.floor(Math.random() * 3),
-            started: Math.floor(Math.random() * 4)
+            completed: dayExecs.filter((e: any) => e.status === 'completed').length,
+            started: dayExecs.length
           };
         });
         

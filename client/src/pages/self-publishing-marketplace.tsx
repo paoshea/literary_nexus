@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SelfPublishingWorkflow } from "@/components/self-publishing-workflow";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
@@ -77,6 +78,7 @@ export default function SelfPublishingMarketplace() {
   const [priceRange, setPriceRange] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("popularity");
   const [showPublishDialog, setShowPublishDialog] = useState(false);
+  const [managingBook, setManagingBook] = useState<Book | null>(null);
 
   // Fetch marketplace data
   const { data: marketplaceStats, isLoading: statsLoading } = useQuery({
@@ -460,9 +462,10 @@ export default function SelfPublishingMarketplace() {
         <div className="flex items-center space-x-2 pt-2">
           {showAuthorActions ? (
             <div className="flex items-center space-x-2 w-full">
-              <Button size="sm" variant="outline" className="flex-1 h-8 sm:h-9">
+              <Button size="sm" variant="outline" className="flex-1 h-8 sm:h-9"
+                onClick={() => setManagingBook(book)}>
                 <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-                <span className="text-xs sm:text-sm">Analytics</span>
+                <span className="text-xs sm:text-sm">Manage</span>
               </Button>
               <Button size="sm" variant="outline" className="flex-1 h-8 sm:h-9">
                 <Target className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
@@ -1088,6 +1091,26 @@ export default function SelfPublishingMarketplace() {
         )}
       </Tabs>
       </div>
+
+      {/* Book Management Dialog */}
+      <Dialog open={!!managingBook} onOpenChange={(open) => !open && setManagingBook(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Manage: {managingBook?.title}</DialogTitle>
+            <DialogDescription>Publishing options and actions for your book</DialogDescription>
+          </DialogHeader>
+          {managingBook && (
+            <SelfPublishingWorkflow
+              book={{
+                id: managingBook.id,
+                title: managingBook.title,
+                status: 'published',
+                authorUserId: managingBook.authorId
+              } as any}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

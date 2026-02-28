@@ -684,15 +684,40 @@ export default function PhotoBooks() {
     upgradePrice: "$9.99/month"
   };
 
-  const displayedPhotoBooks = mockPhotoBooks.filter(book =>
+  const apiPhotoBooks: PhotoBook[] = Array.isArray(photoBooks)
+    ? (photoBooks as any[]).map((b: any) => ({
+        ...b,
+        coverPhoto: b.coverPhotoUrl || b.coverPhoto || null,
+        photoCount: b.photoCount ?? 0,
+        author: b.author || "You",
+        collaborators: b.collaborators || []
+      }))
+    : mockPhotoBooks;
+
+  const displayedPhotoBooks = apiPhotoBooks.filter(book =>
     book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    book.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    book.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+    (book.description || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (book.tags || []).some((tag: string) => tag.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const apiPhotos: Photo[] = Array.isArray(photos)
+    ? (photos as any[]).map((p: any) => ({
+        ...p,
+        title: p.title || p.filename || "Untitled",
+        description: p.description || p.caption || "",
+        tags: p.tags || [],
+        people: p.people || [],
+        location: p.location || {},
+        metadata: p.metadata || {},
+        dateTaken: p.dateTaken || p.createdAt || new Date().toISOString(),
+        likes: p.likes || 0,
+        comments: p.comments || 0
+      }))
+    : mockPhotos;
 
   // Advanced filtering logic with comprehensive search capabilities
   const displayedPhotos = useMemo(() => {
-    return mockPhotos.filter(photo => {
+    return apiPhotos.filter(photo => {
       // Basic search
       const matchesBasicSearch = !searchQuery || (
         photo.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -801,7 +826,7 @@ export default function PhotoBooks() {
     }, 200);
   };
 
-  const allTags = Array.from(new Set(mockPhotos.flatMap(photo => photo.tags)));
+  const allTags = Array.from(new Set(apiPhotos.flatMap(photo => photo.tags)));
 
   if (!selectedPhotoBook) {
     return (
