@@ -23,7 +23,9 @@ import {
   Award,
   CheckCircle,
   BarChart3,
-  Loader2
+  Loader2,
+  Shield,
+  Snowflake
 } from "lucide-react";
 
 interface MoodEntry {
@@ -89,6 +91,18 @@ export default function AuthorGamification() {
       setProductivityScore(7);
       setTodayWords(0);
       setMoodNotes('');
+    },
+  });
+
+  const freezeMutation = useMutation({
+    mutationFn: (streakType: 'writing' | 'reading') =>
+      apiRequest("POST", "/api/gamification/streak/freeze", { streakType }),
+    onSuccess: (data: any) => {
+      toast({ title: "Streak Shield activated!", description: `Your streak is protected until tomorrow. ${data.freezesRemaining} shield(s) remaining.` });
+      queryClient.invalidateQueries({ queryKey: ["/api/gamification/streak"] });
+    },
+    onError: (err: any) => {
+      toast({ title: "Cannot freeze streak", description: err?.message || "No shields available.", variant: "destructive" });
     },
   });
 
@@ -319,31 +333,83 @@ export default function AuthorGamification() {
         </TabsContent>
 
         <TabsContent value="streaks" className="space-y-4">
+          {/* Freeze shields info banner */}
+          <Card className="border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-800">
+            <CardContent className="p-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Shield className="w-6 h-6 text-blue-500 flex-shrink-0" />
+                <div>
+                  <p className="font-semibold text-blue-800 dark:text-blue-200">Streak Shields</p>
+                  <p className="text-sm text-blue-600 dark:text-blue-400">Protect a streak for one missed day. Earn 1 shield per week by completing challenges.</p>
+                </div>
+              </div>
+              <div className="text-right flex-shrink-0">
+                <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">{(streakData as any)?.freezesAvailable ?? 1}</p>
+                <p className="text-xs text-blue-500">available</p>
+              </div>
+            </CardContent>
+          </Card>
           <div className="grid gap-4">
-            {streaks.map((streak, index) => (
-              <Card key={index}>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      {streak.type === 'writing' && <PenTool className="w-6 h-6 text-blue-500" />}
-                      {streak.type === 'mood' && <Heart className="w-6 h-6 text-red-500" />}
-                      {streak.type === 'productivity' && <Zap className="w-6 h-6 text-yellow-500" />}
-                      <div>
-                        <h3 className="font-semibold capitalize">{streak.type} Streak</h3>
-                        <p className="text-sm text-gray-500">Last activity: {streak.lastActivity}</p>
+            {streaks.map((streak, index) => {
+              const isFrozen = streak.type === 'writing'
+                ? (streakData as any)?.writingFrozen
+                : streak.type === 'reading'
+                ? (streakData as any)?.readingFrozen
+                : false;
+              const canFreeze = streak.type === 'writing' || streak.type === 'reading';
+              return (
+                <Card key={index} className={isFrozen ? 'border-blue-400 bg-blue-50 dark:bg-blue-950/20' : ''}>
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center space-x-3 min-w-0">
+                        {streak.type === 'writing' && <PenTool className="w-6 h-6 text-blue-500 flex-shrink-0" />}
+                        {streak.type === 'mood' && <Heart className="w-6 h-6 text-red-500 flex-shrink-0" />}
+                        {streak.type === 'productivity' && <Zap className="w-6 h-6 text-yellow-500 flex-shrink-0" />}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-semibold capitalize">{streak.type} Streak</h3>
+                            {isFrozen && (
+                              <Badge variant="secondary" className="bg-blue-100 text-blue-700 text-xs">
+                                <Snowflake className="w-3 h-3 mr-1" />
+                                Frozen
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-500">Best: {streak.best} days</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 flex-shrink-0">
+                        <div className="text-right">
+                          <div className="flex items-center space-x-1">
+                            <Flame className={`w-5 h-5 ${isFrozen ? 'text-blue-400' : 'text-orange-500'}`} />
+                            <span className="text-2xl font-bold">{streak.current}</span>
+                          </div>
+                          <p className="text-xs text-gray-500">days</p>
+                        </div>
+                        {canFreeze && !isFrozen && streak.current > 0 && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-blue-300 text-blue-600 hover:bg-blue-50"
+                            disabled={freezeMutation.isPending || ((streakData as any)?.freezesAvailable ?? 0) < 1}
+                            onClick={() => freezeMutation.mutate(streak.type as 'writing' | 'reading')}
+                          >
+                            <Shield className="w-3 h-3 mr-1" />
+                            Freeze
+                          </Button>
+                        )}
+                        {isFrozen && (
+                          <div className="text-xs text-blue-500 text-center">
+                            <Snowflake className="w-4 h-4 mx-auto" />
+                            Protected
+                          </div>
+                        )}
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="flex items-center space-x-2">
-                        <Flame className="w-5 h-5 text-orange-500" />
-                        <span className="text-2xl font-bold">{streak.current}</span>
-                      </div>
-                      <p className="text-sm text-gray-500">Best: {streak.best} days</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </TabsContent>
 

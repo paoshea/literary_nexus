@@ -14,7 +14,112 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatDistanceToNow } from "date-fns";
-import { Search, MessageSquare, Users, TrendingUp, Clock, Star, BookOpen, Heart, Reply, Plus } from "lucide-react";
+import { Search, MessageSquare, Users, BookOpen, Heart, Reply, Plus, ChevronDown, ChevronUp, Send, Loader2 } from "lucide-react";
+
+function PostReplies({ postId, isAuthenticated }: { postId: number; isAuthenticated: boolean }) {
+  const [replyContent, setReplyContent] = useState("");
+  const { toast } = useToast();
+
+  const { data: replies = [], isLoading } = useQuery<any[]>({
+    queryKey: ["/api/forum/posts", postId, "replies"],
+    queryFn: async () => {
+      const res = await fetch(`/api/forum/posts/${postId}/replies`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+  });
+
+  const replyMutation = useMutation({
+    mutationFn: (content: string) =>
+      apiRequest("POST", `/api/forum/posts/${postId}/replies`, { content }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/forum/posts", postId, "replies"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/forum/posts"] });
+      setReplyContent("");
+      toast({ title: "Reply posted", description: "Your reply has been added to the discussion." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to post reply.", variant: "destructive" });
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="pl-4 border-l-2 border-gray-100 dark:border-gray-800 mt-4 space-y-3">
+        {[1, 2].map(i => (
+          <div key={i} className="animate-pulse flex gap-3">
+            <div className="w-7 h-7 rounded-full bg-gray-200 dark:bg-gray-700 flex-shrink-0" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-24" />
+              <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-4 pl-4 border-l-2 border-gray-100 dark:border-gray-800 space-y-3">
+      {replies.length === 0 && (
+        <p className="text-sm text-gray-500 italic">No replies yet. Be the first to respond!</p>
+      )}
+      {replies.map((reply: any) => (
+        <div key={reply.id} className="flex gap-3">
+          <Avatar className="w-7 h-7 flex-shrink-0">
+            <AvatarImage src={reply.author?.profileImageUrl || reply.user?.profileImageUrl || undefined} />
+            <AvatarFallback className="text-xs bg-primary-amber/10 text-primary-amber">
+              {(reply.author?.displayName || reply.user?.firstName || "U")[0].toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                {reply.author?.displayName || (reply.user?.firstName && reply.user?.lastName ? `${reply.user.firstName} ${reply.user.lastName}` : reply.user?.email?.split('@')[0]) || "Anonymous"}
+              </span>
+              {reply.isAcceptedAnswer && (
+                <Badge className="text-xs bg-green-100 text-green-700 border-green-200">Best Answer</Badge>
+              )}
+              <span className="text-xs text-gray-400">
+                {reply.createdAt ? formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true }) : ""}
+              </span>
+            </div>
+            <p className="text-sm text-gray-700 dark:text-gray-300 break-words">{reply.content}</p>
+            {(reply.likeCount ?? 0) > 0 && (
+              <span className="text-xs text-gray-400 mt-1 flex items-center gap-1">
+                <Heart className="w-3 h-3" /> {reply.likeCount}
+              </span>
+            )}
+          </div>
+        </div>
+      ))}
+
+      {isAuthenticated && (
+        <div className="flex gap-2 pt-2">
+          <Textarea
+            placeholder="Write a reply..."
+            value={replyContent}
+            onChange={(e) => setReplyContent(e.target.value)}
+            className="text-sm resize-none min-h-[60px]"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && e.ctrlKey && replyContent.trim()) {
+                replyMutation.mutate(replyContent.trim());
+              }
+            }}
+          />
+          <Button
+            size="sm"
+            className="self-end"
+            disabled={!replyContent.trim() || replyMutation.isPending}
+            onClick={() => replyMutation.mutate(replyContent.trim())}
+          >
+            {replyMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function CommunityForum() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -22,16 +127,15 @@ export default function CommunityForum() {
   const [selectedBookId, setSelectedBookId] = useState<number | null>(null);
   const [newPostTitle, setNewPostTitle] = useState("");
   const [newPostContent, setNewPostContent] = useState("");
+  const [expandedPosts, setExpandedPosts] = useState<Set<number>>(new Set());
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
 
-  // Fetch user's books for post creation
   const { data: userBooks = [] } = useQuery({
     queryKey: ["/api/author/books"],
     enabled: isAuthenticated,
   });
 
-  // Fetch all forum posts
   const { data: forumPosts = [], isLoading: postsLoading } = useQuery({
     queryKey: ["/api/forum/posts", searchTerm, selectedBookId],
     queryFn: async () => {
@@ -46,7 +150,6 @@ export default function CommunityForum() {
     },
   });
 
-  // Create new forum post
   const createPostMutation = useMutation({
     mutationFn: (data: { title: string; content: string; bookId: number }) =>
       apiRequest("POST", "/api/forum/posts", data),
@@ -56,63 +159,42 @@ export default function CommunityForum() {
       setNewPostTitle("");
       setNewPostContent("");
       setSelectedBookId(null);
-      toast({
-        title: "Post created successfully",
-        description: "Your forum post has been published.",
-      });
+      toast({ title: "Post created", description: "Your forum post has been published." });
     },
     onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to create post. Please try again.",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: "Failed to create post.", variant: "destructive" });
     },
   });
 
-  // Like a forum post
   const likePostMutation = useMutation({
     mutationFn: (postId: number) => apiRequest("POST", `/api/forum/posts/${postId}/like`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/forum/posts"] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/forum/posts"] }),
   });
 
   const handleCreatePost = () => {
     if (!selectedBookId || !newPostTitle.trim() || !newPostContent.trim()) {
-      toast({
-        title: "Missing information",
-        description: "Please fill in all fields and select a book.",
-        variant: "destructive",
-      });
+      toast({ title: "Missing information", description: "Please fill in all fields and select a book.", variant: "destructive" });
       return;
     }
+    createPostMutation.mutate({ title: newPostTitle, content: newPostContent, bookId: selectedBookId });
+  };
 
-    createPostMutation.mutate({
-      title: newPostTitle,
-      content: newPostContent,
-      bookId: selectedBookId,
+  const toggleExpanded = (postId: number) => {
+    setExpandedPosts(prev => {
+      const next = new Set(prev);
+      if (next.has(postId)) next.delete(postId);
+      else next.add(postId);
+      return next;
     });
   };
 
-  const { data: forumCategories = [] } = useQuery<any[]>({
-    queryKey: ["/api/forum/categories"],
-  });
-
-  const { data: trendingTopics = [] } = useQuery<any[]>({
-    queryKey: ["/api/forum/trending"],
-  });
-
-  const { data: forumStats } = useQuery<any>({
-    queryKey: ["/api/forum/stats"],
-  });
+  const { data: forumStats } = useQuery<any>({ queryKey: ["/api/forum/stats"] });
 
   return (
     <div className="min-h-screen bg-literary pt-20 lg:pt-16">
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Enhanced Header with Literary Glassmorphic Styling */}
-        <div className="text-center mb-12 content-reveal">
-          <div className="flex items-center justify-center space-x-4 mb-6">
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <div className="text-center mb-10 content-reveal">
+          <div className="flex items-center justify-center space-x-4 mb-4">
             <div className="w-12 h-12 glass-widget bg-gradient-to-br from-cyan-100/80 to-cyan-200/60 rounded-xl shadow-lg flex items-center justify-center">
               <Users className="h-6 w-6 text-cyan-600" />
             </div>
@@ -123,12 +205,11 @@ export default function CommunityForum() {
           </p>
         </div>
 
-        {/* Enhanced Search and Actions with Glassmorphic Styling */}
         <div className="flex flex-col sm:flex-row gap-4 mb-8">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-text-secondary" />
             <Input
-              placeholder="Search topics, posts, or users..."
+              placeholder="Search topics or posts..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="glass-card pl-10 font-body"
@@ -138,7 +219,7 @@ export default function CommunityForum() {
             <DialogTrigger asChild>
               <Button disabled={!isAuthenticated} className="glass-button touch-target font-body font-semibold w-full sm:w-auto">
                 <Plus className="h-4 w-4 mr-2" />
-                Join Discussion
+                New Post
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
@@ -154,43 +235,22 @@ export default function CommunityForum() {
                     </SelectTrigger>
                     <SelectContent>
                       {Array.isArray(userBooks) && userBooks.map((book: any) => (
-                        <SelectItem key={book.id} value={book.id.toString()}>
-                          {book.title}
-                        </SelectItem>
+                        <SelectItem key={book.id} value={book.id.toString()}>{book.title}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label htmlFor="post-title">Title</Label>
-                  <Input
-                    id="post-title"
-                    value={newPostTitle}
-                    onChange={(e) => setNewPostTitle(e.target.value)}
-                    placeholder="Enter post title..."
-                  />
+                  <Input id="post-title" value={newPostTitle} onChange={(e) => setNewPostTitle(e.target.value)} placeholder="Enter post title..." />
                 </div>
                 <div>
                   <Label htmlFor="post-content">Content</Label>
-                  <Textarea
-                    id="post-content"
-                    value={newPostContent}
-                    onChange={(e) => setNewPostContent(e.target.value)}
-                    placeholder="What would you like to discuss?"
-                    rows={6}
-                  />
+                  <Textarea id="post-content" value={newPostContent} onChange={(e) => setNewPostContent(e.target.value)} placeholder="What would you like to discuss?" rows={5} />
                 </div>
                 <div className="flex gap-2 justify-end">
-                  <Button
-                    variant="outline"
-                    onClick={() => setIsCreatePostOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    onClick={handleCreatePost}
-                    disabled={createPostMutation.isPending}
-                  >
+                  <Button variant="outline" onClick={() => setIsCreatePostOpen(false)}>Cancel</Button>
+                  <Button onClick={handleCreatePost} disabled={createPostMutation.isPending}>
                     {createPostMutation.isPending ? "Creating..." : "Create Post"}
                   </Button>
                 </div>
@@ -199,122 +259,26 @@ export default function CommunityForum() {
           </Dialog>
         </div>
 
-        <Tabs defaultValue="categories" className="space-y-8">
-          <TabsList className="glass-card grid w-full grid-cols-2 md:grid-cols-4 gap-1">
-            <TabsTrigger value="categories" className="font-body text-xs md:text-sm touch-target">Categories</TabsTrigger>
-            <TabsTrigger value="trending" className="font-body text-xs md:text-sm touch-target">Trending</TabsTrigger>
-            <TabsTrigger value="recent" className="font-body text-xs md:text-sm touch-target">Recent Posts</TabsTrigger>
-            <TabsTrigger value="my-posts" className="font-body text-xs md:text-sm touch-target">My Posts</TabsTrigger>
+        <Tabs defaultValue="recent">
+          <TabsList className="mb-6">
+            <TabsTrigger value="recent">Recent Posts</TabsTrigger>
+            <TabsTrigger value="trending">Trending</TabsTrigger>
           </TabsList>
 
-          {/* Enhanced Categories with Glassmorphic Styling */}
-          <TabsContent value="categories">
-            <div className="grid md:grid-cols-2 gap-6">
-              {forumCategories.map((category) => (
-                <Card key={category.id} className="glass-card group hover:glass-hover-effect content-reveal swipeable cursor-pointer">
-                  <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-                  <CardHeader className="relative z-10">
-                    <CardTitle className="font-display flex items-center justify-between text-primary-amber">
-                      <span>{category.name}</span>
-                      <Badge variant="secondary" className="glass-widget bg-primary-amber/20 text-primary-amber border-primary-amber/30 font-body">
-                        {category.postCount} posts
-                      </Badge>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="relative z-10">
-                    <p className="font-body text-text-secondary mb-4">
-                      {category.description}
-                    </p>
-                    <div className="flex items-center justify-between text-sm text-text-secondary font-body">
-                      <div className="flex items-center space-x-4">
-                        <span className="flex items-center">
-                          <Users className="h-4 w-4 mr-1" />
-                          {category.memberCount}
-                        </span>
-                      </div>
-                    </div>
-                    {category.latestPost ? (
-                      <div className="mt-3 glass-widget p-3 rounded-lg">
-                        <p className="font-body text-sm font-medium text-text-primary">{category.latestPost.title}</p>
-                        <p className="font-body text-xs text-text-secondary">
-                          by {category.latestPost.author}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="mt-3 glass-widget p-3 rounded-lg">
-                        <p className="font-body text-sm text-text-secondary italic">No posts yet — be the first!</p>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
-
-          {/* Trending */}
-          <TabsContent value="trending">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-3">
-                  <TrendingUp className="h-6 w-6 text-orange-600" />
-                  <span>Trending Topics</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {trendingTopics.length === 0 ? (
-                  <div className="text-center py-12">
-                    <TrendingUp className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">No trending posts yet</h3>
-                    <p className="text-gray-600 dark:text-gray-400">Start posting and liking discussions to see trending topics here.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    {trendingTopics.map((topic: any, index: number) => (
-                      <div key={topic.id} className="flex items-start space-x-3 p-3 md:p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer">
-                        <div className="flex-shrink-0 w-6 h-6 md:w-8 md:h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs md:text-sm font-bold">
-                          {index + 1}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold text-gray-900 dark:text-white mb-1 text-sm md:text-base truncate">
-                            {topic.title}
-                          </h3>
-                          <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-4 space-y-1 sm:space-y-0 text-xs md:text-sm text-gray-500 dark:text-gray-400">
-                            <span className="truncate">by {topic.author || 'Community Member'}</span>
-                            <div className="flex items-center space-x-2 sm:space-x-4">
-                              <span>{topic.replyCount || 0} replies</span>
-                              <span>{topic.upvotes || 0} likes</span>
-                              <Badge variant="outline" className="text-xs">
-                                {topic.category}
-                              </Badge>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Recent Posts */}
           <TabsContent value="recent">
             {postsLoading ? (
-              <div className="space-y-6">
-                {Array.from({ length: 3 }).map((_, i) => (
+              <div className="space-y-4">
+                {[1, 2, 3].map(i => (
                   <Card key={i} className="animate-pulse">
-                    <CardContent className="p-6 space-y-4">
-                      <div className="flex items-center space-x-3">
+                    <CardContent className="p-6 space-y-3">
+                      <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gray-200 dark:bg-gray-700 rounded-full" />
-                        <div className="space-y-2">
+                        <div className="space-y-2 flex-1">
                           <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-48" />
                           <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-32" />
                         </div>
                       </div>
-                      <div className="space-y-2">
-                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded" />
-                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-5/6" />
-                      </div>
+                      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded" />
                     </CardContent>
                   </Card>
                 ))}
@@ -323,118 +287,153 @@ export default function CommunityForum() {
               <Card>
                 <CardContent className="text-center py-12">
                   <MessageSquare className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                    No forum posts yet
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-400 mb-6">
-                    Start the conversation by creating the first post.
-                  </p>
+                  <h3 className="text-lg font-semibold mb-2">No forum posts yet</h3>
+                  <p className="text-gray-500 mb-6">Start the conversation by creating the first post.</p>
                   {isAuthenticated && (
                     <Button onClick={() => setIsCreatePostOpen(true)}>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Create First Post
+                      <Plus className="h-4 w-4 mr-2" />Create First Post
                     </Button>
                   )}
                 </CardContent>
               </Card>
             ) : (
-              <div className="space-y-6">
-                {forumPosts.map((post: any) => (
-                  <Card key={post.id} className="glass-card group hover:glass-hover-effect content-reveal swipeable cursor-pointer">
-                    <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-                    <CardHeader className="relative z-10">
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-start space-x-3">
-                          <Avatar className="glass-widget">
-                            <AvatarImage src={post.user?.profileImageUrl || undefined} />
-                            <AvatarFallback className="bg-primary-amber/20 text-primary-amber font-body font-semibold">
-                              {post.user?.firstName && post.user?.lastName
-                                ? `${post.user.firstName[0]}${post.user.lastName[0]}`
-                                : post.user?.email?.[0] || "U"}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <CardTitle className="font-display text-lg text-primary-amber">{post.title}</CardTitle>
-                            <div className="flex items-center space-x-2 text-sm text-text-secondary font-body">
-                              <span>by {post.user?.firstName && post.user?.lastName
-                                ? `${post.user.firstName} ${post.user.lastName}`
-                                : post.user?.email || "Unknown"}</span>
-                              <span>•</span>
-                              <span>{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</span>
+              <div className="space-y-4">
+                {(forumPosts as any[]).map((post: any) => {
+                  const isExpanded = expandedPosts.has(post.id);
+                  return (
+                    <Card key={post.id} className="glass-card">
+                      <CardHeader className="pb-2">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start space-x-3 min-w-0">
+                            <Avatar className="glass-widget flex-shrink-0">
+                              <AvatarImage src={post.user?.profileImageUrl || undefined} />
+                              <AvatarFallback className="bg-primary-amber/20 text-primary-amber font-semibold">
+                                {post.user?.firstName ? post.user.firstName[0] : (post.user?.email?.[0] || "U")}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0">
+                              <CardTitle className="font-display text-lg text-primary-amber line-clamp-2">{post.title}</CardTitle>
+                              <div className="flex items-center gap-2 text-sm text-text-secondary mt-1">
+                                <span>{post.user?.firstName && post.user?.lastName ? `${post.user.firstName} ${post.user.lastName}` : post.user?.email || "Unknown"}</span>
+                                <span>·</span>
+                                <span>{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</span>
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="relative z-10">
-                      <p className="font-body text-text-primary mb-4">
-                        {post.content}
-                      </p>
-                      <div className="flex items-center space-x-6 text-sm text-text-secondary font-body">
-                        <div className="flex items-center space-x-1">
-                          <MessageSquare className="h-4 w-4" />
-                          <span>{post.replyCount || 0} replies</span>
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <p className="text-text-primary mb-4 text-sm leading-relaxed">{post.content}</p>
+                        <div className="flex items-center gap-4 text-sm text-text-secondary">
+                          <button
+                            className="flex items-center gap-1 hover:text-blue-500 transition-colors"
+                            onClick={() => toggleExpanded(post.id)}
+                          >
+                            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                            <MessageSquare className="h-4 w-4" />
+                            <span>{post.replyCount || 0} {post.replyCount === 1 ? "reply" : "replies"}</span>
+                          </button>
+                          <button
+                            className="flex items-center gap-1 hover:text-red-500 transition-colors disabled:opacity-50"
+                            onClick={() => isAuthenticated && likePostMutation.mutate(post.id)}
+                            disabled={!isAuthenticated}
+                          >
+                            <Heart className="h-4 w-4" />
+                            <span>{post.likes || post.likeCount || 0}</span>
+                          </button>
+                          {isAuthenticated && (
+                            <button
+                              className="flex items-center gap-1 hover:text-green-500 transition-colors"
+                              onClick={() => toggleExpanded(post.id)}
+                            >
+                              <Reply className="h-4 w-4" />
+                              <span>Reply</span>
+                            </button>
+                          )}
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="glass-button flex items-center space-x-1 text-text-secondary hover:text-red-500 touch-target"
-                          onClick={() => likePostMutation.mutate(post.id)}
-                          disabled={!isAuthenticated}
-                        >
-                          <Heart className="h-4 w-4" />
-                          <span>{post.likes || 0} likes</span>
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+
+                        {isExpanded && (
+                          <PostReplies postId={post.id} isAuthenticated={isAuthenticated} />
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             )}
           </TabsContent>
 
-          {/* My Posts */}
-          <TabsContent value="my-posts">
-            <Card>
-              <CardContent className="text-center py-12">
-                <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                  No posts yet
-                </h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-6">
-                  Start engaging with the community by creating your first post.
-                </p>
-                <Button>
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  Create Your First Post
-                </Button>
-              </CardContent>
-            </Card>
+          <TabsContent value="trending">
+            {postsLoading ? (
+              <div className="space-y-4">
+                {[1, 2].map(i => <Card key={i} className="animate-pulse h-24" />)}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {(forumPosts as any[])
+                  .slice()
+                  .sort((a: any, b: any) => (b.likes || b.likeCount || 0) + (b.replyCount || 0) - ((a.likes || a.likeCount || 0) + (a.replyCount || 0)))
+                  .slice(0, 10)
+                  .map((post: any) => {
+                    const isExpanded = expandedPosts.has(post.id);
+                    return (
+                      <Card key={post.id} className="glass-card">
+                        <CardContent className="p-5">
+                          <div className="flex items-start gap-3">
+                            <Avatar className="w-9 h-9 flex-shrink-0">
+                              <AvatarImage src={post.user?.profileImageUrl || undefined} />
+                              <AvatarFallback className="bg-primary-amber/20 text-primary-amber text-sm">
+                                {post.user?.firstName?.[0] || "U"}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1 min-w-0">
+                              <h3 className="font-semibold text-primary-amber line-clamp-1">{post.title}</h3>
+                              <p className="text-sm text-text-secondary line-clamp-2 mt-1">{post.content}</p>
+                              <div className="flex items-center gap-3 mt-2 text-xs text-text-secondary">
+                                <button className="flex items-center gap-1 hover:text-blue-500" onClick={() => toggleExpanded(post.id)}>
+                                  <MessageSquare className="h-3 w-3" />{post.replyCount || 0}
+                                </button>
+                                <span className="flex items-center gap-1">
+                                  <Heart className="h-3 w-3" />{post.likes || post.likeCount || 0}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          {isExpanded && (
+                            <div className="mt-3">
+                              <PostReplies postId={post.id} isAuthenticated={isAuthenticated} />
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
 
-        {/* Community Stats */}
-        <Card className="mt-12">
+        <Card className="mt-10">
           <CardHeader>
             <CardTitle>Community Stats</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
               <div>
-                <div className="text-2xl font-bold text-blue-600 mb-1">{forumStats?.totalUsers?.toLocaleString() ?? '—'}</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">Total Members</div>
+                <div className="text-2xl font-bold text-blue-600">{forumStats?.totalUsers?.toLocaleString() ?? "—"}</div>
+                <div className="text-sm text-gray-500">Members</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-green-600 mb-1">{forumStats?.totalPosts?.toLocaleString() ?? '—'}</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">Total Posts</div>
+                <div className="text-2xl font-bold text-green-600">{forumStats?.totalPosts?.toLocaleString() ?? "—"}</div>
+                <div className="text-sm text-gray-500">Total Posts</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-purple-600 mb-1">{forumStats?.activeToday?.toLocaleString() ?? '—'}</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">Active Today</div>
+                <div className="text-2xl font-bold text-purple-600">{forumStats?.activeToday?.toLocaleString() ?? "—"}</div>
+                <div className="text-sm text-gray-500">Active Today</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-orange-600 mb-1">{forumStats?.newThisWeek?.toLocaleString() ?? '—'}</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">New This Week</div>
+                <div className="text-2xl font-bold text-orange-600">{forumStats?.newThisWeek?.toLocaleString() ?? "—"}</div>
+                <div className="text-sm text-gray-500">New This Week</div>
               </div>
             </div>
           </CardContent>

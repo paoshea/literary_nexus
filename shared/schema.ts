@@ -4267,6 +4267,9 @@ export const userStreaks = pgTable("user_streaks", {
   longestWritingStreak: integer("longest_writing_streak").notNull().default(0),
   longestReadingStreak: integer("longest_reading_streak").notNull().default(0),
   longestLoginStreak: integer("longest_login_streak").notNull().default(0),
+  writingStreakFrozenUntil: timestamp("writing_streak_frozen_until"),
+  readingStreakFrozenUntil: timestamp("reading_streak_frozen_until"),
+  freezesAvailable: integer("freezes_available").notNull().default(1),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow()
 });

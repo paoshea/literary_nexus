@@ -928,6 +928,12 @@ export default function AIWritingAssistant() {
                           Style Analysis Results
                         </h4>
                       </div>
+                      {(styleAnalysisMutation.data as any)?.usingFallback && (
+                        <div className="px-4 py-2 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
+                          <span>⚠️</span>
+                          <span>AI service temporarily unavailable — showing template guidance instead of personalised analysis.</span>
+                        </div>
+                      )}
                       <div className="p-4 max-h-96 overflow-y-auto">
                         <div className="whitespace-pre-wrap text-sm leading-relaxed">
                           {typeof styleAnalysisMutation.data === 'string' 
@@ -1019,6 +1025,12 @@ export default function AIWritingAssistant() {
                           Grammar Check Results
                         </h4>
                       </div>
+                      {(grammarCheckMutation.data as any)?.usingFallback && (
+                        <div className="px-4 py-2 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
+                          <span>⚠️</span>
+                          <span>AI service temporarily unavailable — showing template guidance instead of personalised analysis.</span>
+                        </div>
+                      )}
                       <div className="p-4 max-h-96 overflow-y-auto">
                         <div className="whitespace-pre-wrap text-sm leading-relaxed">
                           {typeof grammarCheckMutation.data === 'string' 

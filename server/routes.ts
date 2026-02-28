@@ -67,7 +67,7 @@ import { generateCSRFToken, validateCSRFToken, getCSRFToken } from "./csrf-prote
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { z } from "zod";
-import { insertBookSchema, insertBookOwnershipSchema, insertMessageSchema, insertForumPostSchema, insertForumReplySchema, insertReadingProgressSchema, referralCodes } from "../shared/schema";
+import { insertBookSchema, insertBookOwnershipSchema, insertMessageSchema, insertForumPostSchema, insertForumReplySchema, insertReadingProgressSchema, referralCodes, userStreaks } from "../shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -8017,67 +8017,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/forum/posts/:postId/replies', async (req, res) => {
     try {
-      const { postId } = req.params;
-      
-      // Sample replies data
-      const sampleReplies = [
-        {
-          id: 1,
-          postId: parseInt(postId),
-          authorId: "user-111",
-          author: {
-            id: "user-111",
-            email: "helpful.reader@example.com",
-            profileImageUrl: null
-          },
-          content: "Great question! I find that changing my writing environment helps a lot. Sometimes I'll write in a coffee shop, sometimes in a park. The change of scenery often sparks new ideas.",
-          isAcceptedAnswer: false,
-          likeCount: 5,
-          level: 0,
-          parentReplyId: null,
-          createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 2,
-          postId: parseInt(postId),
-          authorId: "user-222",
-          author: {
-            id: "user-222",
-            email: "experienced.author@example.com",
-            profileImageUrl: null
-          },
-          content: "I've been writing for 10 years and still get blocked sometimes. My go-to technique is freewriting for 10 minutes without stopping, even if it's nonsense. It usually gets the creative juices flowing again.",
-          isAcceptedAnswer: true,
-          likeCount: 12,
-          level: 0,
-          parentReplyId: null,
-          createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 3,
-          postId: parseInt(postId),
-          authorId: "user-333",
-          author: {
-            id: "user-333",
-            email: "young.writer@example.com",
-            profileImageUrl: null
-          },
-          content: "Reading other books in my genre always helps inspire me. Sometimes I'll read just a chapter and it reminds me why I love storytelling.",
-          isAcceptedAnswer: false,
-          likeCount: 7,
-          level: 0,
-          parentReplyId: null,
-          createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+      const postId = parseInt(req.params.postId);
+      const replies = await storage.getForumReplies(postId);
+      const mapped = replies.map((r: any) => ({
+        ...r,
+        author: {
+          id: r.user?.id,
+          displayName: r.user?.firstName && r.user?.lastName ? `${r.user.firstName} ${r.user.lastName}` : r.user?.email?.split('@')[0] || 'Anonymous',
+          profileImageUrl: r.user?.profileImageUrl || null,
         }
-      ];
-
-      // Filter replies for the specific post
-      const postReplies = postId === '2' ? sampleReplies : [];
-      
-      res.json(postReplies);
+      }));
+      res.json(mapped);
     } catch (error) {
       console.error('Error fetching forum replies:', error);
       res.status(500).json({ error: 'Failed to fetch forum replies' });
@@ -15047,7 +14997,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.initializeUserGameProfile(userId);
       
       const userPoints = await storage.getUserPoints(userId);
-      const userStreaks = await storage.getUserStreaks(userId);
+      const userStreakInfo = await storage.getUserStreaks(userId);
       const achievements = await storage.getUserAchievements(userId);
       
       const completedAchievements = achievements.filter((a: any) => a.is_completed);
@@ -15064,7 +15014,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         achievements_unlocked: completedAchievements.length,
         total_achievements: totalAchievements,
         rank: userRank || 0,
-        streak_days: userStreaks?.longest_streak || 0
+        streak_days: userStreakInfo?.longest_streak || 0
       };
 
       res.json(stats);
@@ -20684,24 +20634,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/gamification/streak', isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;
-      const userStories = await storage.getUserPhotoStories(userId);
-      const quoteCount = userStories.filter((story: any) => story.template === 'quote_book')
-        .reduce((total: number, book: any) => total + (book.storyData?.quotes?.length || 0), 0);
-      
-      // Calculate streak based on quote activity
-      const currentStreak = Math.min(quoteCount, 7); // Simulate streak days
-      const longestStreak = Math.max(currentStreak, 10); // Historical longest
-      
+      const [streakRow] = await db.select().from(userStreaks).where(eq(userStreaks.userId, userId)).limit(1);
+      const now = new Date();
+      const writingFrozen = streakRow?.writingStreakFrozenUntil ? new Date(streakRow.writingStreakFrozenUntil) > now : false;
+      const readingFrozen = streakRow?.readingStreakFrozenUntil ? new Date(streakRow.readingStreakFrozenUntil) > now : false;
+      const writingStreak = streakRow?.writingStreak || 0;
+      const readingStreak = streakRow?.readingStreak || 0;
+      const freezesAvailable = streakRow?.freezesAvailable ?? 1;
       res.json({
-        currentStreak,
-        longestStreak,
-        todayQuoteCount: 1,
-        streakMilestone: currentStreak >= 7 ? "Week Warrior" : currentStreak >= 3 ? "Getting Started" : "New Beginner",
-        celebrationMessage: `You're on a ${currentStreak}-day streak! Keep it up!`,
-        totalQuoteDays: quoteCount
+        currentStreak: writingStreak,
+        longestStreak: streakRow?.longestWritingStreak || writingStreak,
+        readingStreak,
+        longestReadingStreak: streakRow?.longestReadingStreak || readingStreak,
+        writingFrozen,
+        readingFrozen,
+        freezesAvailable,
+        writingStreakFrozenUntil: streakRow?.writingStreakFrozenUntil || null,
+        readingStreakFrozenUntil: streakRow?.readingStreakFrozenUntil || null,
+        streakMilestone: writingStreak >= 30 ? "Month Master" : writingStreak >= 7 ? "Week Warrior" : writingStreak >= 3 ? "Getting Started" : "New Beginner",
+        celebrationMessage: writingStreak > 0 ? `You're on a ${writingStreak}-day writing streak! Keep it up!` : "Start writing today to build your streak!",
       });
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch streak data' });
+    }
+  });
+
+  app.post('/api/gamification/streak/freeze', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { streakType = 'writing' } = req.body;
+      const [streakRow] = await db.select().from(userStreaks).where(eq(userStreaks.userId, userId)).limit(1);
+      if (!streakRow) return res.status(404).json({ error: 'No streak data found' });
+      if ((streakRow.freezesAvailable ?? 0) < 1) return res.status(400).json({ error: 'No freeze shields available' });
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(23, 59, 59, 999);
+      const updateData: any = { freezesAvailable: (streakRow.freezesAvailable ?? 1) - 1 };
+      if (streakType === 'reading') updateData.readingStreakFrozenUntil = tomorrow;
+      else updateData.writingStreakFrozenUntil = tomorrow;
+      await db.update(userStreaks).set(updateData).where(eq(userStreaks.userId, userId));
+      res.json({ success: true, frozenUntil: tomorrow, freezesRemaining: updateData.freezesAvailable });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to freeze streak' });
     }
   });
 
@@ -23287,7 +23261,7 @@ Focus on actionable feedback the writer can implement.`;
    - Add sensory details for engagement
    - Consider your ${targetAudience || 'target audience'} when choosing language complexity`;
         
-        res.json({ response: fallbackResponse, analysisType: analysisType || 'general' });
+        res.json({ response: fallbackResponse, analysisType: analysisType || "general", usingFallback: true });
       }
 
     } catch (error: any) {
@@ -23497,7 +23471,7 @@ ${checkLevel === 'advanced' ? '- Optimize word choice for clarity and impact' : 
 - Use active voice where possible
 - Ensure clear subject-verb agreement throughout`;
         
-        res.json({ response: fallbackResponse, checkLevel: checkLevel || 'basic' });
+        res.json({ response: fallbackResponse, checkLevel: checkLevel || 'basic', usingFallback: true });
       }
 
     } catch (error: any) {
@@ -23613,7 +23587,7 @@ Provide specific analysis with actionable recommendations.`;
 - Ensure each paragraph serves the main purpose
 - Consider reader's journey through your text`;
         
-        res.json({ response: fallbackResponse, analysisType: analysisType || 'paragraph' });
+        res.json({ response: fallbackResponse, analysisType: analysisType || 'paragraph', usingFallback: true });
       }
 
     } catch (error: any) {
