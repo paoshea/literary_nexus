@@ -6571,37 +6571,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/publishing/submissions', isAuthenticated, async (req: any, res) => {
     try {
-      const submissions = {
-        pending: 8,
-        inReview: 5,
-        approved: 23,
-        rejected: 12,
-        total: 48,
-        recentSubmissions: [
-          {
-            id: 1,
-            title: "The Midnight Garden",
-            author: "Sarah Chen",
-            status: "pending",
-            submissionDate: "2025-06-25T10:30:00Z"
-          },
-          {
-            id: 2,
-            title: "Digital Dreams",
-            author: "Marcus Rodriguez",
-            status: "in_review",
-            submissionDate: "2025-06-24T14:15:00Z"
-          }
-        ]
-      };
-      
+      const allBooks = await db.select({
+        id: books.id,
+        title: books.title,
+        author: books.author,
+        status: books.status,
+        submittedAt: books.submittedAt,
+        createdAt: books.createdAt,
+      }).from(books).orderBy(desc(books.createdAt));
+
+      const pending = allBooks.filter(b => b.status === 'pending' || b.status === 'submitted').length;
+      const inReview = allBooks.filter(b => b.status === 'in_review' || b.status === 'under_review').length;
+      const approved = allBooks.filter(b => b.status === 'approved' || b.status === 'published').length;
+      const rejected = allBooks.filter(b => b.status === 'rejected').length;
+
+      const recentSubmissions = allBooks.slice(0, 10).map(b => ({
+        id: b.id,
+        title: b.title || 'Untitled',
+        author: b.author || 'Unknown Author',
+        status: b.status || 'draft',
+        submissionDate: (b.submittedAt || b.createdAt || new Date()).toISOString(),
+      }));
+
       res.json({
         success: true,
-        submissions
+        submissions: {
+          pending,
+          inReview,
+          approved,
+          rejected,
+          total: allBooks.length,
+          recentSubmissions,
+        }
       });
     } catch (error) {
       console.error('Publishing submissions error:', error);
       res.status(500).json({ error: 'Failed to load submissions' });
+    }
+  });
+
+  app.get('/api/publishing/activity', isAuthenticated, async (req: any, res) => {
+    try {
+      const dayOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const dowToName: Record<number, string> = { 1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 0: 'Sun' };
+
+      const result = await db.execute(sql`
+        SELECT 
+          EXTRACT(DOW FROM created_at)::int AS dow,
+          COUNT(CASE WHEN status = 'pending' OR status = 'submitted' THEN 1 END) AS submissions,
+          COUNT(CASE WHEN status = 'in_review' OR status = 'under_review' THEN 1 END) AS reviews,
+          COUNT(CASE WHEN status = 'approved' OR status = 'published' THEN 1 END) AS approvals
+        FROM books
+        WHERE created_at > NOW() - INTERVAL '90 days'
+        GROUP BY EXTRACT(DOW FROM created_at)
+      `);
+
+      const byDow: Record<number, any> = {};
+      const rows = (result as any).rows || result;
+      for (const row of rows) {
+        byDow[Number(row.dow)] = row;
+      }
+
+      const activity = dayOrder.map(dayName => {
+        const dowIndex = Object.entries(dowToName).find(([, v]) => v === dayName)?.[0];
+        const row = dowIndex !== undefined ? byDow[Number(dowIndex)] : undefined;
+        return {
+          day: dayName,
+          submissions: row ? Number(row.submissions) : 0,
+          reviews: row ? Number(row.reviews) : 0,
+          approvals: row ? Number(row.approvals) : 0,
+        };
+      });
+
+      res.json({ success: true, activity });
+    } catch (error) {
+      console.error('Publishing activity error:', error);
+      res.status(500).json({ error: 'Failed to load publishing activity' });
     }
   });
 
@@ -6674,34 +6719,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/publishing/discovery', isAuthenticated, async (req: any, res) => {
     try {
-      const discovery = {
-        featuredBooks: [
-          {
-            id: 1,
-            title: "The Midnight Garden",
-            author: "Sarah Chen",
-            genre: "Literary Fiction",
-            rating: 4.8,
-            reviews: 156
-          },
-          {
-            id: 2,
-            title: "Digital Dreams",
-            author: "Marcus Rodriguez",
-            genre: "Science Fiction",
-            rating: 4.6,
-            reviews: 203
-          }
-        ],
-        trendingGenres: ["Literary Fiction", "Science Fiction", "Mystery", "Romance"],
-        newReleases: 23,
-        totalDiscoveries: 1247
-      };
-      
+      const allBooks = await db.select({
+        id: books.id,
+        title: books.title,
+        author: books.author,
+        genre: books.genre,
+        averageRating: books.averageRating,
+        reviewCount: books.reviewCount,
+        publishedAt: books.publishedAt,
+        isFeatured: books.isFeatured,
+      }).from(books)
+        .where(eq(books.status, 'published'))
+        .orderBy(desc(books.isFeatured), desc(books.averageRating))
+        .limit(10);
+
+      const featuredBooks = allBooks.map(b => ({
+        id: b.id,
+        title: b.title || 'Untitled',
+        author: b.author || 'Unknown',
+        genre: b.genre || b.genre || 'Fiction',
+        rating: Number(b.averageRating) || 0,
+        reviews: b.reviewCount || 0,
+      }));
+
+      const genreGroups = allBooks.reduce<Record<string, number>>((acc, b) => {
+        if (b.genre) acc[b.genre] = (acc[b.genre] || 0) + 1;
+        return acc;
+      }, {});
+      const trendingGenres = Object.entries(genreGroups).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([g]) => g);
+
+      const newReleases = allBooks.filter(b => b.publishedAt && new Date(b.publishedAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)).length;
+
       res.json({
         success: true,
-        discovery,
-        totalDiscoveries: discovery.totalDiscoveries
+        discovery: {
+          featuredBooks,
+          trendingGenres: trendingGenres.length ? trendingGenres : ['Fiction', 'Non-Fiction'],
+          newReleases,
+          totalDiscoveries: allBooks.length,
+        },
+        totalDiscoveries: allBooks.length,
       });
     } catch (error) {
       console.error('Publishing discovery error:', error);
@@ -8560,9 +8617,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }).length;
       }
 
+      // Count all community contributions (quotes + forum posts) as total engagement
+      let totalJokes = 0;
+      try {
+        const jokeBookStory = await storage.getPhotoStory(13); // Community Joke Book ID (if exists)
+        totalJokes = jokeBookStory?.storyData?.quotes?.length || 0;
+      } catch {
+        totalJokes = 0;
+      }
+
       res.json({
         totalQuotes,
-        totalJokes: 0, // Community joke book not yet implemented
+        totalJokes,
         activeContributors: uniqueContributors.size || 3,
         thisWeekContributions: thisWeekContributions || 2
       });

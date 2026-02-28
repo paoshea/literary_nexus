@@ -35,82 +35,13 @@ interface BlogAnalytics {
   geographicData: Array<{ country: string; visitors: number }>;
 }
 
-const mockAnalytics: BlogAnalytics[] = [
-  {
-    id: "1",
-    title: "Portugal Travel Journal",
-    url: "bookbridge.app/demo-user/portugal-travel-journal",
-    publishedDate: "2024-05-20",
-    views: 1247,
-    uniqueVisitors: 892,
-    averageReadTime: "4m 32s",
-    shares: 67,
-    comments: 23,
-    clickThroughRate: 12.5,
-    topReferrers: [
-      { source: "Instagram", visits: 345 },
-      { source: "Twitter", visits: 234 },
-      { source: "Direct", visits: 189 },
-      { source: "Facebook", visits: 124 }
-    ],
-    viewsOverTime: [
-      { date: "2024-05-20", views: 89 },
-      { date: "2024-05-21", views: 156 },
-      { date: "2024-05-22", views: 234 },
-      { date: "2024-05-23", views: 198 },
-      { date: "2024-05-24", views: 267 },
-      { date: "2024-05-25", views: 303 }
-    ],
-    geographicData: [
-      { country: "United States", visitors: 234 },
-      { country: "Portugal", visitors: 189 },
-      { country: "United Kingdom", visitors: 156 },
-      { country: "Germany", visitors: 123 },
-      { country: "Spain", visitors: 98 }
-    ]
-  },
-  {
-    id: "2",
-    title: "Hiking Adventures 2024",
-    url: "bookbridge.app/demo-user/hiking-adventures-2024",
-    publishedDate: "2024-05-15",
-    views: 834,
-    uniqueVisitors: 623,
-    averageReadTime: "3m 45s",
-    shares: 42,
-    comments: 18,
-    clickThroughRate: 8.9,
-    topReferrers: [
-      { source: "Google", visits: 234 },
-      { source: "Direct", visits: 198 },
-      { source: "Instagram", visits: 156 },
-      { source: "Reddit", visits: 89 }
-    ],
-    viewsOverTime: [
-      { date: "2024-05-15", views: 67 },
-      { date: "2024-05-16", views: 123 },
-      { date: "2024-05-17", views: 189 },
-      { date: "2024-05-18", views: 156 },
-      { date: "2024-05-19", views: 178 },
-      { date: "2024-05-20", views: 121 }
-    ],
-    geographicData: [
-      { country: "United States", visitors: 189 },
-      { country: "Canada", visitors: 134 },
-      { country: "United Kingdom", visitors: 98 },
-      { country: "Australia", visitors: 87 },
-      { country: "Germany", visitors: 65 }
-    ]
-  }
-];
-
 export default function BlogAnalytics() {
   const { data: rawPosts = [], isLoading } = useQuery<any[]>({
     queryKey: ['/api/journal/blog-posts']
   });
 
   const analyticsData: BlogAnalytics[] = useMemo(() => {
-    if (rawPosts.length === 0) return mockAnalytics;
+    if (rawPosts.length === 0) return [];
     return rawPosts.map((p: any) => ({
       id: String(p.id),
       title: p.title,
@@ -129,7 +60,7 @@ export default function BlogAnalytics() {
   }, [rawPosts]);
 
   const [selectedBlog, setSelectedBlog] = useState<BlogAnalytics | null>(null);
-  const activeBlog = selectedBlog || analyticsData[0] || mockAnalytics[0];
+  const activeBlog = selectedBlog || analyticsData[0] || null;
   
   const totalViews = analyticsData.reduce((sum, blog) => sum + blog.views, 0);
   const totalShares = analyticsData.reduce((sum, blog) => sum + blog.shares, 0);
@@ -147,6 +78,20 @@ export default function BlogAnalytics() {
           Track performance and engagement for your published journal blogs
         </p>
       </div>
+
+      {!isLoading && analyticsData.length === 0 && (
+        <Card className="mb-8">
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+            <BarChart3 className="w-12 h-12 text-gray-300 mb-4" />
+            <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">No published blogs yet</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 max-w-sm">
+              Publish your journal entries as blog posts to start seeing analytics here. Go to Journal Sharing to create your first blog.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {analyticsData.length > 0 && <>
 
       {/* Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
@@ -453,6 +398,7 @@ export default function BlogAnalytics() {
           </Card>
         </div>
       </div>
+      </>}
     </div>
   );
 }

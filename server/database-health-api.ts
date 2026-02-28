@@ -89,24 +89,42 @@ export function setupDatabaseHealthAPI(app: Application) {
   // Performance metrics endpoint
   app.get('/api/admin/database/performance', async (req, res) => {
     try {
-      if (!dbMonitor) {
+      const startTime = Date.now();
+      await db.execute('SELECT 1');
+      const pingMs = Date.now() - startTime;
+
+      const utilization = pool.totalCount > 0
+        ? Math.round(((pool.totalCount - pool.idleCount) / pool.totalCount) * 100)
+        : 0;
+
+      const poolMetrics = {
+        total_connections: pool.totalCount,
+        idle_connections: pool.idleCount,
+        active_connections: pool.totalCount - pool.idleCount,
+        waiting_requests: pool.waitingCount,
+        utilization_percent: utilization,
+        ping_ms: pingMs,
+      };
+
+      if (dbMonitor) {
+        const performanceReport = dbMonitor.getPerformanceReport();
         return res.json({
-          message: 'Performance monitoring not yet initialized',
-          basic_metrics: {
-            pool_total: pool.totalCount,
-            pool_idle: pool.idleCount,
-            pool_active: pool.totalCount - pool.idleCount
-          }
+          timestamp: new Date().toISOString(),
+          pool: poolMetrics,
+          ...performanceReport
         });
       }
 
-      const performanceReport = dbMonitor.getPerformanceReport();
-      
       res.json({
         timestamp: new Date().toISOString(),
-        ...performanceReport
+        status: utilization > 80 ? 'warning' : 'healthy',
+        pool: poolMetrics,
+        summary: {
+          ping_ms: pingMs,
+          pool_utilization: `${utilization}%`,
+          health: pingMs < 100 ? 'excellent' : pingMs < 300 ? 'good' : 'degraded',
+        }
       });
-
     } catch (error) {
       res.status(500).json({
         error: 'Failed to retrieve performance metrics',
@@ -118,21 +136,26 @@ export function setupDatabaseHealthAPI(app: Application) {
   // Cache statistics endpoint  
   app.get('/api/admin/database/cache', (req, res) => {
     try {
-      if (!dbCache) {
+      if (dbCache) {
+        const cacheStats = dbCache.getStats();
         return res.json({
-          message: 'Query cache not yet initialized',
-          status: 'pending'
+          timestamp: new Date().toISOString(),
+          cache_enabled: true,
+          ...cacheStats
         });
       }
 
-      const cacheStats = dbCache.getStats();
-      
       res.json({
         timestamp: new Date().toISOString(),
-        cache_enabled: true,
-        ...cacheStats
+        cache_enabled: false,
+        pool_snapshot: {
+          total: pool.totalCount,
+          idle: pool.idleCount,
+          active: pool.totalCount - pool.idleCount,
+          waiting: pool.waitingCount,
+        },
+        note: 'In-memory query cache inactive; connection pool stats shown instead'
       });
-
     } catch (error) {
       res.status(500).json({
         error: 'Failed to retrieve cache statistics',

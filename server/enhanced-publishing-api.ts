@@ -378,11 +378,24 @@ export function createEnhancedPublishingAPI(storage: DatabaseStorage): Router {
       const subscription = await storage.getSelfPublishingSubscription(userId);
       const analytics = await publishingService.getPublishingAnalytics(userId, 'month');
       
+      const recentActivity = (projects || []).slice(0, 5).map((p: any) => ({
+        id: p.id,
+        type: p.status === 'published' ? 'published' : p.status === 'in_review' ? 'review' : 'draft',
+        title: p.title || 'Untitled Project',
+        description: p.status === 'published'
+          ? `"${p.title}" was published`
+          : p.status === 'in_review'
+          ? `"${p.title}" is under review`
+          : `"${p.title}" draft updated`,
+        timestamp: p.updatedAt || p.createdAt || new Date().toISOString(),
+        status: p.status || 'draft',
+      }));
+
       const dashboard = {
         projects: projects || [],
         subscription: subscription || null,
         analytics: analytics.success ? analytics.analytics : null,
-        recentActivity: [], // Placeholder for recent activity
+        recentActivity,
       };
 
       res.json({ success: true, dashboard });

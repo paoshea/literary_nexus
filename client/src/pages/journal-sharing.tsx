@@ -61,47 +61,11 @@ interface BlogPost {
   createdAt: string;
 }
 
-const mockEntries: JournalEntry[] = [
-  {
-    id: "1",
-    title: "First Day in Lisbon",
-    content: "Arrived in Portugal today! The energy here is incredible. Started with pastéis de nata at a local café.",
-    date: "2024-05-10",
-    photos: ["photo1.jpg", "photo2.jpg"],
-    tags: ["Portugal", "Travel", "Food", "Lisbon"],
-    location: "Lisbon, Portugal",
-    mood: "Excited",
-    weather: "Sunny"
-  },
-  {
-    id: "2",
-    title: "Porto Wine Tasting",
-    content: "Spent the day exploring Porto's wine cellars. The Douro valley views were breathtaking.",
-    date: "2024-05-15",
-    photos: ["photo3.jpg"],
-    tags: ["Portugal", "Wine", "Porto", "Food"],
-    location: "Porto, Portugal",
-    mood: "Relaxed",
-    weather: "Cloudy"
-  },
-  {
-    id: "3",
-    title: "Hiking in Sintra",
-    content: "Explored the magical palaces and gardens of Sintra. The Pena Palace was absolutely stunning.",
-    date: "2024-05-18",
-    photos: ["photo4.jpg", "photo5.jpg"],
-    tags: ["Portugal", "Nature", "Hiking", "Sintra"],
-    location: "Sintra, Portugal",
-    mood: "Adventurous",
-    weather: "Partly cloudy"
-  }
-];
-
 export default function JournalSharing() {
   const { data: rawEntries = [] } = useQuery<any[]>({ queryKey: ['/api/bullet-journal/entries'] });
 
   const entries: JournalEntry[] = useMemo(() => {
-    if (rawEntries.length === 0) return mockEntries;
+    if (rawEntries.length === 0) return [];
     return rawEntries.map((e: any) => ({
       id: String(e.id),
       title: (e.content || "").split('\n')[0].slice(0, 80) || "Untitled Entry",

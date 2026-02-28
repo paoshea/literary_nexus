@@ -52,18 +52,10 @@ export default function EnhancedPublisherDashboard() {
     queryKey: ['/api/organization/stats'],
   });
 
-  // Generate activity data for overview chart
-  const generateActivityData = () => {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return days.map(day => ({
-      day,
-      submissions: Math.floor(Math.random() * 15) + 5,
-      reviews: Math.floor(Math.random() * 10) + 3,
-      approvals: Math.floor(Math.random() * 8) + 2
-    }));
-  };
-
-  const [activityData] = useState(generateActivityData());
+  const { data: activityResponse } = useQuery<{ success: boolean; activity: { day: string; submissions: number; reviews: number; approvals: number }[] }>({
+    queryKey: ['/api/publishing/activity'],
+  });
+  const activityData = activityResponse?.activity || [];
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
