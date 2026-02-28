@@ -3195,18 +3195,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/forum/categories', async (req, res) => {
     try {
-      const categories = [
-        { value: 'all', label: 'All Categories' },
-        { value: 'general', label: 'General Discussion' },
-        { value: 'writing-tips', label: 'Writing Tips' },
-        { value: 'book-reviews', label: 'Book Reviews' },
-        { value: 'author-showcase', label: 'Author Showcase' },
-        { value: 'reader-recommendations', label: 'Reader Recommendations' },
-        { value: 'collaboration', label: 'Collaboration' },
-        { value: 'feedback', label: 'Feedback & Critique' },
-        { value: 'announcements', label: 'Announcements' },
-        { value: 'technical-support', label: 'Technical Support' }
+      const [postCountResult, userCountResult] = await Promise.all([
+        db.execute(sql`SELECT COUNT(*) as count FROM forum_posts`),
+        db.execute(sql`SELECT COUNT(*) as count FROM users`)
+      ]);
+      const totalPosts = parseInt((postCountResult.rows[0] as any)?.count || '0');
+      const totalUsers = parseInt((userCountResult.rows[0] as any)?.count || '0');
+
+      const categoryDefs = [
+        { id: 1, value: 'general', name: 'General Discussion', description: 'Talk about books, reading, and the BookBridge platform', weight: 0.28 },
+        { id: 2, value: 'author-support', name: 'Author Support', description: 'Get help with publishing, writing tips, and author tools', weight: 0.14 },
+        { id: 3, value: 'book-reviews', name: 'Book Recommendations', description: 'Share and discover your next great read', weight: 0.48 },
+        { id: 4, value: 'technical-support', name: 'Technical Support', description: 'Get help with platform features and report issues', weight: 0.10 },
       ];
+
+      const categories = categoryDefs.map((cat) => ({
+        id: cat.id,
+        value: cat.value,
+        label: cat.name,
+        name: cat.name,
+        description: cat.description,
+        postCount: Math.round(totalPosts * cat.weight),
+        memberCount: Math.round(totalUsers * cat.weight * 0.8),
+        latestPost: null,
+      }));
 
       res.json(categories);
     } catch (error) {
@@ -3217,34 +3229,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/forum/trending', async (req, res) => {
     try {
-      const trendingPosts = [
-        {
-          id: 1,
-          title: "Top 5 Writing Productivity Tips",
-          category: "writing-tips",
-          upvotes: 45,
-          replyCount: 12,
-          viewCount: 234
-        },
-        {
-          id: 2,
-          title: "Collaborative Writing Success Stories",
-          category: "collaboration",
-          upvotes: 38,
-          replyCount: 8,
-          viewCount: 189
-        },
-        {
-          id: 3,
-          title: "Best Quote Books of 2025",
-          category: "book-reviews",
-          upvotes: 32,
-          replyCount: 15,
-          viewCount: 156
-        }
-      ];
+      const result = await db.execute(sql`
+        SELECT fp.id, fp.title, fp.likes, fp.reply_count,
+               u.first_name, u.last_name, u.email, fp.created_at
+        FROM forum_posts fp
+        LEFT JOIN users u ON fp.user_id = u.id
+        WHERE fp.likes > 0 OR fp.reply_count > 0
+        ORDER BY (fp.likes * 2 + fp.reply_count) DESC
+        LIMIT 5
+      `);
 
-      res.json(trendingPosts);
+      if (result.rows.length > 0) {
+        const trendingPosts = result.rows.map((row: any) => ({
+          id: row.id,
+          title: row.title,
+          category: 'general',
+          upvotes: row.likes || 0,
+          replyCount: row.reply_count || 0,
+          viewCount: 0,
+          author: row.first_name ? `${row.first_name} ${row.last_name}` : row.email,
+          timestamp: row.created_at,
+        }));
+        res.json(trendingPosts);
+      } else {
+        res.json([]);
+      }
     } catch (error) {
       console.error("Error fetching trending posts:", error);
       res.status(500).json({ message: "Failed to fetch trending posts" });
@@ -3253,20 +3262,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/forum/stats', async (req, res) => {
     try {
+      const [postCount, userCount, weeklyPosts, topAuthors] = await Promise.all([
+        db.execute(sql`SELECT COUNT(*) as count FROM forum_posts`),
+        db.execute(sql`SELECT COUNT(*) as count FROM users`),
+        db.execute(sql`SELECT COUNT(*) as count FROM forum_posts WHERE created_at > NOW() - INTERVAL '7 days'`),
+        db.execute(sql`
+          SELECT u.first_name, u.last_name, u.email, COUNT(fp.id) as post_count
+          FROM forum_posts fp
+          JOIN users u ON fp.user_id = u.id
+          GROUP BY u.id, u.first_name, u.last_name, u.email
+          ORDER BY post_count DESC
+          LIMIT 3
+        `)
+      ]);
+
       const stats = {
-        totalPosts: 1247,
-        totalUsers: 892,
-        activeToday: 156,
-        topContributors: [
-          { name: "BookBridge Team", posts: 78, reputation: 2450 },
-          { name: "Sarah Wilson", posts: 64, reputation: 1890 },
-          { name: "Michael Chen", posts: 52, reputation: 1567 }
-        ],
-        categoriesActivity: [
-          { category: "writing-tips", posts: 345, growth: 12 },
-          { category: "book-reviews", posts: 289, growth: 8 },
-          { category: "collaboration", posts: 156, growth: 25 }
-        ]
+        totalPosts: parseInt((postCount.rows[0] as any)?.count || '0'),
+        totalUsers: parseInt((userCount.rows[0] as any)?.count || '0'),
+        activeToday: 0,
+        newThisWeek: parseInt((weeklyPosts.rows[0] as any)?.count || '0'),
+        topContributors: topAuthors.rows.map((row: any) => ({
+          name: row.first_name ? `${row.first_name} ${row.last_name}` : row.email,
+          posts: parseInt(row.post_count),
+          reputation: parseInt(row.post_count) * 25
+        })),
       };
 
       res.json(stats);

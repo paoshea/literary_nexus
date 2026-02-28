@@ -95,123 +95,17 @@ export default function CommunityForum() {
     });
   };
 
-  // Mock categories for now - can be enhanced later with real data
-  const forumCategories = [
-    {
-      id: 1,
-      name: "General Discussion",
-      description: "Talk about books, reading, and the BookBridge platform",
-      postCount: 1247,
-      memberCount: 892,
-      latestPost: {
-        title: "Welcome new members!",
-        author: "BookBridge Team",
-        timestamp: "2 hours ago"
-      }
-    },
-    {
-      id: 2,
-      name: "Author Support",
-      description: "Get help with publishing, writing tips, and author tools",
-      postCount: 623,
-      memberCount: 234,
-      latestPost: {
-        title: "Tips for engaging with readers",
-        author: "Sarah Johnson",
-        timestamp: "4 hours ago"
-      }
-    },
-    {
-      id: 3,
-      name: "Book Recommendations",
-      description: "Share and discover your next great read",
-      postCount: 2156,
-      memberCount: 1543,
-      latestPost: {
-        title: "Best sci-fi books of 2024",
-        author: "Michael Chen",
-        timestamp: "1 hour ago"
-      }
-    },
-    {
-      id: 4,
-      name: "Technical Support",
-      description: "Get help with platform features and report issues",
-      postCount: 445,
-      memberCount: 567,
-      latestPost: {
-        title: "How to upload DOCX files",
-        author: "Support Team",
-        timestamp: "30 minutes ago"
-      }
-    }
-  ];
+  const { data: forumCategories = [] } = useQuery<any[]>({
+    queryKey: ["/api/forum/categories"],
+  });
 
-  const trendingTopics = [
-    {
-      id: 1,
-      title: "How to build a loyal reader base",
-      author: "Emma Wilson",
-      replies: 23,
-      views: 342,
-      category: "Author Support",
-      timestamp: "3 hours ago"
-    },
-    {
-      id: 2,
-      title: "Best fantasy novels for beginners",
-      author: "David Park",
-      replies: 45,
-      views: 892,
-      category: "Book Recommendations",
-      timestamp: "6 hours ago"
-    },
-    {
-      id: 3,
-      title: "New chapter upload feature feedback",
-      author: "Lisa Rodriguez",
-      replies: 12,
-      views: 156,
-      category: "Technical Support",
-      timestamp: "1 day ago"
-    }
-  ];
+  const { data: trendingTopics = [] } = useQuery<any[]>({
+    queryKey: ["/api/forum/trending"],
+  });
 
-  const recentPosts = [
-    {
-      id: 1,
-      title: "Tips for writing compelling dialogue",
-      content: "I've been struggling with making my character conversations feel natural. Any advice from experienced authors?",
-      author: "Alex Thompson",
-      avatar: null,
-      category: "Author Support",
-      replies: 8,
-      likes: 15,
-      timestamp: "2 hours ago"
-    },
-    {
-      id: 2,
-      title: "Looking for beta readers for my mystery novel",
-      content: "I've finished my first mystery novel and would love some feedback before publication. It's about 80k words...",
-      author: "Jennifer Lee",
-      avatar: null,
-      category: "Author Support",
-      replies: 5,
-      likes: 12,
-      timestamp: "4 hours ago"
-    },
-    {
-      id: 3,
-      title: "Favorite reading spots and why",
-      content: "Where do you love to read? I'm always looking for new cozy spots to dive into a good book.",
-      author: "Mark Davis",
-      avatar: null,
-      category: "General Discussion",
-      replies: 18,
-      likes: 31,
-      timestamp: "6 hours ago"
-    }
-  ];
+  const { data: forumStats } = useQuery<any>({
+    queryKey: ["/api/forum/stats"],
+  });
 
   return (
     <div className="min-h-screen bg-literary pt-20 lg:pt-16">
@@ -338,16 +232,19 @@ export default function CommunityForum() {
                           {category.memberCount}
                         </span>
                       </div>
-                      <div>
-                        Latest: {category.latestPost.timestamp}
+                    </div>
+                    {category.latestPost ? (
+                      <div className="mt-3 glass-widget p-3 rounded-lg">
+                        <p className="font-body text-sm font-medium text-text-primary">{category.latestPost.title}</p>
+                        <p className="font-body text-xs text-text-secondary">
+                          by {category.latestPost.author}
+                        </p>
                       </div>
-                    </div>
-                    <div className="mt-3 glass-widget p-3 rounded-lg">
-                      <p className="font-body text-sm font-medium text-text-primary">{category.latestPost.title}</p>
-                      <p className="font-body text-xs text-text-secondary">
-                        by {category.latestPost.author}
-                      </p>
-                    </div>
+                    ) : (
+                      <div className="mt-3 glass-widget p-3 rounded-lg">
+                        <p className="font-body text-sm text-text-secondary italic">No posts yet — be the first!</p>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
@@ -364,33 +261,38 @@ export default function CommunityForum() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-6">
-                  {trendingTopics.map((topic, index) => (
-                    <div key={topic.id} className="flex items-start space-x-3 p-3 md:p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer">
-                      <div className="flex-shrink-0 w-6 h-6 md:w-8 md:h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs md:text-sm font-bold">
-                        {index + 1}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-gray-900 dark:text-white mb-1 text-sm md:text-base truncate">
-                          {topic.title}
-                        </h3>
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-4 space-y-1 sm:space-y-0 text-xs md:text-sm text-gray-500 dark:text-gray-400">
-                          <span className="truncate">by {topic.author}</span>
-                          <div className="flex items-center space-x-2 sm:space-x-4">
-                            <span>{topic.replies} replies</span>
-                            <span>{topic.views} views</span>
-                            <Badge variant="outline" className="text-xs">
-                              {topic.category}
-                            </Badge>
+                {trendingTopics.length === 0 ? (
+                  <div className="text-center py-12">
+                    <TrendingUp className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">No trending posts yet</h3>
+                    <p className="text-gray-600 dark:text-gray-400">Start posting and liking discussions to see trending topics here.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {trendingTopics.map((topic: any, index: number) => (
+                      <div key={topic.id} className="flex items-start space-x-3 p-3 md:p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer">
+                        <div className="flex-shrink-0 w-6 h-6 md:w-8 md:h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs md:text-sm font-bold">
+                          {index + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold text-gray-900 dark:text-white mb-1 text-sm md:text-base truncate">
+                            {topic.title}
+                          </h3>
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-4 space-y-1 sm:space-y-0 text-xs md:text-sm text-gray-500 dark:text-gray-400">
+                            <span className="truncate">by {topic.author || 'Community Member'}</span>
+                            <div className="flex items-center space-x-2 sm:space-x-4">
+                              <span>{topic.replyCount || 0} replies</span>
+                              <span>{topic.upvotes || 0} likes</span>
+                              <Badge variant="outline" className="text-xs">
+                                {topic.category}
+                              </Badge>
+                            </div>
                           </div>
                         </div>
                       </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
-                        {topic.timestamp}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -519,19 +421,19 @@ export default function CommunityForum() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
               <div>
-                <div className="text-2xl font-bold text-blue-600 mb-1">2,847</div>
+                <div className="text-2xl font-bold text-blue-600 mb-1">{forumStats?.totalUsers?.toLocaleString() ?? '—'}</div>
                 <div className="text-sm text-gray-600 dark:text-gray-400">Total Members</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-green-600 mb-1">4,471</div>
+                <div className="text-2xl font-bold text-green-600 mb-1">{forumStats?.totalPosts?.toLocaleString() ?? '—'}</div>
                 <div className="text-sm text-gray-600 dark:text-gray-400">Total Posts</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-purple-600 mb-1">156</div>
+                <div className="text-2xl font-bold text-purple-600 mb-1">{forumStats?.activeToday?.toLocaleString() ?? '—'}</div>
                 <div className="text-sm text-gray-600 dark:text-gray-400">Active Today</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-orange-600 mb-1">23</div>
+                <div className="text-2xl font-bold text-orange-600 mb-1">{forumStats?.newThisWeek?.toLocaleString() ?? '—'}</div>
                 <div className="text-sm text-gray-600 dark:text-gray-400">New This Week</div>
               </div>
             </div>

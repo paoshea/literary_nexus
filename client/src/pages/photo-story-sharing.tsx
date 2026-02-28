@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,49 +51,37 @@ interface PhotoStory {
   template: 'modern' | 'vintage' | 'journal' | 'magazine';
 }
 
-const mockPhotoStory: PhotoStory = {
-  id: "story-1",
-  title: "Portugal Travel Adventures",
-  description: "My incredible journey through Portugal's stunning landscapes and culture",
-  chapters: [
-    {
-      id: "ch1",
-      title: "Arrival in Lisbon",
-      content: "The colorful trams climbing the steep hills welcomed me to this vibrant city. The smell of fresh pastéis de nata filled the air as I wandered through the narrow cobblestone streets of Alfama.",
-      photos: ["lisbon-tram.jpg", "pasteis-shop.jpg"],
-      order: 0,
-      date: "2024-05-01"
-    },
-    {
-      id: "ch2", 
-      title: "Porto's Wine Cellars",
-      content: "Crossing the Dom Luís I Bridge into Porto felt like stepping into a fairytale. The ancient wine cellars of Vila Nova de Gaia held centuries of tradition in every bottle.",
-      photos: ["porto-bridge.jpg", "wine-cellar.jpg", "port-wine.jpg"],
-      order: 1,
-      date: "2024-05-05"
-    },
-    {
-      id: "ch3",
-      title: "Coastal Beauty of Nazaré",
-      content: "The fishing boats painted in bright colors dotted the beach while massive waves crashed against the cliffs. This small coastal town captured the soul of Portuguese maritime culture.",
-      photos: ["nazare-boats.jpg", "big-waves.jpg"],
-      order: 2,
-      date: "2024-05-10"
-    }
-  ],
-  tags: ["Travel", "Portugal", "Photography", "Culture"],
-  coverImage: "portugal-cover.jpg",
-  createdAt: "2024-05-01",
-  lastModified: "2024-05-25",
-  template: "modern" as const
-};
+function mapApiStoryToPhotoStory(apiStory: any): PhotoStory {
+  const rawChapters = apiStory.chapters || apiStory.storyData?.chapters || [];
+  const chapters: PhotoStoryEntry[] = Array.isArray(rawChapters)
+    ? rawChapters.map((ch: any, i: number) => ({
+        id: ch.id || `ch-${i}`,
+        title: ch.title || `Chapter ${i + 1}`,
+        content: ch.content || '',
+        photos: ch.photos || [],
+        order: ch.order ?? i,
+        date: ch.date,
+      }))
+    : [];
+
+  return {
+    id: String(apiStory.id),
+    title: apiStory.title || 'Untitled Story',
+    description: apiStory.description || '',
+    chapters,
+    tags: apiStory.tags || [],
+    coverImage: apiStory.coverImageUrl || apiStory.coverImage || '',
+    createdAt: apiStory.createdAt || new Date().toISOString(),
+    lastModified: apiStory.updatedAt || new Date().toISOString(),
+    template: (apiStory.template as PhotoStory['template']) || 'modern',
+  };
+}
 
 export default function PhotoStorySharing() {
-  const [story] = useState<PhotoStory>(mockPhotoStory);
   const [selectedChapters, setSelectedChapters] = useState<string[]>([]);
-  const [storyTitle, setStoryTitle] = useState(story.title);
+  const [storyTitle, setStoryTitle] = useState("");
   const [storyIntro, setStoryIntro] = useState("");
-  const [coverImage, setCoverImage] = useState(story.coverImage || "");
+  const [coverImage, setCoverImage] = useState("");
   const [selectedTheme, setSelectedTheme] = useState<'gallery' | 'magazine' | 'minimal'>('gallery');
   const [publishedUrl, setPublishedUrl] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
@@ -103,10 +92,22 @@ export default function PhotoStorySharing() {
   
   const { toast } = useToast();
 
-  // Auto-select all chapters initially
+  const { data: photoStories = [], isLoading: storiesLoading } = useQuery<any[]>({
+    queryKey: ["/api/photo-stories"],
+  });
+
+  const story: PhotoStory | null = photoStories.length > 0
+    ? mapApiStoryToPhotoStory(photoStories[0])
+    : null;
+
+  // Populate state when story loads
   useEffect(() => {
-    setSelectedChapters(story.chapters.map(ch => ch.id));
-  }, [story.chapters]);
+    if (story) {
+      setStoryTitle(story.title);
+      setCoverImage(story.coverImage || "");
+      setSelectedChapters(story.chapters.map(ch => ch.id));
+    }
+  }, [story?.id]);
 
   const toggleChapter = (chapterId: string) => {
     setSelectedChapters(prev => 
@@ -302,11 +303,11 @@ export default function PhotoStorySharing() {
         title: storyTitle,
         description: storyIntro,
         chapters: selectedChapterData,
-        template: story.template,
+        template: story?.template || 'modern',
         theme: selectedTheme,
         format: format,
         coverImage: coverImage,
-        tags: story.tags
+        tags: story?.tags || []
       };
 
       if (format === 'web-story') {
@@ -633,6 +634,46 @@ export default function PhotoStorySharing() {
     { id: 'magazine', name: 'Magazine', description: 'Editorial-style layout with text emphasis' },
     { id: 'minimal', name: 'Minimal', description: 'Clean, simple design' }
   ];
+
+  if (storiesLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8 max-w-6xl">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-64" />
+          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-96" />
+          <div className="h-64 bg-gray-200 dark:bg-gray-700 rounded mt-8" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!story) {
+    return (
+      <div className="container mx-auto px-4 py-8 max-w-6xl">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+            Share Photo Story
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400">
+            Publish your photo story and share it with the world
+          </p>
+        </div>
+        <Card>
+          <CardContent className="text-center py-16">
+            <Camera className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">No photo stories yet</h3>
+            <p className="text-gray-600 dark:text-gray-400 mb-6">
+              Create a photo story in Photo Books first, then come back here to publish and share it.
+            </p>
+            <Button onClick={() => window.location.href = '/photo-books'}>
+              <Camera className="h-4 w-4 mr-2" />
+              Create a Photo Story
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">

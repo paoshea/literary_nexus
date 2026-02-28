@@ -658,10 +658,12 @@ const SidebarMenuSkeleton = React.forwardRef<
     showIcon?: boolean
   }
 >(({ className, showIcon = false, ...props }, ref) => {
-  // Random width between 50 to 90%.
+  // Deterministic widths cycling through a fixed set for visual variety.
+  const skeletonWidths = ['60%', '75%', '55%', '80%', '65%', '70%'];
   const width = React.useMemo(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`
-  }, [])
+    const index = (className?.length ?? 0) % skeletonWidths.length;
+    return skeletonWidths[index];
+  }, [className])
 
   return (
     <div
