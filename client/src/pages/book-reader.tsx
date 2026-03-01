@@ -41,7 +41,14 @@ import {
   BarChart3,
   Users,
   RefreshCw as Sync,
+  Globe,
+  Lock,
+  Trash2,
+  MessageCircle,
+  UserCircle,
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { VoiceReaderControls } from "@/components/VoiceReaderControls";
 
 interface BookContent {
@@ -62,11 +69,28 @@ interface BookContent {
 interface Annotation {
   id: number;
   type: 'note' | 'highlight' | 'bookmark';
+  annotationType?: string;
   content?: string;
   selectedText?: string;
   position: any;
   color: string;
+  isPrivate?: boolean;
   tags: string[];
+  createdAt: string;
+}
+
+interface PublicAnnotation {
+  id: number;
+  userId: string;
+  authorName: string;
+  bookId: number;
+  chapterId: number | null;
+  annotationType: string;
+  content: string | null;
+  selectedText: string | null;
+  position: any;
+  color: string;
+  tags: string[] | null;
   createdAt: string;
 }
 
@@ -112,14 +136,33 @@ export default function BookReader() {
   const [readingStartTime, setReadingStartTime] = useState<Date | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isPublicAnnotation, setIsPublicAnnotation] = useState(false);
+  const [noteContent, setNoteContent] = useState("");
+  const [annotationTab, setAnnotationTab] = useState<'mine' | 'community'>('mine');
 
   // Refs
   const contentRef = useRef<HTMLDivElement>(null);
   const selectionRef = useRef<Selection | null>(null);
 
-  // Fetch book content
+  // Fetch book content (book details + chapters merged)
   const { data: book, isLoading: bookLoading } = useQuery<any>({
     queryKey: ['/api/books', bookId, 'content'],
+    queryFn: async () => {
+      const [bookRes, chaptersRes] = await Promise.all([
+        fetch(`/api/books/${bookId}`, { credentials: 'include' }),
+        fetch(`/api/books/${bookId}/chapters`, { credentials: 'include' }),
+      ]);
+      if (!bookRes.ok) throw new Error(`Book not found: ${bookRes.status}`);
+      const bookData = await bookRes.json();
+      const chapters = chaptersRes.ok ? await chaptersRes.json() : [];
+      const totalWordCount = chapters.reduce((sum: number, ch: any) => sum + (ch.wordCount || 0), 0);
+      return {
+        ...bookData,
+        chapters: Array.isArray(chapters) ? chapters : [],
+        totalWordCount,
+        estimatedReadingTime: Math.ceil(totalWordCount / 200),
+      };
+    },
     enabled: !!bookId && isAuthenticated,
   });
 
@@ -132,7 +175,19 @@ export default function BookReader() {
   // Fetch annotations
   const { data: annotations = [] } = useQuery<any[]>({
     queryKey: ['/api/annotations', bookId],
+    queryFn: () => fetch(`/api/annotations?bookId=${bookId}`).then(r => r.json()),
     enabled: !!bookId && isAuthenticated,
+  });
+
+  // Fetch public annotations for the current chapter
+  const currentChapterId = (book as any)?.chapters?.[currentChapter]?.id;
+  const { data: publicAnnotations = [] } = useQuery<PublicAnnotation[]>({
+    queryKey: ['/api/annotations/public', bookId, currentChapterId],
+    queryFn: () => {
+      const url = `/api/annotations/public?bookId=${bookId}${currentChapterId ? `&chapterId=${currentChapterId}` : ''}`;
+      return fetch(url).then(r => r.json());
+    },
+    enabled: !!bookId,
   });
 
   // Fetch reading preferences
@@ -156,9 +211,35 @@ export default function BookReader() {
     mutationFn: async (data: any) => {
       return apiRequest("POST", `/api/annotations`, data);
     },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/annotations', bookId] });
+      if (!vars.isPrivate) {
+        queryClient.invalidateQueries({ queryKey: ['/api/annotations/public', bookId] });
+      }
+      toast({ title: "Annotation saved", description: vars.isPrivate ? "Saved privately." : "Shared with the community!" });
+    },
+  });
+
+  // Delete annotation mutation
+  const deleteAnnotationMutation = useMutation({
+    mutationFn: async (annotationId: number) => {
+      return apiRequest("DELETE", `/api/annotations/${annotationId}`, undefined);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/annotations', bookId] });
-      toast({ title: "Annotation saved", description: "Your annotation has been saved successfully." });
+      queryClient.invalidateQueries({ queryKey: ['/api/annotations/public', bookId] });
+      toast({ title: "Annotation deleted" });
+    },
+  });
+
+  // Toggle privacy mutation
+  const togglePrivacyMutation = useMutation({
+    mutationFn: async ({ id, isPrivate }: { id: number; isPrivate: boolean }) => {
+      return apiRequest("PATCH", `/api/annotations/${id}`, { isPrivate });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/annotations', bookId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/annotations/public', bookId] });
     },
   });
 
@@ -293,7 +374,7 @@ export default function BookReader() {
         startContainer: selectionRange.startContainer.textContent,
         endContainer: selectionRange.endContainer.textContent,
       },
-      isPrivate: true,
+      isPrivate: !isPublicAnnotation,
       tags: [],
     };
 
@@ -304,7 +385,7 @@ export default function BookReader() {
 
   // Create note
   const createNote = (content: string) => {
-    if (!selectedText) return;
+    if (!selectedText || !content.trim()) return;
 
     const annotation = {
       bookId: parseInt(bookId!),
@@ -318,13 +399,14 @@ export default function BookReader() {
         endOffset: selectionRange?.endOffset || 0,
       },
       color: "#f0f0f0",
-      isPrivate: true,
+      isPrivate: !isPublicAnnotation,
       tags: [],
     };
 
     createAnnotationMutation.mutate(annotation);
     setSelectedText("");
     setSelectionRange(null);
+    setNoteContent("");
   };
 
   // Create bookmark
@@ -505,57 +587,180 @@ export default function BookReader() {
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="annotations" className="h-full m-0">
-              <ScrollArea className="h-full">
-                <div className="p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-medium">Annotations</h3>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setShowAnnotations(!showAnnotations)}
+            <TabsContent value="annotations" className="h-full m-0 flex flex-col">
+                  {/* My Notes / Reader Notes sub-tabs — outside ScrollArea so click events work */}
+                  <div className="flex gap-1 mx-4 mt-4 mb-2 bg-muted rounded-lg p-1 shrink-0">
+                    <button
+                      data-testid="annotation-tab-mine"
+                      type="button"
+                      aria-pressed={annotationTab === 'mine'}
+                      onClick={() => setAnnotationTab('mine')}
+                      className={`flex-1 text-xs py-1.5 rounded-md font-medium transition-colors flex items-center justify-center gap-1 ${annotationTab === 'mine' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                     >
-                      {showAnnotations ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                    </Button>
+                      <Lock className="w-3 h-3" /> My Notes
+                    </button>
+                    <button
+                      data-testid="annotation-tab-community"
+                      type="button"
+                      aria-pressed={annotationTab === 'community'}
+                      onClick={() => setAnnotationTab('community')}
+                      className={`flex-1 text-xs py-1.5 rounded-md font-medium transition-colors flex items-center justify-center gap-1 ${annotationTab === 'community' ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                      <Globe className="w-3 h-3" /> Reader Notes
+                      {publicAnnotations.length > 0 && (
+                        <span className="ml-1 bg-primary text-primary-foreground text-[10px] rounded-full px-1.5 py-0.5 leading-none">{publicAnnotations.length}</span>
+                      )}
+                    </button>
                   </div>
-                  
-                  {annotations.map((annotation: Annotation) => (
-                    <Card key={annotation.id} className="mb-3">
-                      <CardContent className="p-3">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Badge variant="secondary" className="text-xs">
-                            {annotation.type}
-                          </Badge>
-                          {annotation.tags.map(tag => (
-                            <Badge key={tag} variant="outline" className="text-xs">
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
-                        
-                        {annotation.selectedText && (
-                          <blockquote className="border-l-2 border-muted pl-2 mb-2">
-                            <p className="text-sm text-muted-foreground">
-                              "{annotation.selectedText}"
+
+              <ScrollArea className="flex-1">
+                <div className="px-4 pb-4">
+                  {annotationTab === 'mine' && (
+                    <>
+                      {annotations.map((annotation: any) => (
+                        <Card key={annotation.id} className="mb-3">
+                          <CardContent className="p-3">
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center gap-1.5">
+                                <Badge variant="secondary" className="text-xs">
+                                  {annotation.annotationType || annotation.type}
+                                </Badge>
+                                <Badge variant={annotation.isPrivate ? "outline" : "default"} className="text-xs gap-0.5">
+                                  {annotation.isPrivate ? <><Lock className="w-2.5 h-2.5" /> Private</> : <><Globe className="w-2.5 h-2.5" /> Public</>}
+                                </Badge>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-6 w-6 p-0"
+                                  title={annotation.isPrivate ? "Make public" : "Make private"}
+                                  onClick={() => togglePrivacyMutation.mutate({ id: annotation.id, isPrivate: !annotation.isPrivate })}
+                                >
+                                  {annotation.isPrivate ? <Globe className="w-3 h-3 text-muted-foreground" /> : <Lock className="w-3 h-3 text-muted-foreground" />}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                                  onClick={() => deleteAnnotationMutation.mutate(annotation.id)}
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </Button>
+                              </div>
+                            </div>
+
+                            {annotation.selectedText && (
+                              <blockquote className="border-l-2 pl-2 mb-2" style={{ borderColor: annotation.color || '#ffeb3b' }}>
+                                <p className="text-sm text-muted-foreground italic">"{annotation.selectedText}"</p>
+                              </blockquote>
+                            )}
+
+                            {annotation.content && (
+                              <p className="text-sm">{annotation.content}</p>
+                            )}
+
+                            <p className="text-xs text-muted-foreground mt-2">
+                              {new Date(annotation.createdAt).toLocaleDateString()}
                             </p>
-                          </blockquote>
-                        )}
-                        
-                        {annotation.content && (
-                          <p className="text-sm">{annotation.content}</p>
-                        )}
-                        
-                        <p className="text-xs text-muted-foreground mt-2">
-                          {new Date(annotation.createdAt).toLocaleDateString()}
+                          </CardContent>
+                        </Card>
+                      ))}
+
+                      {annotations.length === 0 && (
+                        <div className="text-center py-8 text-muted-foreground">
+                          <StickyNote className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                          <p className="text-sm">No annotations yet.</p>
+                          <p className="text-xs mt-1">Select text in the reader to highlight or add a note.</p>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {annotationTab === 'community' && (
+                    <>
+                      {/* Community note compose form */}
+                      <div className="mb-4 rounded-lg border bg-muted/30 p-3">
+                        <p className="text-xs font-medium mb-2 flex items-center gap-1.5">
+                          <Globe className="w-3 h-3 text-primary" /> Share a note with readers
                         </p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                  
-                  {annotations.length === 0 && (
-                    <p className="text-muted-foreground text-sm text-center py-8">
-                      No annotations yet. Start highlighting or adding notes to see them here.
-                    </p>
+                        <Textarea
+                          data-testid="community-note-textarea"
+                          placeholder="Share your thoughts on this chapter..."
+                          rows={2}
+                          className="text-sm resize-none mb-2"
+                          value={noteContent}
+                          onChange={(e) => setNoteContent(e.target.value)}
+                        />
+                        <Button
+                          data-testid="share-community-button"
+                          size="sm"
+                          className="w-full"
+                          disabled={!noteContent.trim() || createAnnotationMutation.isPending}
+                          onClick={() => {
+                            const annotation = {
+                              bookId: parseInt(bookId!),
+                              chapterId: currentChapterId,
+                              annotationType: 'note',
+                              content: noteContent,
+                              isPrivate: false,
+                              color: '#4caf50',
+                              tags: [],
+                            };
+                            createAnnotationMutation.mutate(annotation, {
+                              onSuccess: () => {
+                                setNoteContent("");
+                                queryClient.invalidateQueries({ queryKey: ['/api/annotations/public', bookId] });
+                              },
+                            });
+                          }}
+                        >
+                          <Globe className="w-3 h-3 mr-1.5" />
+                          {createAnnotationMutation.isPending ? "Sharing..." : "Share with Community"}
+                        </Button>
+                      </div>
+
+                      {publicAnnotations.length > 0 && (
+                        <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
+                          <Users className="w-3 h-3" />
+                          {publicAnnotations.length} reader{publicAnnotations.length !== 1 ? 's' : ''} shared notes for this chapter
+                        </p>
+                      )}
+
+                      {publicAnnotations.map((ann: PublicAnnotation) => (
+                        <Card key={ann.id} className="mb-3 border-l-4" style={{ borderLeftColor: ann.color || '#ffeb3b' }}>
+                          <CardContent className="p-3">
+                            <div className="flex items-center gap-2 mb-2">
+                              <UserCircle className="w-4 h-4 text-muted-foreground shrink-0" />
+                              <span className="text-xs font-medium">{ann.authorName}</span>
+                              <Badge variant="outline" className="text-xs ml-auto">{ann.annotationType}</Badge>
+                            </div>
+
+                            {ann.selectedText && (
+                              <blockquote className="border-l-2 border-muted pl-2 mb-2">
+                                <p className="text-sm text-muted-foreground italic">"{ann.selectedText}"</p>
+                              </blockquote>
+                            )}
+
+                            {ann.content && (
+                              <p className="text-sm">{ann.content}</p>
+                            )}
+
+                            <p className="text-xs text-muted-foreground mt-2">
+                              {new Date(ann.createdAt).toLocaleDateString()}
+                            </p>
+                          </CardContent>
+                        </Card>
+                      ))}
+
+                      {publicAnnotations.length === 0 && (
+                        <div className="text-center py-8 text-muted-foreground">
+                          <MessageCircle className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                          <p className="text-sm">No community notes yet.</p>
+                          <p className="text-xs mt-1">Be the first to share a public annotation for this chapter!</p>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </ScrollArea>
@@ -774,16 +979,38 @@ export default function BookReader() {
                     <Highlighter className="w-4 h-4" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-80">
+                <PopoverContent className="w-84">
                   <div className="space-y-3">
+                    {/* Selected text preview */}
+                    <div className="rounded bg-muted px-2 py-1.5">
+                      <p className="text-xs text-muted-foreground italic line-clamp-2">"{selectedText}"</p>
+                    </div>
+
+                    {/* Public / Private toggle */}
+                    <div className="flex items-center justify-between rounded-lg border p-2.5">
+                      <div className="flex items-center gap-2">
+                        {isPublicAnnotation ? <Globe className="w-4 h-4 text-primary" /> : <Lock className="w-4 h-4 text-muted-foreground" />}
+                        <div>
+                          <p className="text-xs font-medium">{isPublicAnnotation ? 'Share with community' : 'Keep private'}</p>
+                          <p className="text-[11px] text-muted-foreground">{isPublicAnnotation ? 'Visible to other readers' : 'Only you can see this'}</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={isPublicAnnotation}
+                        onCheckedChange={setIsPublicAnnotation}
+                      />
+                    </div>
+
+                    <Separator />
+
                     <div>
-                      <h4 className="font-medium mb-2">Highlight Options</h4>
+                      <Label className="text-xs font-medium mb-2 block">Highlight color</Label>
                       <div className="flex gap-2">
                         {['#ffeb3b', '#ff9800', '#4caf50', '#2196f3', '#9c27b0'].map(color => (
                           <Button
                             key={color}
                             size="sm"
-                            className="w-8 h-8 p-0"
+                            className="w-8 h-8 p-0 ring-offset-background focus:ring-2 focus:ring-ring"
                             style={{ backgroundColor: color }}
                             onClick={() => createHighlight(color)}
                           />
@@ -794,19 +1021,23 @@ export default function BookReader() {
                     <Separator />
                     
                     <div>
-                      <h4 className="font-medium mb-2">Add Note</h4>
+                      <Label className="text-xs font-medium mb-2 block">Add a note</Label>
                       <Textarea
-                        placeholder="Add your note..."
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && e.ctrlKey) {
-                            createNote((e.target as HTMLTextAreaElement).value);
-                            (e.target as HTMLTextAreaElement).value = '';
-                          }
-                        }}
+                        placeholder="Share your thoughts..."
+                        rows={3}
+                        value={noteContent}
+                        onChange={(e) => setNoteContent(e.target.value)}
                       />
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Press Ctrl+Enter to save
-                      </p>
+                      <div className="flex items-center justify-between mt-2">
+                        <p className="text-xs text-muted-foreground">Or press Ctrl+Enter</p>
+                        <Button
+                          size="sm"
+                          disabled={!noteContent.trim()}
+                          onClick={() => createNote(noteContent)}
+                        >
+                          {isPublicAnnotation ? <><Globe className="w-3 h-3 mr-1" /> Share note</> : <><Lock className="w-3 h-3 mr-1" /> Save note</>}
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </PopoverContent>
@@ -838,6 +1069,48 @@ export default function BookReader() {
                 __html: currentChapterData?.content?.replace(/\n/g, '<br />') || ''
               }}
             />
+
+            {/* Community Marginalia Strip */}
+            {publicAnnotations.length > 0 && (
+              <div className="mt-8 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <MessageCircle className="w-4 h-4 text-primary" />
+                  <span className="text-sm font-semibold text-primary">
+                    {publicAnnotations.length} reader note{publicAnnotations.length !== 1 ? 's' : ''} for this chapter
+                  </span>
+                  <button
+                    className="ml-auto text-xs text-primary underline underline-offset-2"
+                    onClick={() => setAnnotationTab('community')}
+                  >
+                    See all →
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {publicAnnotations.slice(0, 3).map((ann) => (
+                    <div key={ann.id} className="flex items-start gap-2">
+                      <div
+                        className="w-1 rounded-full shrink-0 mt-1"
+                        style={{ backgroundColor: ann.color || '#ffeb3b', height: '100%', minHeight: '32px' }}
+                      />
+                      <div className="min-w-0">
+                        {ann.selectedText && (
+                          <p className="text-xs text-muted-foreground italic mb-0.5 line-clamp-1">"{ann.selectedText}"</p>
+                        )}
+                        {ann.content && (
+                          <p className="text-sm line-clamp-2">{ann.content}</p>
+                        )}
+                        <p className="text-[11px] text-muted-foreground mt-0.5">— {ann.authorName}</p>
+                      </div>
+                    </div>
+                  ))}
+                  {publicAnnotations.length > 3 && (
+                    <p className="text-xs text-muted-foreground text-center pt-1">
+                      +{publicAnnotations.length - 3} more in the Community tab
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Voice Reader Controls */}
             <div className="mt-8">

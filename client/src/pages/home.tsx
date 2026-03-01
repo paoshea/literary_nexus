@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
 import { Link } from "wouter";
+import { Progress } from "@/components/ui/progress";
 import { 
   BookOpen, 
   Search, 
@@ -25,7 +26,11 @@ import {
   Target,
   PenTool,
   MessageCircle,
-  Zap
+  Zap,
+  Flame,
+  BookMarked,
+  ChevronRight,
+  AlertTriangle
 } from "lucide-react";
 import { DynamicStreakCelebration } from "@/components/dynamic-streak-celebration";
 import { BookClubsStats } from "@/components/book-clubs-stats";
@@ -65,6 +70,30 @@ export default function Home() {
 
   // Check if user is founding member with null safety
   const isFoundingMember = Boolean(user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership || user?.foundingMemberNumber);
+
+  // Fetch reading progress for "Continue Reading" section
+  const { data: readingProgressData = [] } = useQuery<any[]>({
+    queryKey: ['/api/my-reading-progress'],
+    enabled: !!user
+  });
+
+  // Fetch streak data for streak alert
+  const { data: streakData } = useQuery<any>({
+    queryKey: ['/api/gamification/streak'],
+    enabled: !!user
+  });
+
+  // E036: Fetch "What to Read Next" recommendations
+  const { data: recommendationsData } = useQuery<any>({
+    queryKey: ['/api/recommendations/what-to-read-next'],
+    enabled: !!user
+  });
+
+  // E035: Community Reading Challenges
+  const { data: communityChallenges = [] } = useQuery<any[]>({
+    queryKey: ['/api/community-challenges'],
+    enabled: true
+  });
 
   // Fetch photo stories for quote books
   const { data: stories, isLoading: storiesLoading } = useQuery({
@@ -420,6 +449,147 @@ export default function Home() {
             )}
           </div>
         </section>
+
+        {/* Personalized section: streak alert + continue reading */}
+        {user && (streakData || readingProgressData.length > 0) && (
+          <section className="mb-8 space-y-4">
+            {/* Streak Alert */}
+            {streakData && (streakData.currentStreak > 0 || streakData.readingStreak > 0) && (
+              <div className="flex items-center gap-3 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50/80 dark:bg-orange-900/20 px-4 py-3">
+                <Flame className="w-5 h-5 text-orange-500 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-orange-800 dark:text-orange-200">
+                    {streakData.currentStreak > 0 && `${streakData.currentStreak}-day writing streak`}
+                    {streakData.currentStreak > 0 && streakData.readingStreak > 0 && ' · '}
+                    {streakData.readingStreak > 0 && `${streakData.readingStreak}-day reading streak`}
+                  </p>
+                  <p className="text-xs text-orange-600 dark:text-orange-300">{streakData.celebrationMessage}</p>
+                </div>
+                <Link href="/author-gamification">
+                  <Button size="sm" variant="outline" className="border-orange-300 text-orange-700 hover:bg-orange-100 shrink-0">
+                    View <ChevronRight className="w-3 h-3 ml-1" />
+                  </Button>
+                </Link>
+              </div>
+            )}
+
+            {/* Continue Reading */}
+            {readingProgressData.length > 0 && (
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
+                  <BookMarked className="w-5 h-5 text-blue-600" />
+                  Continue Reading
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {readingProgressData.slice(0, 3).map((item: any) => (
+                    <Card key={item.id} className="hover:shadow-md transition-shadow">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex-1 min-w-0 pr-2">
+                            <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 truncate">
+                              {item.book?.title || 'Untitled Book'}
+                            </h3>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                              Chapter {item.currentChapter || 1} of {item.totalChapters || '?'}
+                            </p>
+                          </div>
+                          <BookOpen className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                        </div>
+                        <Progress value={item.progressPercentage || 0} className="h-1.5 mb-3" />
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-gray-500">{Math.round(item.progressPercentage || 0)}% complete</span>
+                          <Link href={`/books/${item.bookId}/read`}>
+                            <Button size="sm" className="h-7 text-xs px-3">Continue</Button>
+                          </Link>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* What to Read Next — E036 */}
+        {user && recommendationsData?.recommendations?.length > 0 && (
+          <section className="mb-10">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-purple-500" />
+              What to Read Next
+              {recommendationsData.basedOn?.length > 0 && (
+                <span className="text-xs font-normal text-gray-500 ml-1">based on your reading history</span>
+              )}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {recommendationsData.recommendations.slice(0, 3).map((book: any) => (
+                <Card key={book.id} className="hover:shadow-md transition-shadow">
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3 mb-2">
+                      <div className="w-10 h-14 bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900/40 dark:to-pink-900/40 rounded flex items-center justify-center shrink-0">
+                        {book.coverImageUrl ? (
+                          <img src={book.coverImageUrl} alt={book.title} className="w-full h-full object-cover rounded" />
+                        ) : (
+                          <BookOpen className="w-5 h-5 text-purple-400" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 line-clamp-2">{book.title}</h3>
+                        <p className="text-xs text-gray-500">{book.authorName}</p>
+                        <p className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">{book.reason}</p>
+                      </div>
+                    </div>
+                    <Link href={`/books/${book.id}`}>
+                      <Button size="sm" variant="outline" className="w-full h-7 text-xs">Read Now</Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <div className="mt-3 text-right">
+              <Link href="/discover">
+                <Button variant="link" size="sm" className="text-xs text-gray-500 hover:text-purple-600">
+                  See more recommendations <ChevronRight className="w-3 h-3 ml-0.5" />
+                </Button>
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {/* Community Reading Challenges — E035 */}
+        {communityChallenges.length > 0 && (
+          <section className="mb-10">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
+              <Target className="w-5 h-5 text-orange-500" />
+              Community Reading Challenges
+              <span className="text-xs font-normal text-gray-500 ml-1">{communityChallenges.length} active this month</span>
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {communityChallenges.slice(0, 4).map((challenge: any) => {
+                const endDate = new Date(challenge.end_date);
+                const daysLeft = Math.max(0, Math.ceil((endDate.getTime() - Date.now()) / 86400000));
+                return (
+                  <Card key={challenge.id} className="hover:shadow-md transition-shadow border-l-4 border-l-orange-400">
+                    <CardContent className="p-3">
+                      <div className="flex items-start justify-between mb-1.5">
+                        <span className="text-xl">{challenge.badge_icon || "📚"}</span>
+                        <span className="text-xs text-gray-400">{daysLeft}d left</span>
+                      </div>
+                      <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 line-clamp-1">{challenge.title}</h3>
+                      <p className="text-xs text-gray-500 line-clamp-2 mb-2">{challenge.description}</p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-gray-400">{challenge.participant_count || 0} readers</span>
+                        <Link href="/writing-challenges">
+                          <Button size="sm" variant="outline" className="h-6 text-xs px-2">Join</Button>
+                        </Link>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* Enhanced Feature Cards with Literary Glassmorphic Design */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">

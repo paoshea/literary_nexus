@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import confetti from 'canvas-confetti';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -110,11 +111,46 @@ export default function AchievementsDashboard() {
     enabled: false
   });
 
+  const fireConfetti = () => {
+    const duration = 3000;
+    const end = Date.now() + duration;
+    const colors = ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'];
+    (function frame() {
+      confetti({
+        particleCount: 3,
+        angle: 60,
+        spread: 55,
+        origin: { x: 0 },
+        colors,
+      });
+      confetti({
+        particleCount: 3,
+        angle: 120,
+        spread: 55,
+        origin: { x: 1 },
+        colors,
+      });
+      if (Date.now() < end) requestAnimationFrame(frame);
+    })();
+  };
+
   const handleCheckAchievements = async () => {
     const result = await checkAchievements();
     const newOnes = result.data?.newAchievements ?? [];
     if (newOnes.length > 0) {
       setCelebrationAchievement(newOnes[0]);
+      fireConfetti();
+    }
+  };
+
+  const handleShareAchievement = (ua: UserAchievement) => {
+    const text = `I just unlocked the "${ua.achievement.name}" achievement on BookBridge! ${ua.achievement.description} (+${ua.achievement.pointsValue} pts)`;
+    if (navigator.share) {
+      navigator.share({ title: 'BookBridge Achievement', text }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(text).then(() => {
+        alert('Achievement copied to clipboard!');
+      });
     }
   };
 
@@ -368,27 +404,41 @@ export default function AchievementsDashboard() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-4 sm:mb-6">
-                <Trophy className="h-12 w-12 sm:h-16 sm:w-16 text-yellow-500 mx-auto mb-2 sm:mb-3" />
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Achievement Unlocked!</h2>
-                <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-1 leading-tight">
+                <div className="relative inline-block mb-3">
+                  <Trophy className="h-14 w-14 sm:h-20 sm:w-20 text-yellow-500 mx-auto" />
+                  <span className="absolute -top-1 -right-1 text-2xl">✨</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-1">Achievement Unlocked!</h2>
+                <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-2 leading-tight">
                   {celebrationAchievement.achievement.name}
                 </h3>
                 <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4 leading-relaxed">
                   {celebrationAchievement.achievement.description}
                 </p>
-                <Badge className={`mb-3 sm:mb-4 text-xs sm:text-sm ${tierColors[celebrationAchievement.achievement.tier]}`}>
-                  {celebrationAchievement.achievement.tier}
-                </Badge>
-                <div className="text-base sm:text-lg font-bold text-blue-600">
-                  +{celebrationAchievement.achievement.pointsValue} points
+                <div className="flex items-center justify-center gap-3 mb-3">
+                  <Badge className={`text-xs sm:text-sm ${tierColors[celebrationAchievement.achievement.tier]}`}>
+                    {celebrationAchievement.achievement.tier.charAt(0).toUpperCase() + celebrationAchievement.achievement.tier.slice(1)}
+                  </Badge>
+                  <span className="text-base sm:text-lg font-bold text-blue-600">
+                    +{celebrationAchievement.achievement.pointsValue} pts
+                  </span>
                 </div>
               </div>
-              <Button 
-                onClick={() => setCelebrationAchievement(null)} 
-                className="w-full h-11 text-sm sm:text-base"
-              >
-                Continue
-              </Button>
+              <div className="flex gap-3">
+                <Button 
+                  variant="outline"
+                  onClick={() => handleShareAchievement(celebrationAchievement)}
+                  className="flex-1 h-11 text-sm sm:text-base"
+                >
+                  Share
+                </Button>
+                <Button 
+                  onClick={() => setCelebrationAchievement(null)} 
+                  className="flex-1 h-11 text-sm sm:text-base"
+                >
+                  Continue
+                </Button>
+              </div>
             </motion.div>
           </motion.div>
         )}

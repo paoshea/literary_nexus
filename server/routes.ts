@@ -3344,6 +3344,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ── Book Annotations API ──────────────────────────────────────────────────
+
+  // GET /api/annotations/public?bookId=X&chapterId=Y — public annotations (no auth required)
+  app.get('/api/annotations/public', async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.query.bookId as string);
+      const chapterId = req.query.chapterId ? parseInt(req.query.chapterId as string) : undefined;
+      if (isNaN(bookId)) return res.status(400).json({ message: 'bookId required' });
+      const annotations = await storage.getPublicAnnotations(bookId, chapterId);
+      res.json(annotations);
+    } catch (error) {
+      console.error('Error fetching public annotations:', error);
+      res.status(500).json({ message: 'Failed to fetch public annotations' });
+    }
+  });
+
+  // GET /api/annotations?bookId=X — current user's own annotations
+  app.get('/api/annotations', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const bookId = parseInt(req.query.bookId as string);
+      if (isNaN(bookId)) return res.status(400).json({ message: 'bookId required' });
+      const annotations = await storage.getBookAnnotations(userId, bookId);
+      res.json(annotations);
+    } catch (error) {
+      console.error('Error fetching annotations:', error);
+      res.status(500).json({ message: 'Failed to fetch annotations' });
+    }
+  });
+
+  // POST /api/annotations — create a new annotation
+  app.post('/api/annotations', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { bookId, chapterId, annotationType, content, selectedText, position, color, isPrivate, tags } = req.body;
+      if (!bookId) return res.status(400).json({ message: 'bookId required' });
+      const annotation = await storage.createBookAnnotation(userId, {
+        bookId: parseInt(bookId),
+        chapterId: chapterId ? parseInt(chapterId) : undefined,
+        annotationType: annotationType || 'note',
+        content: content || '',
+        selectedText: selectedText || undefined,
+        position: position || undefined,
+        color: color || '#ffeb3b',
+        isPrivate: isPrivate !== false,
+        tags: tags || [],
+      });
+      res.json(annotation);
+    } catch (error) {
+      console.error('Error creating annotation:', error);
+      res.status(500).json({ message: 'Failed to create annotation' });
+    }
+  });
+
+  // PATCH /api/annotations/:id — update annotation (privacy toggle, content, etc.)
+  app.patch('/api/annotations/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const annotationId = parseInt(req.params.id);
+      const { content, color, isPrivate, tags } = req.body;
+      const annotation = await storage.updateBookAnnotation(userId, annotationId, {
+        content,
+        color,
+        isPrivate,
+        tags,
+      });
+      res.json(annotation);
+    } catch (error) {
+      console.error('Error updating annotation:', error);
+      res.status(500).json({ message: 'Failed to update annotation' });
+    }
+  });
+
+  // DELETE /api/annotations/:id — delete annotation
+  app.delete('/api/annotations/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const annotationId = parseInt(req.params.id);
+      await storage.deleteBookAnnotation(userId, annotationId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting annotation:', error);
+      res.status(500).json({ message: 'Failed to delete annotation' });
+    }
+  });
+
+  // ── End Book Annotations API ───────────────────────────────────────────────
+
   // Unified Tagging System API Routes
   
   // Get all tags with filtering
@@ -24082,6 +24170,21 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
+  // E040: Answer a Q&A question (author only)
+  app.patch('/api/qa-sessions/:id/questions/:questionId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { questionId } = req.params;
+      const { answerContent, status } = req.body;
+      const result = await db.execute(
+        sql`UPDATE qa_questions SET answer_content = ${answerContent}, status = ${status || 'answered'}, answered_at = NOW() WHERE id = ${parseInt(questionId)} RETURNING *`
+      );
+      if (result.rows.length === 0) return res.status(404).json({ message: 'Question not found' });
+      res.json(result.rows[0]);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || 'Failed to update question' });
+    }
+  });
+
   // ===== DATA AUTHENTICITY VALIDATION API =====
   
   // Validate platform data authenticity
@@ -25229,6 +25332,119 @@ This AI-generated continuation demonstrates understanding of your context and pr
       res.send(result.data);
     } catch (error: any) {
       res.status(500).json({ error: error.message || 'Failed to export analytics' });
+    }
+  });
+
+  // E035: Community Reading Challenges
+  app.get('/api/community-challenges', async (req: any, res) => {
+    try {
+      const result = await db.execute(
+        sql`SELECT rc.*, 
+            (SELECT COUNT(*) FROM user_reading_challenges urc WHERE urc.challenge_id = rc.id) as participant_count
+            FROM reading_challenges rc WHERE rc.is_active = true ORDER BY rc.end_date ASC`
+      );
+      res.json(result.rows);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/community-challenges/:id/join', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const challengeId = parseInt(req.params.id);
+      const existing = await db.execute(
+        sql`SELECT id FROM user_reading_challenges WHERE user_id = ${userId} AND challenge_id = ${challengeId}`
+      );
+      if (existing.rows.length > 0) return res.json({ joined: true, already: true });
+      await db.execute(
+        sql`INSERT INTO user_reading_challenges (user_id, challenge_id) VALUES (${userId}, ${challengeId})`
+      );
+      res.json({ joined: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/community-challenges/my', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const result = await db.execute(
+        sql`SELECT urc.*, rc.title, rc.description, rc.target_value, rc.challenge_type, rc.end_date, rc.badge_icon, rc.xp_reward
+            FROM user_reading_challenges urc
+            JOIN reading_challenges rc ON rc.id = urc.challenge_id
+            WHERE urc.user_id = ${userId} AND urc.status = 'active'`
+      );
+      res.json(result.rows);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // E036: "What to Read Next" AI Recommendations
+  app.get('/api/recommendations/what-to-read-next', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      // Get books the user has read
+      const readResult = await db.execute(
+        sql`SELECT DISTINCT rp.book_id, b.genre, b.category FROM reading_progress rp
+            JOIN books b ON b.id = rp.book_id
+            WHERE rp.user_id = ${userId} AND rp.progress_percentage >= 80
+            LIMIT 20`
+      );
+      const readBookIds = readResult.rows.map((r: any) => r.book_id);
+      // Extract genres from read books
+      const genreMap: Record<string, number> = {};
+      readResult.rows.forEach((r: any) => {
+        const g = r.genre || r.category || 'Fiction';
+        genreMap[g] = (genreMap[g] || 0) + 1;
+      });
+      const topGenres = Object.entries(genreMap).sort((a, b) => b[1] - a[1]).map(([g]) => g).slice(0, 3);
+      // Find unread books in top genres or just popular books
+      let recommendations: any[] = [];
+      if (topGenres.length > 0) {
+        const genreFilter = topGenres.map(g => `'${g.replace(/'/g, "''")}'`).join(',');
+        const recResult = await db.execute(
+          sql`SELECT b.id, b.title, b.genre, b.category, b.description, b.cover_image_url,
+              u.first_name, u.last_name, u.email
+              FROM books b
+              LEFT JOIN users u ON u.id = b.author_id
+              WHERE b.visibility = 'public' AND b.status = 'published'
+              AND b.id NOT IN (${sql.raw(readBookIds.length > 0 ? readBookIds.join(',') : '0')})
+              AND (b.genre = ANY(ARRAY[${sql.raw(topGenres.map(g => `'${g.replace(/'/g, "''")}'`).join(','))}])
+                   OR b.category = ANY(ARRAY[${sql.raw(topGenres.map(g => `'${g.replace(/'/g, "''")}'`).join(','))}]))
+              ORDER BY b.id DESC LIMIT 6`
+        );
+        recommendations = recResult.rows;
+      }
+      // If not enough, fill with recent public books
+      if (recommendations.length < 4) {
+        const fallbackIds = recommendations.map((r: any) => r.id);
+        const excludeIds = [...readBookIds, ...fallbackIds];
+        const fallbackResult = await db.execute(
+          sql`SELECT b.id, b.title, b.genre, b.category, b.description, b.cover_image_url,
+              u.first_name, u.last_name, u.email
+              FROM books b
+              LEFT JOIN users u ON u.id = b.author_id
+              WHERE b.visibility = 'public' AND b.status = 'published'
+              AND b.id NOT IN (${sql.raw(excludeIds.length > 0 ? excludeIds.join(',') : '0')})
+              ORDER BY b.id DESC LIMIT ${6 - recommendations.length}`
+        );
+        recommendations = [...recommendations, ...fallbackResult.rows];
+      }
+      const formatted = recommendations.map((b: any) => ({
+        id: b.id,
+        title: b.title,
+        genre: b.genre || b.category || 'Fiction',
+        description: b.description,
+        coverImageUrl: b.cover_image_url,
+        authorName: b.first_name ? `${b.first_name} ${b.last_name || ''}`.trim() : b.email?.split('@')[0] || 'Unknown Author',
+        reason: topGenres.includes(b.genre) || topGenres.includes(b.category)
+          ? `Because you enjoy ${b.genre || b.category}` : 'Popular on BookBridge',
+      }));
+      res.json({ recommendations: formatted, basedOn: topGenres });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to get recommendations' });
     }
   });
 

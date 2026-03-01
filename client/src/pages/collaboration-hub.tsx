@@ -44,6 +44,11 @@ export default function CollaborationHub() {
     enabled: isAuthenticated,
   });
 
+  const { data: publicBooksData } = useQuery({
+    queryKey: ["/api/books"],
+    enabled: true,
+  });
+
   const books = Array.isArray(booksData) ? booksData : [];
   const sessions = (collaborationSessionsData as any)?.sessions || [];
 
@@ -260,26 +265,52 @@ export default function CollaborationHub() {
                 </CardContent>
               </Card>
 
-              {/* Placeholder for balance - could add collaboration highlights */}
+              {/* Public books to explore for collaboration */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Collaboration Highlights</CardTitle>
-                  <CardDescription>Featured collaborative projects</CardDescription>
+                  <CardTitle>Explore Projects</CardTitle>
+                  <CardDescription>Discover platform books — reach out to collaborate</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        <BookOpen className="h-5 w-5 text-blue-600" />
-                        <div>
-                          <p className="font-medium text-sm">Family Book of Favorite Quotes</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">7 quotes from 3 contributors</p>
+                  {publicBooksData && Array.isArray(publicBooksData) && publicBooksData.length > 0 ? (
+                    <div className="space-y-3">
+                      {(publicBooksData as any[]).slice(0, 4).map((book: any) => (
+                        <div key={book.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                          <div className="flex items-center space-x-3 min-w-0">
+                            <BookOpen className="h-4 w-4 text-blue-600 shrink-0" />
+                            <div className="min-w-0">
+                              <p className="font-medium text-sm truncate">{book.title}</p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {book.genre || book.category || 'Fiction'}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge variant="outline" className="text-xs shrink-0 ml-2">
+                            {book.status || 'Published'}
+                          </Badge>
                         </div>
-                      </div>
-                      <Badge variant="secondary">Active</Badge>
+                      ))}
+                      <Link href="/books">
+                        <Button variant="outline" size="sm" className="w-full mt-2">
+                          <ArrowRight className="h-3 w-3 mr-1" />
+                          Browse Library
+                        </Button>
+                      </Link>
                     </div>
-
-                  </div>
+                  ) : (
+                    <div className="text-center py-6">
+                      <BookOpen className="h-10 w-10 text-gray-300 mx-auto mb-3" />
+                      <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
+                        No public projects yet. Start one!
+                      </p>
+                      <Link href="/create-book">
+                        <Button size="sm">
+                          <Plus className="h-3 w-3 mr-1" />
+                          Create Book
+                        </Button>
+                      </Link>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>

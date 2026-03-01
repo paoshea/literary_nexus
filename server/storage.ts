@@ -10252,6 +10252,66 @@ export class DatabaseStorage implements IStorage {
       ));
   }
 
+  async getPublicAnnotations(bookId: number, chapterId?: number): Promise<Array<{
+    id: number;
+    userId: string;
+    authorName: string;
+    bookId: number;
+    chapterId: number | null;
+    annotationType: string;
+    content: string | null;
+    selectedText: string | null;
+    position: object | null;
+    color: string;
+    tags: string[] | null;
+    createdAt: Date;
+  }>> {
+    const conditions = [
+      eq(bookAnnotations.bookId, bookId),
+      eq(bookAnnotations.isPrivate, false),
+    ];
+    if (chapterId) conditions.push(eq(bookAnnotations.chapterId, chapterId));
+
+    const rows = await db
+      .select({
+        id: bookAnnotations.id,
+        userId: bookAnnotations.userId,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        bookId: bookAnnotations.bookId,
+        chapterId: bookAnnotations.chapterId,
+        annotationType: bookAnnotations.annotationType,
+        content: bookAnnotations.content,
+        selectedText: bookAnnotations.selectedText,
+        position: bookAnnotations.position,
+        color: bookAnnotations.color,
+        tags: bookAnnotations.tags,
+        createdAt: bookAnnotations.createdAt,
+      })
+      .from(bookAnnotations)
+      .innerJoin(users, eq(bookAnnotations.userId, users.id))
+      .where(and(...conditions))
+      .orderBy(desc(bookAnnotations.createdAt));
+
+    return rows.map(r => ({
+      id: r.id,
+      userId: r.userId,
+      authorName: r.firstName && r.lastName
+        ? `${r.firstName} ${r.lastName}`
+        : r.email?.split('@')[0] || 'Reader',
+      bookId: r.bookId,
+      chapterId: r.chapterId || null,
+      annotationType: r.annotationType,
+      content: r.content || null,
+      selectedText: r.selectedText || null,
+      position: r.position as object || null,
+      color: r.color || '#ffeb3b',
+      tags: r.tags || null,
+      createdAt: r.createdAt || new Date(),
+    }));
+  }
+
   // Real implementations for bookmark methods using readingBookmarks table
   async getBookmarksByUser(userId: string): Promise<Array<{
     id: number;

@@ -123,6 +123,7 @@ import AuthorGamification from "@/pages/author-gamification";
 import ReaderGamification from "@/pages/reader-gamification";
 import RealTimeAnalytics from "@/pages/real-time-analytics";
 import DataExportCenter from "@/pages/data-export-center";
+import ReadingWrapped from "@/pages/reading-wrapped";
 import Repository from "@/pages/repository";
 import BookClubsPage from "@/pages/book-clubs-page";
 import BookClubDetailPage from "@/pages/book-club-detail";
@@ -134,6 +135,8 @@ import WritingGoals from "@/pages/writing-goals";
 import ReferralDashboard from "@/pages/referral-dashboard";
 import ReaderOnboarding from "@/pages/reader-onboarding";
 import WritingChallenges from "@/pages/writing-challenges";
+import WritingSprints from "@/pages/writing-sprints";
+import AuthorQA from "@/pages/author-qa";
 import CollaborationHub from "@/pages/collaboration-hub";
 import CollaborationAnalytics from "@/pages/collaboration-analytics";
 import CollaborationRewards from "@/pages/collaboration-rewards";
@@ -332,6 +335,7 @@ function Router() {
         <Route path="/book-viewer/:bookId" component={BookViewer} />
         <Route path="/book-reader" component={BookReader} />
         <Route path="/book-reader/:bookId" component={BookReader} />
+        <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/forum" component={Forum} />
         <Route path="/enhanced-publisher-dashboard" component={EnhancedPublisherDashboard} />
         <Route path="/publisher-organizations" component={PublisherOrganizations} />
@@ -342,6 +346,7 @@ function Router() {
         <Route path="/enhanced-predictive-analytics" component={EnhancedPredictiveAnalytics} />
         <Route path="/prediction-reports" component={PredictionReports} />
         <Route path="/data-export-center" component={DataExportCenter} />
+        <Route path="/reading-wrapped" component={ReadingWrapped} />
         <Route path="/repository" component={Repository} />
         <Route path="/cv-builder" component={CVBuilder} />
         <Route path="/marketing" component={MarketingDashboard} />
@@ -382,6 +387,8 @@ function Router() {
         <Route path="/writing-analytics" component={AuthorAnalytics} />
         <Route path="/writing-goals" component={WritingGoals} />
         <Route path="/writing-challenges" component={WritingChallenges} />
+        <Route path="/writing-sprints" component={WritingSprints} />
+        <Route path="/author-qa" component={AuthorQA} />
         <Route path="/collaboration-hub" component={CollaborationHub} />
         <Route path="/collaboration" component={CollaborationHub} />
         <Route path="/learning-center" component={LearningCenter} />

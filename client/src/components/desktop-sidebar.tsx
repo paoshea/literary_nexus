@@ -68,6 +68,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
 
       { href: "/writing-goals", label: "Writing Goals", description: "Goal tracking" },
       { href: "/writing-challenges", label: "Writing Challenges", description: "Community challenges" },
+      { href: "/writing-sprints", label: "Writing Sprints", description: "Timed distraction-free writing sessions" },
       { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" },
       { href: "/writer-motivation", label: "Writer Motivation", description: "Writing motivation and inspiration" },
       { href: "/writing-mood", label: "Writing Mood Tracker", description: "Log energy, mood, and motivation before each session" },
@@ -134,6 +135,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/achievements", label: "Achievements", description: "Unlock milestones and track progress" },
       { href: "/reading-stats", label: "Reading Analytics", description: "Reading progress tracking and insights" },
+      { href: "/reading-wrapped", label: `${new Date().getFullYear() - 1} Wrapped`, description: "Your year in books — stats and highlights" },
       { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights and writing metrics" },
       { href: "/revenue-analytics", label: "Self-Publishing Analytics", description: "Sales performance and business insights" },
       { href: "/publisher-dashboard", label: "Publisher Analytics", description: "Business analytics and insights" },
@@ -155,6 +157,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together on projects" },
       { href: "/community", label: "Collaborative Collections", description: "Family Book access" },
       { href: "/community-forum", label: "Forum", description: "Community discussions" },
+      { href: "/author-qa", label: "Author Q&A", description: "Live author Q&A sessions and AMAs" },
       { href: "/book-clubs", label: "Book Clubs", description: "Community reading groups" },
       { href: "/live-sessions", label: "Live Sessions", description: "Real-time events" },
       { href: "/collaboration-leaderboard", label: "Collaboration Leaderboard", description: "Top collaborators and rankings" },

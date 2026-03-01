@@ -51,6 +51,153 @@ interface ClubEventsManagerProps {
   isUserMember: boolean;
 }
 
+const eventTypes = [
+  { value: "all", label: "All Events", icon: Calendar },
+  { value: "discussion", label: "Discussion Sessions", icon: MessageSquare },
+  { value: "reading_marathon", label: "Reading Marathons", icon: BookOpen },
+  { value: "author_qa", label: "Author Q&As", icon: Star },
+  { value: "book_review", label: "Book Reviews", icon: Award }
+];
+
+const getEventTypeIcon = (type: string) => {
+  const eventType = eventTypes.find(t => t.value === type);
+  return eventType ? eventType.icon : Calendar;
+};
+
+const formatEventDate = (dateString: string) => {
+  const date = new Date(dateString);
+  return {
+    date: date.toLocaleDateString(),
+    time: date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  };
+};
+
+function useCountdown(targetDate: string) {
+  const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number } | null>(null);
+
+  useEffect(() => {
+    const update = () => {
+      const diff = new Date(targetDate).getTime() - Date.now();
+      if (diff <= 0) { setTimeLeft(null); return; }
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const minutes = Math.floor((diff % 3600000) / 60000);
+      setTimeLeft({ days, hours, minutes });
+    };
+    update();
+    const interval = setInterval(update, 60000);
+    return () => clearInterval(interval);
+  }, [targetDate]);
+
+  return timeLeft;
+}
+
+function EventCard({ event, onRsvp, rsvpPending }: { event: ClubEvent; onRsvp: (id: number, status: string) => void; rsvpPending: boolean }) {
+  const countdown = useCountdown(event.scheduledAt);
+  const { date, time } = formatEventDate(event.scheduledAt);
+  const EventIcon = getEventTypeIcon(event.eventType);
+  const isUpcoming = new Date(event.scheduledAt) > new Date();
+
+  return (
+    <Card className="hover:shadow-md transition-shadow">
+      <CardContent className="p-6">
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <div className="flex items-center gap-3 mb-2">
+              <EventIcon className="h-5 w-5 text-primary" />
+              <div>
+                <h3 className="text-lg font-semibold">{event.title}</h3>
+                <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <Calendar className="h-3 w-3" />
+                    {date}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    {time} ({event.duration} min)
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Users className="h-3 w-3" />
+                    {event.attendeeCount} attending
+                    {event.maxAttendees && ` / ${event.maxAttendees}`}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Countdown timer for upcoming events */}
+            {isUpcoming && countdown && (
+              <div className="flex items-center gap-2 mb-3 text-sm font-medium text-primary bg-primary/5 rounded-lg px-3 py-1.5 w-fit">
+                <Clock className="h-3.5 w-3.5" />
+                {countdown.days > 0 && `${countdown.days}d `}
+                {countdown.hours > 0 && `${countdown.hours}h `}
+                {countdown.minutes}m until event
+              </div>
+            )}
+
+            <Badge variant={
+              event.eventType === 'author_qa' ? 'default' :
+              event.eventType === 'reading_marathon' ? 'secondary' : 'outline'
+            } className="mb-3">
+              {event.eventType.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+            </Badge>
+
+            {event.description && (
+              <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
+                {event.description}
+              </p>
+            )}
+
+            {event.meetingUrl && isUpcoming && (
+              <div className="flex items-center gap-2 text-sm text-primary mb-3">
+                <Video className="h-4 w-4" />
+                <a href={event.meetingUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                  Join Meeting
+                </a>
+              </div>
+            )}
+          </div>
+
+          {isUpcoming && (
+            <div className="flex flex-col gap-2 ml-4">
+              <Button
+                size="sm"
+                variant={event.userRsvpStatus === 'attending' ? 'default' : 'outline'}
+                onClick={() => onRsvp(event.id, 'attending')}
+                disabled={rsvpPending}
+                className="flex items-center gap-1"
+              >
+                <CheckCircle className="h-3 w-3" />
+                Attending
+              </Button>
+              <Button
+                size="sm"
+                variant={event.userRsvpStatus === 'maybe' ? 'secondary' : 'outline'}
+                onClick={() => onRsvp(event.id, 'maybe')}
+                disabled={rsvpPending}
+                className="flex items-center gap-1"
+              >
+                <HelpCircle className="h-3 w-3" />
+                Maybe
+              </Button>
+              <Button
+                size="sm"
+                variant={event.userRsvpStatus === 'not_attending' ? 'destructive' : 'outline'}
+                onClick={() => onRsvp(event.id, 'not_attending')}
+                disabled={rsvpPending}
+                className="flex items-center gap-1"
+              >
+                <XCircle className="h-3 w-3" />
+                Can't Attend
+              </Button>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function ClubEventsManager({ clubId, userRole, isUserMember }: ClubEventsManagerProps) {
   const [showUpcomingOnly, setShowUpcomingOnly] = useState(true);
   const [selectedEventType, setSelectedEventType] = useState("all");
@@ -245,27 +392,6 @@ export function ClubEventsManager({ clubId, userRole, isUserMember }: ClubEvents
 
   const handleRsvp = (eventId: number, status: string) => {
     rsvpMutation.mutate({ eventId, status });
-  };
-
-  const eventTypes = [
-    { value: "all", label: "All Events", icon: Calendar },
-    { value: "discussion", label: "Discussion Sessions", icon: MessageSquare },
-    { value: "reading_marathon", label: "Reading Marathons", icon: BookOpen },
-    { value: "author_qa", label: "Author Q&As", icon: Star },
-    { value: "book_review", label: "Book Reviews", icon: Award }
-  ];
-
-  const getEventTypeIcon = (type: string) => {
-    const eventType = eventTypes.find(t => t.value === type);
-    return eventType ? eventType.icon : Calendar;
-  };
-
-  const formatEventDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return {
-      date: date.toLocaleDateString(),
-      time: date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
   };
 
   const canCreateEvents = userRole === 'admin' || userRole === 'moderator';
@@ -481,100 +607,14 @@ export function ClubEventsManager({ clubId, userRole, isUserMember }: ClubEvents
             </CardContent>
           </Card>
         ) : (
-          events.map((event: ClubEvent) => {
-            const { date, time } = formatEventDate(event.scheduledAt);
-            const EventIcon = getEventTypeIcon(event.eventType);
-            const isUpcoming = new Date(event.scheduledAt) > new Date();
-            
-            return (
-              <Card key={event.id} className="hover:shadow-md transition-shadow">
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-3">
-                        <EventIcon className="h-5 w-5 text-primary" />
-                        <div>
-                          <h3 className="text-lg font-semibold">{event.title}</h3>
-                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                            <span className="flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {date}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {time} ({event.duration} min)
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Users className="h-3 w-3" />
-                              {event.attendeeCount} attending
-                              {event.maxAttendees && ` / ${event.maxAttendees}`}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <Badge variant={
-                        event.eventType === 'author_qa' ? 'default' :
-                        event.eventType === 'reading_marathon' ? 'secondary' : 'outline'
-                      } className="mb-3">
-                        {event.eventType.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                      </Badge>
-                      
-                      {event.description && (
-                        <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
-                          {event.description}
-                        </p>
-                      )}
-                      
-                      {event.meetingUrl && isUpcoming && (
-                        <div className="flex items-center gap-2 text-sm text-primary mb-3">
-                          <Video className="h-4 w-4" />
-                          <a href={event.meetingUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                            Join Meeting
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                    
-                    {isUpcoming && (
-                      <div className="flex flex-col gap-2">
-                        <Button
-                          size="sm"
-                          variant={event.userRsvpStatus === 'attending' ? 'default' : 'outline'}
-                          onClick={() => handleRsvp(event.id, 'attending')}
-                          disabled={rsvpMutation.isPending}
-                          className="flex items-center gap-1"
-                        >
-                          <CheckCircle className="h-3 w-3" />
-                          Attending
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={event.userRsvpStatus === 'maybe' ? 'secondary' : 'outline'}
-                          onClick={() => handleRsvp(event.id, 'maybe')}
-                          disabled={rsvpMutation.isPending}
-                          className="flex items-center gap-1"
-                        >
-                          <HelpCircle className="h-3 w-3" />
-                          Maybe
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={event.userRsvpStatus === 'not_attending' ? 'destructive' : 'outline'}
-                          onClick={() => handleRsvp(event.id, 'not_attending')}
-                          disabled={rsvpMutation.isPending}
-                          className="flex items-center gap-1"
-                        >
-                          <XCircle className="h-3 w-3" />
-                          Can't Attend
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })
+          events.map((event: ClubEvent) => (
+            <EventCard
+              key={event.id}
+              event={event}
+              onRsvp={handleRsvp}
+              rsvpPending={rsvpMutation.isPending}
+            />
+          ))
         )}
       </div>
     </div>
