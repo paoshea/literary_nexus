@@ -48,10 +48,12 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/reader-dashboard", label: "Reader Dashboard", description: "Reader workspace" },
       { href: "/books", label: "Library", description: "Your books and reading" },
+      { href: "/offline-library", label: "Offline Library", description: "Download books for reading without internet" },
       { href: "/reader-gamification", label: "Reading Achievements", description: "Goals and progress" },
       { href: "/reader-motivation", label: "Reader Motivation", description: "Reading motivation and engagement" },
       { href: "/reader-analytics", label: "Reader Analytics", description: "Detailed reading patterns, habits, and insights" },
-      { href: "/reader-author-interaction", label: "Author Interactions", description: "Message and engage with authors directly" }
+      { href: "/reader-author-interaction", label: "Author Interactions", description: "Message and engage with authors directly" },
+      { href: "/learning-center", label: "Learning Center", description: "AI reading practice, vocabulary training and skill modules" }
     ]
   },
   {
@@ -66,10 +68,13 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/quote-books", label: "Quote Books", description: "Personal quote collections" },
       { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content creation" },
 
+      { href: "/author-gamification", label: "Author Gamification", description: "Writing streaks, XP, levels and author achievements" },
       { href: "/writing-goals", label: "Writing Goals", description: "Goal tracking" },
       { href: "/writing-challenges", label: "Writing Challenges", description: "Community challenges" },
       { href: "/writing-sprints", label: "Writing Sprints", description: "Timed distraction-free writing sessions" },
       { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" },
+      { href: "/journal-library", label: "Journal Library", description: "Your personal journal entries and writing notes" },
+      { href: "/journal-sharing", label: "Journal Sharing", description: "Publish and share journal entries as blog posts" },
       { href: "/writer-motivation", label: "Writer Motivation", description: "Writing motivation and inspiration" },
       { href: "/writing-mood", label: "Writing Mood Tracker", description: "Log energy, mood, and motivation before each session" },
       { href: "/writing-session-timer", label: "Writing Session Timer", description: "Timed writing sessions with word count and goals" }
@@ -93,6 +98,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
       { href: "/multimedia-tools", label: "Media Tools", description: "Professional media processing" },
       { href: "/cv-builder", label: "CV Builder", description: "Create professional literary-focused CVs with LaTeX templates" },
+      { href: "/workflow-automation", label: "Workflow Automation", description: "Automate publishing tasks and content workflows" },
       { href: "/marketing", label: "Marketing Automation", description: "Email campaigns and reader engagement" },
       { href: "/custom-reporting-dashboard", label: "Custom Reporting", description: "Advanced analytics and custom reports" },
       { href: "/data-export-center", label: "Data Export Centre", description: "Export and analyze your platform data" },
@@ -134,8 +140,10 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: TrendingUp,
     items: [
       { href: "/achievements", label: "Achievements", description: "Unlock milestones and track progress" },
+      { href: "/achievements-dashboard", label: "Achievement Dashboard", description: "Detailed achievement progress, badges, and milestones" },
       { href: "/reading-stats", label: "Reading Analytics", description: "Reading progress tracking and insights" },
       { href: "/reading-wrapped", label: `${new Date().getFullYear() - 1} Wrapped`, description: "Your year in books — stats and highlights" },
+      { href: "/blog-analytics", label: "Blog Analytics", description: "Performance metrics for your published journal posts" },
       { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights and writing metrics" },
       { href: "/revenue-analytics", label: "Self-Publishing Analytics", description: "Sales performance and business insights" },
       { href: "/publisher-dashboard", label: "Publisher Analytics", description: "Business analytics and insights" },
@@ -154,6 +162,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/discover", label: "Discover", description: "Explore books, authors & reading communities" },
       { href: "/feed", label: "Activity Feed", description: "Live activity from authors & readers you follow" },
+      { href: "/featuring-now", label: "Featuring Now", description: "Current platform highlights and featured authors" },
+      { href: "/social-gamification", label: "Social Gamification", description: "Community leaderboards, badges, and social challenges" },
       { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together on projects" },
       { href: "/community", label: "Collaborative Collections", description: "Family Book access" },
       { href: "/community-forum", label: "Forum", description: "Community discussions" },
@@ -212,6 +222,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/language-settings", label: "Language & Region", description: "Set your preferred display language" },
       { href: "/author-notification-settings", label: "Notification Settings", description: "Customize writing motivation alerts" },
       { href: "/tier-notification-settings", label: "Tier Notification Settings", description: "Per-tier notification preferences" },
+      { href: "/referral-dashboard", label: "Referral Dashboard", description: "Track your referrals, rewards, and Founders tier points" },
+      { href: "/onboarding-showcase", label: "Platform Showcase", description: "Interactive tour of all BookBridge features" },
       { href: "/platform-settings", label: "Platform Settings", description: "Platform Owner admin controls" },
       { href: "/enterprise-analytics", label: "Platform Analytics", description: "Platform Owner comprehensive platform metrics" },
       { href: "/founding-members", label: "Founding Members", description: "Platform Owner founding member roster" }
