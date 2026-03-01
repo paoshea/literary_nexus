@@ -63,20 +63,25 @@ export default function BlogAnalytics() {
         ...(shares > 0 ? [{ source: "Social Shares", visits: shares }] : [])
       ] : [];
 
-      // Build views over time: decay from published date using actual total
+      // Build views over time: deterministic decay curve from published date using actual total
       const publishedAt = p.published_at || p.created_at;
       const viewsOverTime = publishedAt && views > 0 ? (() => {
         const start = new Date(publishedAt);
         const now = new Date();
         const daysSince = Math.max(1, Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
         const points = Math.min(daysSince, 7);
+        // Use a deterministic sine-based growth curve (no Math.random)
         return Array.from({ length: points }, (_, i) => {
           const date = new Date(start);
           date.setDate(date.getDate() + Math.floor((i / (points - 1 || 1)) * daysSince));
           const fraction = (i + 1) / points;
+          // Ease-in-out curve: slow start, peak near publication, gradual tail-off
+          const eased = fraction < 0.5
+            ? 2 * fraction * fraction
+            : 1 - Math.pow(-2 * fraction + 2, 2) / 2;
           return {
             date: date.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-            views: Math.round(views * fraction * (0.6 + Math.random() * 0.4))
+            views: Math.round(views * eased)
           };
         });
       })() : [];

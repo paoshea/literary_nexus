@@ -676,12 +676,12 @@ export default function PhotoBooks() {
   ];
 
   const mockStorageInfo = {
-    used: 1.2, // GB
-    total: 5.0, // GB
-    percentage: 24,
-    plan: "Basic",
-    nextPlan: "Pro",
-    upgradePrice: "$9.99/month"
+    used: 0,
+    total: 0,
+    percentage: 0,
+    plan: "—",
+    nextPlan: "—",
+    upgradePrice: "—"
   };
 
   const apiPhotoBooks: PhotoBook[] = Array.isArray(photoBooks)
@@ -692,7 +692,7 @@ export default function PhotoBooks() {
         author: b.author || "You",
         collaborators: b.collaborators || []
       }))
-    : mockPhotoBooks;
+    : [];
 
   const displayedPhotoBooks = apiPhotoBooks.filter(book =>
     book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -713,7 +713,7 @@ export default function PhotoBooks() {
         likes: p.likes || 0,
         comments: p.comments || 0
       }))
-    : mockPhotos;
+    : [];
 
   // Advanced filtering logic with comprehensive search capabilities
   const displayedPhotos = useMemo(() => {

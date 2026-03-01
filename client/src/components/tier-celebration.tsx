@@ -12,30 +12,13 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
   const { user } = useAuth();
   const [isVisible, setIsVisible] = useState(false);
 
-  console.log('🎉 TierCelebration render:', { trigger, hasUser: !!user, userId: user?.id });
-
   useEffect(() => {
-    if (!trigger || !user) {
-      console.log('🎉 Celebration skipped:', { trigger, hasUser: !!user });
-      return;
-    }
-
-    // Prevent celebration in external browsers to avoid infinite loops
-    const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
-                             !window.location.hostname.includes('replit.dev') &&
-                             !window.location.hostname.includes('replit.io');
-    
-    if (isExternalBrowser) {
-      console.log('Skipping tier celebration in external browser to prevent infinite loops');
-      return;
-    }
+    if (!trigger || !user) return;
 
     const celebrationKey = `tier-celebration-${user.id}-${getUserTier(user)}`;
     const hasSeenCelebration = localStorage.getItem(celebrationKey);
 
-    // FOR TESTING: Always trigger for Platform Owner
-    if (!hasSeenCelebration || user.platformRole === 'platform_owner') {
-      console.log('🎉 Showing tier celebration for', getUserTier(user));
+    if (!hasSeenCelebration) {
       setIsVisible(true);
       localStorage.setItem(celebrationKey, 'true');
       

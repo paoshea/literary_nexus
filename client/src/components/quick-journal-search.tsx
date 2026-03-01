@@ -33,48 +33,6 @@ interface JournalStory {
   isStarred: boolean;
 }
 
-const mockJournalStories: JournalStory[] = [
-  {
-    id: "1",
-    title: "Portugal Travel Adventures",
-    description: "My incredible journey through Portugal's stunning landscapes",
-    template: "journal",
-    status: "completed",
-    createdAt: "2024-05-01",
-    lastModified: "2024-05-25",
-    tags: ["Travel", "Portugal", "Food"],
-    entryCount: 12,
-    photoCount: 45,
-    isStarred: true
-  },
-  {
-    id: "2",
-    title: "Daily Reflections 2024",
-    description: "Personal thoughts and daily experiences",
-    template: "journal",
-    status: "draft",
-    createdAt: "2024-01-01",
-    lastModified: "2024-05-26",
-    tags: ["Personal", "Reflection"],
-    entryCount: 89,
-    photoCount: 23,
-    isStarred: false
-  },
-  {
-    id: "3",
-    title: "Mountain Hiking Chronicles",
-    description: "Adventures in mountain trails",
-    template: "photo_story",
-    status: "completed",
-    createdAt: "2024-04-15",
-    lastModified: "2024-05-10",
-    tags: ["Hiking", "Nature"],
-    entryCount: 8,
-    photoCount: 67,
-    isStarred: true
-  }
-];
-
 interface QuickJournalSearchProps {
   className?: string;
   placeholder?: string;
@@ -98,22 +56,19 @@ export function QuickJournalSearch({
   const { data: rawEntries = [] } = useQuery<any[]>({ queryKey: ['/api/bullet-journal/entries'] });
 
   const allStories: JournalStory[] = useMemo(() => {
-    if (rawEntries.length > 0) {
-      return rawEntries.map((e: any) => ({
-        id: String(e.id),
-        title: e.title || "Untitled Entry",
-        description: e.content ? e.content.substring(0, 120) + (e.content.length > 120 ? '...' : '') : "",
-        template: 'journal' as const,
-        status: (e.isPublic ? 'published' : 'draft') as 'draft' | 'completed' | 'published',
-        createdAt: e.createdAt ? new Date(e.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-        lastModified: e.updatedAt ? new Date(e.updatedAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-        tags: Array.isArray(e.tags) ? e.tags : (e.tags ? [e.tags] : []),
-        entryCount: 1,
-        photoCount: 0,
-        isStarred: false
-      }));
-    }
-    return mockJournalStories;
+    return rawEntries.map((e: any) => ({
+      id: String(e.id),
+      title: e.title || "Untitled Entry",
+      description: e.content ? e.content.substring(0, 120) + (e.content.length > 120 ? '...' : '') : "",
+      template: 'journal' as const,
+      status: (e.isPublic ? 'published' : 'draft') as 'draft' | 'completed' | 'published',
+      createdAt: e.createdAt ? new Date(e.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      lastModified: e.updatedAt ? new Date(e.updatedAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      tags: Array.isArray(e.tags) ? e.tags : (e.tags ? [e.tags] : []),
+      entryCount: 1,
+      photoCount: 0,
+      isStarred: false
+    }));
   }, [rawEntries]);
 
   const recentStories = useMemo(() =>
@@ -363,7 +318,7 @@ export function QuickYearFilter({
   className?: string;
 }) {
   const { data: rawEntries = [] } = useQuery<any[]>({ queryKey: ['/api/bullet-journal/entries'] });
-  const stories = rawEntries.length > 0 ? rawEntries : mockJournalStories;
+  const stories = rawEntries;
   const availableYears = Array.from(new Set(
     stories.map((s: any) => new Date(s.createdAt).getFullYear())
   )).sort((a: number, b: number) => b - a);
@@ -400,7 +355,7 @@ export function QuickTagFilter({
   className?: string;
 }) {
   const { data: rawEntries = [] } = useQuery<any[]>({ queryKey: ['/api/bullet-journal/entries'] });
-  const stories = rawEntries.length > 0 ? rawEntries : mockJournalStories;
+  const stories = rawEntries;
   const popularTags = Array.from(new Set(stories.flatMap((s: any) => Array.isArray(s.tags) ? s.tags : [])))
     .slice(0, 6) as string[];
 
@@ -432,7 +387,7 @@ export function TemplateTypeFilter({
   className?: string;
 }) {
   const { data: rawEntries = [] } = useQuery<any[]>({ queryKey: ['/api/bullet-journal/entries'] });
-  const stories = rawEntries.length > 0 ? rawEntries : mockJournalStories;
+  const stories = rawEntries;
   const templateTypes = [
     { value: 'all', label: 'All Types', icon: BookOpen, count: stories.length },
     { 
