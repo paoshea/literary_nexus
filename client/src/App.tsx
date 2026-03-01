@@ -152,6 +152,7 @@ import PredictionReports from "@/pages/prediction-reports";
 import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 import ProfileSettings from "@/pages/profile-settings";
 import ThemeSettings from "@/pages/theme-settings";
+import LanguageSettings from "@/pages/language-settings";
 import PaymentManagement from "@/pages/payment-management";
 import PaymentAnalytics from "@/pages/payment-analytics";
 import SubscriptionManagement from "@/pages/subscription-management";
@@ -265,6 +266,7 @@ function Router() {
         <Route path="/book/:bookId/view" component={BookViewer} />
         <Route path="/profile" component={ProfileSettings} />
         <Route path="/theme-settings" component={ThemeSettings} />
+        <Route path="/language-settings" component={LanguageSettings} />
         <Route path="/featuring-now" component={FeaturingNow} />
         <Route path="/coming-soon" component={ComingSoon} />
         <Route path="/onboarding-showcase" component={OnboardingShowcase} />

@@ -199,6 +199,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/profile", label: "Profile", description: "Account settings" },
       { href: "/theme-settings", label: "Theme Color Settings", description: "User application settings" },
+      { href: "/language-settings", label: "Language & Region", description: "Set your preferred display language" },
       { href: "/author-notification-settings", label: "Notification Settings", description: "Customize writing motivation alerts" },
       { href: "/tier-notification-settings", label: "Tier Notification Settings", description: "Per-tier notification preferences" },
       { href: "/platform-settings", label: "Platform Settings", description: "Platform Owner admin controls" },

@@ -274,7 +274,7 @@ export function UltraDeploymentSafeHeader() {
     { path: "/live-sessions", label: "Live Sessions", desc: "Real-time events" },
     // Discover Section (2 items)
     { path: "/featuring-now", label: "Featuring Now", desc: "Current highlights" },
-    { path: "/coming-soon", label: "Coming Soon", desc: "Future features" },
+    { path: "/discover", label: "Discover", desc: "Browse books, authors & clubs" },
     // Account Section (7 items)
     { path: "/profile", label: "Profile", desc: "Account settings" },
     { path: "/subscription-management", label: "Billing & Subscription", desc: "Comprehensive billing management" },

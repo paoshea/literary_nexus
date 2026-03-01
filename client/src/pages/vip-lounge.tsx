@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Crown, Mail, Users, BarChart3, Settings, Zap, Star, Lock, Bug, Bot } from "lucide-react";
+import { Crown, Mail, Users, BarChart3, Settings, Zap, Star, Lock, Bug, Bot, Globe } from "lucide-react";
 import { Link } from "wouter";
 import { TierDebug } from "@/components/tier-debug";
 
@@ -73,9 +73,10 @@ const vipFeatures: VIPFeature[] = [
   {
     id: "internationalization",
     title: "Multi-Language Support",
-    description: "Comprehensive i18n system with dynamic language switching",
-    icon: Star,
-    status: "coming_soon",
+    description: "Set your preferred display language and track translation progress for all supported locales",
+    icon: Globe,
+    status: "available",
+    route: "/language-settings",
     category: "experimental"
   },
   {

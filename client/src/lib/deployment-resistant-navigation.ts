@@ -92,7 +92,7 @@ export const DEPLOYMENT_RESISTANT_NAVIGATION: NavigationSection[] = [
     defaultExpanded: true,
     items: [
       { name: "Featuring Now", href: "/featuring-now", description: "Current highlights" },
-      { name: "Coming Soon", href: "/coming-soon", description: "Upcoming features" }
+      { name: "Discover", href: "/discover", description: "Browse books, authors & book clubs" }
     ]
   },
   {
