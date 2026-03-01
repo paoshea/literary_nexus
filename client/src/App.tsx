@@ -192,6 +192,17 @@ import CollaborationSessions from "@/pages/collaboration-sessions";
 import RealTimeCollaboration from "@/pages/real-time-collaboration";
 import AIEditingSuggestions from "@/pages/ai-editing-suggestions";
 import ContentManagement from "@/pages/content-management";
+import WritingMoodTracking from "@/pages/writing-mood-tracking";
+import WritingSessionTimerPage from "@/pages/writing-session-timer";
+import WritingTimerPage from "@/pages/writing-timer";
+import ReaderAnalytics from "@/pages/reader-analytics";
+import ReaderAuthorInteraction from "@/pages/reader-author-interaction";
+import PublishingDashboardPage from "@/pages/publishing-dashboard";
+import OnboardingFlow from "@/pages/onboarding-flow";
+import SubscriptionPage from "@/pages/subscription";
+import AuthorManagement from "@/pages/author-management";
+import BookCollaboration from "@/pages/book-collaboration";
+import ChapterCollaboration from "@/pages/chapter-collaboration";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -452,7 +463,22 @@ function Router() {
         <Route path="/marketplace/item/:slug" component={ItemDetail} />
         <Route path="/profile/:userId" component={PublicProfile} />
         <Route path="/@:username" component={AuthorStorefront} />
-        
+
+        {/* Previously orphaned real pages — now surfaced */}
+        <Route path="/writing-mood" component={WritingMoodTracking} />
+        <Route path="/writing-session-timer" component={WritingSessionTimerPage} />
+        <Route path="/writing-timer" component={WritingTimerPage} />
+        <Route path="/reader-analytics" component={ReaderAnalytics} />
+        <Route path="/reader-author-interaction" component={ReaderAuthorInteraction} />
+        <Route path="/publishing-overview" component={PublishingDashboardPage} />
+        <Route path="/onboarding-flow" component={OnboardingFlow} />
+        <Route path="/plans" component={SubscriptionPage} />
+        <Route path="/author-management-portal" component={AuthorManagement} />
+        <Route path="/book-collaborate/:bookId" component={BookCollaboration} />
+        <Route path="/book-collaborate" component={BookCollaboration} />
+        <Route path="/chapter-collaborate/:chapterId" component={ChapterCollaboration} />
+        <Route path="/chapter-collaborate" component={ChapterCollaboration} />
+
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

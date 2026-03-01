@@ -49,7 +49,9 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/reader-dashboard", label: "Reader Dashboard", description: "Reader workspace" },
       { href: "/books", label: "Library", description: "Your books and reading" },
       { href: "/reader-gamification", label: "Reading Achievements", description: "Goals and progress" },
-      { href: "/reader-motivation", label: "Reader Motivation", description: "Reading motivation and engagement" }
+      { href: "/reader-motivation", label: "Reader Motivation", description: "Reading motivation and engagement" },
+      { href: "/reader-analytics", label: "Reader Analytics", description: "Detailed reading patterns, habits, and insights" },
+      { href: "/reader-author-interaction", label: "Author Interactions", description: "Message and engage with authors directly" }
     ]
   },
   {
@@ -67,7 +69,9 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/writing-goals", label: "Writing Goals", description: "Goal tracking" },
       { href: "/writing-challenges", label: "Writing Challenges", description: "Community challenges" },
       { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" },
-      { href: "/writer-motivation", label: "Writer Motivation", description: "Writing motivation and inspiration" }
+      { href: "/writer-motivation", label: "Writer Motivation", description: "Writing motivation and inspiration" },
+      { href: "/writing-mood", label: "Writing Mood Tracker", description: "Log energy, mood, and motivation before each session" },
+      { href: "/writing-session-timer", label: "Writing Session Timer", description: "Timed writing sessions with word count and goals" }
     ]
   },
   {
@@ -117,6 +121,9 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/organization-dashboard", label: "Organization Management", description: "Comprehensive organization management - teams, collaborative workflows, enterprise multi-tenant dashboard with white-label branding" },
       { href: "/subscription-management", label: "Billing & Subscription", description: "Comprehensive billing management - plans, payments, usage, and revenue processing" },
       { href: "/payment-analytics", label: "Payment Analytics", description: "Advanced revenue insights and optimization" },
+      { href: "/publishing-overview", label: "Publishing Overview", description: "Sales, revenue, and publishing performance at a glance" },
+      { href: "/author-management-portal", label: "Author Management Portal", description: "Manage authors, books, and publishing workflows" },
+      { href: "/plans", label: "Subscription Plans", description: "Browse and upgrade your BookBridge plan" },
       { href: "/docs/features/completed/monetization/PUBLISHER.md", label: "Publisher Guide", description: "Complete publisher organizational documentation" }
     ]
   },
