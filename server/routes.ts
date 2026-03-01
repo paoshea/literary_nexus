@@ -8709,11 +8709,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }).length;
       }
 
-      // Count all community contributions (quotes + forum posts) as total engagement
+      // Count all community "fun content" contributions: photo stories (excluding family book) + forum posts
       let totalJokes = 0;
       try {
-        const jokeBookStory = await storage.getPhotoStory(13); // Community Joke Book ID (if exists)
-        totalJokes = jokeBookStory?.storyData?.quotes?.length || 0;
+        const [storiesResult, forumResult] = await Promise.all([
+          db.execute(sql`SELECT COUNT(*)::int AS cnt FROM photo_stories WHERE id != 12`),
+          db.execute(sql`SELECT COUNT(*)::int AS cnt FROM forum_posts`)
+        ]);
+        const storiesCount = (storiesResult.rows[0] as any)?.cnt || 0;
+        const forumCount = (forumResult.rows[0] as any)?.cnt || 0;
+        totalJokes = storiesCount + forumCount;
       } catch {
         totalJokes = 0;
       }
