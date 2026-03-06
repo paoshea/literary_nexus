@@ -91,6 +91,7 @@ interface PublicAnnotation {
   position: any;
   color: string;
   tags: string[] | null;
+  likeCount: number;
   createdAt: string;
 }
 
@@ -139,6 +140,8 @@ export default function BookReader() {
   const [isPublicAnnotation, setIsPublicAnnotation] = useState(false);
   const [noteContent, setNoteContent] = useState("");
   const [annotationTab, setAnnotationTab] = useState<'mine' | 'community'>('mine');
+  const [communitySort, setCommunitySort] = useState<'recent' | 'liked'>('recent');
+  const [likedAnnotationIds, setLikedAnnotationIds] = useState<Set<number>>(new Set());
 
   // Refs
   const contentRef = useRef<HTMLDivElement>(null);
@@ -182,9 +185,9 @@ export default function BookReader() {
   // Fetch public annotations for the current chapter
   const currentChapterId = (book as any)?.chapters?.[currentChapter]?.id;
   const { data: publicAnnotations = [] } = useQuery<PublicAnnotation[]>({
-    queryKey: ['/api/annotations/public', bookId, currentChapterId],
+    queryKey: ['/api/annotations/public', bookId, currentChapterId, communitySort],
     queryFn: () => {
-      const url = `/api/annotations/public?bookId=${bookId}${currentChapterId ? `&chapterId=${currentChapterId}` : ''}`;
+      const url = `/api/annotations/public?bookId=${bookId}${currentChapterId ? `&chapterId=${currentChapterId}` : ''}&sortBy=${communitySort}`;
       return fetch(url).then(r => r.json());
     },
     enabled: !!bookId,
@@ -229,6 +232,22 @@ export default function BookReader() {
       queryClient.invalidateQueries({ queryKey: ['/api/annotations', bookId] });
       queryClient.invalidateQueries({ queryKey: ['/api/annotations/public', bookId] });
       toast({ title: "Annotation deleted" });
+    },
+  });
+
+  // Like annotation mutation
+  const likeAnnotationMutation = useMutation({
+    mutationFn: async (annotationId: number) => {
+      const res = await apiRequest("POST", `/api/annotations/${annotationId}/like`, {});
+      return res as { liked: boolean; likeCount: number };
+    },
+    onSuccess: (data, annotationId) => {
+      setLikedAnnotationIds(prev => {
+        const next = new Set(prev);
+        if (data.liked) next.add(annotationId); else next.delete(annotationId);
+        return next;
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/annotations/public', bookId] });
     },
   });
 
@@ -720,14 +739,34 @@ export default function BookReader() {
                         </Button>
                       </div>
 
-                      {publicAnnotations.length > 0 && (
-                        <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
+                      {/* Sort + Count header */}
+                      <div className="flex items-center justify-between mb-3">
+                        <p className="text-xs text-muted-foreground flex items-center gap-1">
                           <Users className="w-3 h-3" />
-                          {publicAnnotations.length} reader{publicAnnotations.length !== 1 ? 's' : ''} shared notes for this chapter
+                          {publicAnnotations.length} reader note{publicAnnotations.length !== 1 ? 's' : ''}
                         </p>
-                      )}
+                        <div className="flex gap-1">
+                          <Button
+                            variant={communitySort === 'recent' ? 'default' : 'ghost'}
+                            size="sm"
+                            className="h-6 px-2 text-xs"
+                            onClick={() => setCommunitySort('recent')}
+                          >
+                            Recent
+                          </Button>
+                          <Button
+                            variant={communitySort === 'liked' ? 'default' : 'ghost'}
+                            size="sm"
+                            className="h-6 px-2 text-xs"
+                            onClick={() => setCommunitySort('liked')}
+                          >
+                            ♥ Top
+                          </Button>
+                        </div>
+                      </div>
 
-                      {publicAnnotations.map((ann: PublicAnnotation) => (
+                      {publicAnnotations.map((ann: PublicAnnotation) => {
+                        return (
                         <Card key={ann.id} className="mb-3 border-l-4" style={{ borderLeftColor: ann.color || '#ffeb3b' }}>
                           <CardContent className="p-3">
                             <div className="flex items-center gap-2 mb-2">
@@ -746,12 +785,35 @@ export default function BookReader() {
                               <p className="text-sm">{ann.content}</p>
                             )}
 
-                            <p className="text-xs text-muted-foreground mt-2">
-                              {new Date(ann.createdAt).toLocaleDateString()}
-                            </p>
+                            <div className="flex items-center justify-between mt-2">
+                              <p className="text-xs text-muted-foreground">
+                                {new Date(ann.createdAt).toLocaleDateString()}
+                              </p>
+                              {isAuthenticated && (
+                                <button
+                                  onClick={() => likeAnnotationMutation.mutate(ann.id)}
+                                  disabled={likeAnnotationMutation.isPending}
+                                  className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full transition-colors ${
+                                    likedAnnotationIds.has(ann.id)
+                                      ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'
+                                      : 'text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20'
+                                  }`}
+                                >
+                                  <span>{likedAnnotationIds.has(ann.id) ? '♥' : '♡'}</span>
+                                  <span>{ann.likeCount}</span>
+                                </button>
+                              )}
+                              {!isAuthenticated && ann.likeCount > 0 && (
+                                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                                  <span>♥</span>
+                                  <span>{ann.likeCount}</span>
+                                </span>
+                              )}
+                            </div>
                           </CardContent>
                         </Card>
-                      ))}
+                        );
+                      })}
 
                       {publicAnnotations.length === 0 && (
                         <div className="text-center py-8 text-muted-foreground">

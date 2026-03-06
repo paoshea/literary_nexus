@@ -3346,13 +3346,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ── Book Annotations API ──────────────────────────────────────────────────
 
-  // GET /api/annotations/public?bookId=X&chapterId=Y — public annotations (no auth required)
+  // POST /api/annotations/:id/like — like or unlike a public annotation
+  app.post('/api/annotations/:id/like', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const annotationId = parseInt(req.params.id);
+      const result = await storage.toggleAnnotationLike(userId, annotationId);
+      res.json(result);
+    } catch (error) {
+      console.error('Error toggling annotation like:', error);
+      res.status(500).json({ message: 'Failed to toggle like' });
+    }
+  });
+
+  // GET /api/annotations/public?bookId=X&chapterId=Y&sortBy=recent|liked — public annotations
   app.get('/api/annotations/public', async (req: any, res) => {
     try {
       const bookId = parseInt(req.query.bookId as string);
       const chapterId = req.query.chapterId ? parseInt(req.query.chapterId as string) : undefined;
+      const sortBy = (req.query.sortBy === 'liked' ? 'liked' : 'recent') as 'recent' | 'liked';
       if (isNaN(bookId)) return res.status(400).json({ message: 'bookId required' });
-      const annotations = await storage.getPublicAnnotations(bookId, chapterId);
+      const annotations = await storage.getPublicAnnotations(bookId, chapterId, sortBy);
       res.json(annotations);
     } catch (error) {
       console.error('Error fetching public annotations:', error);

@@ -674,6 +674,8 @@ export interface IStorage {
   createBookAnnotation(userId: string, data: any): Promise<any>;
   updateBookAnnotation(userId: string, annotationId: number, data: any): Promise<any>;
   deleteBookAnnotation(userId: string, annotationId: number): Promise<void>;
+  toggleAnnotationLike(userId: string, annotationId: number): Promise<{ liked: boolean; likeCount: number }>;
+  getAnnotationLikedByUser(userId: string, annotationId: number): Promise<boolean>;
   getReadingPreferences(userId: string): Promise<any>;
   updateReadingPreferences(userId: string, data: any): Promise<any>;
   createReadingSession(userId: string, data: any): Promise<any>;
@@ -10252,7 +10254,45 @@ export class DatabaseStorage implements IStorage {
       ));
   }
 
-  async getPublicAnnotations(bookId: number, chapterId?: number): Promise<Array<{
+  async toggleAnnotationLike(userId: string, annotationId: number): Promise<{ liked: boolean; likeCount: number }> {
+    // Check if already liked
+    const existing = await db.execute(
+      sql`SELECT id FROM annotation_likes WHERE user_id = ${userId} AND annotation_id = ${annotationId}`
+    );
+    let liked: boolean;
+    if (existing.rows.length > 0) {
+      // Unlike
+      await db.execute(
+        sql`DELETE FROM annotation_likes WHERE user_id = ${userId} AND annotation_id = ${annotationId}`
+      );
+      await db.execute(
+        sql`UPDATE book_annotations SET like_count = GREATEST(0, COALESCE(like_count, 0) - 1) WHERE id = ${annotationId}`
+      );
+      liked = false;
+    } else {
+      // Like
+      await db.execute(
+        sql`INSERT INTO annotation_likes (user_id, annotation_id) VALUES (${userId}, ${annotationId}) ON CONFLICT DO NOTHING`
+      );
+      await db.execute(
+        sql`UPDATE book_annotations SET like_count = COALESCE(like_count, 0) + 1 WHERE id = ${annotationId}`
+      );
+      liked = true;
+    }
+    const result = await db.execute(
+      sql`SELECT COALESCE(like_count, 0) AS like_count FROM book_annotations WHERE id = ${annotationId}`
+    );
+    return { liked, likeCount: Number((result.rows[0] as any)?.like_count) || 0 };
+  }
+
+  async getAnnotationLikedByUser(userId: string, annotationId: number): Promise<boolean> {
+    const result = await db.execute(
+      sql`SELECT id FROM annotation_likes WHERE user_id = ${userId} AND annotation_id = ${annotationId}`
+    );
+    return result.rows.length > 0;
+  }
+
+  async getPublicAnnotations(bookId: number, chapterId?: number, sortBy: 'recent' | 'liked' = 'recent'): Promise<Array<{
     id: number;
     userId: string;
     authorName: string;
@@ -10264,51 +10304,42 @@ export class DatabaseStorage implements IStorage {
     position: object | null;
     color: string;
     tags: string[] | null;
+    likeCount: number;
     createdAt: Date;
   }>> {
-    const conditions = [
-      eq(bookAnnotations.bookId, bookId),
-      eq(bookAnnotations.isPrivate, false),
-    ];
-    if (chapterId) conditions.push(eq(bookAnnotations.chapterId, chapterId));
+    const chapterFilter = chapterId ? `AND ba.chapter_id = ${chapterId}` : '';
+    const orderClause = sortBy === 'liked'
+      ? 'ORDER BY COALESCE(ba.like_count, 0) DESC, ba.created_at DESC'
+      : 'ORDER BY ba.created_at DESC';
 
-    const rows = await db
-      .select({
-        id: bookAnnotations.id,
-        userId: bookAnnotations.userId,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        email: users.email,
-        bookId: bookAnnotations.bookId,
-        chapterId: bookAnnotations.chapterId,
-        annotationType: bookAnnotations.annotationType,
-        content: bookAnnotations.content,
-        selectedText: bookAnnotations.selectedText,
-        position: bookAnnotations.position,
-        color: bookAnnotations.color,
-        tags: bookAnnotations.tags,
-        createdAt: bookAnnotations.createdAt,
-      })
-      .from(bookAnnotations)
-      .innerJoin(users, eq(bookAnnotations.userId, users.id))
-      .where(and(...conditions))
-      .orderBy(desc(bookAnnotations.createdAt));
+    const result = await db.execute(sql.raw(`
+      SELECT
+        ba.id, ba.user_id, ba.book_id, ba.chapter_id,
+        ba.annotation_type, ba.content, ba.selected_text,
+        ba.position, ba.color, ba.tags,
+        COALESCE(ba.like_count, 0) AS like_count,
+        ba.created_at,
+        COALESCE(u.first_name || ' ' || u.last_name, split_part(u.email,'@',1), 'Reader') AS author_name
+      FROM book_annotations ba
+      INNER JOIN users u ON ba.user_id = u.id
+      WHERE ba.book_id = ${bookId} AND ba.is_private = false ${chapterFilter}
+      ${orderClause}
+    `));
 
-    return rows.map(r => ({
+    return (result.rows as any[]).map(r => ({
       id: r.id,
-      userId: r.userId,
-      authorName: r.firstName && r.lastName
-        ? `${r.firstName} ${r.lastName}`
-        : r.email?.split('@')[0] || 'Reader',
-      bookId: r.bookId,
-      chapterId: r.chapterId || null,
-      annotationType: r.annotationType,
+      userId: r.user_id,
+      authorName: r.author_name || 'Reader',
+      bookId: r.book_id,
+      chapterId: r.chapter_id || null,
+      annotationType: r.annotation_type,
       content: r.content || null,
-      selectedText: r.selectedText || null,
+      selectedText: r.selected_text || null,
       position: r.position as object || null,
       color: r.color || '#ffeb3b',
       tags: r.tags || null,
-      createdAt: r.createdAt || new Date(),
+      likeCount: Number(r.like_count) || 0,
+      createdAt: r.created_at || new Date(),
     }));
   }
 
