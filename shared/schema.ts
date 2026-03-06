@@ -6538,3 +6538,50 @@ export type UserFollow = typeof userFollows.$inferSelect;
 export const insertUserFollowSchema = createInsertSchema(userFollows).omit({ id: true, createdAt: true });
 export type InsertUserFollow = z.infer<typeof insertUserFollowSchema>;
 
+
+// ─── Co-Reading Sessions ──────────────────────────────────────────────────────
+
+export const coReadingSessions = pgTable("co_reading_sessions", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").notNull().references(() => books.id, { onDelete: "cascade" }),
+  hostUserId: varchar("host_user_id").notNull().references(() => users.id),
+  inviteCode: varchar("invite_code", { length: 8 }).notNull().unique(),
+  title: varchar("title", { length: 200 }),
+  currentChapter: integer("current_chapter").default(1),
+  isActive: boolean("is_active").default(true),
+  maxParticipants: integer("max_participants").default(8),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_co_reading_sessions_host").on(table.hostUserId),
+  index("idx_co_reading_sessions_code").on(table.inviteCode),
+]);
+export type CoReadingSession = typeof coReadingSessions.$inferSelect;
+export const insertCoReadingSessionSchema = createInsertSchema(coReadingSessions).omit({ id: true, createdAt: true });
+export type InsertCoReadingSession = z.infer<typeof insertCoReadingSessionSchema>;
+
+export const coReadingParticipants = pgTable("co_reading_participants", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => coReadingSessions.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  currentChapter: integer("current_chapter").default(1),
+  joinedAt: timestamp("joined_at").defaultNow(),
+  lastSeenAt: timestamp("last_seen_at").defaultNow(),
+}, (table) => [
+  index("idx_co_reading_participants_session").on(table.sessionId),
+  unique("uq_co_reading_participant").on(table.sessionId, table.userId),
+]);
+export type CoReadingParticipant = typeof coReadingParticipants.$inferSelect;
+
+export const coReadingMessages = pgTable("co_reading_messages", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => coReadingSessions.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  message: text("message").notNull(),
+  messageType: varchar("message_type", { length: 20 }).default("chat"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_co_reading_messages_session").on(table.sessionId),
+]);
+export type CoReadingMessage = typeof coReadingMessages.$inferSelect;
+export const insertCoReadingMessageSchema = createInsertSchema(coReadingMessages).omit({ id: true, createdAt: true });
+export type InsertCoReadingMessage = z.infer<typeof insertCoReadingMessageSchema>;

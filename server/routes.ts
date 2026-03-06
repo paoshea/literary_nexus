@@ -25485,6 +25485,148 @@ This AI-generated continuation demonstrates understanding of your context and pr
   const { setupDatabaseHealthAPI } = await import('./database-health-api');
   setupDatabaseHealthAPI(app);
   
+  // ─── Co-Reading Session Routes ──────────────────────────────────────────────
+
+  // List active sessions + user's sessions
+  app.get('/api/co-reading/sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const [active, mine] = await Promise.all([
+        storage.getActiveCoReadingSessions(),
+        storage.getUserCoReadingSessions(userId),
+      ]);
+      res.json({ active, mine });
+    } catch (e) {
+      res.status(500).json({ error: 'Failed to fetch sessions' });
+    }
+  });
+
+  // Create a new co-reading session
+  app.post('/api/co-reading/sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const { bookId, title } = req.body;
+      if (!bookId) return res.status(400).json({ error: 'bookId required' });
+      const crypto = await import('crypto');
+      const inviteCode = crypto.randomBytes(4).toString('hex').toUpperCase();
+      const session = await storage.createCoReadingSession({
+        bookId: Number(bookId),
+        hostUserId: req.user.id,
+        inviteCode,
+        title,
+      });
+      res.json(session);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Get a session by ID
+  app.get('/api/co-reading/sessions/:sessionId', isAuthenticated, async (req: any, res) => {
+    try {
+      const session = await storage.getCoReadingSession(Number(req.params.sessionId));
+      if (!session) return res.status(404).json({ error: 'Session not found' });
+      res.json(session);
+    } catch (e) {
+      res.status(500).json({ error: 'Failed to fetch session' });
+    }
+  });
+
+  // Join by invite code
+  app.post('/api/co-reading/join', isAuthenticated, async (req: any, res) => {
+    try {
+      const { inviteCode } = req.body;
+      if (!inviteCode) return res.status(400).json({ error: 'inviteCode required' });
+      const session = await storage.getCoReadingSessionByCode(inviteCode.toUpperCase());
+      if (!session) return res.status(404).json({ error: 'Session not found or inactive' });
+      if (Number(session.participant_count) >= (session.max_participants || 8)) {
+        return res.status(400).json({ error: 'Session is full' });
+      }
+      await storage.joinCoReadingSession(session.id, req.user.id);
+      res.json(session);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Join by session ID directly
+  app.post('/api/co-reading/sessions/:sessionId/join', isAuthenticated, async (req: any, res) => {
+    try {
+      const sessionId = Number(req.params.sessionId);
+      const session = await storage.getCoReadingSession(sessionId);
+      if (!session) return res.status(404).json({ error: 'Session not found' });
+      await storage.joinCoReadingSession(sessionId, req.user.id);
+      res.json({ ok: true });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Leave a session
+  app.post('/api/co-reading/sessions/:sessionId/leave', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.leaveCoReadingSession(Number(req.params.sessionId), req.user.id);
+      res.json({ ok: true });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // End a session (host only)
+  app.post('/api/co-reading/sessions/:sessionId/end', isAuthenticated, async (req: any, res) => {
+    try {
+      const session = await storage.getCoReadingSession(Number(req.params.sessionId));
+      if (!session) return res.status(404).json({ error: 'Session not found' });
+      if (session.host_user_id !== req.user.id) return res.status(403).json({ error: 'Only host can end session' });
+      await storage.endCoReadingSession(Number(req.params.sessionId));
+      res.json({ ok: true });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Update reading position
+  app.post('/api/co-reading/sessions/:sessionId/position', isAuthenticated, async (req: any, res) => {
+    try {
+      const { chapter } = req.body;
+      await storage.updateCoReadingPosition(Number(req.params.sessionId), req.user.id, Number(chapter) || 1);
+      res.json({ ok: true });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Get participants
+  app.get('/api/co-reading/sessions/:sessionId/participants', isAuthenticated, async (req: any, res) => {
+    try {
+      const participants = await storage.getCoReadingParticipants(Number(req.params.sessionId));
+      res.json(participants);
+    } catch (e) {
+      res.status(500).json({ error: 'Failed to fetch participants' });
+    }
+  });
+
+  // Send a chat message
+  app.post('/api/co-reading/sessions/:sessionId/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const { message } = req.body;
+      if (!message?.trim()) return res.status(400).json({ error: 'message required' });
+      const msg = await storage.sendCoReadingMessage(Number(req.params.sessionId), req.user.id, message.trim());
+      res.json(msg);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Get chat messages
+  app.get('/api/co-reading/sessions/:sessionId/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const messages = await storage.getCoReadingMessages(Number(req.params.sessionId), 100);
+      res.json(messages);
+    } catch (e) {
+      res.status(500).json({ error: 'Failed to fetch messages' });
+    }
+  });
+
   // Setup Vite middleware for development (after all API routes)
   if (process.env.NODE_ENV === 'development') {
     const { setupVite } = await import('./vite');

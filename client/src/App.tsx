@@ -137,6 +137,8 @@ import ReaderOnboarding from "@/pages/reader-onboarding";
 import WritingChallenges from "@/pages/writing-challenges";
 import WritingSprints from "@/pages/writing-sprints";
 import AuthorQA from "@/pages/author-qa";
+import CoReading from "@/pages/co-reading";
+import CoReadingSession from "@/pages/co-reading-session";
 import CollaborationHub from "@/pages/collaboration-hub";
 import CollaborationAnalytics from "@/pages/collaboration-analytics";
 import CollaborationRewards from "@/pages/collaboration-rewards";
@@ -389,6 +391,8 @@ function Router() {
         <Route path="/writing-challenges" component={WritingChallenges} />
         <Route path="/writing-sprints" component={WritingSprints} />
         <Route path="/author-qa" component={AuthorQA} />
+        <Route path="/co-reading/:sessionId" component={CoReadingSession} />
+        <Route path="/co-reading" component={CoReading} />
         <Route path="/collaboration-hub" component={CollaborationHub} />
         <Route path="/collaboration" component={CollaborationHub} />
         <Route path="/learning-center" component={LearningCenter} />

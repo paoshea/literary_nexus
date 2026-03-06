@@ -169,6 +169,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/community-forum", label: "Forum", description: "Community discussions" },
       { href: "/author-qa", label: "Author Q&A", description: "Live author Q&A sessions and AMAs" },
       { href: "/book-clubs", label: "Book Clubs", description: "Community reading groups" },
+      { href: "/co-reading", label: "Co-Reading", description: "Read together in a shared live session with chat" },
       { href: "/live-sessions", label: "Live Sessions", description: "Real-time events" },
       { href: "/collaboration-leaderboard", label: "Collaboration Leaderboard", description: "Top collaborators and rankings" },
       { href: "/collaboration-sessions", label: "Active Sessions", description: "View and join collaboration sessions" },

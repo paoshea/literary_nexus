@@ -489,6 +489,20 @@ export interface IStorage {
   getFollowing(userId: string, limit?: number): Promise<any[]>;
   getPublicProfile(userId: string, requesterId?: string): Promise<any | null>;
 
+  // Co-Reading Sessions
+  createCoReadingSession(session: { bookId: number; hostUserId: string; inviteCode: string; title?: string }): Promise<any>;
+  getCoReadingSession(sessionId: number): Promise<any | null>;
+  getCoReadingSessionByCode(inviteCode: string): Promise<any | null>;
+  getActiveCoReadingSessions(): Promise<any[]>;
+  getUserCoReadingSessions(userId: string): Promise<any[]>;
+  endCoReadingSession(sessionId: number): Promise<void>;
+  joinCoReadingSession(sessionId: number, userId: string): Promise<void>;
+  leaveCoReadingSession(sessionId: number, userId: string): Promise<void>;
+  updateCoReadingPosition(sessionId: number, userId: string, chapter: number): Promise<void>;
+  getCoReadingParticipants(sessionId: number): Promise<any[]>;
+  sendCoReadingMessage(sessionId: number, userId: string, message: string, messageType?: string): Promise<any>;
+  getCoReadingMessages(sessionId: number, limit?: number): Promise<any[]>;
+
   // Notification operations
   createNotification(notification: InsertNotification): Promise<Notification>;
   getUserNotifications(userId: string, limit?: number, offset?: number): Promise<Notification[]>;
@@ -13138,6 +13152,140 @@ export class DatabaseStorage implements IStorage {
       console.error('Error logging CV generation:', error);
       throw error;
     }
+  }
+
+  // ─── Co-Reading Sessions ────────────────────────────────────────────────────
+
+  async createCoReadingSession(session: { bookId: number; hostUserId: string; inviteCode: string; title?: string }): Promise<any> {
+    const result = await db.execute(sql`
+      INSERT INTO co_reading_sessions (book_id, host_user_id, invite_code, title)
+      VALUES (${session.bookId}, ${session.hostUserId}, ${session.inviteCode}, ${session.title || null})
+      RETURNING *
+    `);
+    const row = result.rows[0] as any;
+    // Auto-join host as participant
+    await this.joinCoReadingSession(row.id, session.hostUserId);
+    return row;
+  }
+
+  async getCoReadingSession(sessionId: number): Promise<any | null> {
+    const result = await db.execute(sql`
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+             u.first_name, u.last_name, u.profile_image_url as host_avatar,
+             (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
+      FROM co_reading_sessions s
+      JOIN books b ON b.id = s.book_id
+      JOIN users u ON u.id = s.host_user_id
+      WHERE s.id = ${sessionId}
+    `);
+    return (result.rows[0] as any) || null;
+  }
+
+  async getCoReadingSessionByCode(inviteCode: string): Promise<any | null> {
+    const result = await db.execute(sql`
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+             u.first_name, u.last_name, u.profile_image_url as host_avatar,
+             (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
+      FROM co_reading_sessions s
+      JOIN books b ON b.id = s.book_id
+      JOIN users u ON u.id = s.host_user_id
+      WHERE s.invite_code = ${inviteCode} AND s.is_active = true
+    `);
+    return (result.rows[0] as any) || null;
+  }
+
+  async getActiveCoReadingSessions(): Promise<any[]> {
+    const result = await db.execute(sql`
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+             u.first_name, u.last_name,
+             (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
+      FROM co_reading_sessions s
+      JOIN books b ON b.id = s.book_id
+      JOIN users u ON u.id = s.host_user_id
+      WHERE s.is_active = true
+      ORDER BY s.created_at DESC
+      LIMIT 20
+    `);
+    return result.rows as any[];
+  }
+
+  async getUserCoReadingSessions(userId: string): Promise<any[]> {
+    const result = await db.execute(sql`
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+             u.first_name, u.last_name,
+             (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
+      FROM co_reading_sessions s
+      JOIN books b ON b.id = s.book_id
+      JOIN users u ON u.id = s.host_user_id
+      JOIN co_reading_participants cp ON cp.session_id = s.id AND cp.user_id = ${userId}
+      WHERE s.is_active = true
+      ORDER BY s.created_at DESC
+    `);
+    return result.rows as any[];
+  }
+
+  async endCoReadingSession(sessionId: number): Promise<void> {
+    await db.execute(sql`UPDATE co_reading_sessions SET is_active = false WHERE id = ${sessionId}`);
+  }
+
+  async joinCoReadingSession(sessionId: number, userId: string): Promise<void> {
+    await db.execute(sql`
+      INSERT INTO co_reading_participants (session_id, user_id)
+      VALUES (${sessionId}, ${userId})
+      ON CONFLICT (session_id, user_id) DO UPDATE SET last_seen_at = NOW()
+    `);
+    await db.execute(sql`
+      INSERT INTO co_reading_messages (session_id, user_id, message, message_type)
+      VALUES (${sessionId}, ${userId}, 'joined the session', 'system')
+    `);
+  }
+
+  async leaveCoReadingSession(sessionId: number, userId: string): Promise<void> {
+    await db.execute(sql`DELETE FROM co_reading_participants WHERE session_id = ${sessionId} AND user_id = ${userId}`);
+    await db.execute(sql`
+      INSERT INTO co_reading_messages (session_id, user_id, message, message_type)
+      VALUES (${sessionId}, ${userId}, 'left the session', 'system')
+    `);
+  }
+
+  async updateCoReadingPosition(sessionId: number, userId: string, chapter: number): Promise<void> {
+    await db.execute(sql`
+      UPDATE co_reading_participants SET current_chapter = ${chapter}, last_seen_at = NOW()
+      WHERE session_id = ${sessionId} AND user_id = ${userId}
+    `);
+  }
+
+  async getCoReadingParticipants(sessionId: number): Promise<any[]> {
+    const result = await db.execute(sql`
+      SELECT p.*, u.first_name, u.last_name, u.profile_image_url as avatar,
+             u.email
+      FROM co_reading_participants p
+      JOIN users u ON u.id = p.user_id
+      WHERE p.session_id = ${sessionId}
+      ORDER BY p.joined_at ASC
+    `);
+    return result.rows as any[];
+  }
+
+  async sendCoReadingMessage(sessionId: number, userId: string, message: string, messageType = 'chat'): Promise<any> {
+    const result = await db.execute(sql`
+      INSERT INTO co_reading_messages (session_id, user_id, message, message_type)
+      VALUES (${sessionId}, ${userId}, ${message}, ${messageType})
+      RETURNING *
+    `);
+    return result.rows[0] as any;
+  }
+
+  async getCoReadingMessages(sessionId: number, limit = 50): Promise<any[]> {
+    const result = await db.execute(sql`
+      SELECT m.*, u.first_name, u.last_name, u.profile_image_url as avatar, u.email
+      FROM co_reading_messages m
+      JOIN users u ON u.id = m.user_id
+      WHERE m.session_id = ${sessionId}
+      ORDER BY m.created_at ASC
+      LIMIT ${limit}
+    `);
+    return result.rows as any[];
   }
 
 }
