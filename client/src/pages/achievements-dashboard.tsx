@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import confetti from 'canvas-confetti';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -26,9 +25,11 @@ import {
   Quote,
   PenTool,
   Heart,
-  Lightbulb
+  Lightbulb,
+  Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { AchievementCelebration, type CelebrationEvent, type Achievement as CelebrationAchievement } from '@/components/achievement-celebrations';
 
 interface Achievement {
   id: string;
@@ -92,9 +93,25 @@ const categoryColors: Record<Achievement['category'], string> = {
   community: 'bg-pink-100 text-pink-800'
 };
 
+const BADGE_ICONS: Record<string, string> = {
+  Trophy: '🏆', Star: '⭐', Crown: '👑', Award: '🎖️', Zap: '⚡',
+  BookOpen: '📖', Target: '🎯', Calendar: '📅', TrendingUp: '📈',
+  CheckCircle: '✅', Brain: '🧠', Heart: '❤️', Lightbulb: '💡',
+  PenTool: '✍️', Quote: '💬', Grid: '🗂️', Layers: '🗄️',
+  Tag: '🏷️', Type: '🔤',
+};
+
+function toAchievementForCelebration(ua: UserAchievement): CelebrationAchievement {
+  return {
+    ...ua.achievement,
+    badgeIcon: BADGE_ICONS[ua.achievement.iconName] || '🏆',
+    badgeColor: undefined,
+  };
+}
+
 export default function AchievementsDashboard() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [celebrationAchievement, setCelebrationAchievement] = useState<UserAchievement | null>(null);
+  const [celebrationEvent, setCelebrationEvent] = useState<CelebrationEvent | null>(null);
 
   const { data: userAchievements = [], isLoading: loadingAchievements } = useQuery<UserAchievement[]>({
     queryKey: ['/api/achievements/user'],
@@ -111,47 +128,22 @@ export default function AchievementsDashboard() {
     enabled: false
   });
 
-  const fireConfetti = () => {
-    const duration = 3000;
-    const end = Date.now() + duration;
-    const colors = ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'];
-    (function frame() {
-      confetti({
-        particleCount: 3,
-        angle: 60,
-        spread: 55,
-        origin: { x: 0 },
-        colors,
-      });
-      confetti({
-        particleCount: 3,
-        angle: 120,
-        spread: 55,
-        origin: { x: 1 },
-        colors,
-      });
-      if (Date.now() < end) requestAnimationFrame(frame);
-    })();
-  };
-
   const handleCheckAchievements = async () => {
     const result = await checkAchievements();
     const newOnes = result.data?.newAchievements ?? [];
     if (newOnes.length > 0) {
-      setCelebrationAchievement(newOnes[0]);
-      fireConfetti();
+      setCelebrationEvent({
+        type: 'achievement_unlock',
+        achievement: toAchievementForCelebration(newOnes[0]),
+      });
     }
   };
 
-  const handleShareAchievement = (ua: UserAchievement) => {
-    const text = `I just unlocked the "${ua.achievement.name}" achievement on BookBridge! ${ua.achievement.description} (+${ua.achievement.pointsValue} pts)`;
-    if (navigator.share) {
-      navigator.share({ title: 'BookBridge Achievement', text }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(text).then(() => {
-        alert('Achievement copied to clipboard!');
-      });
-    }
+  const handleCelebrate = (ua: UserAchievement) => {
+    setCelebrationEvent({
+      type: 'achievement_unlock',
+      achievement: toAchievementForCelebration(ua),
+    });
   };
 
   const filteredAchievements = userAchievements.filter((ua: UserAchievement) => 
@@ -164,7 +156,7 @@ export default function AchievementsDashboard() {
 
   const AchievementCard = ({ userAchievement, showProgress = false }: { userAchievement: UserAchievement; showProgress?: boolean }) => {
     const { achievement, isCompleted, progress, progressRequired, progressPercentage } = userAchievement;
-    const IconComponent = iconMap[achievement.iconName as keyof typeof iconMap] || Trophy;
+    const emoji = BADGE_ICONS[achievement.iconName] || '🏆';
 
     return (
       <motion.div
@@ -172,15 +164,15 @@ export default function AchievementsDashboard() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.3 }}
       >
-        <Card className={`transition-all duration-200 hover:shadow-md ${isCompleted ? 'ring-2 ring-green-200 bg-green-50' : 'hover:shadow-lg'}`}>
+        <Card className={`transition-all duration-200 hover:shadow-md ${isCompleted ? 'ring-2 ring-green-200 bg-green-50 dark:bg-green-950/20 dark:ring-green-800' : 'hover:shadow-lg'}`}>
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-start gap-2 sm:gap-3">
-              <div className={`p-1.5 sm:p-2 rounded-full flex-shrink-0 ${isCompleted ? 'bg-green-100' : 'bg-gray-100'}`}>
-                <IconComponent className={`h-4 w-4 sm:h-5 sm:w-5 ${isCompleted ? 'text-green-600' : 'text-gray-600'}`} />
+              <div className={`text-2xl flex-shrink-0 leading-none pt-0.5`}>
+                {emoji}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-start gap-1 sm:gap-2 mb-1 flex-wrap">
-                  <h3 className={`font-semibold text-sm sm:text-base leading-tight ${isCompleted ? 'text-green-900' : 'text-gray-900'} flex-1 min-w-0`}>
+                  <h3 className={`font-semibold text-sm sm:text-base leading-tight ${isCompleted ? 'text-green-900 dark:text-green-300' : ''} flex-1 min-w-0`}>
                     {achievement.name}
                   </h3>
                   <div className="flex items-center gap-1 flex-shrink-0">
@@ -190,18 +182,31 @@ export default function AchievementsDashboard() {
                     {isCompleted && <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />}
                   </div>
                 </div>
-                <p className="text-xs sm:text-sm text-gray-600 mb-2 leading-tight">{achievement.description}</p>
+                <p className="text-xs sm:text-sm text-muted-foreground mb-2 leading-tight">{achievement.description}</p>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <Badge className={`text-xs ${categoryColors[achievement.category]}`}>
-                    {achievement.category}
-                  </Badge>
-                  <span className="text-xs font-medium text-blue-600">
-                    {achievement.pointsValue} pts
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <Badge className={`text-xs ${categoryColors[achievement.category]}`}>
+                      {achievement.category}
+                    </Badge>
+                    <span className="text-xs font-medium text-blue-600">
+                      +{achievement.pointsValue} pts
+                    </span>
+                  </div>
+                  {isCompleted && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-6 px-2 text-xs text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50"
+                      onClick={() => handleCelebrate(userAchievement)}
+                    >
+                      <Sparkles className="h-3 w-3 mr-1" />
+                      Celebrate
+                    </Button>
+                  )}
                 </div>
                 {showProgress && !isCompleted && (
                   <div className="mt-2 sm:mt-3">
-                    <div className="flex justify-between text-xs text-gray-600 mb-1">
+                    <div className="flex justify-between text-xs text-muted-foreground mb-1">
                       <span>Progress: {progress}/{progressRequired}</span>
                       <span>{progressPercentage.toFixed(0)}%</span>
                     </div>
@@ -386,63 +391,10 @@ export default function AchievementsDashboard() {
         </Card>
       )}
 
-      {/* Achievement Celebration Modal */}
-      <AnimatePresence>
-        {celebrationAchievement && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-3 sm:p-4 z-50"
-            onClick={() => setCelebrationAchievement(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.5, opacity: 0 }}
-              className="bg-white rounded-lg p-4 sm:p-6 max-w-sm sm:max-w-md w-full text-center mx-3"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mb-4 sm:mb-6">
-                <div className="relative inline-block mb-3">
-                  <Trophy className="h-14 w-14 sm:h-20 sm:w-20 text-yellow-500 mx-auto" />
-                  <span className="absolute -top-1 -right-1 text-2xl">✨</span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-1">Achievement Unlocked!</h2>
-                <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-2 leading-tight">
-                  {celebrationAchievement.achievement.name}
-                </h3>
-                <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4 leading-relaxed">
-                  {celebrationAchievement.achievement.description}
-                </p>
-                <div className="flex items-center justify-center gap-3 mb-3">
-                  <Badge className={`text-xs sm:text-sm ${tierColors[celebrationAchievement.achievement.tier]}`}>
-                    {celebrationAchievement.achievement.tier.charAt(0).toUpperCase() + celebrationAchievement.achievement.tier.slice(1)}
-                  </Badge>
-                  <span className="text-base sm:text-lg font-bold text-blue-600">
-                    +{celebrationAchievement.achievement.pointsValue} pts
-                  </span>
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <Button 
-                  variant="outline"
-                  onClick={() => handleShareAchievement(celebrationAchievement)}
-                  className="flex-1 h-11 text-sm sm:text-base"
-                >
-                  Share
-                </Button>
-                <Button 
-                  onClick={() => setCelebrationAchievement(null)} 
-                  className="flex-1 h-11 text-sm sm:text-base"
-                >
-                  Continue
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AchievementCelebration
+        event={celebrationEvent}
+        onComplete={() => setCelebrationEvent(null)}
+      />
     </div>
   );
 }

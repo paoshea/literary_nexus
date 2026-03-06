@@ -531,13 +531,11 @@ export class AchievementService {
         .from(books)
         .where(eq(books.author, sql`${userId}::text`));
 
-      // Get forum participation stats
-      const forumStats = await db
-        .select({
-          forumPostsCount: count(forumPosts.id)
-        })
-        .from(forumPosts)
-        .where(eq(forumPosts.authorId, sql`${userId}::text`));
+      // Get forum participation stats (use raw SQL — DB has user_id not author_id)
+      const forumStatsRaw = await db.execute(
+        sql`SELECT COUNT(*) AS forum_posts_count FROM forum_posts WHERE user_id = ${userId}`
+      );
+      const forumStats = [{ forumPostsCount: Number((forumStatsRaw.rows[0] as any)?.forum_posts_count) || 0 }];
 
       // Get tagging system statistics
       const tagStats = await this.calculateTaggingStats(userId);
