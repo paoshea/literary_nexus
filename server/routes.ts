@@ -7771,12 +7771,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const clubId = parseInt(req.params.id);
       const { upcoming } = req.query;
-      
-      const events = await storage.getBookClubEvents(clubId, upcoming === 'true');
+      const userId = req.user?.id;
+      const events = await storage.getBookClubEvents(clubId, upcoming === 'true', userId);
       res.json(events);
     } catch (error) {
       console.error('Error fetching events:', error);
       res.status(500).json({ error: 'Failed to fetch events' });
+    }
+  });
+
+  // GET /api/book-clubs/events/:eventId/attendees — who's attending an event
+  app.get('/api/book-clubs/events/:eventId/attendees', isAuthenticated, async (req: any, res) => {
+    try {
+      const eventId = parseInt(req.params.eventId);
+      const attendees = await storage.getEventAttendees(eventId);
+      res.json(attendees);
+    } catch (error) {
+      console.error('Error fetching event attendees:', error);
+      res.status(500).json({ error: 'Failed to fetch attendees' });
     }
   });
 

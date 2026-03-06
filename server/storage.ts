@@ -11076,10 +11076,14 @@ export class DatabaseStorage implements IStorage {
     return newEvent;
   }
 
-  async getBookClubEvents(clubId: number, upcoming?: boolean): Promise<any[]> {
+  async getBookClubEvents(clubId: number, upcoming?: boolean, currentUserId?: string): Promise<any[]> {
     const { bookClubEvents, bookClubEventAttendees } = await import("../shared/schema");
-    
-    let query = db.select({
+
+    const whereClause = upcoming
+      ? and(eq(bookClubEvents.clubId, clubId), gte(bookClubEvents.scheduledAt, new Date()))
+      : eq(bookClubEvents.clubId, clubId);
+
+    const rows = await db.select({
       id: bookClubEvents.id,
       clubId: bookClubEvents.clubId,
       creatorId: bookClubEvents.creatorId,
@@ -11093,24 +11097,57 @@ export class DatabaseStorage implements IStorage {
       status: bookClubEvents.status,
       createdAt: bookClubEvents.createdAt,
       updatedAt: bookClubEvents.updatedAt,
-      attendeeCount: sql<number>`count(${bookClubEventAttendees.id})`,
-      creator: {
-        id: users.id,
-        firstName: users.firstName,
-        lastName: users.lastName
-      }
+      attendeeCount: sql<number>`count(${bookClubEventAttendees.id}) FILTER (WHERE ${bookClubEventAttendees.rsvpStatus} IN ('attending','maybe'))`,
+      creatorFirstName: users.firstName,
+      creatorLastName: users.lastName,
     })
     .from(bookClubEvents)
     .leftJoin(bookClubEventAttendees, eq(bookClubEvents.id, bookClubEventAttendees.eventId))
     .innerJoin(users, eq(bookClubEvents.creatorId, users.id))
-    .where(eq(bookClubEvents.clubId, clubId))
-    .groupBy(bookClubEvents.id, users.id);
+    .where(whereClause)
+    .groupBy(bookClubEvents.id, users.id)
+    .orderBy(asc(bookClubEvents.scheduledAt));
 
-    if (upcoming) {
-      query = query.where(and(eq(bookClubEvents.clubId, clubId), gte(bookClubEvents.scheduledAt, new Date())));
-    }
+    if (!currentUserId) return rows.map(r => ({ ...r, userRsvpStatus: null }));
 
-    return await query.orderBy(asc(bookClubEvents.scheduledAt));
+    // Fetch current user's RSVP status for each event
+    const eventIds = rows.map(r => r.id);
+    if (eventIds.length === 0) return [];
+    const { bookClubEventAttendees: bcea } = await import("../shared/schema");
+    const rsvps = await db.select({
+      eventId: bcea.eventId,
+      rsvpStatus: bcea.rsvpStatus,
+    })
+    .from(bcea)
+    .where(and(eq(bcea.userId, currentUserId!), inArray(bcea.eventId, eventIds)));
+    const rsvpMap = new Map(rsvps.map(r => [r.eventId, r.rsvpStatus]));
+
+    return rows.map(r => ({
+      ...r,
+      attendeeCount: Number(r.attendeeCount) || 0,
+      userRsvpStatus: rsvpMap.get(r.id) || null,
+    }));
+  }
+
+  async getEventAttendees(eventId: number): Promise<Array<{ userId: string; name: string; avatarInitials: string; profileImageUrl: string | null; rsvpStatus: string }>> {
+    const result = await db.execute(sql`
+      SELECT
+        a.user_id,
+        a.rsvp_status,
+        COALESCE(u.first_name || ' ' || u.last_name, split_part(u.email,'@',1), 'Member') AS full_name,
+        u.profile_image_url
+      FROM book_club_event_attendees a
+      INNER JOIN users u ON a.user_id = u.id
+      WHERE a.event_id = ${eventId} AND a.rsvp_status IN ('attending','maybe')
+      ORDER BY a.created_at ASC
+    `);
+    return (result.rows as any[]).map(r => ({
+      userId: r.user_id,
+      name: r.full_name,
+      avatarInitials: (r.full_name as string).split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase(),
+      profileImageUrl: r.profile_image_url || null,
+      rsvpStatus: r.rsvp_status,
+    }));
   }
 
   async updateEventRSVP(eventId: number, userId: string, status: string): Promise<any> {
