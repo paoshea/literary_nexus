@@ -113,22 +113,6 @@ app.use((req, res, next) => {
       });
     });
 
-    // Apply immediate database performance improvements
-    try {
-      console.log('🚀 Applying database performance optimizations...');
-      const { applyPerformanceIndexes } = await import('./performance-indexes');
-      
-      // Apply performance indexes
-      const indexResults = await applyPerformanceIndexes();
-      console.log(`✅ Database optimization complete: ${indexResults.applied} indexes applied`);
-      
-      // Note: Database health API is now set up inside routes.ts before Vite middleware
-      
-    } catch (error) {
-      console.warn('Database optimization warning:', error);
-      // Don't fail server startup for optimization issues
-    }
-
     console.log('📦 Setting up static file serving...');
     
     // Note: Vite is now set up inside routes.ts after all API routes
@@ -198,6 +182,13 @@ app.use((req, res, next) => {
         console.log(`   ✓ Process ID: ${process.pid}`);
         console.log(`   ✓ Uptime: ${process.uptime()}s`);
       }
+
+      // Apply DB performance indexes AFTER port is bound so they never delay startup
+      import('./performance-indexes').then(({ applyPerformanceIndexes }) => {
+        applyPerformanceIndexes()
+          .then(r => console.log(`✅ DB indexes: ${r.applied} applied, ${r.skipped ?? 0} already existed`))
+          .catch(e => console.warn('DB index optimisation warning:', e));
+      }).catch(() => {});
     });
     
     // Enhanced listen call with better error handling
