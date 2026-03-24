@@ -24954,6 +24954,9 @@ This AI-generated continuation demonstrates understanding of your context and pr
       if (!pdfPath) return res.status(404).json({ message: 'PDF not found or expired' });
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', 'inline; filename="cv.pdf"');
+      // Override the global X-Frame-Options: DENY so the PDF iframe can load within
+      // the same origin. External sites still cannot embed this response.
+      res.setHeader('X-Frame-Options', 'SAMEORIGIN');
       res.sendFile(pdfPath);
     } catch (error) {
       res.status(500).json({ message: 'Failed to serve PDF' });
