@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest, queryClient } from '@/lib/queryClient';
-import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown, Wand2, Code2, Building2, RefreshCw, Copy, CheckCheck } from 'lucide-react';
+import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown, Wand2, Code2, Building2, RefreshCw, Copy, CheckCheck, CheckCircle2, AlertTriangle, Zap, Upload } from 'lucide-react';
 
 interface CVTemplate {
   id: number;
@@ -345,9 +345,9 @@ function warnLabel(ev: WarnEvent): string {
 }
 
 const FIT_STATUS_CONFIG = {
-  fit:         { label: 'Fits cleanly',  cls: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',  dot: 'bg-green-500' },
-  compressed:  { label: 'Compressed',   cls: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300',  dot: 'bg-amber-500' },
-  best_effort: { label: 'Best effort',  cls: 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300', dot: 'bg-orange-500' },
+  fit:         { label: 'Fits cleanly',  tooltip: 'No content was removed — everything fits on one page.',              cls: 'bg-green-100  dark:bg-green-900/40  text-green-700  dark:text-green-300',  iconEl: CheckCircle2, iconCls: 'text-green-500' },
+  compressed:  { label: 'Compressed',   tooltip: 'Minor content was reordered or condensed to fit one page.',           cls: 'bg-amber-100  dark:bg-amber-900/40  text-amber-700  dark:text-amber-300',  iconEl: Zap,          iconCls: 'text-amber-500' },
+  best_effort: { label: 'Best effort',  tooltip: 'Some content was trimmed to fit one page. Try multi-page for full CV.',cls: 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300', iconEl: AlertTriangle, iconCls: 'text-orange-500' },
 } as const;
 
 export default function CVBuilder() {
@@ -386,6 +386,11 @@ export default function CVBuilder() {
   const [warnEvents,   setWarnEvents]   = useState<Array<{ type: string; field: string; count?: number; detail?: string }>>([]);
   const [fitStatus,    setFitStatus]    = useState<'fit' | 'compressed' | 'best_effort' | null>(null);
   const [showEditPanel, setShowEditPanel] = useState(false);
+
+  // Animated compile stage for loading UI: 0=parsing, 1=templating, 2=compiling PDF
+  const [compileStage, setCompileStage] = useState<0 | 1 | 2>(0);
+  // Drag-over state for the paste zone lift effect
+  const [dragOver, setDragOver] = useState(false);
 
   const { data: templates = [], isLoading: templatesLoading } = useQuery<CVTemplate[]>({
     queryKey: ['/api/cv/templates/tier'],
@@ -508,6 +513,16 @@ export default function CVBuilder() {
 
   // Guard against overlapping compile requests — both generate and recompile checked together
   const anyCompilePending = convertToLatexMutation.isPending || recompileMutation.isPending;
+
+  // Animate through compile stages while a compile is in flight
+  // Must be declared AFTER anyCompilePending and the mutation hooks it depends on
+  useEffect(() => {
+    if (!anyCompilePending) { setCompileStage(0); return; }
+    setCompileStage(recompileMutation.isPending ? 1 : 0);
+    const t1 = setTimeout(() => setCompileStage(1), recompileMutation.isPending ? 1500 : 3500);
+    const t2 = setTimeout(() => setCompileStage(2), recompileMutation.isPending ? 4000 : 9000);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [anyCompilePending, recompileMutation.isPending]);
 
   const handleConvertToLatex = () => {
     if (anyCompilePending) return;  // race guard: block if any compile is already in flight
@@ -1188,26 +1203,44 @@ export default function CVBuilder() {
               </CardContent>
             </Card>
 
+            {/* Pipeline flow hint */}
+            <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400 dark:text-gray-600 select-none py-1">
+              <span className="flex items-center gap-1 font-medium text-gray-500 dark:text-gray-400"><Upload className="w-3 h-3" />Paste</span>
+              <span>→</span>
+              <span className="flex items-center gap-1"><Sparkles className="w-3 h-3 text-amber-400" />AI Structures</span>
+              <span>→</span>
+              <span className="flex items-center gap-1"><FileText className="w-3 h-3 text-blue-400" />PDF Output</span>
+            </div>
+
             {/* Main split layout — expands to 3-column when output is ready */}
             <div className={`grid gap-4 ${latexOutput && !anyCompilePending ? 'grid-cols-1 xl:grid-cols-3' : 'grid-cols-1 xl:grid-cols-2'}`} style={{ minHeight: '640px' }}>
 
               {/* LEFT: Paste zone */}
-              <Card className="flex flex-col">
+              <Card className={`flex flex-col transition-shadow duration-200 ${dragOver ? 'shadow-lg ring-2 ring-amber-400/60' : ''}`}>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base flex items-center gap-2">
                     <FileText className="w-4 h-4 text-amber-600" />
                     Freestyle Paste Zone
                   </CardTitle>
-                  <CardDescription>
-                    Paste any format — plain text, bullet points, old CV, LinkedIn bio, rough notes. The AI normalises and structures it.
+                  <CardDescription className="flex items-center gap-1.5">
+                    <Upload className="w-3 h-3 shrink-0" />
+                    Paste LinkedIn, old CV, plain notes — any format. AI structures it.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex-1 flex flex-col gap-3">
                   <Textarea
                     value={rawPasteText}
                     onChange={(e) => setRawPasteText(e.target.value)}
+                    onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragOver(false);
+                      const text = e.dataTransfer.getData('text/plain');
+                      if (text) setRawPasteText(p => p ? `${p}\n${text}` : text);
+                    }}
                     placeholder={`Examples of what you can paste:\n\nAidan O'Shea · Dublin · aidan@email.com\nhttps://linkedin.com/in/aidanoshea1\n\nMSc Finance, UCD 2025–2026\nBSc Business & Finance, Univ. of Navarra 2021–2025, GPA 7.7/10\n\nUCD Student Managed Fund – Asst Manager, 2025–Present\n  Led equity research (DCF, comps) across Communications Services\n  Mentor analysts, deliver sector pitches\n\nIgniteXL VC Externship 2024 – evaluated 30+ startups\n\nSkills: Excel, Bloomberg, Power BI, R\nCerts: CFA Level I Candidate, BMC`}
-                    className="flex-1 min-h-[340px] font-mono text-sm resize-none"
+                    className={`flex-1 min-h-[340px] font-mono text-sm resize-none transition-colors ${dragOver ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-400' : ''}`}
                     data-testid="textarea-raw-paste"
                   />
                   <div className="flex items-center justify-between flex-wrap gap-2">
@@ -1242,82 +1275,87 @@ export default function CVBuilder() {
                 </CardContent>
               </Card>
 
-              {/* RIGHT: Output panel — splits into LaTeX | PDF side-by-side on xl */}
-              <div className={`flex flex-col border rounded-xl overflow-hidden dark:border-gray-700 bg-white dark:bg-gray-900 ${latexOutput && !anyCompilePending ? 'xl:col-span-2' : ''}`}>
+              {/* RIGHT: Output panel — the workspace centrepiece */}
+              <div className={`flex flex-col rounded-xl overflow-hidden bg-white dark:bg-gray-900 shadow-xl ring-1 ring-gray-200 dark:ring-gray-700 ${latexOutput && !anyCompilePending ? 'xl:col-span-2' : ''}`}>
 
-                {/* Panel header: label / fit badge / action buttons */}
-                <div className="flex items-center justify-between px-3 py-2 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex-wrap gap-2">
+                {/* Command bar — left: status cluster · right: action toolbar */}
+                <div className="flex items-center justify-between px-3 py-2 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800 gap-2 flex-wrap">
 
-                  {/* Mobile-only tab toggle (hidden on xl where both panes are always visible) */}
-                  {latexOutput && !anyCompilePending ? (
-                    <div className="flex gap-1 xl:hidden">
-                      <button
-                        onClick={() => setStudioView('pdf')}
-                        className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'pdf' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
-                      >
-                        <Eye className="w-3 h-3 inline mr-1" />PDF
-                      </button>
-                      <button
-                        onClick={() => setStudioView('code')}
-                        className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'code' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
-                      >
-                        <Code2 className="w-3 h-3 inline mr-1" />LaTeX
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                      <FileText className="w-3.5 h-3.5" />Output
-                    </span>
-                  )}
+                  {/* ── LEFT: view toggle / status / provenance ── */}
+                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
 
-                  {/* Desktop label (hidden on mobile) */}
-                  {latexOutput && !anyCompilePending && (
-                    <span className="hidden xl:flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">
-                      <Code2 className="w-3.5 h-3.5" />LaTeX
-                      <span className="mx-1 text-gray-300 dark:text-gray-600">|</span>
-                      <Eye className="w-3.5 h-3.5" />PDF
-                    </span>
-                  )}
+                    {/* Mobile tab toggle (xl:hidden) */}
+                    {latexOutput && !anyCompilePending && (
+                      <div className="flex gap-0.5 xl:hidden rounded-md border dark:border-gray-700 overflow-hidden">
+                        <button
+                          onClick={() => setStudioView('pdf')}
+                          className={`px-2.5 py-1 text-xs font-medium transition-colors ${studioView === 'pdf' ? 'bg-amber-600 text-white' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
+                        ><Eye className="w-3 h-3 inline mr-1" />PDF</button>
+                        <button
+                          onClick={() => setStudioView('code')}
+                          className={`px-2.5 py-1 text-xs font-medium transition-colors ${studioView === 'code' ? 'bg-amber-600 text-white' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
+                        ><Code2 className="w-3 h-3 inline mr-1" />LaTeX</button>
+                      </div>
+                    )}
 
-                  {/* Fit status badge */}
-                  {fitStatus && (() => {
-                    const cfg = FIT_STATUS_CONFIG[fitStatus];
-                    return (
-                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${cfg.cls}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                        {cfg.label}
+                    {/* Desktop "LaTeX | PDF" label (hidden on mobile) */}
+                    {latexOutput && !anyCompilePending && (
+                      <span className="hidden xl:flex items-center gap-1.5 text-xs font-medium text-gray-400 dark:text-gray-500">
+                        <Code2 className="w-3.5 h-3.5" />LaTeX
+                        <span className="text-gray-300 dark:text-gray-700">·</span>
+                        <Eye className="w-3.5 h-3.5" />PDF
                       </span>
-                    );
-                  })()}
+                    )}
 
-                  {/* Provenance label — shows where the current output came from */}
-                  {genSource && !anyCompilePending && (
-                    <span className="text-[10px] text-gray-400 dark:text-gray-500 italic hidden sm:inline">
-                      {genSource === 'extracted' ? 'From extracted content' : 'Recompiled from review'}
-                    </span>
-                  )}
+                    {/* No-output label */}
+                    {!latexOutput && !anyCompilePending && (
+                      <span className="text-xs font-medium text-gray-400 dark:text-gray-500 flex items-center gap-1">
+                        <FileText className="w-3.5 h-3.5" />Output
+                      </span>
+                    )}
 
-                  {/* Action buttons */}
-                  {latexOutput && (
-                    <div className="flex gap-1 flex-wrap">
-                      <Button variant="ghost" size="sm" onClick={handleCopyLatex} className="h-7 px-2 text-xs">
-                        {copied ? <CheckCheck className="w-3 h-3 mr-1 text-green-500" /> : <Copy className="w-3 h-3 mr-1" />}
+                    {/* Fit status badge — icon + label + tooltip */}
+                    {fitStatus && !anyCompilePending && (() => {
+                      const cfg = FIT_STATUS_CONFIG[fitStatus];
+                      const Icon = cfg.iconEl;
+                      return (
+                        <span
+                          title={cfg.tooltip}
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold cursor-default select-none ${cfg.cls}`}
+                        >
+                          <Icon className={`w-3 h-3 ${cfg.iconCls}`} />
+                          {cfg.label}
+                        </span>
+                      );
+                    })()}
+
+                    {/* Provenance label */}
+                    {genSource && !anyCompilePending && (
+                      <span className="text-[10px] text-gray-400 dark:text-gray-500 italic hidden sm:inline">
+                        {genSource === 'extracted' ? 'From extracted content' : 'Recompiled from review'}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* ── RIGHT: action toolbar pill group ── */}
+                  {latexOutput && !anyCompilePending && (
+                    <div className="flex items-center rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm overflow-hidden divide-x dark:divide-gray-700 shrink-0">
+                      <button onClick={handleCopyLatex} title="Copy LaTeX" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                        {copied ? <CheckCheck className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
                         {copied ? 'Copied!' : 'Copy'}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={handleOpenInOverleaf} className="h-7 px-2 text-xs text-green-700 dark:text-green-400">
-                        <Eye className="w-3 h-3 mr-1" />Overleaf
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={handleDownloadZip} className="h-7 px-2 text-xs text-violet-600 dark:text-violet-400">
-                        <Download className="w-3 h-3 mr-1" />ZIP
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={handleDownloadTex} className="h-7 px-2 text-xs text-orange-600 dark:text-orange-400" title="Download raw LaTeX source (.tex)">
-                        <Code2 className="w-3 h-3 mr-1" />.tex
-                      </Button>
+                      </button>
+                      <button onClick={handleDownloadTex} title="Download .tex source" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30 transition-colors">
+                        <Code2 className="w-3 h-3" />.tex
+                      </button>
+                      <button onClick={handleDownloadZip} title="Download Overleaf-compatible ZIP" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30 transition-colors">
+                        <Download className="w-3 h-3" />ZIP
+                      </button>
+                      <button onClick={handleOpenInOverleaf} title="Open directly in Overleaf" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-950/30 transition-colors">
+                        <Eye className="w-3 h-3" />Overleaf
+                      </button>
                       {pdfId && (
-                        <a href={`/api/cv/preview-pdf/${pdfId}`} download="cv.pdf">
-                          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-blue-600 dark:text-blue-400">
-                            <Download className="w-3 h-3 mr-1" />PDF
-                          </Button>
+                        <a href={`/api/cv/preview-pdf/${pdfId}`} download="cv.pdf" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors">
+                          <Download className="w-3 h-3" />PDF
                         </a>
                       )}
                     </div>
@@ -1338,20 +1376,53 @@ export default function CVBuilder() {
                     </div>
                   )}
 
-                  {/* Loading state */}
-                  {anyCompilePending && (
-                    <div className="flex flex-col items-center justify-center h-full min-h-[560px] text-center p-8">
-                      <div className="w-20 h-20 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4 animate-pulse">
-                        <Wand2 className="w-10 h-10 text-amber-500" />
+                  {/* Loading state — animated 3-step progress */}
+                  {anyCompilePending && (() => {
+                    const isRecompile = recompileMutation.isPending;
+                    const stages = [
+                      { icon: Sparkles, label: 'Parsing & rewriting content', desc: 'AI extracts your data and applies industry phrasing' },
+                      { icon: Code2,    label: 'Filling LaTeX template',        desc: 'Deedy-style layout with page budget enforcement'   },
+                      { icon: FileText, label: 'Compiling PDF',                 desc: 'pdflatex building your final document'             },
+                    ];
+                    return (
+                      <div className="flex flex-col items-center justify-center h-full min-h-[560px] p-8">
+                        <div className="w-16 h-16 rounded-2xl bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center mb-6 shadow-inner">
+                          <Wand2 className="w-8 h-8 text-amber-500 animate-pulse" />
+                        </div>
+                        <p className="font-semibold text-gray-800 dark:text-gray-200 mb-6 text-base">
+                          {isRecompile ? 'Recompiling your CV…' : 'Generating your CV…'}
+                        </p>
+                        <div className="w-full max-w-xs space-y-3">
+                          {stages.map((s, i) => {
+                            const Icon = s.icon;
+                            const isActive  = compileStage === i;
+                            const isDone    = compileStage > i;
+                            const isSkipped = isRecompile && i === 0;
+                            if (isSkipped) return null;
+                            return (
+                              <div key={i} className={`flex items-start gap-3 rounded-xl px-3 py-2.5 transition-all duration-500 ${
+                                isActive  ? 'bg-amber-50 dark:bg-amber-950/40 shadow-sm' :
+                                isDone    ? 'opacity-50' : 'opacity-30'
+                              }`}>
+                                <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                                  isActive ? 'bg-amber-500 text-white' :
+                                  isDone   ? 'bg-green-500 text-white' : 'bg-gray-200 dark:bg-gray-700'
+                                }`}>
+                                  {isDone
+                                    ? <CheckCircle2 className="w-4 h-4" />
+                                    : <Icon className={`w-3.5 h-3.5 ${isActive ? 'animate-spin' : ''}`} />}
+                                </div>
+                                <div>
+                                  <p className={`text-sm font-medium ${isActive ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>{s.label}</p>
+                                  <p className="text-xs text-gray-400 dark:text-gray-500">{s.desc}</p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
-                      <p className="font-semibold text-gray-700 dark:text-gray-300 mb-2">Generating your CV…</p>
-                      <div className="text-sm text-gray-400 space-y-1">
-                        <p>① Extracting & rewriting structured data</p>
-                        <p>② Filling controlled Deedy template</p>
-                        <p>③ Compiling PDF with pdflatex</p>
-                      </div>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {/* Split-screen: LaTeX (left) | PDF (right) on desktop; stacked on mobile */}
                   {latexOutput && !anyCompilePending && (
@@ -1359,40 +1430,46 @@ export default function CVBuilder() {
 
                       {/* LaTeX pane — full width on mobile (hidden if PDF tab active); 40% on xl */}
                       <div className={`${studioView === 'pdf' ? 'hidden xl:flex' : 'flex'} flex-col xl:w-2/5 border-b xl:border-b-0 xl:border-r dark:border-gray-700`}>
-                        <div className="flex items-center px-2 py-1 bg-gray-950 border-b border-gray-800 shrink-0">
-                          <span className="text-[10px] font-mono text-gray-500 uppercase tracking-widest">LaTeX Source</span>
+                        <div className="flex items-center justify-between px-3 py-1.5 bg-gray-950 border-b border-gray-800 shrink-0">
+                          <span className="text-[10px] font-mono text-gray-400 uppercase tracking-widest">LaTeX Source</span>
+                          <span className="text-[10px] font-mono text-gray-600 italic">editable</span>
                         </div>
                         <Textarea
                           value={latexOutput}
                           onChange={(e) => setLatexOutput(e.target.value)}
-                          className="flex-1 min-h-[520px] font-mono text-xs rounded-none border-0 resize-none bg-gray-950 text-green-300 focus-visible:ring-0"
+                          className="flex-1 min-h-[520px] font-mono text-xs rounded-none border-0 resize-none bg-gray-950 text-green-300 focus-visible:ring-0 leading-relaxed"
                           spellCheck={false}
                           data-testid="textarea-latex-output"
                         />
                       </div>
 
                       {/* PDF pane — full width on mobile (hidden if LaTeX tab active); 60% on xl */}
-                      <div className={`${studioView === 'code' ? 'hidden xl:flex' : 'flex'} flex-col flex-1`}>
-                        <div className="flex items-center justify-between px-2 py-1 bg-gray-800 border-b border-gray-700 shrink-0">
-                          <span className="text-[10px] font-mono text-gray-500 uppercase tracking-widest">PDF Preview</span>
+                      <div className={`${studioView === 'code' ? 'hidden xl:flex' : 'flex'} flex-col flex-1 min-w-0`}>
+                        <div className="flex items-center justify-between px-3 py-1.5 bg-gray-800 border-b border-gray-700 shrink-0">
+                          <span className="text-[10px] font-mono text-gray-400 uppercase tracking-widest">PDF Preview</span>
                           {pdfId && (
-                            <a href={`/api/cv/preview-pdf/${pdfId}`} download="cv.pdf" className="text-[10px] text-blue-400 hover:text-blue-300 flex items-center gap-0.5">
+                            <a href={`/api/cv/preview-pdf/${pdfId}`} download="cv.pdf" className="text-[10px] text-blue-400 hover:text-blue-300 flex items-center gap-0.5 transition-colors">
                               <Download className="w-2.5 h-2.5" />Download
                             </a>
                           )}
                         </div>
                         {pdfId && !pdfFrameError ? (
-                          <iframe
-                            key={pdfId}
-                            src={`/api/cv/preview-pdf/${pdfId}`}
-                            className="flex-1 border-0"
-                            style={{ minHeight: '520px' }}
-                            title="CV PDF Preview"
-                            onError={() => {
-                              console.warn('[CV Studio] PDF iframe load failed — pdfId:', pdfId, '— delivery issue, not a compile failure');
-                              setPdfFrameError(true);
-                            }}
-                          />
+                          /* Paper-on-desk surface: grey desk + centered white sheet with shadow */
+                          <div className="flex-1 bg-gray-200 dark:bg-gray-700 flex items-start justify-center py-6 px-4 overflow-auto" style={{ minHeight: '520px' }}>
+                            <div className="w-full max-w-[620px] bg-white rounded-sm shadow-2xl ring-1 ring-black/5">
+                              <iframe
+                                key={pdfId}
+                                src={`/api/cv/preview-pdf/${pdfId}`}
+                                className="w-full border-0 block rounded-sm"
+                                style={{ minHeight: '820px' }}
+                                title="CV PDF Preview"
+                                onError={() => {
+                                  console.warn('[CV Studio] PDF iframe load failed — pdfId:', pdfId, '— delivery issue, not a compile failure');
+                                  setPdfFrameError(true);
+                                }}
+                              />
+                            </div>
+                          </div>
                         ) : (
                           <div className="flex flex-col items-center justify-center flex-1 min-h-[520px] text-center p-8">
                             <div className="w-16 h-16 rounded-full bg-orange-50 dark:bg-orange-950/30 flex items-center justify-center mb-4">
