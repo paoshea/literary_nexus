@@ -48,15 +48,38 @@ export interface ResumeJSON {
   certifications: string[];
 }
 
-// Repair metadata returned alongside validated JSON
-export interface RepairNote {
+// Structured repair/warning events returned alongside validated JSON
+export type RepairType =
+  | 'key_mapped'          // e.g. "organization" → company
+  | 'dates_extracted'     // combined "dates" string split to start
+  | 'dropped_empty'       // null/empty bullets or strings removed
+  | 'string_split'        // comma-string coerced to array
+  | 'key_remapped'        // top-level key alias (certificates → certifications)
+  | 'defaulted_value';    // placeholder inserted for missing required field
+
+export type WarningType =
+  | 'truncated_bullets'   // bullet count capped by page budget
+  | 'truncated_section'   // section entry count capped
+  | 'truncated_skills';   // skills per category capped
+
+export interface RepairEvent {
+  type: RepairType;
+  field: string;
+  action: string;   // human-readable description (derived from type + context)
+  count?: number;   // number of items affected, if applicable
+}
+
+export interface WarningEvent {
+  type: WarningType;
   field: string;
   action: string;
+  count?: number;
 }
 
 export interface ValidateResult {
   json: ResumeJSON;
-  repairs: RepairNote[];
+  repairs: RepairEvent[];
+  warnings: WarningEvent[];
 }
 
 export interface GeneratorOptions {
@@ -154,107 +177,141 @@ function escUrl(url: string): string {
 }
 
 // ── Strict schema validation with auto-repair ──────────────────────────────────
-// Returns { json, repairs } where repairs is a human-readable log of what was auto-fixed.
+// Returns { json, repairs, warnings } where:
+//   repairs  = automatic structural fixes applied (key aliasing, type coercion, empty drops)
+//   warnings = quality-reducing truncations the user may want to review
 // Only throws if unrecoverable (no name).
+// NOTE: The backend always re-validates posted JSON here — the edit layer cannot bypass safety.
 export function validateAndRepairResumeJSON(raw: any): ValidateResult {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Model returned malformed JSON — not an object.');
   }
 
-  const repairs: RepairNote[] = [];
+  const repairs: RepairEvent[]  = [];
+  const warnings: WarningEvent[] = [];
 
   const S  = 200;  // max body string length
   const BL = 160;  // max bullet length
   const SK = 60;   // max skill item length
 
-  // Light-touch string cleaner for contact fields — preserve exact text
+  // Light-touch cleaner for contact fields — preserve exact Unicode/diacritics/apostrophes
   const strContact = (v: any, max = 300): string => {
-    if (typeof v !== 'string' && v == null) return '';
+    if (v == null) return '';
     const s = typeof v === 'string' ? v : String(v);
     return sanitizeRawInput(s.slice(0, max), 'contact');
   };
 
-  // Strict string cleaner for body/bullet content
-  const str  = (v: any, max = S): string  => {
+  // Strict cleaner for body/bullet text
+  const str  = (v: any, max = S): string => {
     if (v == null) return '';
     const s = typeof v === 'string' ? v : String(v);
     return s.slice(0, max);
   };
 
-  const arr  = (v: any): any[]   => Array.isArray(v) ? v : [];
-  const strs = (v: any, max = BL): string[] => arr(v).filter((s: any) => s != null).map((s: any) => str(s, max)).filter(Boolean);
+  const arr  = (v: any): any[]    => Array.isArray(v) ? v : [];
+  const strs = (v: any, max = BL): string[] =>
+    arr(v).filter((s: any) => s != null).map((s: any) => str(s, max)).filter(Boolean);
 
-  // ── basics — lighter normalization for contact fields ──
+  // ── basics — explicit allowlist, lighter normalization for contact fields ──
   const b = (raw.basics && typeof raw.basics === 'object' && !Array.isArray(raw.basics)) ? raw.basics : {};
   const name = strContact(b.name || raw.name || '', 120).trim();
   if (!name) throw new Error('Could not extract a name — please include your full name in the pasted content.');
 
-  const basics = {
+  // Only allowlisted contact fields are extracted — no unknown keys pass through
+  const basics: ResumeJSON['basics'] = {
     name,
-    location:  strContact(b.location, 120),
-    phone:     strContact(b.phone, 30),
-    email:     strContact(b.email, 100),
-    linkedin:  strContact(b.linkedin, 300),
-    website:   strContact(b.website, 300),
+    location: strContact(b.location, 120),
+    phone:    strContact(b.phone, 30),
+    email:    strContact(b.email, 100),
+    linkedin: strContact(b.linkedin, 300),
+    website:  strContact(b.website, 300),
   };
 
-  // ── education ──
+  // ── education — preserves original array order (deterministic) ──
   const rawEdu = arr(raw.education).filter((e: any) => e && typeof e === 'object');
   const education = rawEdu.map((e: any, i: number) => {
-    const institution = str(e.institution || e.school) || '[Institution]';
-    if (!e.institution && e.school) repairs.push({ field: `education[${i}].institution`, action: 'mapped from "school"' });
-    // Merge start/end from a combined "dates" string if needed
+    // Accept both "institution" (schema key) and "school" (common AI alias)
+    const institution = str(e.institution || e.school || '') || '[Institution]';
+    if (!e.institution && e.school) {
+      repairs.push({ type: 'key_mapped', field: `education[${i}].institution`, action: 'mapped from "school"' });
+    }
     let start = str(e.start || '', 20);
-    let end   = str(e.end   || '', 20);
-    if (!start && e.dates) { start = str(e.dates, 40); repairs.push({ field: `education[${i}].start`, action: 'extracted from "dates"' }); }
+    const end = str(e.end || '', 20);
+    if (!start && e.dates) {
+      start = str(e.dates, 40);
+      repairs.push({ type: 'dates_extracted', field: `education[${i}].start`, action: 'extracted from "dates"' });
+    }
     return { institution, degree: str(e.degree || ''), location: str(e.location || ''), start, end, gpa: str(e.gpa || '', 20), details: strs(e.details || e.notes) };
   });
 
-  // ── experience ──
+  // ── experience — preserves original array order ──
   const rawExp = arr(raw.experience).filter((e: any) => e && typeof e === 'object');
   const experience = rawExp.map((e: any, i: number) => {
     const company = str(e.company || e.organization || '') || '[Company]';
-    if (!e.company && e.organization) repairs.push({ field: `experience[${i}].company`, action: 'mapped from "organization"' });
+    if (!e.company && e.organization) {
+      repairs.push({ type: 'key_mapped', field: `experience[${i}].company`, action: 'mapped from "organization"' });
+    }
     const role = str(e.role || e.title || '') || '[Role]';
-    if (!e.role && e.title) repairs.push({ field: `experience[${i}].role`, action: 'mapped from "title"' });
+    if (!e.role && e.title) {
+      repairs.push({ type: 'key_mapped', field: `experience[${i}].role`, action: 'mapped from "title"' });
+    }
     let start = str(e.start || '', 20);
-    let end   = str(e.end   || '', 20);
-    if (!start && e.dates) { start = str(e.dates, 40); repairs.push({ field: `experience[${i}].start`, action: 'extracted from "dates"' }); }
+    const end = str(e.end || '', 20);
+    if (!start && e.dates) {
+      start = str(e.dates, 40);
+      repairs.push({ type: 'dates_extracted', field: `experience[${i}].start`, action: 'extracted from "dates"' });
+    }
     const rawBullets = arr(e.bullets || e.responsibilities);
+    // bullets are filtered in original order — stable across repeated calls
     const bullets = strs(rawBullets);
-    if (rawBullets.length !== bullets.length) repairs.push({ field: `experience[${i}].bullets`, action: `${rawBullets.length - bullets.length} empty/null bullet(s) dropped` });
+    const dropped = rawBullets.length - bullets.length;
+    if (dropped > 0) {
+      repairs.push({ type: 'dropped_empty', field: `experience[${i}].bullets`, action: `${dropped} empty/null bullet(s) removed`, count: dropped });
+    }
     return { company, role, location: str(e.location || ''), start, end, bullets };
   });
 
-  // ── activities ──
+  // ── activities — preserves original array order ──
   const rawActs = arr(raw.activities).filter((a: any) => a && typeof a === 'object');
   const activities = rawActs.map((a: any, i: number) => {
     const aname = str(a.name || a.organization || '') || '[Activity]';
-    if (!a.name && a.organization) repairs.push({ field: `activities[${i}].name`, action: 'mapped from "organization"' });
+    if (!a.name && a.organization) {
+      repairs.push({ type: 'key_mapped', field: `activities[${i}].name`, action: 'mapped from "organization"' });
+    }
     let start = str(a.start || '', 20);
-    if (!start && a.dates) { start = str(a.dates, 40); repairs.push({ field: `activities[${i}].start`, action: 'extracted from "dates"' }); }
+    if (!start && a.dates) {
+      start = str(a.dates, 40);
+      repairs.push({ type: 'dates_extracted', field: `activities[${i}].start`, action: 'extracted from "dates"' });
+    }
     return { name: aname, role: str(a.role || a.title || ''), location: str(a.location || ''), start, end: str(a.end || '', 20), bullets: strs(a.bullets || a.responsibilities) };
   });
 
-  // ── skills ──
+  // ── skills — deterministic ordering: priority keys first, rest sorted alphabetically ──
+  const PRIORITY_KEYS = ['finance', 'technical', 'languages'];
   const rawSkills = (raw.skills && typeof raw.skills === 'object' && !Array.isArray(raw.skills)) ? raw.skills : {};
   const skills: Record<string, string[]> = {};
-  for (const [k, v] of Object.entries(rawSkills)) {
+
+  const skillKeys = [
+    ...PRIORITY_KEYS.filter(k => rawSkills[k] != null),
+    ...(Object.keys(rawSkills).filter(k => !PRIORITY_KEYS.includes(k)).sort()),
+  ];
+  for (const k of skillKeys) {
+    const v = rawSkills[k];
     if (Array.isArray(v)) {
       skills[k] = strs(v, SK);
     } else if (typeof v === 'string' && v) {
       skills[k] = v.split(/[,;]/).map((s: string) => s.trim()).filter(Boolean);
-      repairs.push({ field: `skills.${k}`, action: 'string split into array' });
+      repairs.push({ type: 'string_split', field: `skills.${k}`, action: 'comma-separated string split into array' });
     }
   }
 
   // ── certifications ──
   const certifications = strs(raw.certifications || raw.certificates, S);
-  if ((raw.certificates || []).length && !raw.certifications) {
-    repairs.push({ field: 'certifications', action: 'mapped from "certificates"' });
+  if (!raw.certifications && arr(raw.certificates).length > 0) {
+    repairs.push({ type: 'key_remapped', field: 'certifications', action: 'mapped from "certificates"' });
   }
 
-  return { json: { basics, education, experience, activities, skills, certifications }, repairs };
+  return { json: { basics, education, experience, activities, skills, certifications }, repairs, warnings };
 }
 
 // ── Section builders — all accept a bound `esc` function ─────────────────────

@@ -25074,53 +25074,56 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
 
       // Validate + auto-repair JSON schema before rendering
       let resumeJson: any;
-      let repairNotes: Array<{ field: string; action: string }> = [];
+      let repairEvents: any[] = [];
+      let warnEvents:  any[] = [];
       try {
         const validated = validateAndRepairResumeJSON(rawJson);
-        resumeJson  = validated.json;
-        repairNotes = validated.repairs;
+        resumeJson   = validated.json;
+        repairEvents = validated.repairs;
+        warnEvents   = validated.warnings;
       } catch (validErr: any) {
         return res.status(422).json({ message: validErr.message || 'Could not extract a valid CV structure. Please include your name and at least one section.' });
       }
 
       // Backend page-budget enforcement — applied AFTER validation, BEFORE rendering
-      const budgetRepairs: Array<{ field: string; action: string }> = [];
+      // Budget overflows are warnings (quality-reducing truncations), not repairs
       if (resumeJson.education.length > maxEdu) {
-        budgetRepairs.push({ field: 'education', action: `truncated from ${resumeJson.education.length} to ${maxEdu}` });
+        warnEvents.push({ type: 'truncated_section', field: 'education', action: `capped at ${maxEdu} entries (${resumeJson.education.length} extracted)`, count: resumeJson.education.length - maxEdu });
         resumeJson.education = resumeJson.education.slice(0, maxEdu);
       }
       if (resumeJson.experience.length > maxExp) {
-        budgetRepairs.push({ field: 'experience', action: `truncated from ${resumeJson.experience.length} to ${maxExp}` });
+        warnEvents.push({ type: 'truncated_section', field: 'experience', action: `capped at ${maxExp} entries (${resumeJson.experience.length} extracted)`, count: resumeJson.experience.length - maxExp });
         resumeJson.experience = resumeJson.experience.slice(0, maxExp);
       }
       if (resumeJson.activities.length > maxActs) {
-        budgetRepairs.push({ field: 'activities', action: `truncated from ${resumeJson.activities.length} to ${maxActs}` });
+        warnEvents.push({ type: 'truncated_section', field: 'activities', action: `capped at ${maxActs} entries (${resumeJson.activities.length} extracted)`, count: resumeJson.activities.length - maxActs });
         resumeJson.activities = resumeJson.activities.slice(0, maxActs);
       }
       if (resumeJson.certifications.length > maxCerts) {
-        budgetRepairs.push({ field: 'certifications', action: `truncated from ${resumeJson.certifications.length} to ${maxCerts}` });
+        warnEvents.push({ type: 'truncated_section', field: 'certifications', action: `capped at ${maxCerts} entries`, count: resumeJson.certifications.length - maxCerts });
         resumeJson.certifications = resumeJson.certifications.slice(0, maxCerts);
       }
       resumeJson.experience = resumeJson.experience.map((e: any, i: number) => {
         const orig = e.bullets.length;
         const trimmed = e.bullets.slice(0, maxExpBullets);
-        if (orig > maxExpBullets) budgetRepairs.push({ field: `experience[${i}].bullets`, action: `truncated from ${orig} to ${maxExpBullets}` });
+        if (orig > maxExpBullets) warnEvents.push({ type: 'truncated_bullets', field: `experience[${i}].bullets`, action: `${orig - maxExpBullets} bullet(s) removed to fit page`, count: orig - maxExpBullets });
         return { ...e, bullets: trimmed };
       });
       resumeJson.activities = resumeJson.activities.map((a: any, i: number) => {
         const orig = (a.bullets || []).length;
         const trimmed = (a.bullets || []).slice(0, maxActBullets);
-        if (orig > maxActBullets) budgetRepairs.push({ field: `activities[${i}].bullets`, action: `truncated from ${orig} to ${maxActBullets}` });
+        if (orig > maxActBullets) warnEvents.push({ type: 'truncated_bullets', field: `activities[${i}].bullets`, action: `${orig - maxActBullets} bullet(s) removed to fit page`, count: orig - maxActBullets });
         return { ...a, bullets: trimmed };
       });
       for (const key of Object.keys(resumeJson.skills || {})) {
         if (Array.isArray(resumeJson.skills[key])) {
           const orig = resumeJson.skills[key].length;
-          resumeJson.skills[key] = resumeJson.skills[key].slice(0, maxSkillsPerCat);
-          if (orig > maxSkillsPerCat) budgetRepairs.push({ field: `skills.${key}`, action: `truncated from ${orig} to ${maxSkillsPerCat}` });
+          if (orig > maxSkillsPerCat) {
+            warnEvents.push({ type: 'truncated_skills', field: `skills.${key}`, action: `${orig - maxSkillsPerCat} skill(s) removed to fit page`, count: orig - maxSkillsPerCat });
+            resumeJson.skills[key] = resumeJson.skills[key].slice(0, maxSkillsPerCat);
+          }
         }
       }
-      repairNotes = [...repairNotes, ...budgetRepairs];
 
       const t2 = Date.now(); // mark: validation + page-budget complete
 
@@ -25153,7 +25156,8 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
         pdfId:       compileResult.success ? compileResult.pdfId : null,
         pdfError:    compileResult.success ? null : (compileResult.error || 'PDF compilation failed — view or copy the LaTeX code and open in Overleaf.'),
         compileDiag: compileResult.success ? null : compileResult.log?.split('\n').filter((l: string) => l.startsWith('!')).slice(0, 5).join('\n'),
-        repairs:     repairNotes,
+        repairs:     repairEvents,
+        warnings:    warnEvents,
         diagnostics: { aiMs: t1 - tStart, repairMs: t2 - t1, renderMs: t3 - t2, compileMs: t4 - t3, pdfSizeKb },
       });
 
@@ -25176,12 +25180,15 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       const { validateAndRepairResumeJSON, generateDeedyLatex } = await import('./cv-latex-generator');
       const { compileLatexToPdf } = await import('./cv-pdf-compiler');
 
+      // NOTE: The backend always re-validates posted JSON — the edit layer cannot bypass safety.
       let resumeJson: any;
-      let repairNotes: Array<{ field: string; action: string }> = [];
+      let repairEvents: any[] = [];
+      let warnEvents:  any[] = [];
       try {
         const validated = validateAndRepairResumeJSON(rawJson);
-        resumeJson  = validated.json;
-        repairNotes = validated.repairs;
+        resumeJson   = validated.json;
+        repairEvents = validated.repairs;
+        warnEvents   = validated.warnings;
       } catch (e: any) {
         return res.status(422).json({ message: e.message });
       }
@@ -25197,14 +25204,15 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       if (compileResult.success && compileResult.pdfPath) {
         try { const { statSync } = await import('fs'); pdfSizeKb = Math.round(statSync(compileResult.pdfPath).size / 1024); } catch {}
       }
-      console.log(`[CV Studio recompile] render=${t1r - t0}ms compile=${compileMs}ms pdf=${pdfSizeKb}KB success=${compileResult.success} repairs=${repairNotes.length}`);
+      console.log(`[CV Studio recompile] render=${t1r - t0}ms compile=${compileMs}ms pdf=${pdfSizeKb}KB success=${compileResult.success} repairs=${repairEvents.length} warnings=${warnEvents.length}`);
 
       res.json({
         latex,
         pdfId:       compileResult.success ? compileResult.pdfId : null,
         pdfError:    compileResult.success ? null : (compileResult.error || 'PDF compilation failed.'),
         compileDiag: compileResult.success ? null : compileResult.log?.split('\n').filter((l: string) => l.startsWith('!')).slice(0, 5).join('\n'),
-        repairs:     repairNotes,
+        repairs:     repairEvents,
+        warnings:    warnEvents,
         diagnostics: { renderMs: t1r - t0, compileMs, pdfSizeKb },
       });
     } catch (error: any) {
