@@ -185,6 +185,16 @@ function escUrl(url: string): string {
 }
 
 // ── Strict schema validation with auto-repair ──────────────────────────────────
+// Split a combined date-range string (e.g. "November 2019-present", "2021–2023", "Jan 2020 - Dec 2021")
+// into { start, end }.  If no range separator is found the whole string becomes start.
+// This makes dates_extracted idempotent: feeding the repaired output back in yields identical values.
+function parseDatesField(s: string): { start: string; end: string } {
+  // Match: <start> <sep> <end>  where sep is -, –, or — (optionally surrounded by spaces)
+  const m = s.match(/^(.+?)\s*[-\u2013\u2014]\s*(.+)$/);
+  if (m) return { start: m[1].trim(), end: m[2].trim() };
+  return { start: s.trim(), end: '' };
+}
+
 // Returns { json, repairs, warnings } where:
 //   repairs  = automatic structural fixes applied (key aliasing, type coercion, empty drops)
 //   warnings = quality-reducing truncations the user may want to review
@@ -243,12 +253,13 @@ export function validateAndRepairResumeJSON(raw: any): ValidateResult {
       repairs.push({ type: 'key_mapped', field: `education[${i}].institution`, detail: 'school' });
     }
     let start = str(e.start || '', 20);
-    const end = str(e.end || '', 20);
+    let end   = str(e.end   || '', 20);
     if (!start && e.dates) {
-      start = str(e.dates, 40);
+      const parsed = parseDatesField(str(e.dates, 60));
+      start = str(parsed.start, 20);
+      if (!end && parsed.end) end = str(parsed.end, 20);
       repairs.push({ type: 'dates_extracted', field: `education[${i}].start`, detail: 'dates' });
-      // Inferred date — user should verify the parsed range is correct
-      warnings.push({ type: 'date_inferred', field: `education[${i}].start`, detail: str(e.dates, 40) });
+      warnings.push({ type: 'date_inferred', field: `education[${i}].start`, detail: str(e.dates, 60) });
     }
     return { institution, degree: str(e.degree || ''), location: str(e.location || ''), start, end, gpa: str(e.gpa || '', 20), details: strs(e.details || e.notes) };
   });
@@ -265,11 +276,13 @@ export function validateAndRepairResumeJSON(raw: any): ValidateResult {
       repairs.push({ type: 'key_mapped', field: `experience[${i}].role`, detail: 'title' });
     }
     let start = str(e.start || '', 20);
-    const end = str(e.end || '', 20);
+    let end   = str(e.end   || '', 20);
     if (!start && e.dates) {
-      start = str(e.dates, 40);
+      const parsed = parseDatesField(str(e.dates, 60));
+      start = str(parsed.start, 20);
+      if (!end && parsed.end) end = str(parsed.end, 20);
       repairs.push({ type: 'dates_extracted', field: `experience[${i}].start`, detail: 'dates' });
-      warnings.push({ type: 'date_inferred', field: `experience[${i}].start`, detail: str(e.dates, 40) });
+      warnings.push({ type: 'date_inferred', field: `experience[${i}].start`, detail: str(e.dates, 60) });
     }
     // Bullets preserved in original AI-output order (deterministic on same input)
     const rawBullets = arr(e.bullets || e.responsibilities);
@@ -289,12 +302,15 @@ export function validateAndRepairResumeJSON(raw: any): ValidateResult {
       repairs.push({ type: 'key_mapped', field: `activities[${i}].name`, detail: 'organization' });
     }
     let start = str(a.start || '', 20);
+    let end   = str(a.end   || '', 20);
     if (!start && a.dates) {
-      start = str(a.dates, 40);
+      const parsed = parseDatesField(str(a.dates, 60));
+      start = str(parsed.start, 20);
+      if (!end && parsed.end) end = str(parsed.end, 20);
       repairs.push({ type: 'dates_extracted', field: `activities[${i}].start`, detail: 'dates' });
-      warnings.push({ type: 'date_inferred', field: `activities[${i}].start`, detail: str(a.dates, 40) });
+      warnings.push({ type: 'date_inferred', field: `activities[${i}].start`, detail: str(a.dates, 60) });
     }
-    return { name: aname, role: str(a.role || a.title || ''), location: str(a.location || ''), start, end: str(a.end || '', 20), bullets: strs(a.bullets || a.responsibilities) };
+    return { name: aname, role: str(a.role || a.title || ''), location: str(a.location || ''), start, end, bullets: strs(a.bullets || a.responsibilities) };
   });
 
   // ── skills — deterministic ordering: priority keys first, remaining sorted alphabetically ──

@@ -368,9 +368,13 @@ export default function CVBuilder() {
   const [latexOutput, setLatexOutput] = useState('');
   const [pdfId, setPdfId] = useState<string | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [pdfFrameError, setPdfFrameError] = useState(false);
   const [studioView, setStudioView] = useState<'pdf' | 'code'>('pdf');
   const [copied, setCopied] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
+
+  // Reset iframe error whenever a new PDF is ready
+  useEffect(() => { setPdfFrameError(false); }, [pdfId]);
 
   // Extracted data from the AI pipeline
   const [originalJson, setOriginalJson] = useState<any | null>(null);   // raw ResumeJSON for activities/skills/certs passthrough
@@ -1345,21 +1349,39 @@ export default function CVBuilder() {
                             </a>
                           )}
                         </div>
-                        {pdfId ? (
+                        {pdfId && !pdfFrameError ? (
                           <iframe
+                            key={pdfId}
                             src={`/api/cv/preview-pdf/${pdfId}`}
                             className="flex-1 border-0"
                             style={{ minHeight: '520px' }}
                             title="CV PDF Preview"
+                            onError={() => setPdfFrameError(true)}
                           />
                         ) : (
                           <div className="flex flex-col items-center justify-center flex-1 min-h-[520px] text-center p-8">
                             <div className="w-16 h-16 rounded-full bg-orange-50 dark:bg-orange-950/30 flex items-center justify-center mb-4">
                               <Code2 className="w-8 h-8 text-orange-400" />
                             </div>
-                            <p className="font-medium text-gray-700 dark:text-gray-300 mb-2">LaTeX ready — PDF unavailable</p>
-                            {pdfError && <p className="text-xs text-red-400 mb-4 max-w-sm font-mono">{pdfError}</p>}
+                            {pdfFrameError ? (
+                              <>
+                                <p className="font-medium text-gray-700 dark:text-gray-300 mb-1">Preview failed to load</p>
+                                <p className="text-xs text-gray-400 mb-4">Your PDF compiled successfully — use download or Overleaf below</p>
+                              </>
+                            ) : (
+                              <>
+                                <p className="font-medium text-gray-700 dark:text-gray-300 mb-2">LaTeX ready — PDF unavailable</p>
+                                {pdfError && <p className="text-xs text-red-400 mb-4 max-w-sm font-mono">{pdfError}</p>}
+                              </>
+                            )}
                             <div className="flex gap-2 flex-wrap justify-center">
+                              {pdfId && (
+                                <a href={`/api/cv/preview-pdf/${pdfId}`} download="cv.pdf">
+                                  <Button size="sm" variant="outline" className="text-blue-600 border-blue-300">
+                                    <Download className="w-3 h-3 mr-1" />Download PDF
+                                  </Button>
+                                </a>
+                              )}
                               <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={handleOpenInOverleaf}>
                                 Open in Overleaf
                               </Button>

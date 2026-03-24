@@ -1,0 +1,23 @@
+{
+  "fitStatus": null,
+  "repairTypes": [
+    "dates_extracted",
+    "dropped_empty",
+    "key_mapped",
+    "key_remapped",
+    "string_split"
+  ],
+  "warnTypes": [
+    "date_inferred"
+  ],
+  "skillsOrder": [
+    "finance",
+    "technical"
+  ],
+  "expCount": 2,
+  "eduCount": 2,
+  "bulletCounts": [
+    2,
+    2
+  ]
+}

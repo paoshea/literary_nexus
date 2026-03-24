@@ -1,0 +1,18 @@
+{
+  "fitStatus": null,
+  "repairTypes": [
+    "dates_extracted",
+    "string_split"
+  ],
+  "warnTypes": [
+    "date_inferred"
+  ],
+  "skillsOrder": [
+    "technical"
+  ],
+  "expCount": 1,
+  "eduCount": 1,
+  "bulletCounts": [
+    1
+  ]
+}

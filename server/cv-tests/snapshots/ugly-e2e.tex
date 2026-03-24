@@ -1,0 +1,157 @@
+\documentclass[10pt,letterpaper]{article}
+
+% ---- Packages (all inline — no external .cls required) ----
+\usepackage[top=0.45in, bottom=0.45in, left=0.5in, right=0.5in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{textcomp}
+\usepackage[hidelinks]{hyperref}
+\usepackage{color}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{fancyhdr}
+
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ---- Colors ----
+\definecolor{bbgray}{RGB}{90,90,90}
+\definecolor{bblight}{RGB}{140,140,140}
+\definecolor{bbline}{RGB}{60,60,60}
+
+% ---- Name / Header ----
+\newcommand{\namesection}[3]{%
+  \begin{center}
+    {\fontsize{34}{36}\selectfont\bfseries #1\ }%
+    {\fontsize{34}{36}\selectfont\mdseries #2}\\[3pt]%
+    {\color{bbgray}\small #3}%
+  \end{center}
+  {\color{bbline}\rule{\linewidth}{0.5pt}}%
+  \vspace{4pt}%
+}
+
+% ---- Section headers ----
+\newcommand{\bbsection}[1]{%
+  \vspace{6pt}%
+  {\fontsize{10}{12}\selectfont\bfseries\MakeUppercase{#1}}%
+  \vspace{1pt}%
+  {\color{bbline}\rule{\linewidth}{0.4pt}}%
+  \vspace{2pt}%
+}
+\renewcommand{\section}[1]{\bbsection{#1}}
+\renewcommand{\subsection}[1]{%
+  \vspace{2pt}%
+  {\fontsize{8.5}{10}\selectfont\bfseries\color{bbgray}\MakeUppercase{#1}}\\[-2pt]%
+}
+
+% ---- Entry commands ----
+\newcommand{\runsubsection}[1]{%
+  {\fontsize{10}{12}\selectfont\bfseries\MakeUppercase{#1}}%
+}
+\newcommand{\descript}[1]{%
+  {\fontsize{9.5}{11}\selectfont\mdseries\color{bbgray} #1}%
+}
+\newcommand{\location}[1]{%
+  \vspace{1pt}%
+  {\fontsize{8.5}{10}\selectfont\itshape\color{bblight} #1}\\%
+  \vspace{1pt}%
+}
+
+% ---- Spacing ----
+\newcommand{\sectionsep}{\vspace{5pt}}
+
+% ---- Tight bullet list ----
+\newenvironment{tightemize}{%
+  \vspace{-3pt}%
+  \begin{list}{\textbullet}{%
+    \setlength{\leftmargin}{10pt}%
+    \setlength{\itemsep}{1pt}%
+    \setlength{\parsep}{0pt}%
+    \setlength{\topsep}{2pt}%
+    \fontsize{9}{10.5}\selectfont%
+  }%
+}{%
+  \end{list}%
+  \vspace{-2pt}%
+}
+
+\begin{document}
+
+%% ---- HEADER ----
+\namesection{Sarah}{O'Connor}{Dublin \quad +353 87 999 0000 \quad \href{mailto:sarah@ocr.ie}{sarah@ocr.ie} \quad \href{https://linkedin.com/in/sarahoc}{in/sarahoc}}
+
+%% ---- LEFT COLUMN (33%) ----
+\begin{minipage}[t]{0.33\textwidth}
+
+\section{Skills}
+
+\subsection{Technical}
+Excel \\ PowerPoint \\ Tableau \\ SQL \\ Python
+
+\sectionsep
+
+\subsection{Languages}
+English (Native) \\ Irish (Conversational)
+
+\sectionsep
+
+\subsection{Consulting}
+Hypothesis-driven problem solving \\ stakeholder management
+
+\sectionsep
+
+\section{Certifications}
+
+Chartered Financial Analyst (CFA) Level II Candidate \\ Google Data Analytics Professional Certificate
+
+\sectionsep
+
+\end{minipage}
+\hfill
+%% ---- RIGHT COLUMN (66%) ----
+\begin{minipage}[t]{0.66\textwidth}
+
+\section{Education}
+
+\runsubsection{Trinity College Dublin}
+\descript{| BA Economics}
+\location{2016 -- 2019}
+\sectionsep
+
+\runsubsection{University College Cork}
+\descript{| HDip Data Analytics}
+\location{Sep 2020 -- Jun 2021}
+\sectionsep
+
+\section{Experience}
+
+\runsubsection{Deloitte Ireland}
+\descript{| Consultant}
+\location{November 2019 -- present}
+\begin{tightemize}
+  \item Delivered 20+ projects in financial services \& tech sectors
+  \item Project budgets ranging \pounds{}50K--\pounds{}2M
+\end{tightemize}
+\sectionsep
+
+\runsubsection{McKinsey \& Company}
+\descript{| Business Analyst}
+\location{2021/06 -- 2022/12}
+\begin{tightemize}
+  \item Led workstreams across 5 client engagements
+\end{tightemize}
+\sectionsep
+
+\section{Leadership \& Activities}
+
+\runsubsection{UCD Finance Society}
+\descript{| President}
+\location{2017 -- 2019}
+\begin{tightemize}
+  \item Organised 12 events with combined attendance of 800+ students
+\end{tightemize}
+\sectionsep
+
+\end{minipage}
+\end{document}
