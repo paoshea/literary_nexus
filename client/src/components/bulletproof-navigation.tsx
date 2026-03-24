@@ -241,7 +241,7 @@ export function BulletproofNavigation() {
     <>
       {/* Desktop Sidebar - Hidden on Home page */}
       <div className={`${isHomePage ? 'hidden' : 'hidden lg:flex lg:w-80 lg:flex-col lg:fixed lg:inset-y-0 lg:z-40'}`}>
-        <div className="flex flex-col flex-grow pt-5 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 overflow-y-auto">
+        <div className="flex flex-col h-full pt-5 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800">
           <div className="flex items-center flex-shrink-0 px-6">
             <Link href="/" className="flex items-center">
               <BookOpen className="w-8 h-8 text-blue-600 mr-3" />
@@ -261,7 +261,7 @@ export function BulletproofNavigation() {
             </Badge>
           </div>
 
-          <nav className="mt-4 px-3 pb-4">
+          <nav className="mt-4 flex-1 overflow-y-auto min-h-0 px-3 pb-4">
             {NAVIGATION_SECTIONS.map((section) => {
               const SectionIcon = section.icon;
               const isExpanded = expandedSections.has(section.id);
