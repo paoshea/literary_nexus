@@ -24946,31 +24946,107 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
-  // AI-Powered LaTeX CV Conversion
+  // Serve compiled CV PDFs
+  app.get('/api/cv/preview-pdf/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { getPdfPath } = await import('./cv-pdf-compiler');
+      const pdfPath = getPdfPath(req.params.id);
+      if (!pdfPath) return res.status(404).json({ message: 'PDF not found or expired' });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'inline; filename="cv.pdf"');
+      res.sendFile(pdfPath);
+    } catch (error) {
+      res.status(500).json({ message: 'Failed to serve PDF' });
+    }
+  });
+
+  // AI-Powered LaTeX CV Conversion — 3-stage pipeline
+  // Stage 1: AI extracts structured JSON  →  Stage 2: Build controlled LaTeX  →  Stage 3: Compile to PDF
   app.post('/api/cv/latex-convert', isAuthenticated, async (req: any, res) => {
     try {
-      const { rawText, industry } = req.body;
+      const { rawText, industry, tone = 'polished', density = 'balanced', seniority = 'mid', onePage = true } = req.body;
       if (!rawText || rawText.trim().length < 20) {
         return res.status(400).json({ message: 'Please provide more text to convert.' });
       }
 
       const OpenAI = (await import('openai')).default;
+      const { generateDeedyLatex } = await import('./cv-latex-generator');
+      const { compileLatexToPdf, cleanOldPdfs } = await import('./cv-pdf-compiler');
+
+      cleanOldPdfs();
+
       const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-      const systemPrompt = `You are an expert LaTeX CV writer specialising in the Deedy CV / deedy-resume-openfont template. 
-You convert raw CV text (any format: plain English, bullet points, pasted CV content) into a complete, well-structured Deedy LaTeX CV document.
+      // Industry-specific bullet verb guidance
+      const industryVerbMap: Record<string, string> = {
+        'investment-banking': 'built, analysed, valued, executed, presented, evaluated, modelled',
+        'technology': 'shipped, built, improved, scaled, deployed, optimised, led',
+        'consulting': 'delivered, structured, analysed, recommended, managed, facilitated',
+        'law': 'researched, drafted, advised, reviewed, negotiated, represented',
+        'medicine': 'assessed, treated, researched, collaborated, documented, presented',
+        'academia': 'published, researched, taught, developed, collaborated, analysed',
+        'venture-capital': 'sourced, evaluated, diligenced, analysed, recommended, monitored',
+        'data-science': 'developed, deployed, analysed, modelled, optimised, automated',
+        'default': 'led, delivered, built, managed, achieved, improved',
+      };
+      const verbStyle = industryVerbMap[industry] || industryVerbMap['default'];
 
-STRICT RULES:
-1. Output ONLY valid LaTeX — no markdown, no explanations, no code fences.
-2. Start with: \\documentclass[]{deedy-resume-openfont}
-3. Use a two-column layout: left minipage 0.33\\textwidth for Skills/Certifications/Languages, right minipage 0.66\\textwidth for Education/Experience/Leadership.
-4. Use \\namesection{FirstName}{LastName}{contact block} at the top.
-5. Use \\runsubsection, \\descript, \\location, \\begin{tightemize}\\item...\\end{tightemize}, \\sectionsep correctly.
-6. Tailor the skills, section names and language to the ${industry || 'professional'} industry.
-7. If information is missing, use realistic placeholders appropriate for ${industry || 'the relevant'} industry.
-8. Make the CV look polished, ATS-friendly and industry-appropriate.`;
+      const maxBullets = onePage ? 3 : 5;
+      const toneInstructions = {
+        conservative: 'Use formal, reserved language. Prioritise accuracy over flair.',
+        polished: 'Use confident, professional language. Concise and impactful.',
+        aggressive: 'Use high-impact language. Lead every bullet with measurable achievement.',
+      }[tone as string] || 'Use confident, professional language.';
 
-      const userPrompt = `Convert the following text into a complete Deedy-style LaTeX CV for the ${industry || 'professional'} industry:\n\n${rawText}`;
+      const densityInstructions = {
+        compact: `Max ${maxBullets - 1} bullets per role. Very short lines.`,
+        balanced: `Max ${maxBullets} bullets per role. Aim for one line per bullet.`,
+        spacious: `Up to ${maxBullets + 1} bullets per role. Allow fuller descriptions.`,
+      }[density as string] || `Max ${maxBullets} bullets per role.`;
+
+      const systemPrompt = `You are a professional CV writer specialising in the ${industry} industry at ${seniority}-level positions.
+
+Your task is to extract and rewrite the user's raw input into a structured JSON resume object. Do NOT generate LaTeX — output ONLY valid JSON.
+
+REWRITING RULES:
+- ${toneInstructions}
+- ${densityInstructions}
+- Use active past-tense verbs: ${verbStyle}
+- Preserve all factual content (dates, institutions, companies, results). Do not invent facts.
+- Improve wording, not meaning. Clean up grammar and phrasing.
+- Prioritise measurable achievements (numbers, rankings, percentages, amounts).
+- Remove weak filler phrases ("responsible for", "helped with", "worked on").
+- If sections are missing and can be reasonably inferred, add minimal realistic placeholders marked [placeholder].
+- Normalise dates to "Month YYYY" or "YYYY" format.
+- One-page target: keep content tight. Trim course lists, drop weakest extracurriculars.
+
+SKILLS section: Group into 2-4 relevant categories for ${industry}. Each category: 3-5 items.
+
+OUTPUT FORMAT — return ONLY this JSON object, no explanation, no markdown:
+{
+  "name": { "first": "string", "last": "string" },
+  "contact": {
+    "location": "string",
+    "phone": "string",
+    "email": "string",
+    "linkedin": "full_url_or_empty_string",
+    "website": "full_url_or_empty_string"
+  },
+  "education": [
+    { "institution": "string", "degree": "string", "dates": "string", "location": "string", "notes": ["string"], "gpa": "string_or_null" }
+  ],
+  "experience": [
+    { "company": "string", "role": "string", "dates": "string", "location": "string", "bullets": ["string"] }
+  ],
+  "activities": [
+    { "name": "string", "role": "string", "dates": "string", "location": "string", "bullets": ["string"] }
+  ],
+  "skills": { "CategoryName": ["item1", "item2"] },
+  "certifications": ["string"],
+  "languages": [{ "language": "string", "level": "string" }]
+}`;
+
+      const userPrompt = `Extract and rewrite this raw CV content into the JSON format specified:\n\n${rawText.slice(0, 6000)}`;
 
       const response = await client.chat.completions.create({
         model: 'gpt-4o',
@@ -24978,19 +25054,43 @@ STRICT RULES:
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
         ],
-        max_tokens: 3000,
-        temperature: 0.3,
+        max_tokens: 2500,
+        temperature: 0.2,
+        response_format: { type: 'json_object' },
       });
 
-      let latex = response.choices[0]?.message?.content || '';
-      latex = latex.replace(/```latex\n?/gi, '').replace(/```\n?/g, '').trim();
+      let resumeJson: any;
+      const rawJson = response.choices[0]?.message?.content || '{}';
+      try {
+        resumeJson = JSON.parse(rawJson);
+      } catch {
+        return res.status(500).json({ message: 'AI returned invalid JSON. Please try again.' });
+      }
 
-      res.json({ latex });
+      // Validate minimal structure
+      if (!resumeJson.name?.first) {
+        return res.status(422).json({ message: 'Could not extract a name from your content. Please include your full name.' });
+      }
+
+      // Stage 2: Build controlled LaTeX from JSON
+      const latex = generateDeedyLatex(resumeJson);
+
+      // Stage 3: Compile to PDF
+      const userId = req.user.id;
+      const compileResult = await compileLatexToPdf(latex, String(userId));
+
+      res.json({
+        latex,
+        resumeJson,
+        pdfId: compileResult.success ? compileResult.pdfId : null,
+        pdfError: compileResult.success ? null : 'PDF compilation failed — use the LaTeX code in Overleaf.',
+      });
+
     } catch (error: any) {
-      console.error('Error converting CV to LaTeX:', error);
+      console.error('Error in CV LaTeX pipeline:', error);
       const message = error?.status === 401
-        ? 'OpenAI API key not configured. Please add your OPENAI_API_KEY.'
-        : 'AI conversion failed. Please try again.';
+        ? 'OpenAI API key not configured.'
+        : 'Conversion failed. Please try again.';
       res.status(500).json({ message });
     }
   });

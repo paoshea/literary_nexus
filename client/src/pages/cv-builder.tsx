@@ -260,8 +260,14 @@ export default function CVBuilder() {
 
   const [rawPasteText, setRawPasteText] = useState('');
   const [selectedIndustry, setSelectedIndustry] = useState('investment-banking');
+  const [selectedTone, setSelectedTone] = useState('polished');
+  const [selectedDensity, setSelectedDensity] = useState('balanced');
+  const [selectedSeniority, setSelectedSeniority] = useState('mid');
+  const [onePage, setOnePage] = useState(true);
   const [latexOutput, setLatexOutput] = useState('');
-  const [studioView, setStudioView] = useState<'preview' | 'code'>('preview');
+  const [pdfId, setPdfId] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [studioView, setStudioView] = useState<'pdf' | 'code'>('pdf');
   const [copied, setCopied] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -329,15 +335,21 @@ export default function CVBuilder() {
   });
 
   const convertToLatexMutation = useMutation({
-    mutationFn: async (data: { rawText: string; industry: string }) => {
+    mutationFn: async (data: { rawText: string; industry: string; tone: string; density: string; seniority: string; onePage: boolean }) => {
       const response = await apiRequest('POST', '/api/cv/latex-convert', data);
       return await response.json();
     },
     onSuccess: (data: any) => {
       if (data?.latex) {
         setLatexOutput(data.latex);
-        setStudioView('preview');
-        toast({ title: 'CV Converted!', description: 'Your CV has been transformed into Deedy LaTeX. Check the preview.' });
+        setPdfId(data.pdfId || null);
+        setPdfError(data.pdfError || null);
+        setStudioView(data.pdfId ? 'pdf' : 'code');
+        if (data.pdfId) {
+          toast({ title: 'CV Ready!', description: 'PDF compiled and preview loaded.' });
+        } else {
+          toast({ title: 'LaTeX Generated', description: data.pdfError || 'Open the LaTeX code tab. Use "Open in Overleaf" for a PDF preview.', variant: 'default' });
+        }
       }
     },
     onError: (error: any) => {
@@ -350,8 +362,38 @@ export default function CVBuilder() {
       toast({ title: 'Add more content', description: 'Paste at least a few lines of your CV to convert.', variant: 'destructive' });
       return;
     }
-    const industryLabel = INDUSTRIES.find(i => i.value === selectedIndustry)?.label || selectedIndustry;
-    convertToLatexMutation.mutate({ rawText: rawPasteText, industry: industryLabel });
+    setPdfId(null);
+    setPdfError(null);
+    setLatexOutput('');
+    convertToLatexMutation.mutate({
+      rawText: rawPasteText,
+      industry: selectedIndustry,
+      tone: selectedTone,
+      density: selectedDensity,
+      seniority: selectedSeniority,
+      onePage,
+    });
+  };
+
+  const handleOpenInOverleaf = () => {
+    if (!latexOutput) return;
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = 'https://www.overleaf.com/docs';
+    form.target = '_blank';
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'snip';
+    input.value = latexOutput;
+    const nameInput = document.createElement('input');
+    nameInput.type = 'hidden';
+    nameInput.name = 'snip_name';
+    nameInput.value = 'BookBridge CV';
+    form.appendChild(input);
+    form.appendChild(nameInput);
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
   };
 
   const handleCopyLatex = async () => {
@@ -867,38 +909,33 @@ export default function CVBuilder() {
             )}
           </TabsContent>
 
-          {/* ===================== LATEX STUDIO TAB ===================== */}
-          <TabsContent value="latex-studio" className="space-y-0">
-            <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-gradient-to-br from-amber-50/60 to-orange-50/40 dark:from-amber-950/30 dark:to-orange-950/20 p-5 mb-4">
-              <div className="flex items-center gap-3 mb-1">
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+          {/* ===================== AI CV STUDIO TAB ===================== */}
+          <TabsContent value="latex-studio" className="space-y-4">
+
+            {/* Header banner */}
+            <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-gradient-to-br from-amber-50/60 to-orange-50/40 dark:from-amber-950/30 dark:to-orange-950/20 p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center flex-shrink-0">
                   <Wand2 className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">AI LaTeX Studio</h2>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">AI CV Studio</h2>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Paste anything — plain text, notes, an old CV — and AI converts it to a polished Deedy-style LaTeX CV
+                    Paste anything → AI extracts structured data → fills a controlled Deedy template → compiles a real PDF
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 min-h-[680px]">
-              {/* LEFT: Input Panel */}
-              <div className="flex flex-col gap-4">
-                {/* Industry Selector */}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-amber-600" />
-                      Target Industry
-                    </CardTitle>
-                    <CardDescription>Choose your industry to tailor skills, terminology and tone</CardDescription>
-                  </CardHeader>
-                  <CardContent>
+            {/* Controls row */}
+            <Card>
+              <CardContent className="pt-4 pb-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 items-end">
+                  <div>
+                    <Label className="text-xs text-gray-500 mb-1 block">Industry</Label>
                     <Select value={selectedIndustry} onValueChange={setSelectedIndustry}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select industry..." />
+                      <SelectTrigger className="h-9 text-sm">
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {INDUSTRIES.map(ind => (
@@ -906,147 +943,217 @@ export default function CVBuilder() {
                         ))}
                       </SelectContent>
                     </Select>
-                  </CardContent>
-                </Card>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-gray-500 mb-1 block">Seniority</Label>
+                    <Select value={selectedSeniority} onValueChange={setSelectedSeniority}>
+                      <SelectTrigger className="h-9 text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="entry">Entry Level</SelectItem>
+                        <SelectItem value="mid">Mid Level</SelectItem>
+                        <SelectItem value="senior">Senior</SelectItem>
+                        <SelectItem value="executive">Executive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-gray-500 mb-1 block">Tone</Label>
+                    <Select value={selectedTone} onValueChange={setSelectedTone}>
+                      <SelectTrigger className="h-9 text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="conservative">Conservative</SelectItem>
+                        <SelectItem value="polished">Polished</SelectItem>
+                        <SelectItem value="aggressive">High-Impact</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-gray-500 mb-1 block">Density</Label>
+                    <Select value={selectedDensity} onValueChange={setSelectedDensity}>
+                      <SelectTrigger className="h-9 text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="compact">Compact</SelectItem>
+                        <SelectItem value="balanced">Balanced</SelectItem>
+                        <SelectItem value="spacious">Spacious</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-gray-500 mb-1 block">Target Length</Label>
+                    <button
+                      onClick={() => setOnePage(!onePage)}
+                      className={`h-9 w-full px-3 rounded-md border text-sm font-medium transition-colors ${
+                        onePage
+                          ? 'bg-amber-600 text-white border-amber-600'
+                          : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600'
+                      }`}
+                    >
+                      {onePage ? '1 Page ✓' : 'Multi-page'}
+                    </button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-                {/* Paste Zone */}
-                <Card className="flex-1 flex flex-col">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-amber-600" />
-                      Freestyle Paste Zone
-                    </CardTitle>
-                    <CardDescription>
-                      Paste your CV, LinkedIn bio, bullet points, notes — anything. The AI will figure it out.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex-1 flex flex-col gap-3">
-                    <Textarea
-                      value={rawPasteText}
-                      onChange={(e) => setRawPasteText(e.target.value)}
-                      placeholder={`Paste anything here, for example:\n\nAidan O'Shea\nDublin | aidan@email.com | LinkedIn\n\nMSc Finance, UCD 2025-2026\nBSc Business, Univ. of Navarra 2021-2025\n\nExperience:\n- UCD Student Managed Fund: equity research, DCF modelling\n- IgniteXL VC Externship: evaluated 30+ startups\n\nSkills: Excel, Bloomberg, Power BI, R\nCertifications: CFA Level I Candidate, BMC`}
-                      className="flex-1 min-h-[300px] font-mono text-sm resize-none"
-                      data-testid="textarea-raw-paste"
-                    />
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-400">
-                        {rawPasteText.length > 0 ? `${rawPasteText.trim().split(/\s+/).length} words` : 'Paste your CV content above'}
-                      </span>
-                      <div className="flex gap-2">
-                        {rawPasteText && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setRawPasteText('')}
-                            className="text-gray-400 hover:text-red-500"
-                          >
-                            <Trash2 className="w-3 h-3 mr-1" />
-                            Clear
-                          </Button>
-                        )}
-                        <Button
-                          onClick={handleConvertToLatex}
-                          disabled={convertToLatexMutation.isPending || !rawPasteText.trim()}
-                          className="bg-amber-600 hover:bg-amber-700 text-white"
-                          data-testid="button-convert-latex"
-                        >
-                          {convertToLatexMutation.isPending ? (
-                            <>
-                              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                              Converting...
-                            </>
-                          ) : (
-                            <>
-                              <Wand2 className="w-4 h-4 mr-2" />
-                              Convert to LaTeX
-                            </>
-                          )}
+            {/* Main split layout */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4" style={{ minHeight: '640px' }}>
+
+              {/* LEFT: Paste zone */}
+              <Card className="flex flex-col">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-amber-600" />
+                    Freestyle Paste Zone
+                  </CardTitle>
+                  <CardDescription>
+                    Paste any format — plain text, bullet points, old CV, LinkedIn bio, rough notes. The AI normalises and structures it.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex-1 flex flex-col gap-3">
+                  <Textarea
+                    value={rawPasteText}
+                    onChange={(e) => setRawPasteText(e.target.value)}
+                    placeholder={`Examples of what you can paste:\n\nAidan O'Shea · Dublin · aidan@email.com\nhttps://linkedin.com/in/aidanoshea1\n\nMSc Finance, UCD 2025–2026\nBSc Business & Finance, Univ. of Navarra 2021–2025, GPA 7.7/10\n\nUCD Student Managed Fund – Asst Manager, 2025–Present\n  Led equity research (DCF, comps) across Communications Services\n  Mentor analysts, deliver sector pitches\n\nIgniteXL VC Externship 2024 – evaluated 30+ startups\n\nSkills: Excel, Bloomberg, Power BI, R\nCerts: CFA Level I Candidate, BMC`}
+                    className="flex-1 min-h-[340px] font-mono text-sm resize-none"
+                    data-testid="textarea-raw-paste"
+                  />
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span className="text-xs text-gray-400">
+                      {rawPasteText.length > 0
+                        ? `${rawPasteText.trim().split(/\s+/).length} words · AI will normalise, restructure and rewrite`
+                        : 'Paste your raw CV content above'}
+                    </span>
+                    <div className="flex gap-2">
+                      {rawPasteText && (
+                        <Button variant="ghost" size="sm" onClick={() => setRawPasteText('')} className="text-gray-400 hover:text-red-500">
+                          <Trash2 className="w-3 h-3 mr-1" /> Clear
                         </Button>
-                      </div>
+                      )}
+                      <Button
+                        onClick={handleConvertToLatex}
+                        disabled={convertToLatexMutation.isPending || !rawPasteText.trim()}
+                        className="bg-amber-600 hover:bg-amber-700 text-white"
+                        data-testid="button-convert-latex"
+                      >
+                        {convertToLatexMutation.isPending ? (
+                          <><RefreshCw className="w-4 h-4 mr-2 animate-spin" />Processing…</>
+                        ) : (
+                          <><Wand2 className="w-4 h-4 mr-2" />Generate CV</>
+                        )}
+                      </Button>
                     </div>
+                  </div>
+                  <div className="rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 p-3 text-xs text-blue-700 dark:text-blue-300">
+                    <strong>How it works:</strong> AI extracts structured data → fills a controlled Deedy-style template → compiles a real PDF with pdflatex. No arbitrary LaTeX generation.
+                  </div>
+                </CardContent>
+              </Card>
 
-                    {/* Sample CV prefill hint */}
-                    <div className="rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 p-3 text-xs text-blue-700 dark:text-blue-300">
-                      <strong>Tip:</strong> Works with any format — plain English, bullet points, existing Word/PDF CV text, or even rough notes. The AI infers structure and fills gaps with realistic industry-appropriate content.
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* RIGHT: Output Panel */}
-              <div className="flex flex-col gap-0 border rounded-xl overflow-hidden dark:border-gray-700 bg-white dark:bg-gray-900">
-                {/* Output header bar */}
-                <div className="flex items-center justify-between px-4 py-2.5 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+              {/* RIGHT: Output panel */}
+              <div className="flex flex-col border rounded-xl overflow-hidden dark:border-gray-700 bg-white dark:bg-gray-900">
+                {/* Tab bar + actions */}
+                <div className="flex items-center justify-between px-3 py-2 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex-wrap gap-2">
                   <div className="flex gap-1">
                     <button
-                      onClick={() => setStudioView('preview')}
-                      className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'preview' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+                      onClick={() => setStudioView('pdf')}
+                      className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'pdf' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
                     >
-                      <Eye className="w-3 h-3 inline mr-1" />
-                      Preview
+                      <Eye className="w-3 h-3 inline mr-1" />PDF Preview
                     </button>
                     <button
                       onClick={() => setStudioView('code')}
                       className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'code' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
                     >
-                      <Code2 className="w-3 h-3 inline mr-1" />
-                      LaTeX Code
+                      <Code2 className="w-3 h-3 inline mr-1" />LaTeX Code
                     </button>
                   </div>
                   {latexOutput && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleCopyLatex}
-                      className="h-7 px-2 text-xs text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                    >
-                      {copied ? <CheckCheck className="w-3 h-3 mr-1 text-green-500" /> : <Copy className="w-3 h-3 mr-1" />}
-                      {copied ? 'Copied!' : 'Copy LaTeX'}
-                    </Button>
+                    <div className="flex gap-1 flex-wrap">
+                      <Button variant="ghost" size="sm" onClick={handleCopyLatex} className="h-7 px-2 text-xs">
+                        {copied ? <CheckCheck className="w-3 h-3 mr-1 text-green-500" /> : <Copy className="w-3 h-3 mr-1" />}
+                        {copied ? 'Copied!' : 'Copy'}
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={handleOpenInOverleaf} className="h-7 px-2 text-xs text-green-700 dark:text-green-400">
+                        <Eye className="w-3 h-3 mr-1" />Overleaf
+                      </Button>
+                      {pdfId && (
+                        <a href={`/api/cv/preview-pdf/${pdfId}`} download="cv.pdf">
+                          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-blue-600 dark:text-blue-400">
+                            <Download className="w-3 h-3 mr-1" />PDF
+                          </Button>
+                        </a>
+                      )}
+                    </div>
                   )}
                 </div>
 
                 {/* Output body */}
-                <div className="flex-1 overflow-auto" style={{ minHeight: '580px' }}>
+                <div className="flex-1 overflow-hidden" style={{ minHeight: '560px' }}>
                   {!latexOutput && !convertToLatexMutation.isPending && (
-                    <div className="flex flex-col items-center justify-center h-full min-h-[580px] text-center p-8 text-gray-400">
+                    <div className="flex flex-col items-center justify-center h-full min-h-[560px] text-center p-8">
                       <div className="w-20 h-20 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4">
-                        <FileText className="w-10 h-10 text-amber-400" />
+                        <FileText className="w-10 h-10 text-amber-300" />
                       </div>
-                      <p className="font-medium text-gray-500 dark:text-gray-400 mb-1">Your CV preview will appear here</p>
-                      <p className="text-sm text-gray-400 dark:text-gray-500">Paste your content and click Convert to LaTeX</p>
+                      <p className="font-medium text-gray-500 dark:text-gray-400 mb-1">PDF preview appears here</p>
+                      <p className="text-sm text-gray-400">Set your options, paste your content, and click Generate CV</p>
                     </div>
                   )}
 
                   {convertToLatexMutation.isPending && (
-                    <div className="flex flex-col items-center justify-center h-full min-h-[580px] text-center p-8">
+                    <div className="flex flex-col items-center justify-center h-full min-h-[560px] text-center p-8">
                       <div className="w-20 h-20 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4 animate-pulse">
                         <Wand2 className="w-10 h-10 text-amber-500" />
                       </div>
-                      <p className="font-semibold text-gray-700 dark:text-gray-300 mb-2">AI is crafting your Deedy CV…</p>
-                      <p className="text-sm text-gray-400">Analysing content, matching industry tone, structuring sections</p>
+                      <p className="font-semibold text-gray-700 dark:text-gray-300 mb-2">Generating your CV…</p>
+                      <div className="text-sm text-gray-400 space-y-1">
+                        <p>① Extracting & rewriting structured data</p>
+                        <p>② Filling controlled Deedy template</p>
+                        <p>③ Compiling PDF with pdflatex</p>
+                      </div>
                     </div>
                   )}
 
-                  {latexOutput && !convertToLatexMutation.isPending && studioView === 'preview' && (
-                    <div
-                      ref={previewRef}
-                      className="deedy-preview-wrapper"
-                      style={{ background: '#fff', minHeight: '580px', padding: '0' }}
-                      dangerouslySetInnerHTML={{ __html: parseDeedyLatex(latexOutput) }}
-                    />
+                  {latexOutput && !convertToLatexMutation.isPending && studioView === 'pdf' && (
+                    <>
+                      {pdfId ? (
+                        <iframe
+                          src={`/api/cv/preview-pdf/${pdfId}`}
+                          className="w-full h-full border-0"
+                          style={{ minHeight: '560px' }}
+                          title="CV PDF Preview"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center h-full min-h-[560px] text-center p-8">
+                          <div className="w-16 h-16 rounded-full bg-orange-50 dark:bg-orange-950/30 flex items-center justify-center mb-4">
+                            <Code2 className="w-8 h-8 text-orange-400" />
+                          </div>
+                          <p className="font-medium text-gray-700 dark:text-gray-300 mb-2">LaTeX generated — PDF compilation unavailable</p>
+                          {pdfError && <p className="text-xs text-gray-400 mb-4 max-w-xs">{pdfError}</p>}
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="outline" onClick={() => setStudioView('code')}>View LaTeX Code</Button>
+                            <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={handleOpenInOverleaf}>
+                              Open in Overleaf
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
 
                   {latexOutput && !convertToLatexMutation.isPending && studioView === 'code' && (
-                    <div className="relative h-full">
-                      <Textarea
-                        value={latexOutput}
-                        onChange={(e) => setLatexOutput(e.target.value)}
-                        className="h-full min-h-[580px] font-mono text-xs rounded-none border-0 resize-none bg-gray-950 text-green-300 focus-visible:ring-0"
-                        spellCheck={false}
-                        data-testid="textarea-latex-output"
-                      />
-                    </div>
+                    <Textarea
+                      value={latexOutput}
+                      onChange={(e) => setLatexOutput(e.target.value)}
+                      className="h-full min-h-[560px] font-mono text-xs rounded-none border-0 resize-none bg-gray-950 text-green-300 focus-visible:ring-0"
+                      spellCheck={false}
+                      data-testid="textarea-latex-output"
+                    />
                   )}
                 </div>
               </div>
