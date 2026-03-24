@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest, queryClient } from '@/lib/queryClient';
-import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown, Wand2, Code2, Building2, RefreshCw, Copy, CheckCheck, CheckCircle2, AlertTriangle, Zap, Upload } from 'lucide-react';
+import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown, Wand2, Code2, Building2, RefreshCw, Copy, CheckCheck, CheckCircle2, AlertTriangle, Zap, Upload, BarChart3, Clock, TrendingUp, ClipboardList } from 'lucide-react';
 
 interface CVTemplate {
   id: number;
@@ -391,6 +391,12 @@ export default function CVBuilder() {
   const [compileStage, setCompileStage] = useState<0 | 1 | 2>(0);
   // Drag-over state for the paste zone lift effect
   const [dragOver, setDragOver] = useState(false);
+  // Compile speed (ms) — surfaced from diagnostics for display in command bar
+  const [compiledMs, setCompiledMs] = useState<number | null>(null);
+  // Recompile diff feedback: did the output actually change?
+  const [recompileChanged, setRecompileChanged] = useState<'changed' | 'unchanged' | null>(null);
+  // Capture pre-recompile latex for diff comparison (ref avoids stale closure)
+  const prevLatexRef = useRef<string>('');
 
   const { data: templates = [], isLoading: templatesLoading } = useQuery<CVTemplate[]>({
     queryKey: ['/api/cv/templates/tier'],
@@ -467,6 +473,8 @@ export default function CVBuilder() {
         setPdfError(data.pdfError || null);
         setStudioView(data.pdfId ? 'pdf' : 'code');
         setGenSource('extracted');
+        setRecompileChanged(null);
+        if (data.diagnostics?.totalMs) setCompiledMs(data.diagnostics.totalMs);
         if (data.resumeJson) {
           const j = data.resumeJson;
           setOriginalJson(j);
@@ -495,11 +503,14 @@ export default function CVBuilder() {
     },
     onSuccess: (data: any) => {
       if (data?.latex) {
+        const changed = data.latex !== prevLatexRef.current;
+        setRecompileChanged(changed ? 'changed' : 'unchanged');
         setLatexOutput(data.latex);
         setPdfId(data.pdfId || null);
         setPdfError(data.pdfError || null);
         setStudioView(data.pdfId ? 'pdf' : 'code');
         setGenSource('review');
+        if (data.diagnostics?.totalMs) setCompiledMs(data.diagnostics.totalMs);
         if (data.repairs)   setRepairEvents(data.repairs);
         if (data.warnings)  setWarnEvents(data.warnings);
         if (data.fitStatus) setFitStatus(data.fitStatus);
@@ -603,6 +614,48 @@ export default function CVBuilder() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  };
+
+  const handleCopyPlainText = async () => {
+    if (!originalJson) return;
+    const j = originalJson;
+    const lines: string[] = [];
+    if (j.basics?.name) lines.push(j.basics.name);
+    const contacts = [j.basics?.email, j.basics?.phone, j.basics?.location, j.basics?.linkedin, j.basics?.website].filter(Boolean);
+    if (contacts.length) lines.push(contacts.join(' | '));
+    if (j.education?.length) {
+      lines.push('\nEDUCATION');
+      for (const e of j.education) {
+        lines.push(`${e.degree || ''}, ${e.institution || ''}${e.gpa ? ` — GPA ${e.gpa}` : ''} (${e.start || ''} – ${e.end || ''})`);
+        if (e.details?.length) e.details.forEach((d: string) => lines.push(`  • ${d}`));
+      }
+    }
+    if (j.experience?.length) {
+      lines.push('\nEXPERIENCE');
+      for (const e of j.experience) {
+        lines.push(`${e.role || ''} — ${e.company || ''}${e.location ? `, ${e.location}` : ''} (${e.start || ''} – ${e.end || ''})`);
+        if (e.bullets?.length) e.bullets.forEach((b: string) => lines.push(`  • ${b}`));
+      }
+    }
+    if (j.activities?.length) {
+      lines.push('\nACTIVITIES & LEADERSHIP');
+      for (const a of j.activities) {
+        lines.push(`${a.role || ''} — ${a.name || ''} (${a.start || ''} – ${a.end || ''})`);
+        if (a.bullets?.length) a.bullets.forEach((b: string) => lines.push(`  • ${b}`));
+      }
+    }
+    if (j.skills && Object.keys(j.skills).length) {
+      lines.push('\nSKILLS');
+      for (const [cat, items] of Object.entries(j.skills as Record<string, string[]>)) {
+        if (Array.isArray(items) && items.length) lines.push(`${cat}: ${items.join(', ')}`);
+      }
+    }
+    if (j.certifications?.length) {
+      lines.push('\nCERTIFICATIONS');
+      j.certifications.forEach((c: string) => lines.push(`  • ${c}`));
+    }
+    await navigator.clipboard.writeText(lines.join('\n'));
+    toast({ title: 'Plain text copied!', description: 'ATS-safe version copied to clipboard.' });
   };
 
   const handleAutoPopulate = async () => {
@@ -724,7 +777,7 @@ export default function CVBuilder() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 lg:w-auto">
+          <TabsList className="grid w-full grid-cols-4 lg:w-auto">
             <TabsTrigger value="create" data-testid="tab-create-cv">
               <Plus className="w-4 h-4 mr-2" />
               Create New CV
@@ -736,6 +789,10 @@ export default function CVBuilder() {
             <TabsTrigger value="manage" data-testid="tab-manage-cvs">
               <FileText className="w-4 h-4 mr-2" />
               My CVs ({cvDocuments.length})
+            </TabsTrigger>
+            <TabsTrigger value="metrics" data-testid="tab-metrics">
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Studio Metrics
             </TabsTrigger>
           </TabsList>
 
@@ -1213,7 +1270,7 @@ export default function CVBuilder() {
             </div>
 
             {/* Main split layout — expands to 3-column when output is ready */}
-            <div className={`grid gap-4 ${latexOutput && !anyCompilePending ? 'grid-cols-1 xl:grid-cols-3' : 'grid-cols-1 xl:grid-cols-2'}`} style={{ minHeight: '640px' }}>
+            <div className={`grid gap-4 transition-all duration-500 ${latexOutput && !anyCompilePending ? 'grid-cols-1 xl:grid-cols-3' : 'grid-cols-1 xl:grid-cols-2'}`} style={{ minHeight: '640px' }}>
 
               {/* LEFT: Paste zone */}
               <Card className={`flex flex-col transition-shadow duration-200 ${dragOver ? 'shadow-lg ring-2 ring-amber-400/60' : ''}`}>
@@ -1276,7 +1333,7 @@ export default function CVBuilder() {
               </Card>
 
               {/* RIGHT: Output panel — the workspace centrepiece */}
-              <div className={`flex flex-col rounded-xl overflow-hidden bg-white dark:bg-gray-900 shadow-xl ring-1 ring-gray-200 dark:ring-gray-700 ${latexOutput && !anyCompilePending ? 'xl:col-span-2' : ''}`}>
+              <div className={`flex flex-col rounded-xl overflow-hidden bg-white dark:bg-gray-900 shadow-xl ring-1 ring-gray-200 dark:ring-gray-700 transition-all duration-500 ${latexOutput && !anyCompilePending ? 'xl:col-span-2' : ''}`}>
 
                 {/* Command bar — left: status cluster · right: action toolbar */}
                 <div className="flex items-center justify-between px-3 py-2 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800 gap-2 flex-wrap">
@@ -1335,15 +1392,39 @@ export default function CVBuilder() {
                         {genSource === 'extracted' ? 'From extracted content' : 'Recompiled from review'}
                       </span>
                     )}
+
+                    {/* Compile speed label */}
+                    {compiledMs && !anyCompilePending && (
+                      <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-gray-400 dark:text-gray-500">
+                        <Clock className="w-2.5 h-2.5" />
+                        {genSource === 'review' ? 'Recompiled' : 'Generated'} in {(compiledMs / 1000).toFixed(1)}s
+                      </span>
+                    )}
+
+                    {/* Recompile diff feedback */}
+                    {recompileChanged && !anyCompilePending && (
+                      <span className={`hidden sm:inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${
+                        recompileChanged === 'unchanged'
+                          ? 'text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800'
+                          : 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40'
+                      }`}>
+                        {recompileChanged === 'unchanged' ? 'No changes detected' : 'Updated after edits'}
+                      </span>
+                    )}
                   </div>
 
                   {/* ── RIGHT: action toolbar pill group ── */}
                   {latexOutput && !anyCompilePending && (
                     <div className="flex items-center rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm overflow-hidden divide-x dark:divide-gray-700 shrink-0">
-                      <button onClick={handleCopyLatex} title="Copy LaTeX" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                      <button onClick={handleCopyLatex} title="Copy LaTeX source" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
                         {copied ? <CheckCheck className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
                         {copied ? 'Copied!' : 'Copy'}
                       </button>
+                      {originalJson && (
+                        <button onClick={handleCopyPlainText} title="Copy ATS-safe plain text version" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/30 transition-colors">
+                          <ClipboardList className="w-3 h-3" />Text
+                        </button>
+                      )}
                       <button onClick={handleDownloadTex} title="Download .tex source" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30 transition-colors">
                         <Code2 className="w-3 h-3" />.tex
                       </button>
@@ -1662,6 +1743,7 @@ export default function CVBuilder() {
                         className="bg-violet-600 hover:bg-violet-700 text-white"
                         onClick={() => {
                           if (!reviewModel) return;
+                          prevLatexRef.current = latexOutput; // capture for diff
                           recompileMutation.mutate({
                             resumeJson: fromReviewModel(reviewModel, originalJson),
                             density: selectedDensity,
@@ -1760,8 +1842,181 @@ export default function CVBuilder() {
               </div>
             )}
           </TabsContent>
+
+          {/* ── Metrics tab — internal analytics for platform_owner ── */}
+          <TabsContent value="metrics" className="space-y-6">
+            <MetricsDashboard />
+          </TabsContent>
+
         </Tabs>
       </div>
+    </div>
+  );
+}
+
+// ── Internal Metrics Dashboard (platform_owner only) ─────────────────────────
+function MetricsDashboard() {
+  const { data, isLoading, error } = useQuery<any>({
+    queryKey: ['/api/cv/metrics'],
+    refetchInterval: 60_000,
+  });
+
+  if (isLoading) return (
+    <div className="flex items-center justify-center h-48 text-gray-400 gap-2">
+      <BarChart3 className="w-5 h-5 animate-pulse" />Loading metrics…
+    </div>
+  );
+  if (error || !data) return (
+    <div className="flex flex-col items-center justify-center h-48 text-gray-400 gap-2">
+      <AlertTriangle className="w-8 h-8 text-amber-400" />
+      <p className="font-medium">Metrics unavailable</p>
+      <p className="text-sm">Restricted to platform owner account.</p>
+    </div>
+  );
+
+  const s = data.summary;
+  const total   = Number(s.total   || 0);
+  const success = Number(s.successes || 0);
+  const fitCount = Number(s.fit_count || 0);
+  const compCount = Number(s.compressed_count || 0);
+  const bestCount = Number(s.best_effort_count || 0);
+  const successRate = total ? Math.round((success / total) * 100) : 0;
+
+  const statCards = [
+    { label: 'Total Compiles',    value: total,                         icon: BarChart3,    color: 'text-blue-600 dark:text-blue-400',  bg: 'bg-blue-50 dark:bg-blue-950/30'  },
+    { label: 'Success Rate',      value: `${successRate}%`,             icon: TrendingUp,   color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/30' },
+    { label: 'Avg Total Time',    value: s.avg_total_ms ? `${(s.avg_total_ms/1000).toFixed(1)}s` : '—', icon: Clock, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/30' },
+    { label: 'Avg AI Time',       value: s.avg_ai_ms ? `${(s.avg_ai_ms/1000).toFixed(1)}s` : '—',      icon: Sparkles, color: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-50 dark:bg-violet-950/30' },
+    { label: 'Avg Compile Time',  value: s.avg_compile_ms ? `${(s.avg_compile_ms/1000).toFixed(1)}s` : '—', icon: Wand2, color: 'text-orange-600 dark:text-orange-400', bg: 'bg-orange-50 dark:bg-orange-950/30' },
+    { label: 'Avg Repairs/Run',   value: s.avg_repairs ? Number(s.avg_repairs).toFixed(1) : '0',       icon: CheckCircle2, color: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-50 dark:bg-teal-950/30' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <div className="p-2 rounded-lg bg-amber-100 dark:bg-amber-950/40">
+          <BarChart3 className="w-5 h-5 text-amber-600" />
+        </div>
+        <div>
+          <h3 className="font-semibold text-gray-900 dark:text-gray-100">AI CV Studio — Internal Metrics</h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Live pipeline analytics · {total} total events
+            {s.first_event ? ` · since ${new Date(s.first_event).toLocaleDateString()}` : ''}
+          </p>
+        </div>
+      </div>
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        {statCards.map(({ label, value, icon: Icon, color, bg }) => (
+          <Card key={label} className="text-center">
+            <CardContent className="pt-4 pb-4 px-3">
+              <div className={`w-8 h-8 rounded-lg ${bg} flex items-center justify-center mx-auto mb-2`}>
+                <Icon className={`w-4 h-4 ${color}`} />
+              </div>
+              <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{String(value)}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{label}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Fit status distribution */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500" />Fit Status Distribution
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {[
+              { label: 'Fits cleanly', count: fitCount, color: 'bg-emerald-500' },
+              { label: 'Compressed',   count: compCount, color: 'bg-amber-500' },
+              { label: 'Best effort',  count: bestCount, color: 'bg-orange-500' },
+            ].map(({ label, count, color }) => (
+              <div key={label}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-gray-600 dark:text-gray-400">{label}</span>
+                  <span className="font-medium text-gray-900 dark:text-gray-100">{count} ({total ? Math.round((count/total)*100) : 0}%)</span>
+                </div>
+                <div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-1.5">
+                  <div className={`${color} h-1.5 rounded-full transition-all duration-700`} style={{ width: total ? `${(count/total)*100}%` : '0%' }} />
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* Industry breakdown */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-blue-500" />Top Industries
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {data.byIndustry?.length ? (
+              <div className="space-y-1.5">
+                {data.byIndustry.slice(0, 6).map((row: any) => (
+                  <div key={row.industry} className="flex justify-between items-center text-xs">
+                    <span className="text-gray-600 dark:text-gray-400 capitalize">{(row.industry || 'unknown').replace(/-/g, ' ')}</span>
+                    <span className="font-semibold text-gray-900 dark:text-gray-100 tabular-nums">{row.count}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-gray-400 text-center py-4">No industry data yet</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Recent errors */}
+      {data.recentErrors?.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2 text-red-600 dark:text-red-400">
+              <AlertTriangle className="w-4 h-4" />Recent Failures ({data.recentErrors.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-1 font-mono text-xs">
+              {data.recentErrors.map((e: any, i: number) => (
+                <div key={i} className="flex items-center gap-3 text-gray-600 dark:text-gray-400 py-0.5 border-b dark:border-gray-800 last:border-0">
+                  <span className="text-red-500">✗</span>
+                  <span className="text-gray-400">{e.req_id}</span>
+                  <span>{e.event_type}</span>
+                  {e.total_ms && <span className="ml-auto text-gray-400">{(e.total_ms/1000).toFixed(1)}s</span>}
+                  <span className="text-gray-400">{new Date(e.created_at).toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* 30-day activity */}
+      {data.last30Days?.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-blue-500" />Last 30 Days
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
+              {data.last30Days.slice(0, 12).map((d: any) => (
+                <div key={d.day} className="text-center p-2 rounded-lg bg-gray-50 dark:bg-gray-800">
+                  <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{d.total}</p>
+                  <p className="text-[10px] text-gray-400">{new Date(d.day).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</p>
+                  <p className="text-[10px] text-emerald-500">{d.ok} ok</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

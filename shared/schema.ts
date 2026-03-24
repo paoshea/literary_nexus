@@ -6585,3 +6585,24 @@ export const coReadingMessages = pgTable("co_reading_messages", {
 export type CoReadingMessage = typeof coReadingMessages.$inferSelect;
 export const insertCoReadingMessageSchema = createInsertSchema(coReadingMessages).omit({ id: true, createdAt: true });
 export type InsertCoReadingMessage = z.infer<typeof insertCoReadingMessageSchema>;
+
+// ── CV Studio compile event log (internal metrics) ──────────────────────────
+export const cvCompileEvents = pgTable("cv_compile_events", {
+  id:                serial("id").primaryKey(),
+  userId:            varchar("user_id"),
+  reqId:             varchar("req_id", { length: 16 }),
+  eventType:         varchar("event_type", { length: 16 }).notNull(), // 'generate' | 'recompile'
+  success:           boolean("success").notNull(),
+  totalMs:           integer("total_ms"),
+  aiMs:              integer("ai_ms"),
+  renderMs:          integer("render_ms"),
+  compileMs:         integer("compile_ms"),
+  fitStatus:         varchar("fit_status", { length: 32 }),
+  repairCount:       integer("repair_count").default(0),
+  warnCount:         integer("warn_count").default(0),
+  industry:          varchar("industry", { length: 64 }),
+  pageBudgetActions: integer("page_budget_actions").default(0),
+  pdfSizeKb:         integer("pdf_size_kb").default(0),
+  createdAt:         timestamp("created_at").defaultNow(),
+});
+export type CvCompileEvent = typeof cvCompileEvents.$inferSelect;

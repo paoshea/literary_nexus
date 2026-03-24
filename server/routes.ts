@@ -25174,7 +25174,11 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
         } catch {}
       }
 
-      console.log(`[CV Studio] OK     req=${reqId} ai=${t1 - tStart}ms repair=${t2 - t1}ms render=${t3 - t2}ms compile=${t4 - t3}ms total=${t4 - tStart}ms pdf=${pdfSizeKb}KB success=${compileResult.success} repairs=${repairEvents.length} warnings=${warnEvents.length}`);
+      const totalMs = t4 - tStart;
+      console.log(`[CV Studio] OK     req=${reqId} ai=${t1 - tStart}ms repair=${t2 - t1}ms render=${t3 - t2}ms compile=${t4 - t3}ms total=${totalMs}ms pdf=${pdfSizeKb}KB success=${compileResult.success} repairs=${repairEvents.length} warnings=${warnEvents.length}`);
+
+      // Fire-and-forget: log compile event for internal metrics
+      db.execute(sql`INSERT INTO cv_compile_events (user_id, req_id, event_type, success, total_ms, ai_ms, render_ms, compile_ms, fit_status, repair_count, warn_count, industry, page_budget_actions, pdf_size_kb) VALUES (${String(userId)}, ${reqId}, 'generate', ${compileResult.success}, ${totalMs}, ${t1 - tStart}, ${t3 - t2}, ${t4 - t3}, ${fitStatus}, ${repairEvents.length}, ${warnEvents.length}, ${industry}, ${pageBudgetActions}, ${pdfSizeKb})`).catch(() => {});
 
       res.json({
         latex,
@@ -25186,7 +25190,7 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
         warnings:         warnEvents,
         fitStatus,
         pageBudgetActions,
-        diagnostics: { aiMs: t1 - tStart, repairMs: t2 - t1, renderMs: t3 - t2, compileMs: t4 - t3, pdfSizeKb },
+        diagnostics: { aiMs: t1 - tStart, repairMs: t2 - t1, renderMs: t3 - t2, compileMs: t4 - t3, totalMs, pdfSizeKb },
       });
 
     } catch (error: any) {
@@ -25258,7 +25262,11 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       if (compileResult.success && compileResult.pdfPath) {
         try { const { statSync } = await import('fs'); pdfSizeKb = Math.round(statSync(compileResult.pdfPath).size / 1024); } catch {}
       }
-      console.log(`[CV Studio] OK     req=${reqId} render=${t1r - t0}ms compile=${compileMs}ms pdf=${pdfSizeKb}KB success=${compileResult.success} fitStatus=${fitStatus} repairs=${repairEvents.length} warnings=${warnEvents.length}`);
+      const recompileTotalMs = Date.now() - t0;
+      console.log(`[CV Studio] OK     req=${reqId} render=${t1r - t0}ms compile=${compileMs}ms total=${recompileTotalMs}ms pdf=${pdfSizeKb}KB success=${compileResult.success} fitStatus=${fitStatus} repairs=${repairEvents.length} warnings=${warnEvents.length}`);
+
+      // Fire-and-forget: log recompile event for internal metrics
+      db.execute(sql`INSERT INTO cv_compile_events (user_id, req_id, event_type, success, total_ms, render_ms, compile_ms, fit_status, repair_count, warn_count, page_budget_actions, pdf_size_kb) VALUES (${String(req.user.id)}, ${reqId}, 'recompile', ${compileResult.success}, ${recompileTotalMs}, ${t1r - t0}, ${compileMs}, ${fitStatus}, ${repairEvents.length}, ${warnEvents.length}, ${pageBudgetActions}, ${pdfSizeKb})`).catch(() => {});
 
       res.json({
         latex,
@@ -25269,11 +25277,65 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
         warnings:         warnEvents,
         fitStatus,
         pageBudgetActions,
-        diagnostics: { renderMs: t1r - t0, compileMs, pdfSizeKb },
+        diagnostics: { renderMs: t1r - t0, compileMs, totalMs: recompileTotalMs, pdfSizeKb },
       });
     } catch (error: any) {
       console.error('CV compile-json error:', error);
       res.status(500).json({ message: 'Compilation failed. Please try again.' });
+    }
+  });
+
+  // CV Studio internal metrics dashboard (platform_owner only)
+  app.get('/api/cv/metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      if (req.user?.subscriptionTier !== 'platform_owner') {
+        return res.status(403).json({ message: 'Metrics access restricted to platform owner.' });
+      }
+      const rows = await db.execute(sql`
+        SELECT
+          COUNT(*)                                                           AS total,
+          COUNT(*) FILTER (WHERE success = true)                             AS successes,
+          COUNT(*) FILTER (WHERE success = false)                            AS failures,
+          COUNT(*) FILTER (WHERE event_type = 'generate')                    AS generates,
+          COUNT(*) FILTER (WHERE event_type = 'recompile')                   AS recompiles,
+          ROUND(AVG(total_ms) FILTER (WHERE success = true))                 AS avg_total_ms,
+          ROUND(AVG(ai_ms)    FILTER (WHERE event_type = 'generate'))        AS avg_ai_ms,
+          ROUND(AVG(compile_ms) FILTER (WHERE success = true))               AS avg_compile_ms,
+          ROUND(AVG(repair_count) FILTER (WHERE success = true))             AS avg_repairs,
+          COUNT(*) FILTER (WHERE fit_status = 'fit')                         AS fit_count,
+          COUNT(*) FILTER (WHERE fit_status = 'compressed')                  AS compressed_count,
+          COUNT(*) FILTER (WHERE fit_status = 'best_effort')                 AS best_effort_count,
+          MIN(created_at)                                                    AS first_event,
+          MAX(created_at)                                                    AS last_event
+        FROM cv_compile_events
+      `);
+      const byIndustry = await db.execute(sql`
+        SELECT industry, COUNT(*) AS count
+        FROM cv_compile_events
+        WHERE industry IS NOT NULL
+        GROUP BY industry ORDER BY count DESC LIMIT 12
+      `);
+      const recentErrors = await db.execute(sql`
+        SELECT req_id, user_id, event_type, total_ms, created_at
+        FROM cv_compile_events
+        WHERE success = false
+        ORDER BY created_at DESC LIMIT 10
+      `);
+      const last30Days = await db.execute(sql`
+        SELECT DATE(created_at) AS day, COUNT(*) AS total, COUNT(*) FILTER (WHERE success = true) AS ok
+        FROM cv_compile_events
+        WHERE created_at > NOW() - INTERVAL '30 days'
+        GROUP BY day ORDER BY day DESC
+      `);
+      res.json({
+        summary: rows.rows[0] || {},
+        byIndustry: byIndustry.rows,
+        recentErrors: recentErrors.rows,
+        last30Days: last30Days.rows,
+      });
+    } catch (err) {
+      console.error('[CV Metrics] error:', err);
+      res.status(500).json({ message: 'Metrics query failed.' });
     }
   });
 
