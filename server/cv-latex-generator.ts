@@ -49,32 +49,40 @@ export interface ResumeJSON {
 }
 
 // Structured repair/warning events returned alongside validated JSON
+// ── Stable event type enums ───────────────────────────────────────────────────
+// UI text is DERIVED from these types on the frontend, not stored here.
+// Add new values here before using them — never use ad-hoc strings.
+
 export type RepairType =
-  | 'key_mapped'          // e.g. "organization" → company
-  | 'dates_extracted'     // combined "dates" string split to start
-  | 'dropped_empty'       // null/empty bullets or strings removed
-  | 'string_split'        // comma-string coerced to array
-  | 'key_remapped'        // top-level key alias (certificates → certifications)
-  | 'defaulted_value';    // placeholder inserted for missing required field
+  | 'key_mapped'       // alias field accepted (detail = original key name, e.g. "school")
+  | 'dates_extracted'  // combined dates string parsed to start field (detail = "dates")
+  | 'dropped_empty'    // null/empty values removed (count = how many)
+  | 'string_split'     // comma-string coerced to array (count = resulting items)
+  | 'key_remapped'     // top-level key alias resolved (detail = original top-level key)
+  | 'defaulted_value'; // placeholder inserted for missing required field (detail = value)
 
 export type WarningType =
-  | 'truncated_bullets'   // bullet count capped by page budget
-  | 'truncated_section'   // section entry count capped
-  | 'truncated_skills';   // skills per category capped
+  | 'truncated_for_one_page'   // content cut to fit one-page budget (count = items removed)
+  | 'section_omitted'          // whole entries dropped to fit page (count = entries dropped)
+  | 'date_inferred'            // date extracted from ambiguous combined string — verify
+  | 'low_confidence_parse';    // field had uncertain extraction — user should review
 
 export interface RepairEvent {
   type: RepairType;
-  field: string;
-  action: string;   // human-readable description (derived from type + context)
-  count?: number;   // number of items affected, if applicable
+  field: string;   // JSON path of the affected field (e.g. "experience[0].company")
+  count?: number;  // number of items affected, where applicable
+  detail?: string; // variable context (original key name, placeholder text, etc.)
 }
 
 export interface WarningEvent {
   type: WarningType;
   field: string;
-  action: string;
   count?: number;
+  detail?: string;
 }
+
+// fitStatus summarises whether the page budget required changes
+export type FitStatus = 'fit' | 'compressed' | 'best_effort';
 
 export interface ValidateResult {
   json: ResumeJSON;
@@ -213,11 +221,11 @@ export function validateAndRepairResumeJSON(raw: any): ValidateResult {
     arr(v).filter((s: any) => s != null).map((s: any) => str(s, max)).filter(Boolean);
 
   // ── basics — explicit allowlist, lighter normalization for contact fields ──
+  // Only the 6 allowlisted keys are extracted — unknown/internal keys are silently dropped.
   const b = (raw.basics && typeof raw.basics === 'object' && !Array.isArray(raw.basics)) ? raw.basics : {};
   const name = strContact(b.name || raw.name || '', 120).trim();
   if (!name) throw new Error('Could not extract a name — please include your full name in the pasted content.');
 
-  // Only allowlisted contact fields are extracted — no unknown keys pass through
   const basics: ResumeJSON['basics'] = {
     name,
     location: strContact(b.location, 120),
@@ -227,19 +235,20 @@ export function validateAndRepairResumeJSON(raw: any): ValidateResult {
     website:  strContact(b.website, 300),
   };
 
-  // ── education — preserves original array order (deterministic) ──
+  // ── education — preserves original array order ──
   const rawEdu = arr(raw.education).filter((e: any) => e && typeof e === 'object');
   const education = rawEdu.map((e: any, i: number) => {
-    // Accept both "institution" (schema key) and "school" (common AI alias)
     const institution = str(e.institution || e.school || '') || '[Institution]';
     if (!e.institution && e.school) {
-      repairs.push({ type: 'key_mapped', field: `education[${i}].institution`, action: 'mapped from "school"' });
+      repairs.push({ type: 'key_mapped', field: `education[${i}].institution`, detail: 'school' });
     }
     let start = str(e.start || '', 20);
     const end = str(e.end || '', 20);
     if (!start && e.dates) {
       start = str(e.dates, 40);
-      repairs.push({ type: 'dates_extracted', field: `education[${i}].start`, action: 'extracted from "dates"' });
+      repairs.push({ type: 'dates_extracted', field: `education[${i}].start`, detail: 'dates' });
+      // Inferred date — user should verify the parsed range is correct
+      warnings.push({ type: 'date_inferred', field: `education[${i}].start`, detail: str(e.dates, 40) });
     }
     return { institution, degree: str(e.degree || ''), location: str(e.location || ''), start, end, gpa: str(e.gpa || '', 20), details: strs(e.details || e.notes) };
   });
@@ -249,24 +258,25 @@ export function validateAndRepairResumeJSON(raw: any): ValidateResult {
   const experience = rawExp.map((e: any, i: number) => {
     const company = str(e.company || e.organization || '') || '[Company]';
     if (!e.company && e.organization) {
-      repairs.push({ type: 'key_mapped', field: `experience[${i}].company`, action: 'mapped from "organization"' });
+      repairs.push({ type: 'key_mapped', field: `experience[${i}].company`, detail: 'organization' });
     }
     const role = str(e.role || e.title || '') || '[Role]';
     if (!e.role && e.title) {
-      repairs.push({ type: 'key_mapped', field: `experience[${i}].role`, action: 'mapped from "title"' });
+      repairs.push({ type: 'key_mapped', field: `experience[${i}].role`, detail: 'title' });
     }
     let start = str(e.start || '', 20);
     const end = str(e.end || '', 20);
     if (!start && e.dates) {
       start = str(e.dates, 40);
-      repairs.push({ type: 'dates_extracted', field: `experience[${i}].start`, action: 'extracted from "dates"' });
+      repairs.push({ type: 'dates_extracted', field: `experience[${i}].start`, detail: 'dates' });
+      warnings.push({ type: 'date_inferred', field: `experience[${i}].start`, detail: str(e.dates, 40) });
     }
+    // Bullets preserved in original AI-output order (deterministic on same input)
     const rawBullets = arr(e.bullets || e.responsibilities);
-    // bullets are filtered in original order — stable across repeated calls
     const bullets = strs(rawBullets);
     const dropped = rawBullets.length - bullets.length;
     if (dropped > 0) {
-      repairs.push({ type: 'dropped_empty', field: `experience[${i}].bullets`, action: `${dropped} empty/null bullet(s) removed`, count: dropped });
+      repairs.push({ type: 'dropped_empty', field: `experience[${i}].bullets`, count: dropped });
     }
     return { company, role, location: str(e.location || ''), start, end, bullets };
   });
@@ -276,39 +286,42 @@ export function validateAndRepairResumeJSON(raw: any): ValidateResult {
   const activities = rawActs.map((a: any, i: number) => {
     const aname = str(a.name || a.organization || '') || '[Activity]';
     if (!a.name && a.organization) {
-      repairs.push({ type: 'key_mapped', field: `activities[${i}].name`, action: 'mapped from "organization"' });
+      repairs.push({ type: 'key_mapped', field: `activities[${i}].name`, detail: 'organization' });
     }
     let start = str(a.start || '', 20);
     if (!start && a.dates) {
       start = str(a.dates, 40);
-      repairs.push({ type: 'dates_extracted', field: `activities[${i}].start`, action: 'extracted from "dates"' });
+      repairs.push({ type: 'dates_extracted', field: `activities[${i}].start`, detail: 'dates' });
+      warnings.push({ type: 'date_inferred', field: `activities[${i}].start`, detail: str(a.dates, 40) });
     }
     return { name: aname, role: str(a.role || a.title || ''), location: str(a.location || ''), start, end: str(a.end || '', 20), bullets: strs(a.bullets || a.responsibilities) };
   });
 
-  // ── skills — deterministic ordering: priority keys first, rest sorted alphabetically ──
+  // ── skills — deterministic ordering: priority keys first, remaining sorted alphabetically ──
+  // This guarantees identical key order across extract → review → recompile.
   const PRIORITY_KEYS = ['finance', 'technical', 'languages'];
   const rawSkills = (raw.skills && typeof raw.skills === 'object' && !Array.isArray(raw.skills)) ? raw.skills : {};
   const skills: Record<string, string[]> = {};
 
   const skillKeys = [
     ...PRIORITY_KEYS.filter(k => rawSkills[k] != null),
-    ...(Object.keys(rawSkills).filter(k => !PRIORITY_KEYS.includes(k)).sort()),
+    ...Object.keys(rawSkills).filter(k => !PRIORITY_KEYS.includes(k)).sort(),
   ];
   for (const k of skillKeys) {
     const v = rawSkills[k];
     if (Array.isArray(v)) {
       skills[k] = strs(v, SK);
     } else if (typeof v === 'string' && v) {
-      skills[k] = v.split(/[,;]/).map((s: string) => s.trim()).filter(Boolean);
-      repairs.push({ type: 'string_split', field: `skills.${k}`, action: 'comma-separated string split into array' });
+      const items = v.split(/[,;]/).map((s: string) => s.trim()).filter(Boolean);
+      skills[k] = items;
+      repairs.push({ type: 'string_split', field: `skills.${k}`, count: items.length });
     }
   }
 
-  // ── certifications ──
+  // ── certifications — preserved in original order ──
   const certifications = strs(raw.certifications || raw.certificates, S);
   if (!raw.certifications && arr(raw.certificates).length > 0) {
-    repairs.push({ type: 'key_remapped', field: 'certifications', action: 'mapped from "certificates"' });
+    repairs.push({ type: 'key_remapped', field: 'certifications', detail: 'certificates' });
   }
 
   return { json: { basics, education, experience, activities, skills, certifications }, repairs, warnings };

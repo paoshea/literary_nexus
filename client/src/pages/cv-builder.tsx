@@ -314,6 +314,42 @@ function parseDeedyLatex(latex: string): string {
   </div>`;
 }
 
+// ── Event label helpers — UI text derived from stable type enums ───────────────
+// These functions are the ONLY place that converts event types to human text.
+// Backend never stores display strings; frontend derives them here.
+type RepairEvent = { type: string; field: string; count?: number; detail?: string };
+type WarnEvent   = { type: string; field: string; count?: number; detail?: string };
+
+function repairLabel(ev: RepairEvent): string {
+  const n = ev.count ?? 1;
+  switch (ev.type) {
+    case 'key_mapped':      return `Accepted "${ev.detail}" as the standard field name`;
+    case 'dates_extracted': return `Date range parsed from combined "${ev.detail}" string`;
+    case 'dropped_empty':   return `${n} empty/null value${n !== 1 ? 's' : ''} removed`;
+    case 'string_split':    return `Comma-separated text split into ${n} item${n !== 1 ? 's' : ''}`;
+    case 'key_remapped':    return `Top-level key "${ev.detail}" mapped to standard name`;
+    case 'defaulted_value': return `Missing field defaulted to "${ev.detail}"`;
+    default:                return ev.type;
+  }
+}
+
+function warnLabel(ev: WarnEvent): string {
+  const n = ev.count ?? 1;
+  switch (ev.type) {
+    case 'truncated_for_one_page': return `${n} item${n !== 1 ? 's' : ''} removed to fit one page — review if critical`;
+    case 'section_omitted':        return `${n} entr${n !== 1 ? 'ies' : 'y'} dropped from this section to fit page`;
+    case 'date_inferred':          return `Date inferred from "${ev.detail}" — verify this is correct`;
+    case 'low_confidence_parse':   return `Low-confidence parse — check this field manually`;
+    default:                       return ev.type;
+  }
+}
+
+const FIT_STATUS_CONFIG = {
+  fit:         { label: 'Fits cleanly',  cls: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',  dot: 'bg-green-500' },
+  compressed:  { label: 'Compressed',   cls: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300',  dot: 'bg-amber-500' },
+  best_effort: { label: 'Best effort',  cls: 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300', dot: 'bg-orange-500' },
+} as const;
+
 export default function CVBuilder() {
   const { toast } = useToast();
   const [selectedTemplate, setSelectedTemplate] = useState<CVTemplate | null>(null);
@@ -339,9 +375,10 @@ export default function CVBuilder() {
   // Extracted data from the AI pipeline
   const [originalJson, setOriginalJson] = useState<any | null>(null);   // raw ResumeJSON for activities/skills/certs passthrough
   const [reviewModel, setReviewModel] = useState<ReviewModel | null>(null); // simplified model bound to the edit panel
-  // Structured repair + warning events from the backend
-  const [repairEvents, setRepairEvents] = useState<Array<{ type: string; field: string; action: string; count?: number }>>([]);
-  const [warnEvents,   setWarnEvents]   = useState<Array<{ type: string; field: string; action: string; count?: number }>>([]);
+  // Structured repair + warning events from the backend (type-derived UI text, not stored action strings)
+  const [repairEvents, setRepairEvents] = useState<Array<{ type: string; field: string; count?: number; detail?: string }>>([]);
+  const [warnEvents,   setWarnEvents]   = useState<Array<{ type: string; field: string; count?: number; detail?: string }>>([]);
+  const [fitStatus,    setFitStatus]    = useState<'fit' | 'compressed' | 'best_effort' | null>(null);
   const [showEditPanel, setShowEditPanel] = useState(false);
 
   const { data: templates = [], isLoading: templatesLoading } = useQuery<CVTemplate[]>({
@@ -424,6 +461,7 @@ export default function CVBuilder() {
           setReviewModel(toReviewModel(j));
           setRepairEvents(data.repairs  ?? []);
           setWarnEvents(data.warnings   ?? []);
+          setFitStatus(data.fitStatus   ?? null);
           setShowEditPanel(false);
         }
         if (data.pdfId) {
@@ -449,8 +487,9 @@ export default function CVBuilder() {
         setPdfId(data.pdfId || null);
         setPdfError(data.pdfError || null);
         setStudioView(data.pdfId ? 'pdf' : 'code');
-        if (data.repairs) setRepairEvents(data.repairs);
-        if (data.warnings) setWarnEvents(data.warnings);
+        if (data.repairs)   setRepairEvents(data.repairs);
+        if (data.warnings)  setWarnEvents(data.warnings);
+        if (data.fitStatus) setFitStatus(data.fitStatus);
         toast({ title: data.pdfId ? 'PDF Updated!' : 'LaTeX Updated', description: data.pdfId ? 'Recompiled with your edits.' : (data.pdfError || 'Check the LaTeX code tab.') });
       }
     },
@@ -1195,6 +1234,16 @@ export default function CVBuilder() {
                       <Code2 className="w-3 h-3 inline mr-1" />LaTeX Code
                     </button>
                   </div>
+                  {/* Fit status badge — shown once output is available */}
+                  {fitStatus && (() => {
+                    const cfg = FIT_STATUS_CONFIG[fitStatus];
+                    return (
+                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${cfg.cls}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+                        {cfg.label}
+                      </span>
+                    );
+                  })()}
                   {latexOutput && (
                     <div className="flex gap-1 flex-wrap">
                       <Button variant="ghost" size="sm" onClick={handleCopyLatex} className="h-7 px-2 text-xs">
@@ -1314,25 +1363,31 @@ export default function CVBuilder() {
                 {showEditPanel && (
                   <div className="p-4 space-y-5 bg-white dark:bg-gray-900">
 
-                    {/* Auto-fixes applied (structural repairs) */}
+                    {/* Auto-fixes applied (structural repairs) — text derived from event type enum */}
                     {repairEvents.length > 0 && (
                       <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 space-y-1">
                         <p className="font-semibold">{repairEvents.length} field{repairEvents.length !== 1 ? 's' : ''} auto-corrected:</p>
                         <ul className="list-disc list-inside space-y-0.5">
                           {repairEvents.map((r, i) => (
-                            <li key={i}><span className="font-mono text-amber-800 dark:text-amber-200">{r.field}</span> — {r.action}</li>
+                            <li key={i}>
+                              <span className="font-mono text-amber-800 dark:text-amber-200">{r.field}</span>
+                              {' — '}{repairLabel(r)}
+                            </li>
                           ))}
                         </ul>
                       </div>
                     )}
 
-                    {/* Quality warnings (truncations to fit page budget) */}
+                    {/* Quality warnings (truncations / inferred dates) — text derived from event type enum */}
                     {warnEvents.length > 0 && (
                       <div className="rounded-lg border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/30 px-3 py-2 text-xs text-orange-700 dark:text-orange-300 space-y-1">
-                        <p className="font-semibold">{warnEvents.length} item{warnEvents.length !== 1 ? 's' : ''} trimmed to fit the page — review if needed:</p>
+                        <p className="font-semibold">{warnEvents.length} item{warnEvents.length !== 1 ? 's' : ''} to review:</p>
                         <ul className="list-disc list-inside space-y-0.5">
                           {warnEvents.map((w, i) => (
-                            <li key={i}><span className="font-mono text-orange-800 dark:text-orange-200">{w.field}</span> — {w.action}</li>
+                            <li key={i}>
+                              <span className="font-mono text-orange-800 dark:text-orange-200">{w.field}</span>
+                              {' — '}{warnLabel(w)}
+                            </li>
                           ))}
                         </ul>
                       </div>

@@ -25086,44 +25086,66 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       }
 
       // Backend page-budget enforcement — applied AFTER validation, BEFORE rendering
-      // Budget overflows are warnings (quality-reducing truncations), not repairs
+      // Only emits warnings when content is ACTUALLY changed (not for possible overflows).
+      // section_omitted = whole entries dropped; truncated_for_one_page = content within entries cut.
+      let pageBudgetActions = 0;
       if (resumeJson.education.length > maxEdu) {
-        warnEvents.push({ type: 'truncated_section', field: 'education', action: `capped at ${maxEdu} entries (${resumeJson.education.length} extracted)`, count: resumeJson.education.length - maxEdu });
+        const dropped = resumeJson.education.length - maxEdu;
+        warnEvents.push({ type: 'section_omitted', field: 'education', count: dropped });
         resumeJson.education = resumeJson.education.slice(0, maxEdu);
+        pageBudgetActions += dropped;
       }
       if (resumeJson.experience.length > maxExp) {
-        warnEvents.push({ type: 'truncated_section', field: 'experience', action: `capped at ${maxExp} entries (${resumeJson.experience.length} extracted)`, count: resumeJson.experience.length - maxExp });
+        const dropped = resumeJson.experience.length - maxExp;
+        warnEvents.push({ type: 'section_omitted', field: 'experience', count: dropped });
         resumeJson.experience = resumeJson.experience.slice(0, maxExp);
+        pageBudgetActions += dropped;
       }
       if (resumeJson.activities.length > maxActs) {
-        warnEvents.push({ type: 'truncated_section', field: 'activities', action: `capped at ${maxActs} entries (${resumeJson.activities.length} extracted)`, count: resumeJson.activities.length - maxActs });
+        const dropped = resumeJson.activities.length - maxActs;
+        warnEvents.push({ type: 'section_omitted', field: 'activities', count: dropped });
         resumeJson.activities = resumeJson.activities.slice(0, maxActs);
+        pageBudgetActions += dropped;
       }
       if (resumeJson.certifications.length > maxCerts) {
-        warnEvents.push({ type: 'truncated_section', field: 'certifications', action: `capped at ${maxCerts} entries`, count: resumeJson.certifications.length - maxCerts });
+        const dropped = resumeJson.certifications.length - maxCerts;
+        warnEvents.push({ type: 'section_omitted', field: 'certifications', count: dropped });
         resumeJson.certifications = resumeJson.certifications.slice(0, maxCerts);
+        pageBudgetActions += dropped;
       }
       resumeJson.experience = resumeJson.experience.map((e: any, i: number) => {
         const orig = e.bullets.length;
-        const trimmed = e.bullets.slice(0, maxExpBullets);
-        if (orig > maxExpBullets) warnEvents.push({ type: 'truncated_bullets', field: `experience[${i}].bullets`, action: `${orig - maxExpBullets} bullet(s) removed to fit page`, count: orig - maxExpBullets });
-        return { ...e, bullets: trimmed };
+        if (orig > maxExpBullets) {
+          warnEvents.push({ type: 'truncated_for_one_page', field: `experience[${i}].bullets`, count: orig - maxExpBullets });
+          pageBudgetActions += orig - maxExpBullets;
+          return { ...e, bullets: e.bullets.slice(0, maxExpBullets) };
+        }
+        return e;
       });
       resumeJson.activities = resumeJson.activities.map((a: any, i: number) => {
         const orig = (a.bullets || []).length;
-        const trimmed = (a.bullets || []).slice(0, maxActBullets);
-        if (orig > maxActBullets) warnEvents.push({ type: 'truncated_bullets', field: `activities[${i}].bullets`, action: `${orig - maxActBullets} bullet(s) removed to fit page`, count: orig - maxActBullets });
-        return { ...a, bullets: trimmed };
+        if (orig > maxActBullets) {
+          warnEvents.push({ type: 'truncated_for_one_page', field: `activities[${i}].bullets`, count: orig - maxActBullets });
+          pageBudgetActions += orig - maxActBullets;
+          return { ...a, bullets: (a.bullets || []).slice(0, maxActBullets) };
+        }
+        return a;
       });
       for (const key of Object.keys(resumeJson.skills || {})) {
         if (Array.isArray(resumeJson.skills[key])) {
           const orig = resumeJson.skills[key].length;
           if (orig > maxSkillsPerCat) {
-            warnEvents.push({ type: 'truncated_skills', field: `skills.${key}`, action: `${orig - maxSkillsPerCat} skill(s) removed to fit page`, count: orig - maxSkillsPerCat });
+            warnEvents.push({ type: 'truncated_for_one_page', field: `skills.${key}`, count: orig - maxSkillsPerCat });
             resumeJson.skills[key] = resumeJson.skills[key].slice(0, maxSkillsPerCat);
+            pageBudgetActions += orig - maxSkillsPerCat;
           }
         }
       }
+
+      // fitStatus: summarises whether page budget required changes
+      const fitStatus: 'fit' | 'compressed' | 'best_effort' =
+        pageBudgetActions === 0 ? 'fit' :
+        pageBudgetActions <= 3  ? 'compressed' : 'best_effort';
 
       const t2 = Date.now(); // mark: validation + page-budget complete
 
@@ -25156,8 +25178,10 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
         pdfId:       compileResult.success ? compileResult.pdfId : null,
         pdfError:    compileResult.success ? null : (compileResult.error || 'PDF compilation failed — view or copy the LaTeX code and open in Overleaf.'),
         compileDiag: compileResult.success ? null : compileResult.log?.split('\n').filter((l: string) => l.startsWith('!')).slice(0, 5).join('\n'),
-        repairs:     repairEvents,
-        warnings:    warnEvents,
+        repairs:          repairEvents,
+        warnings:         warnEvents,
+        fitStatus,
+        pageBudgetActions,
         diagnostics: { aiMs: t1 - tStart, repairMs: t2 - t1, renderMs: t3 - t2, compileMs: t4 - t3, pdfSizeKb },
       });
 
@@ -25193,6 +25217,27 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
         return res.status(422).json({ message: e.message });
       }
 
+      // Page-budget enforcement (same limits as the main pipeline)
+      const maxExpBullets   = onePage ? (density === 'compact' ? 2 : 3) : 5;
+      const maxActBullets   = onePage ? 1 : 3;
+      const maxEdu          = onePage ? 2 : 4;
+      const maxExp          = onePage ? 3 : 6;
+      const maxActs         = onePage ? 3 : 6;
+      const maxCerts        = onePage ? 4 : 8;
+      const maxSkillsPerCat = density === 'compact' ? 4 : 5;
+      let pageBudgetActions = 0;
+
+      if (resumeJson.education.length > maxEdu) { const d = resumeJson.education.length - maxEdu; warnEvents.push({ type: 'section_omitted', field: 'education', count: d }); resumeJson.education = resumeJson.education.slice(0, maxEdu); pageBudgetActions += d; }
+      if (resumeJson.experience.length > maxExp) { const d = resumeJson.experience.length - maxExp; warnEvents.push({ type: 'section_omitted', field: 'experience', count: d }); resumeJson.experience = resumeJson.experience.slice(0, maxExp); pageBudgetActions += d; }
+      if (resumeJson.activities.length > maxActs) { const d = resumeJson.activities.length - maxActs; warnEvents.push({ type: 'section_omitted', field: 'activities', count: d }); resumeJson.activities = resumeJson.activities.slice(0, maxActs); pageBudgetActions += d; }
+      if (resumeJson.certifications.length > maxCerts) { const d = resumeJson.certifications.length - maxCerts; warnEvents.push({ type: 'section_omitted', field: 'certifications', count: d }); resumeJson.certifications = resumeJson.certifications.slice(0, maxCerts); pageBudgetActions += d; }
+      resumeJson.experience = resumeJson.experience.map((e: any, i: number) => { const orig = e.bullets.length; if (orig > maxExpBullets) { warnEvents.push({ type: 'truncated_for_one_page', field: `experience[${i}].bullets`, count: orig - maxExpBullets }); pageBudgetActions += orig - maxExpBullets; return { ...e, bullets: e.bullets.slice(0, maxExpBullets) }; } return e; });
+      resumeJson.activities = resumeJson.activities.map((a: any, i: number) => { const orig = (a.bullets || []).length; if (orig > maxActBullets) { warnEvents.push({ type: 'truncated_for_one_page', field: `activities[${i}].bullets`, count: orig - maxActBullets }); pageBudgetActions += orig - maxActBullets; return { ...a, bullets: (a.bullets || []).slice(0, maxActBullets) }; } return a; });
+      for (const key of Object.keys(resumeJson.skills || {})) { if (Array.isArray(resumeJson.skills[key])) { const orig = resumeJson.skills[key].length; if (orig > maxSkillsPerCat) { warnEvents.push({ type: 'truncated_for_one_page', field: `skills.${key}`, count: orig - maxSkillsPerCat }); resumeJson.skills[key] = resumeJson.skills[key].slice(0, maxSkillsPerCat); pageBudgetActions += orig - maxSkillsPerCat; } } }
+
+      const fitStatus: 'fit' | 'compressed' | 'best_effort' =
+        pageBudgetActions === 0 ? 'fit' : pageBudgetActions <= 3 ? 'compressed' : 'best_effort';
+
       const t0 = Date.now();
       const opts = { density: (density === 'compact' ? 'compact' : 'balanced') as 'compact' | 'balanced', onePage };
       const latex = generateDeedyLatex(resumeJson, opts);
@@ -25204,15 +25249,17 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       if (compileResult.success && compileResult.pdfPath) {
         try { const { statSync } = await import('fs'); pdfSizeKb = Math.round(statSync(compileResult.pdfPath).size / 1024); } catch {}
       }
-      console.log(`[CV Studio recompile] render=${t1r - t0}ms compile=${compileMs}ms pdf=${pdfSizeKb}KB success=${compileResult.success} repairs=${repairEvents.length} warnings=${warnEvents.length}`);
+      console.log(`[CV Studio recompile] render=${t1r - t0}ms compile=${compileMs}ms pdf=${pdfSizeKb}KB success=${compileResult.success} fitStatus=${fitStatus} repairs=${repairEvents.length} warnings=${warnEvents.length}`);
 
       res.json({
         latex,
         pdfId:       compileResult.success ? compileResult.pdfId : null,
         pdfError:    compileResult.success ? null : (compileResult.error || 'PDF compilation failed.'),
         compileDiag: compileResult.success ? null : compileResult.log?.split('\n').filter((l: string) => l.startsWith('!')).slice(0, 5).join('\n'),
-        repairs:     repairEvents,
-        warnings:    warnEvents,
+        repairs:          repairEvents,
+        warnings:         warnEvents,
+        fitStatus,
+        pageBudgetActions,
         diagnostics: { renderMs: t1r - t0, compileMs, pdfSizeKb },
       });
     } catch (error: any) {
