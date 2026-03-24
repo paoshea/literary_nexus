@@ -24960,93 +24960,97 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
-  // AI-Powered LaTeX CV Conversion — 3-stage pipeline
-  // Stage 1: AI extracts structured JSON  →  Stage 2: Build controlled LaTeX  →  Stage 3: Compile to PDF
+  // AI CV Studio — 3-stage pipeline
+  // Stage 1: AI extracts structured JSON  →  Stage 2: Page-budget enforcement  →  Stage 3: Template render + PDF compile
   app.post('/api/cv/latex-convert', isAuthenticated, async (req: any, res) => {
     try {
-      const { rawText, industry, tone = 'polished', density = 'balanced', seniority = 'mid', onePage = true } = req.body;
+      const { rawText, industry, tone = 'polished', density = 'balanced', seniority = 'entry', onePage = true } = req.body;
       if (!rawText || rawText.trim().length < 20) {
         return res.status(400).json({ message: 'Please provide more text to convert.' });
       }
 
       const OpenAI = (await import('openai')).default;
-      const { generateDeedyLatex } = await import('./cv-latex-generator');
+      const { sanitizeRawInput, generateDeedyLatex } = await import('./cv-latex-generator');
       const { compileLatexToPdf, cleanOldPdfs } = await import('./cv-pdf-compiler');
 
       cleanOldPdfs();
 
       const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-      // Industry-specific bullet verb guidance
+      // Pre-sanitize raw input before sending to AI (strips LaTeX injection patterns)
+      const sanitizedText = sanitizeRawInput(rawText);
+
       const industryVerbMap: Record<string, string> = {
-        'investment-banking': 'built, analysed, valued, executed, presented, evaluated, modelled',
-        'technology': 'shipped, built, improved, scaled, deployed, optimised, led',
-        'consulting': 'delivered, structured, analysed, recommended, managed, facilitated',
-        'law': 'researched, drafted, advised, reviewed, negotiated, represented',
-        'medicine': 'assessed, treated, researched, collaborated, documented, presented',
-        'academia': 'published, researched, taught, developed, collaborated, analysed',
-        'venture-capital': 'sourced, evaluated, diligenced, analysed, recommended, monitored',
-        'data-science': 'developed, deployed, analysed, modelled, optimised, automated',
-        'default': 'led, delivered, built, managed, achieved, improved',
+        'investment-banking': 'built, analysed, valued, executed, presented, evaluated, modelled, led',
+        'technology':         'shipped, built, improved, scaled, deployed, optimised, designed, led',
+        'consulting':         'delivered, structured, analysed, recommended, managed, facilitated, advised',
+        'law':                'researched, drafted, advised, reviewed, negotiated, represented, prepared',
+        'medicine':           'assessed, treated, researched, collaborated, documented, presented, managed',
+        'academia':           'published, researched, taught, developed, collaborated, analysed, presented',
+        'venture-capital':    'sourced, evaluated, diligenced, analysed, recommended, monitored, built',
+        'data-science':       'developed, deployed, analysed, modelled, optimised, automated, built',
+        'creative-writing':   'authored, developed, pitched, edited, collaborated, published, created',
+        'marketing':          'grew, launched, optimised, managed, analysed, created, drove',
+        'engineering':        'designed, built, optimised, deployed, maintained, improved, delivered',
+        'finance':            'managed, analysed, modelled, forecasted, evaluated, executed, advised',
+        'default':            'led, delivered, built, managed, achieved, improved',
       };
       const verbStyle = industryVerbMap[industry] || industryVerbMap['default'];
 
-      const maxBullets = onePage ? 3 : 5;
+      // Page-budget rules enforced by backend — not left to LaTeX
+      const maxExpBullets   = onePage ? (density === 'compact' ? 2 : 3) : 5;
+      const maxActBullets   = onePage ? 1 : 3;
+      const maxEdu          = onePage ? 2 : 4;
+      const maxExp          = onePage ? 3 : 6;
+      const maxActs         = onePage ? 3 : 6;
+      const maxCerts        = onePage ? 4 : 8;
+      const maxSkillsPerCat = density === 'compact' ? 4 : 5;
+
       const toneInstructions = {
         conservative: 'Use formal, reserved language. Prioritise accuracy over flair.',
-        polished: 'Use confident, professional language. Concise and impactful.',
-        aggressive: 'Use high-impact language. Lead every bullet with measurable achievement.',
+        polished:     'Use confident, professional language. Concise and impactful.',
+        aggressive:   'Use high-impact, assertive language. Lead every bullet with measurable achievement.',
       }[tone as string] || 'Use confident, professional language.';
 
-      const densityInstructions = {
-        compact: `Max ${maxBullets - 1} bullets per role. Very short lines.`,
-        balanced: `Max ${maxBullets} bullets per role. Aim for one line per bullet.`,
-        spacious: `Up to ${maxBullets + 1} bullets per role. Allow fuller descriptions.`,
-      }[density as string] || `Max ${maxBullets} bullets per role.`;
+      const systemPrompt = `You are a professional CV writer specialising in the ${industry} industry for ${seniority}-level candidates.
 
-      const systemPrompt = `You are a professional CV writer specialising in the ${industry} industry at ${seniority}-level positions.
-
-Your task is to extract and rewrite the user's raw input into a structured JSON resume object. Do NOT generate LaTeX — output ONLY valid JSON.
+Extract and rewrite the user's raw content into a structured JSON resume. Output ONLY valid JSON — no LaTeX, no markdown, no explanation.
 
 REWRITING RULES:
 - ${toneInstructions}
-- ${densityInstructions}
 - Use active past-tense verbs: ${verbStyle}
-- Preserve all factual content (dates, institutions, companies, results). Do not invent facts.
-- Improve wording, not meaning. Clean up grammar and phrasing.
-- Prioritise measurable achievements (numbers, rankings, percentages, amounts).
-- Remove weak filler phrases ("responsible for", "helped with", "worked on").
-- If sections are missing and can be reasonably inferred, add minimal realistic placeholders marked [placeholder].
+- Preserve ALL factual content (dates, institutions, companies, rankings, GPA). Do not invent facts.
+- Improve wording and phrasing only — never change meaning.
+- Lead bullets with measurable achievements (numbers, %, rankings, amounts) where available.
+- Remove weak phrases: "responsible for", "helped with", "worked on", "assisted".
 - Normalise dates to "Month YYYY" or "YYYY" format.
-- One-page target: keep content tight. Trim course lists, drop weakest extracurriculars.
+- Page budget rules — keep tight: max ${maxEdu} education entries, max ${maxExp} experience entries, max ${maxExpBullets} bullets per experience role, max ${maxActBullets} bullets per activity, max ${maxActs} activities, max ${maxCerts} certifications, max ${maxSkillsPerCat} skills per category.
+- Skills: 2-4 categories relevant to ${industry}. Use keys: finance, technical, languages (or similar).
 
-SKILLS section: Group into 2-4 relevant categories for ${industry}. Each category: 3-5 items.
-
-OUTPUT FORMAT — return ONLY this JSON object, no explanation, no markdown:
+OUTPUT FORMAT (return ONLY this JSON, no wrapper):
 {
-  "name": { "first": "string", "last": "string" },
-  "contact": {
-    "location": "string",
-    "phone": "string",
-    "email": "string",
-    "linkedin": "full_url_or_empty_string",
-    "website": "full_url_or_empty_string"
+  "basics": {
+    "name": "Full Name",
+    "location": "City, Country",
+    "phone": "+1 555 000 0000",
+    "email": "email@example.com",
+    "linkedin": "https://linkedin.com/in/username",
+    "website": ""
   },
   "education": [
-    { "institution": "string", "degree": "string", "dates": "string", "location": "string", "notes": ["string"], "gpa": "string_or_null" }
+    { "institution": "", "degree": "", "location": "", "start": "Sep 2021", "end": "May 2025", "gpa": "", "details": [] }
   ],
   "experience": [
-    { "company": "string", "role": "string", "dates": "string", "location": "string", "bullets": ["string"] }
+    { "company": "", "role": "", "location": "", "start": "Jun 2024", "end": "Aug 2024", "bullets": [] }
   ],
   "activities": [
-    { "name": "string", "role": "string", "dates": "string", "location": "string", "bullets": ["string"] }
+    { "name": "", "role": "", "location": "", "start": "", "end": "", "bullets": [] }
   ],
-  "skills": { "CategoryName": ["item1", "item2"] },
-  "certifications": ["string"],
-  "languages": [{ "language": "string", "level": "string" }]
+  "skills": { "Finance": [], "Technical": [], "Languages": [] },
+  "certifications": []
 }`;
 
-      const userPrompt = `Extract and rewrite this raw CV content into the JSON format specified:\n\n${rawText.slice(0, 6000)}`;
+      const userPrompt = `Extract and rewrite this CV content into the JSON format above:\n\n${sanitizedText.slice(0, 6000)}`;
 
       const response = await client.chat.completions.create({
         model: 'gpt-4o',
@@ -25060,20 +25064,44 @@ OUTPUT FORMAT — return ONLY this JSON object, no explanation, no markdown:
       });
 
       let resumeJson: any;
-      const rawJson = response.choices[0]?.message?.content || '{}';
       try {
-        resumeJson = JSON.parse(rawJson);
+        resumeJson = JSON.parse(response.choices[0]?.message?.content || '{}');
       } catch {
         return res.status(500).json({ message: 'AI returned invalid JSON. Please try again.' });
       }
 
       // Validate minimal structure
-      if (!resumeJson.name?.first) {
+      if (!resumeJson.basics?.name) {
         return res.status(422).json({ message: 'Could not extract a name from your content. Please include your full name.' });
       }
 
-      // Stage 2: Build controlled LaTeX from JSON
-      const latex = generateDeedyLatex(resumeJson);
+      // Backend page-budget enforcement (trim excess before rendering)
+      if (resumeJson.education?.length > maxEdu)  resumeJson.education  = resumeJson.education.slice(0, maxEdu);
+      if (resumeJson.experience?.length > maxExp)  resumeJson.experience = resumeJson.experience.slice(0, maxExp);
+      if (resumeJson.activities?.length > maxActs) resumeJson.activities = resumeJson.activities.slice(0, maxActs);
+      if (resumeJson.certifications?.length > maxCerts) resumeJson.certifications = resumeJson.certifications.slice(0, maxCerts);
+      if (resumeJson.experience) {
+        resumeJson.experience = resumeJson.experience.map((e: any) => ({
+          ...e, bullets: (e.bullets || []).slice(0, maxExpBullets)
+        }));
+      }
+      if (resumeJson.activities) {
+        resumeJson.activities = resumeJson.activities.map((a: any) => ({
+          ...a, bullets: (a.bullets || []).slice(0, maxActBullets)
+        }));
+      }
+      // Cap skills per category
+      if (resumeJson.skills && typeof resumeJson.skills === 'object') {
+        for (const key of Object.keys(resumeJson.skills)) {
+          if (Array.isArray(resumeJson.skills[key])) {
+            resumeJson.skills[key] = resumeJson.skills[key].slice(0, maxSkillsPerCat);
+          }
+        }
+      }
+
+      // Stage 2: Fill controlled template (two variants: compact / balanced)
+      const opts = { density: (density === 'compact' ? 'compact' : 'balanced') as 'compact' | 'balanced', onePage };
+      const latex = generateDeedyLatex(resumeJson, opts);
 
       // Stage 3: Compile to PDF
       const userId = req.user.id;
@@ -25082,8 +25110,9 @@ OUTPUT FORMAT — return ONLY this JSON object, no explanation, no markdown:
       res.json({
         latex,
         resumeJson,
-        pdfId: compileResult.success ? compileResult.pdfId : null,
-        pdfError: compileResult.success ? null : 'PDF compilation failed — use the LaTeX code in Overleaf.',
+        pdfId:    compileResult.success ? compileResult.pdfId    : null,
+        pdfError: compileResult.success ? null : (compileResult.error || 'PDF compilation failed — view or copy the LaTeX code and open in Overleaf.'),
+        compileDiag: compileResult.success ? null : compileResult.log?.split('\n').filter(l => l.startsWith('!')).slice(0, 5).join('\n'),
       });
 
     } catch (error: any) {
@@ -25092,6 +25121,39 @@ OUTPUT FORMAT — return ONLY this JSON object, no explanation, no markdown:
         ? 'OpenAI API key not configured.'
         : 'Conversion failed. Please try again.';
       res.status(500).json({ message });
+    }
+  });
+
+  // Overleaf ZIP export — more reliable than form-POST for large documents
+  app.post('/api/cv/export-zip', isAuthenticated, async (req: any, res) => {
+    try {
+      const { latex } = req.body;
+      if (!latex || latex.trim().length < 50) {
+        return res.status(400).json({ message: 'No LaTeX content provided.' });
+      }
+      const { exportOverleafZip } = await import('./cv-pdf-compiler');
+      const result = await exportOverleafZip(latex, String(req.user.id));
+      if (!result.success) {
+        return res.status(500).json({ message: result.error || 'ZIP export failed.' });
+      }
+      res.json({ zipId: result.zipId });
+    } catch (error: any) {
+      console.error('CV ZIP export error:', error);
+      res.status(500).json({ message: 'ZIP export failed.' });
+    }
+  });
+
+  // Serve ZIP downloads
+  app.get('/api/cv/download-zip/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { getZipPath } = await import('./cv-pdf-compiler');
+      const zipPath = getZipPath(req.params.id);
+      if (!zipPath) return res.status(404).json({ message: 'ZIP not found or expired.' });
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', 'attachment; filename="cv-overleaf.zip"');
+      res.sendFile(zipPath);
+    } catch (error: any) {
+      res.status(500).json({ message: 'Download failed.' });
     }
   });
 

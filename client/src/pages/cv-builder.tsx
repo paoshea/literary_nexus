@@ -403,6 +403,26 @@ export default function CVBuilder() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleDownloadZip = async () => {
+    if (!latexOutput) return;
+    try {
+      const response = await apiRequest('POST', '/api/cv/export-zip', { latex: latexOutput });
+      const data = await response.json();
+      if (data.zipId) {
+        const link = document.createElement('a');
+        link.href = `/api/cv/download-zip/${data.zipId}`;
+        link.download = 'cv-overleaf.zip';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } else {
+        toast({ title: 'ZIP export failed', description: data.message || 'Please try again.', variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'ZIP export failed', description: 'Please try again.', variant: 'destructive' });
+    }
+  };
+
   const handleAutoPopulate = async () => {
     const result = await queryClient.fetchQuery({
       queryKey: ['/api/cv/auto-populate'],
@@ -1082,6 +1102,9 @@ export default function CVBuilder() {
                       <Button variant="ghost" size="sm" onClick={handleOpenInOverleaf} className="h-7 px-2 text-xs text-green-700 dark:text-green-400">
                         <Eye className="w-3 h-3 mr-1" />Overleaf
                       </Button>
+                      <Button variant="ghost" size="sm" onClick={handleDownloadZip} className="h-7 px-2 text-xs text-violet-600 dark:text-violet-400">
+                        <Download className="w-3 h-3 mr-1" />ZIP
+                      </Button>
                       {pdfId && (
                         <a href={`/api/cv/preview-pdf/${pdfId}`} download="cv.pdf">
                           <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-blue-600 dark:text-blue-400">
@@ -1134,11 +1157,14 @@ export default function CVBuilder() {
                             <Code2 className="w-8 h-8 text-orange-400" />
                           </div>
                           <p className="font-medium text-gray-700 dark:text-gray-300 mb-2">LaTeX generated — PDF compilation unavailable</p>
-                          {pdfError && <p className="text-xs text-gray-400 mb-4 max-w-xs">{pdfError}</p>}
-                          <div className="flex gap-2">
+                          {pdfError && <p className="text-xs text-red-400 mb-4 max-w-sm font-mono">{pdfError}</p>}
+                          <div className="flex gap-2 flex-wrap justify-center">
                             <Button size="sm" variant="outline" onClick={() => setStudioView('code')}>View LaTeX Code</Button>
                             <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={handleOpenInOverleaf}>
                               Open in Overleaf
+                            </Button>
+                            <Button size="sm" variant="outline" className="text-violet-600 border-violet-300" onClick={handleDownloadZip}>
+                              Download ZIP
                             </Button>
                           </div>
                         </div>
