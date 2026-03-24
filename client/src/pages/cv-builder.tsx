@@ -24,6 +24,71 @@ interface CVTemplate {
   thumbnailUrl: string;
 }
 
+// Simplified review model — user-facing fields only, decoupled from internal schema
+interface ReviewModel {
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  linkedin: string;
+  website: string;
+  experience: Array<{ title: string; company: string; location: string; dates: string; bullets: string[] }>;
+  education:  Array<{ school: string;  degree: string;  location: string; dates: string }>;
+}
+
+function toReviewModel(json: any): ReviewModel {
+  return {
+    name:     json?.basics?.name      ?? '',
+    email:    json?.basics?.email     ?? '',
+    phone:    json?.basics?.phone     ?? '',
+    location: json?.basics?.location  ?? '',
+    linkedin: json?.basics?.linkedin  ?? '',
+    website:  json?.basics?.website   ?? '',
+    experience: (json?.experience ?? []).map((e: any) => ({
+      title:    e.role      ?? e.title    ?? '',
+      company:  e.company   ?? '',
+      location: e.location  ?? '',
+      dates:    e.start ? (e.end ? `${e.start} – ${e.end}` : e.start) : '',
+      bullets:  e.bullets   ?? [],
+    })),
+    education: (json?.education ?? []).map((e: any) => ({
+      school:   e.institution  ?? e.school  ?? '',
+      degree:   e.degree       ?? '',
+      location: e.location     ?? '',
+      dates:    e.start ? (e.end ? `${e.start} – ${e.end}` : e.start) : '',
+    })),
+  };
+}
+
+function fromReviewModel(model: ReviewModel, originalJson: any): any {
+  return {
+    basics: {
+      name:     model.name,
+      email:    model.email,
+      phone:    model.phone,
+      location: model.location,
+      linkedin: model.linkedin,
+      website:  model.website,
+    },
+    experience: model.experience.map(e => ({
+      title:    e.title,
+      company:  e.company,
+      location: e.location,
+      dates:    e.dates,
+      bullets:  e.bullets,
+    })),
+    education: model.education.map(e => ({
+      institution: e.school,
+      degree:      e.degree,
+      location:    e.location,
+      dates:       e.dates,
+    })),
+    activities:     originalJson?.activities     ?? [],
+    skills:         originalJson?.skills         ?? {},
+    certifications: originalJson?.certifications ?? [],
+  };
+}
+
 interface CVDocument {
   id: number;
   templateId: number;
@@ -271,9 +336,10 @@ export default function CVBuilder() {
   const [copied, setCopied] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
-  // Extracted & editable JSON from the AI pipeline
-  const [extractedJson, setExtractedJson] = useState<any | null>(null);
-  const [editableJson, setEditableJson] = useState<any | null>(null);
+  // Extracted data from the AI pipeline
+  const [originalJson, setOriginalJson] = useState<any | null>(null);   // raw ResumeJSON for activities/skills/certs passthrough
+  const [reviewModel, setReviewModel] = useState<ReviewModel | null>(null); // simplified model bound to the edit panel
+  const [repairNotes, setRepairNotes] = useState<Array<{ field: string; action: string }>>([]);
   const [showEditPanel, setShowEditPanel] = useState(false);
 
   const { data: templates = [], isLoading: templatesLoading } = useQuery<CVTemplate[]>({
@@ -351,9 +417,10 @@ export default function CVBuilder() {
         setPdfError(data.pdfError || null);
         setStudioView(data.pdfId ? 'pdf' : 'code');
         if (data.resumeJson) {
-          const j = JSON.parse(JSON.stringify(data.resumeJson));
-          setExtractedJson(j);
-          setEditableJson(j);
+          const j = data.resumeJson;
+          setOriginalJson(j);
+          setReviewModel(toReviewModel(j));
+          setRepairNotes(data.repairs ?? []);
           setShowEditPanel(false);
         }
         if (data.pdfId) {
@@ -379,6 +446,7 @@ export default function CVBuilder() {
         setPdfId(data.pdfId || null);
         setPdfError(data.pdfError || null);
         setStudioView(data.pdfId ? 'pdf' : 'code');
+        if (data.repairs?.length) setRepairNotes(data.repairs);
         toast({ title: data.pdfId ? 'PDF Updated!' : 'LaTeX Updated', description: data.pdfId ? 'Recompiled with your edits.' : (data.pdfError || 'Check the LaTeX code tab.') });
       }
     },
@@ -1215,8 +1283,8 @@ export default function CVBuilder() {
               </div>
             </div>
 
-            {/* Review & Edit Panel — shown after extraction */}
-            {editableJson && (
+            {/* Review & Edit Panel — shown after extraction, bound to simplified ReviewModel */}
+            {reviewModel && (
               <div className="border border-violet-200 dark:border-violet-800 rounded-xl overflow-hidden">
                 <button
                   className="w-full flex items-center justify-between px-4 py-3 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/40 text-sm font-medium text-violet-700 dark:text-violet-300 transition-colors"
@@ -1225,13 +1293,28 @@ export default function CVBuilder() {
                   <span className="flex items-center gap-2">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                     Review &amp; Edit Extracted Data
+                    {repairNotes.length > 0 && (
+                      <span className="ml-1 px-1.5 py-0.5 rounded text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
+                        {repairNotes.length} normalised
+                      </span>
+                    )}
                   </span>
                   <svg className={`w-4 h-4 transition-transform ${showEditPanel ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                 </button>
 
                 {showEditPanel && (
                   <div className="p-4 space-y-5 bg-white dark:bg-gray-900">
-                    {/* Basics */}
+
+                    {/* Normalisation notes */}
+                    {repairNotes.length > 0 && (
+                      <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+                        <span className="font-semibold">{repairNotes.length} item{repairNotes.length !== 1 ? 's' : ''} normalised for rendering:</span>{' '}
+                        {repairNotes.slice(0, 4).map(r => r.action).join('; ')}
+                        {repairNotes.length > 4 && ` +${repairNotes.length - 4} more`}.
+                      </div>
+                    )}
+
+                    {/* Contact Information — lighter normalization (name/email/linkedin preserved) */}
                     <div>
                       <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Contact Information</h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1241,37 +1324,36 @@ export default function CVBuilder() {
                             <input
                               type="text"
                               className="w-full px-2.5 py-1.5 text-sm rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
-                              value={editableJson.basics?.[field] ?? ''}
-                              onChange={e => {
-                                setEditableJson((j: any) => ({ ...j, basics: { ...j.basics, [field]: e.target.value } }));
-                              }}
+                              value={reviewModel[field] ?? ''}
+                              onChange={e => setReviewModel(m => m ? { ...m, [field]: e.target.value } : m)}
                             />
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    {/* Experience */}
-                    {editableJson.experience?.length > 0 && (
+                    {/* Experience entries */}
+                    {reviewModel.experience.length > 0 && (
                       <div>
                         <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Experience</h4>
                         <div className="space-y-3">
-                          {editableJson.experience.map((exp: any, i: number) => (
+                          {reviewModel.experience.map((exp, i) => (
                             <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50">
                               {(['title','company','location','dates'] as const).map(field => (
                                 <div key={field}>
-                                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1 capitalize">{field}</label>
+                                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1 capitalize">
+                                    {field === 'title' ? 'Job Title' : field}
+                                  </label>
                                   <input
                                     type="text"
                                     className="w-full px-2.5 py-1.5 text-sm rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
                                     value={exp[field] ?? ''}
-                                    onChange={e => {
-                                      setEditableJson((j: any) => {
-                                        const exps = [...j.experience];
-                                        exps[i] = { ...exps[i], [field]: e.target.value };
-                                        return { ...j, experience: exps };
-                                      });
-                                    }}
+                                    onChange={e => setReviewModel(m => {
+                                      if (!m) return m;
+                                      const updated = [...m.experience];
+                                      updated[i] = { ...updated[i], [field]: e.target.value };
+                                      return { ...m, experience: updated };
+                                    })}
                                   />
                                 </div>
                               ))}
@@ -1281,27 +1363,28 @@ export default function CVBuilder() {
                       </div>
                     )}
 
-                    {/* Education */}
-                    {editableJson.education?.length > 0 && (
+                    {/* Education entries */}
+                    {reviewModel.education.length > 0 && (
                       <div>
                         <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Education</h4>
                         <div className="space-y-3">
-                          {editableJson.education.map((edu: any, i: number) => (
+                          {reviewModel.education.map((edu, i) => (
                             <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50">
-                              {(['school','degree','dates','location'] as const).map(field => (
+                              {(['school','degree','location','dates'] as const).map(field => (
                                 <div key={field}>
-                                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1 capitalize">{field}</label>
+                                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1 capitalize">
+                                    {field === 'school' ? 'Institution' : field}
+                                  </label>
                                   <input
                                     type="text"
                                     className="w-full px-2.5 py-1.5 text-sm rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
                                     value={edu[field] ?? ''}
-                                    onChange={e => {
-                                      setEditableJson((j: any) => {
-                                        const edus = [...j.education];
-                                        edus[i] = { ...edus[i], [field]: e.target.value };
-                                        return { ...j, education: edus };
-                                      });
-                                    }}
+                                    onChange={e => setReviewModel(m => {
+                                      if (!m) return m;
+                                      const updated = [...m.education];
+                                      updated[i] = { ...updated[i], [field]: e.target.value };
+                                      return { ...m, education: updated };
+                                    })}
                                   />
                                 </div>
                               ))}
@@ -1315,7 +1398,7 @@ export default function CVBuilder() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => { setEditableJson(JSON.parse(JSON.stringify(extractedJson))); }}
+                        onClick={() => originalJson && setReviewModel(toReviewModel(originalJson))}
                       >
                         Reset
                       </Button>
@@ -1324,8 +1407,9 @@ export default function CVBuilder() {
                         disabled={recompileMutation.isPending}
                         className="bg-violet-600 hover:bg-violet-700 text-white"
                         onClick={() => {
+                          if (!reviewModel) return;
                           recompileMutation.mutate({
-                            resumeJson: editableJson,
+                            resumeJson: fromReviewModel(reviewModel, originalJson),
                             density: selectedDensity,
                             onePage,
                           });

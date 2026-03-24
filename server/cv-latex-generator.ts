@@ -48,168 +48,227 @@ export interface ResumeJSON {
   certifications: string[];
 }
 
+// Repair metadata returned alongside validated JSON
+export interface RepairNote {
+  field: string;
+  action: string;
+}
+
+export interface ValidateResult {
+  json: ResumeJSON;
+  repairs: RepairNote[];
+}
+
 export interface GeneratorOptions {
   density: 'compact' | 'balanced';
   onePage: boolean;
+  /** Compiler path — determines how currency symbols are rendered.
+   *  pdflatex (default): € → \texteuro{}   xelatex: € kept as-is Unicode */
+  compiler?: 'pdflatex' | 'xelatex';
 }
 
 // ── Pre-sanitize raw user input before sending to AI ──────────────────────────
-// Goal: normalize for cleanliness and strip dangerous LaTeX patterns.
-// IMPORTANT: Do NOT strip meaningful characters:
-//   • ASCII apostrophes  '  (O'Shea, D'Amico)
-//   • Latin diacritics   é, ñ, ü, ç, ó, Ø, Å (José, Muñoz, O'Shea)
-//   • Euro/currency      €, £, ¥ — these survive here; esc() handles them at render
-//   • Smart apostrophes  '\u2018\u2019 — normalized to plain ' not stripped
-// Only remove: dangerous LaTeX commands, weird control bullets, non-breaking spaces.
-export function sanitizeRawInput(raw: string): string {
+// Two modes: 'body' (strict — LaTeX commands stripped, bullets normalised)
+//            'contact' (lighter — only the most dangerous patterns removed, unicode preserved)
+// The main export always uses 'body' mode on the full paste.
+// validateAndRepairResumeJSON uses 'contact' mode internally for name/email/linkedin/location.
+export function sanitizeRawInput(raw: string, mode: 'body' | 'contact' = 'body'): string {
+  if (mode === 'contact') {
+    // Lighter: strip LaTeX injection patterns only. Preserve diacritics, apostrophes, unicode.
+    return raw
+      .replace(/\\(?:usepackage|input|include|def|let|newcommand|renewcommand|documentclass|begin|end|write18|immediate|special|openout|closeout|read|newread|newwrite)\b[^\n]*/gi, '')
+      .replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .trim();
+  }
+  // Body mode (strict)
   return raw
-    // strip explicit LaTeX command patterns that shouldn't appear in a CV paste
     .replace(/\\(?:usepackage|input|include|def|let|newcommand|renewcommand|documentclass|begin|end|write18|immediate|special|openout|closeout|read|newread|newwrite)\b[^\n]*/gi, '')
-    // normalize unicode bullet/list markers to plain hyphen
     .replace(/[•·‣⁃◦▪▸▶→]/g, '-')
-    // normalize non-breaking space and zero-width characters
     .replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ')
-    // normalize em/en dash to ASCII equivalents (for cleaner AI extraction)
     .replace(/[\u2014\u2015]/g, ' -- ')
     .replace(/\u2013/g, '-')
-    // normalize curly/smart quotes to their ASCII equivalents
-    // NOTE: \u2018/\u2019 (smart apostrophes) → ' preserves O'Shea, D'Amico correctly
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
-    // collapse excessive whitespace (but not newlines — structure matters for parsing)
     .replace(/[ \t]{4,}/g, '   ')
-    // remove duplicate blank lines
     .replace(/\n{4,}/g, '\n\n\n')
     .trim();
 }
 
-// ── LaTeX character escaping — applied ONLY at JSON→template render stage ──────
-// ASCII apostrophe ' is safe in LaTeX text and is NOT escaped.
-// Latin diacritics (é, ñ, ü, etc.) are safe with utf8 inputenc + T1 fontenc.
-// Currency symbols: € → \texteuro{} (textcomp), £ → \pounds{}, others safe.
-function esc(s: string): string {
-  if (!s) return '';
-  return s
-    // 1. Backslash first (must be first to avoid double-escaping)
-    .replace(/\\/g, '\\textbackslash{}')
-    // 2. Core LaTeX special characters
-    .replace(/&/g, '\\&')
-    .replace(/%/g, '\\%')
-    .replace(/\$/g, '\\$')
+// ── LaTeX character escaping — compiler-aware factory ─────────────────────────
+// Returns an `esc` function bound to the specified compiler.
+// pdflatex: € → \texteuro{} (requires textcomp), £ → \pounds{}, ¥ → \textyen{}
+// xelatex : €, £, ¥ kept as-is (Unicode-native engine)
+// ASCII apostrophe ' is safe in both and is NOT escaped.
+// Latin diacritics (é, ñ, ü, etc.) are safe with utf8 inputenc (pdflatex) or natively (xelatex).
+export function makeEsc(compiler: 'pdflatex' | 'xelatex' = 'pdflatex') {
+  return function esc(s: string): string {
+    if (!s) return '';
+    let r = s
+      // 1. Backslash first
+      .replace(/\\/g, '\\textbackslash{}')
+      // 2. Core LaTeX special characters
+      .replace(/&/g, '\\&')
+      .replace(/%/g, '\\%')
+      .replace(/\$/g, '\\$')
+      .replace(/#/g, '\\#')
+      .replace(/_/g, '\\_')
+      .replace(/\^/g, '\\^{}')
+      .replace(/~/g, '\\textasciitilde{}')
+      .replace(/\{/g, '\\{')
+      .replace(/\}/g, '\\}')
+      .replace(/</g, '\\textless{}')
+      .replace(/>/g, '\\textgreater{}')
+      // 3. Quotes
+      .replace(/"/g, "''")
+      // 4. Dash normalization (LaTeX ligatures)
+      .replace(/\u2014/g, '---')
+      .replace(/\u2013/g, '--')
+      // 5. Smart quotes → straight
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, "''")
+      // 6. Safety net: strip residual LaTeX control commands
+      .replace(/\\(?:usepackage|input|include|def|let|newcommand|renewcommand|write18|special)\b[^}]*/gi, '');
+
+    // 7. Currency — renderer-specific
+    if (compiler === 'pdflatex') {
+      r = r
+        .replace(/€/g, '\\texteuro{}')
+        .replace(/£/g, '\\pounds{}')
+        .replace(/¥/g, '\\textyen{}');
+    }
+    // xelatex: Unicode currency kept as-is — no substitution needed
+
+    return r;
+  };
+}
+
+// URL-specific escaper (never currency-escape URLs; only escape LaTeX-unsafe chars)
+function escUrl(url: string): string {
+  if (!url) return '';
+  return url
     .replace(/#/g, '\\#')
-    .replace(/_/g, '\\_')
-    .replace(/\^/g, '\\^{}')
-    .replace(/~/g, '\\textasciitilde{}')
-    .replace(/\{/g, '\\{')
-    .replace(/\}/g, '\\}')
-    .replace(/</g, '\\textless{}')
-    .replace(/>/g, '\\textgreater{}')
-    // 3. Quotes — double quotes become '' (LaTeX close-quote pair)
-    .replace(/"/g, "''")
-    // 4. Dash normalization (these are safe as LaTeX ligatures)
-    .replace(/\u2014/g, '---')
-    .replace(/\u2013/g, '--')
-    // 5. Smart quotes → straight (safe in LaTeX)
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, "''")
-    // 6. Currency symbols — require textcomp or font support
-    .replace(/€/g, '\\texteuro{}')
-    .replace(/£/g, '\\pounds{}')
-    .replace(/¥/g, '\\textyen{}')
-    // 7. Safety net: strip any residual LaTeX control commands from user content
-    .replace(/\\(?:usepackage|input|include|def|let|newcommand|renewcommand|write18|special)\b[^}]*/gi, '');
+    .replace(/%/g, '\\%')
+    .replace(/_/g, '\\_');
 }
 
 // ── Strict schema validation with auto-repair ──────────────────────────────────
-// Repair > reject: fixes common AI output issues before rendering.
-// Only throws if completely unrecoverable (no name at all).
-export function validateAndRepairResumeJSON(raw: any): ResumeJSON {
+// Returns { json, repairs } where repairs is a human-readable log of what was auto-fixed.
+// Only throws if unrecoverable (no name).
+export function validateAndRepairResumeJSON(raw: any): ValidateResult {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Model returned malformed JSON — not an object.');
   }
 
-  const S  = 200;  // max string length
+  const repairs: RepairNote[] = [];
+
+  const S  = 200;  // max body string length
   const BL = 160;  // max bullet length
   const SK = 60;   // max skill item length
 
-  const str  = (v: any, max = S)  => typeof v === 'string' ? v.slice(0, max) : (v != null ? String(v).slice(0, max) : '');
-  const arr  = (v: any)            => Array.isArray(v) ? v : [];
-  const strs = (v: any, max = BL) => arr(v).filter((s: any) => s != null).map((s: any) => str(s, max)).filter(Boolean);
+  // Light-touch string cleaner for contact fields — preserve exact text
+  const strContact = (v: any, max = 300): string => {
+    if (typeof v !== 'string' && v == null) return '';
+    const s = typeof v === 'string' ? v : String(v);
+    return sanitizeRawInput(s.slice(0, max), 'contact');
+  };
 
-  // ── basics ──
+  // Strict string cleaner for body/bullet content
+  const str  = (v: any, max = S): string  => {
+    if (v == null) return '';
+    const s = typeof v === 'string' ? v : String(v);
+    return s.slice(0, max);
+  };
+
+  const arr  = (v: any): any[]   => Array.isArray(v) ? v : [];
+  const strs = (v: any, max = BL): string[] => arr(v).filter((s: any) => s != null).map((s: any) => str(s, max)).filter(Boolean);
+
+  // ── basics — lighter normalization for contact fields ──
   const b = (raw.basics && typeof raw.basics === 'object' && !Array.isArray(raw.basics)) ? raw.basics : {};
-  const name = str(b.name || raw.name || '').trim();
+  const name = strContact(b.name || raw.name || '', 120).trim();
   if (!name) throw new Error('Could not extract a name — please include your full name in the pasted content.');
 
   const basics = {
     name,
-    location:  str(b.location),
-    phone:     str(b.phone, 30),
-    email:     str(b.email, 100),
-    linkedin:  str(b.linkedin, 300),
-    website:   str(b.website, 300),
+    location:  strContact(b.location, 120),
+    phone:     strContact(b.phone, 30),
+    email:     strContact(b.email, 100),
+    linkedin:  strContact(b.linkedin, 300),
+    website:   strContact(b.website, 300),
   };
 
   // ── education ──
-  const education = arr(raw.education).filter((e: any) => e && typeof e === 'object').map((e: any) => ({
-    institution: str(e.institution) || '[Institution]',
-    degree:      str(e.degree),
-    location:    str(e.location),
-    start:       str(e.start  || e.dates || '', 20),
-    end:         str(e.end    || '',           20),
-    gpa:         str(e.gpa    || '',           20),
-    details:     strs(e.details || e.notes),
-  }));
+  const rawEdu = arr(raw.education).filter((e: any) => e && typeof e === 'object');
+  const education = rawEdu.map((e: any, i: number) => {
+    const institution = str(e.institution || e.school) || '[Institution]';
+    if (!e.institution && e.school) repairs.push({ field: `education[${i}].institution`, action: 'mapped from "school"' });
+    // Merge start/end from a combined "dates" string if needed
+    let start = str(e.start || '', 20);
+    let end   = str(e.end   || '', 20);
+    if (!start && e.dates) { start = str(e.dates, 40); repairs.push({ field: `education[${i}].start`, action: 'extracted from "dates"' }); }
+    return { institution, degree: str(e.degree || ''), location: str(e.location || ''), start, end, gpa: str(e.gpa || '', 20), details: strs(e.details || e.notes) };
+  });
 
   // ── experience ──
-  const experience = arr(raw.experience).filter((e: any) => e && typeof e === 'object').map((e: any) => ({
-    company:  str(e.company || e.organization) || '[Company]',
-    role:     str(e.role    || e.title)        || '[Role]',
-    location: str(e.location),
-    start:    str(e.start || e.dates || '', 20),
-    end:      str(e.end   || '',           20),
-    bullets:  strs(e.bullets || e.responsibilities),
-  }));
+  const rawExp = arr(raw.experience).filter((e: any) => e && typeof e === 'object');
+  const experience = rawExp.map((e: any, i: number) => {
+    const company = str(e.company || e.organization || '') || '[Company]';
+    if (!e.company && e.organization) repairs.push({ field: `experience[${i}].company`, action: 'mapped from "organization"' });
+    const role = str(e.role || e.title || '') || '[Role]';
+    if (!e.role && e.title) repairs.push({ field: `experience[${i}].role`, action: 'mapped from "title"' });
+    let start = str(e.start || '', 20);
+    let end   = str(e.end   || '', 20);
+    if (!start && e.dates) { start = str(e.dates, 40); repairs.push({ field: `experience[${i}].start`, action: 'extracted from "dates"' }); }
+    const rawBullets = arr(e.bullets || e.responsibilities);
+    const bullets = strs(rawBullets);
+    if (rawBullets.length !== bullets.length) repairs.push({ field: `experience[${i}].bullets`, action: `${rawBullets.length - bullets.length} empty/null bullet(s) dropped` });
+    return { company, role, location: str(e.location || ''), start, end, bullets };
+  });
 
   // ── activities ──
-  const activities = arr(raw.activities).filter((a: any) => a && typeof a === 'object').map((a: any) => ({
-    name:     str(a.name  || a.organization) || '[Activity]',
-    role:     str(a.role  || a.title),
-    location: str(a.location),
-    start:    str(a.start || a.dates || '', 20),
-    end:      str(a.end   || '',           20),
-    bullets:  strs(a.bullets || a.responsibilities),
-  }));
+  const rawActs = arr(raw.activities).filter((a: any) => a && typeof a === 'object');
+  const activities = rawActs.map((a: any, i: number) => {
+    const aname = str(a.name || a.organization || '') || '[Activity]';
+    if (!a.name && a.organization) repairs.push({ field: `activities[${i}].name`, action: 'mapped from "organization"' });
+    let start = str(a.start || '', 20);
+    if (!start && a.dates) { start = str(a.dates, 40); repairs.push({ field: `activities[${i}].start`, action: 'extracted from "dates"' }); }
+    return { name: aname, role: str(a.role || a.title || ''), location: str(a.location || ''), start, end: str(a.end || '', 20), bullets: strs(a.bullets || a.responsibilities) };
+  });
 
   // ── skills ──
   const rawSkills = (raw.skills && typeof raw.skills === 'object' && !Array.isArray(raw.skills)) ? raw.skills : {};
   const skills: Record<string, string[]> = {};
   for (const [k, v] of Object.entries(rawSkills)) {
-    if (Array.isArray(v)) skills[k] = strs(v, SK);
-    else if (typeof v === 'string' && v) skills[k] = v.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+    if (Array.isArray(v)) {
+      skills[k] = strs(v, SK);
+    } else if (typeof v === 'string' && v) {
+      skills[k] = v.split(/[,;]/).map((s: string) => s.trim()).filter(Boolean);
+      repairs.push({ field: `skills.${k}`, action: 'string split into array' });
+    }
   }
 
   // ── certifications ──
   const certifications = strs(raw.certifications || raw.certificates, S);
+  if ((raw.certificates || []).length && !raw.certifications) {
+    repairs.push({ field: 'certifications', action: 'mapped from "certificates"' });
+  }
 
-  return { basics, education, experience, activities, skills, certifications };
+  return { json: { basics, education, experience, activities, skills, certifications }, repairs };
 }
 
-function escUrl(url: string): string {
-  if (!url) return '';
-  return url.replace(/#/g, '\\#').replace(/%/g, '\\%').replace(/_/g, '\\_');
-}
+// ── Section builders — all accept a bound `esc` function ─────────────────────
 
-// ── Section builders ────────────────────────────────────────────────────────────
-function dateRange(start?: string, end?: string): string {
+function dateRange(start?: string, end?: string, esc?: (s: string) => string): string {
+  const e = esc || ((s: string) => s);
   if (!start && !end) return '';
-  if (start && end) return `${esc(start)} -- ${esc(end)}`;
-  return esc(start || end || '');
+  if (start && end) return `${e(start)} -- ${e(end)}`;
+  return e(start || end || '');
 }
 
-function buildHeader(b: ResumeJSON['basics']): string {
+function buildHeader(b: ResumeJSON['basics'], esc: (s: string) => string): string {
   const nameParts = b.name.trim().split(/\s+/);
-  const lastName = nameParts.pop() || '';
+  const lastName  = nameParts.pop() || '';
   const firstName = nameParts.join(' ') || lastName;
   const contacts: string[] = [];
   if (b.location) contacts.push(esc(b.location));
@@ -226,54 +285,54 @@ function buildHeader(b: ResumeJSON['basics']): string {
   return `\\namesection{${esc(firstName)}}{${esc(lastName)}}{${contacts.join(' \\quad ')}}`;
 }
 
-function bullets(items: string[]): string {
+function bulletList(items: string[], esc: (s: string) => string): string {
   if (!items || items.length === 0) return '';
   return `\\begin{tightemize}\n${items.map(b => `  \\item ${esc(b)}`).join('\n')}\n\\end{tightemize}`;
 }
 
-function buildEducation(edu: ResumeJSON['education']): string {
+function buildEducation(edu: ResumeJSON['education'], esc: (s: string) => string): string {
   return edu.map(e => {
     const lines: string[] = [];
     lines.push(`\\runsubsection{${esc(e.institution)}}`);
-    if (e.degree) lines.push(`\\descript{| ${esc(e.degree)}}`);
-    const loc = [dateRange(e.start, e.end), e.location].filter(Boolean).join(' | ');
+    if (e.degree)   lines.push(`\\descript{| ${esc(e.degree)}}`);
+    const loc = [dateRange(e.start, e.end, esc), e.location ? esc(e.location) : ''].filter(Boolean).join(' | ');
     if (loc) lines.push(`\\location{${loc}}`);
     const extras: string[] = [];
     if (e.gpa) extras.push(`GPA: ${esc(e.gpa)}`);
-    if (e.details) extras.push(...e.details.map(esc));
+    if (e.details?.length) extras.push(...e.details.map(esc));
     if (extras.length) lines.push(extras.join(' \\\\ '));
     lines.push('\\sectionsep');
     return lines.join('\n');
   }).join('\n\n');
 }
 
-function buildExperience(exp: ResumeJSON['experience']): string {
+function buildExperience(exp: ResumeJSON['experience'], esc: (s: string) => string): string {
   return exp.map(e => {
     const lines: string[] = [];
     lines.push(`\\runsubsection{${esc(e.company)}}`);
     if (e.role) lines.push(`\\descript{| ${esc(e.role)}}`);
-    const loc = [dateRange(e.start, e.end), e.location].filter(Boolean).join(' | ');
+    const loc = [dateRange(e.start, e.end, esc), e.location ? esc(e.location) : ''].filter(Boolean).join(' | ');
     if (loc) lines.push(`\\location{${loc}}`);
-    if (e.bullets?.length) lines.push(bullets(e.bullets));
+    if (e.bullets?.length) lines.push(bulletList(e.bullets, esc));
     lines.push('\\sectionsep');
     return lines.join('\n');
   }).join('\n\n');
 }
 
-function buildActivities(acts: ResumeJSON['activities']): string {
+function buildActivities(acts: ResumeJSON['activities'], esc: (s: string) => string): string {
   return acts.map(a => {
     const lines: string[] = [];
     lines.push(`\\runsubsection{${esc(a.name)}}`);
     if (a.role) lines.push(`\\descript{| ${esc(a.role)}}`);
-    const loc = [dateRange(a.start, a.end), a.location].filter(Boolean).join(' | ');
+    const loc = [dateRange(a.start, a.end, esc), a.location ? esc(a.location) : ''].filter(Boolean).join(' | ');
     if (loc) lines.push(`\\location{${loc}}`);
-    if (a.bullets?.length) lines.push(bullets(a.bullets));
+    if (a.bullets?.length) lines.push(bulletList(a.bullets, esc));
     lines.push('\\sectionsep');
     return lines.join('\n');
   }).join('\n\n');
 }
 
-function buildSkills(skills: ResumeJSON['skills']): string {
+function buildSkills(skills: ResumeJSON['skills'], esc: (s: string) => string): string {
   const categories: string[] = [];
   const order = ['finance', 'technical', 'languages'];
   const keys = [...order.filter(k => skills[k]?.length), ...Object.keys(skills).filter(k => !order.includes(k) && skills[k]?.length)];
@@ -286,14 +345,13 @@ function buildSkills(skills: ResumeJSON['skills']): string {
   return categories.join('\n\n');
 }
 
-function buildCerts(certs: string[]): string {
+function buildCerts(certs: string[], esc: (s: string) => string): string {
   if (!certs?.length) return '';
   return `\\section{Certifications}\n\n${certs.map(esc).join(' \\\\ ')}\n\n\\sectionsep`;
 }
 
 // ── Self-contained preamble (replaces .cls dependency) ────────────────────────
-// Two variants differ in: font size, margins, sectionsep, bullet spacing.
-function preamble(variant: 'compact' | 'balanced'): string {
+function preamble(variant: 'compact' | 'balanced', compiler: 'pdflatex' | 'xelatex'): string {
   const fontSize  = variant === 'compact' ? '9pt' : '10pt';
   const margins   = variant === 'compact'
     ? 'top=0.35in, bottom=0.35in, left=0.45in, right=0.45in'
@@ -303,16 +361,22 @@ function preamble(variant: 'compact' | 'balanced'): string {
   const bulletTop = variant === 'compact' ? '1pt' : '2pt';
   const nameSz    = variant === 'compact' ? '28' : '34';
 
+  // pdflatex: use textcomp for currency symbols (€ → \texteuro{} etc.)
+  // xelatex : keep Unicode natively — textcomp not required
+  const encodingPackages = compiler === 'pdflatex'
+    ? `\\usepackage[T1]{fontenc}
+\\usepackage[utf8]{inputenc}
+\\usepackage{textcomp}`
+    : `\\usepackage{fontspec}`;
+
   return `\\documentclass[${fontSize},letterpaper]{article}
 
 % ---- Packages (all inline — no external .cls required) ----
 \\usepackage[${margins}]{geometry}
-\\usepackage[T1]{fontenc}
-\\usepackage[utf8]{inputenc}
+${encodingPackages}
 \\usepackage[hidelinks]{hyperref}
 \\usepackage{color}
 \\usepackage[scaled=0.92]{helvet}
-\\usepackage{textcomp}
 \\usepackage{fancyhdr}
 
 \\renewcommand{\\familydefault}{\\sfdefault}
@@ -384,16 +448,18 @@ function preamble(variant: 'compact' | 'balanced'): string {
 
 // ── Main export ──────────────────────────────────────────────────────────────
 export function generateDeedyLatex(data: ResumeJSON, opts: GeneratorOptions): string {
-  const variant = opts.density === 'compact' ? 'compact' : 'balanced';
+  const variant  = opts.density === 'compact' ? 'compact' : 'balanced';
+  const compiler = opts.compiler ?? 'pdflatex';
+  const esc = makeEsc(compiler);
 
-  const header = buildHeader(data.basics);
-  const edu    = buildEducation(data.education  || []);
-  const exp    = buildExperience(data.experience || []);
-  const acts   = buildActivities(data.activities || []);
-  const skills = buildSkills(data.skills         || {});
-  const certs  = buildCerts(data.certifications  || []);
+  const header = buildHeader(data.basics,          esc);
+  const edu    = buildEducation(data.education  || [], esc);
+  const exp    = buildExperience(data.experience || [], esc);
+  const acts   = buildActivities(data.activities || [], esc);
+  const skills = buildSkills(data.skills         || {}, esc);
+  const certs  = buildCerts(data.certifications  || [], esc);
 
-  return `${preamble(variant)}
+  return `${preamble(variant, compiler)}
 
 \\begin{document}
 
