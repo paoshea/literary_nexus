@@ -1162,8 +1162,8 @@ export default function CVBuilder() {
               </CardContent>
             </Card>
 
-            {/* Main split layout */}
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4" style={{ minHeight: '640px' }}>
+            {/* Main split layout — expands to 3-column when output is ready */}
+            <div className={`grid gap-4 ${latexOutput && !convertToLatexMutation.isPending ? 'grid-cols-1 xl:grid-cols-3' : 'grid-cols-1 xl:grid-cols-2'}`} style={{ minHeight: '640px' }}>
 
               {/* LEFT: Paste zone */}
               <Card className="flex flex-col">
@@ -1216,25 +1216,44 @@ export default function CVBuilder() {
                 </CardContent>
               </Card>
 
-              {/* RIGHT: Output panel */}
-              <div className="flex flex-col border rounded-xl overflow-hidden dark:border-gray-700 bg-white dark:bg-gray-900">
-                {/* Tab bar + actions */}
+              {/* RIGHT: Output panel — splits into LaTeX | PDF side-by-side on xl */}
+              <div className={`flex flex-col border rounded-xl overflow-hidden dark:border-gray-700 bg-white dark:bg-gray-900 ${latexOutput && !convertToLatexMutation.isPending ? 'xl:col-span-2' : ''}`}>
+
+                {/* Panel header: label / fit badge / action buttons */}
                 <div className="flex items-center justify-between px-3 py-2 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex-wrap gap-2">
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => setStudioView('pdf')}
-                      className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'pdf' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
-                    >
-                      <Eye className="w-3 h-3 inline mr-1" />PDF Preview
-                    </button>
-                    <button
-                      onClick={() => setStudioView('code')}
-                      className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'code' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
-                    >
-                      <Code2 className="w-3 h-3 inline mr-1" />LaTeX Code
-                    </button>
-                  </div>
-                  {/* Fit status badge — shown once output is available */}
+
+                  {/* Mobile-only tab toggle (hidden on xl where both panes are always visible) */}
+                  {latexOutput && !convertToLatexMutation.isPending ? (
+                    <div className="flex gap-1 xl:hidden">
+                      <button
+                        onClick={() => setStudioView('pdf')}
+                        className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'pdf' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+                      >
+                        <Eye className="w-3 h-3 inline mr-1" />PDF
+                      </button>
+                      <button
+                        onClick={() => setStudioView('code')}
+                        className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'code' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+                      >
+                        <Code2 className="w-3 h-3 inline mr-1" />LaTeX
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                      <FileText className="w-3.5 h-3.5" />Output
+                    </span>
+                  )}
+
+                  {/* Desktop label (hidden on mobile) */}
+                  {latexOutput && !convertToLatexMutation.isPending && (
+                    <span className="hidden xl:flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">
+                      <Code2 className="w-3.5 h-3.5" />LaTeX
+                      <span className="mx-1 text-gray-300 dark:text-gray-600">|</span>
+                      <Eye className="w-3.5 h-3.5" />PDF
+                    </span>
+                  )}
+
+                  {/* Fit status badge */}
                   {fitStatus && (() => {
                     const cfg = FIT_STATUS_CONFIG[fitStatus];
                     return (
@@ -1244,6 +1263,8 @@ export default function CVBuilder() {
                       </span>
                     );
                   })()}
+
+                  {/* Action buttons */}
                   {latexOutput && (
                     <div className="flex gap-1 flex-wrap">
                       <Button variant="ghost" size="sm" onClick={handleCopyLatex} className="h-7 px-2 text-xs">
@@ -1269,6 +1290,8 @@ export default function CVBuilder() {
 
                 {/* Output body */}
                 <div className="flex-1 overflow-hidden" style={{ minHeight: '560px' }}>
+
+                  {/* Empty state */}
                   {!latexOutput && !convertToLatexMutation.isPending && (
                     <div className="flex flex-col items-center justify-center h-full min-h-[560px] text-center p-8">
                       <div className="w-20 h-20 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4">
@@ -1279,6 +1302,7 @@ export default function CVBuilder() {
                     </div>
                   )}
 
+                  {/* Loading state */}
                   {convertToLatexMutation.isPending && (
                     <div className="flex flex-col items-center justify-center h-full min-h-[560px] text-center p-8">
                       <div className="w-20 h-20 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4 animate-pulse">
@@ -1293,44 +1317,61 @@ export default function CVBuilder() {
                     </div>
                   )}
 
-                  {latexOutput && !convertToLatexMutation.isPending && studioView === 'pdf' && (
-                    <>
-                      {pdfId ? (
-                        <iframe
-                          src={`/api/cv/preview-pdf/${pdfId}`}
-                          className="w-full h-full border-0"
-                          style={{ minHeight: '560px' }}
-                          title="CV PDF Preview"
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center justify-center h-full min-h-[560px] text-center p-8">
-                          <div className="w-16 h-16 rounded-full bg-orange-50 dark:bg-orange-950/30 flex items-center justify-center mb-4">
-                            <Code2 className="w-8 h-8 text-orange-400" />
-                          </div>
-                          <p className="font-medium text-gray-700 dark:text-gray-300 mb-2">LaTeX generated — PDF compilation unavailable</p>
-                          {pdfError && <p className="text-xs text-red-400 mb-4 max-w-sm font-mono">{pdfError}</p>}
-                          <div className="flex gap-2 flex-wrap justify-center">
-                            <Button size="sm" variant="outline" onClick={() => setStudioView('code')}>View LaTeX Code</Button>
-                            <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={handleOpenInOverleaf}>
-                              Open in Overleaf
-                            </Button>
-                            <Button size="sm" variant="outline" className="text-violet-600 border-violet-300" onClick={handleDownloadZip}>
-                              Download ZIP
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
+                  {/* Split-screen: LaTeX (left) | PDF (right) on desktop; stacked on mobile */}
+                  {latexOutput && !convertToLatexMutation.isPending && (
+                    <div className="flex flex-col xl:flex-row h-full" style={{ minHeight: '560px' }}>
 
-                  {latexOutput && !convertToLatexMutation.isPending && studioView === 'code' && (
-                    <Textarea
-                      value={latexOutput}
-                      onChange={(e) => setLatexOutput(e.target.value)}
-                      className="h-full min-h-[560px] font-mono text-xs rounded-none border-0 resize-none bg-gray-950 text-green-300 focus-visible:ring-0"
-                      spellCheck={false}
-                      data-testid="textarea-latex-output"
-                    />
+                      {/* LaTeX pane — full width on mobile (hidden if PDF tab active); 40% on xl */}
+                      <div className={`${studioView === 'pdf' ? 'hidden xl:flex' : 'flex'} flex-col xl:w-2/5 border-b xl:border-b-0 xl:border-r dark:border-gray-700`}>
+                        <div className="flex items-center px-2 py-1 bg-gray-950 border-b border-gray-800 shrink-0">
+                          <span className="text-[10px] font-mono text-gray-500 uppercase tracking-widest">LaTeX Source</span>
+                        </div>
+                        <Textarea
+                          value={latexOutput}
+                          onChange={(e) => setLatexOutput(e.target.value)}
+                          className="flex-1 min-h-[520px] font-mono text-xs rounded-none border-0 resize-none bg-gray-950 text-green-300 focus-visible:ring-0"
+                          spellCheck={false}
+                          data-testid="textarea-latex-output"
+                        />
+                      </div>
+
+                      {/* PDF pane — full width on mobile (hidden if LaTeX tab active); 60% on xl */}
+                      <div className={`${studioView === 'code' ? 'hidden xl:flex' : 'flex'} flex-col flex-1`}>
+                        <div className="flex items-center justify-between px-2 py-1 bg-gray-800 border-b border-gray-700 shrink-0">
+                          <span className="text-[10px] font-mono text-gray-500 uppercase tracking-widest">PDF Preview</span>
+                          {pdfId && (
+                            <a href={`/api/cv/preview-pdf/${pdfId}`} download="cv.pdf" className="text-[10px] text-blue-400 hover:text-blue-300 flex items-center gap-0.5">
+                              <Download className="w-2.5 h-2.5" />Download
+                            </a>
+                          )}
+                        </div>
+                        {pdfId ? (
+                          <iframe
+                            src={`/api/cv/preview-pdf/${pdfId}`}
+                            className="flex-1 border-0"
+                            style={{ minHeight: '520px' }}
+                            title="CV PDF Preview"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center justify-center flex-1 min-h-[520px] text-center p-8">
+                            <div className="w-16 h-16 rounded-full bg-orange-50 dark:bg-orange-950/30 flex items-center justify-center mb-4">
+                              <Code2 className="w-8 h-8 text-orange-400" />
+                            </div>
+                            <p className="font-medium text-gray-700 dark:text-gray-300 mb-2">LaTeX ready — PDF unavailable</p>
+                            {pdfError && <p className="text-xs text-red-400 mb-4 max-w-sm font-mono">{pdfError}</p>}
+                            <div className="flex gap-2 flex-wrap justify-center">
+                              <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={handleOpenInOverleaf}>
+                                Open in Overleaf
+                              </Button>
+                              <Button size="sm" variant="outline" className="text-violet-600 border-violet-300" onClick={handleDownloadZip}>
+                                Download ZIP
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                    </div>
                   )}
                 </div>
               </div>

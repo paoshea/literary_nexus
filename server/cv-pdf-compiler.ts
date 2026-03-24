@@ -113,18 +113,50 @@ export function getZipPath(zipId: string): string | null {
   return fs.existsSync(p) ? p : null;
 }
 
-// Clean up PDFs and ZIPs older than 2 hours
-export function cleanOldPdfs(): void {
-  for (const [dir, ext] of [[PDF_OUT_DIR, '.pdf'], [ZIP_OUT_DIR, '.zip']] as const) {
-    try {
-      const files = fs.readdirSync(dir);
-      const now = Date.now();
-      for (const f of files) {
-        if (!f.endsWith(ext)) continue;
-        const fp = path.join(dir, f);
-        const stat = fs.statSync(fp);
-        if (now - stat.mtimeMs > 2 * 60 * 60 * 1000) fs.unlinkSync(fp);
-      }
-    } catch {}
-  }
+// ── Artifact retention policy ────────────────────────────────────────────────
+// Max age for PDFs/ZIPs: 2 hours.  Max age for stale temp compile dirs: 1 hour.
+// cleanOldArtifacts() is called by the scheduler in server/index.ts every 30 min.
+const PDF_MAX_AGE_MS  = 2 * 60 * 60 * 1000;   // 2 hours
+const ZIP_MAX_AGE_MS  = 2 * 60 * 60 * 1000;   // 2 hours
+const TMPDIR_MAX_AGE_MS = 60 * 60 * 1000;     // 1 hour (catches crash-left dirs)
+
+export function cleanOldArtifacts(): void {
+  const now = Date.now();
+
+  // PDFs
+  try {
+    for (const f of fs.readdirSync(PDF_OUT_DIR)) {
+      if (!f.endsWith('.pdf')) continue;
+      const fp = path.join(PDF_OUT_DIR, f);
+      try { if (now - fs.statSync(fp).mtimeMs > PDF_MAX_AGE_MS) fs.unlinkSync(fp); } catch {}
+    }
+  } catch {}
+
+  // ZIPs
+  try {
+    for (const f of fs.readdirSync(ZIP_OUT_DIR)) {
+      if (!f.endsWith('.zip')) continue;
+      const fp = path.join(ZIP_OUT_DIR, f);
+      try { if (now - fs.statSync(fp).mtimeMs > ZIP_MAX_AGE_MS) fs.unlinkSync(fp); } catch {}
+    }
+  } catch {}
+
+  // Stale pdflatex temp compile directories (cv-<id>-XXXXXX pattern in os.tmpdir())
+  // These are normally removed on success/failure but can linger if the process crashed.
+  try {
+    const tmpBase = os.tmpdir();
+    for (const entry of fs.readdirSync(tmpBase)) {
+      if (!entry.startsWith('cv-')) continue;
+      const dp = path.join(tmpBase, entry);
+      try {
+        const stat = fs.statSync(dp);
+        if (stat.isDirectory() && now - stat.mtimeMs > TMPDIR_MAX_AGE_MS) {
+          fs.rmSync(dp, { recursive: true, force: true });
+        }
+      } catch {}
+    }
+  } catch {}
 }
+
+/** @deprecated Use cleanOldArtifacts instead */
+export const cleanOldPdfs = cleanOldArtifacts;
