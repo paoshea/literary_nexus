@@ -261,7 +261,7 @@ export function BulletproofNavigation() {
             </Badge>
           </div>
 
-          <nav className="mt-4 flex-1 px-3">
+          <nav className="mt-4 px-3 pb-4">
             {NAVIGATION_SECTIONS.map((section) => {
               const SectionIcon = section.icon;
               const isExpanded = expandedSections.has(section.id);
