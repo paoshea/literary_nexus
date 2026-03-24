@@ -296,10 +296,10 @@ export function DesktopSidebar() {
   };
 
   return (
-    <div className={`hidden lg:block fixed left-0 top-16 h-[calc(100vh-4rem)] glass-sidebar transition-all duration-300 z-30 ${
+    <div className={`hidden lg:flex lg:flex-col fixed left-0 top-16 h-[calc(100vh-4rem)] glass-sidebar transition-all duration-300 z-30 ${
       isCollapsed ? 'w-16' : 'w-80'
     }`}>
-      <div className={`flex items-center justify-between border-b border-glass-border-light ${isCollapsed ? 'p-2' : 'p-4'}`}>
+      <div className={`flex-shrink-0 flex items-center justify-between border-b border-glass-border-light ${isCollapsed ? 'p-2' : 'p-4'}`}>
         {!isCollapsed && <span className="font-semibold">Navigation</span>}
         <div className="flex items-center gap-1">
           <Button
@@ -325,7 +325,7 @@ export function DesktopSidebar() {
           </Button>
         </div>
       </div>
-      <ScrollArea className="h-full">
+      <ScrollArea className="flex-1 min-h-0">
         <div className={`space-y-1 ${isCollapsed ? 'p-2' : 'p-4'}`}>
           {DESKTOP_NAVIGATION_CONFIG.map((section) => {
             const IconComponent = section.icon;
@@ -405,7 +405,7 @@ export function DesktopSidebar() {
                 
                 {!isCollapsed && (
                   <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                    isExpanded ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
+                    isExpanded ? "max-h-[9999px] opacity-100" : "max-h-0 opacity-0"
                   }`}>
                     {accessibleItems.length > 0 && (
                       <div className="ml-9 space-y-1 pt-1 pb-2 border-l border-glass-border-light pl-4">
