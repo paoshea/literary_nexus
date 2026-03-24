@@ -1,0 +1,42 @@
+{
+  "basics": {
+    "name": "John Smith",
+    "location": "",
+    "phone": "",
+    "email": "john@example.com",
+    "linkedin": "",
+    "website": ""
+  },
+  "education": [
+    {
+      "institution": "MIT",
+      "degree": "CS Degree",
+      "location": "",
+      "start": "2020",
+      "end": "",
+      "gpa": "",
+      "details": []
+    }
+  ],
+  "experience": [
+    {
+      "company": "Google",
+      "role": "Software Engineer",
+      "location": "",
+      "start": "2020",
+      "end": "present",
+      "bullets": [
+        "Built distributed systems handling 1M+ requests/day"
+      ]
+    }
+  ],
+  "activities": [],
+  "skills": {
+    "technical": [
+      "Python",
+      "Go",
+      "Kubernetes"
+    ]
+  },
+  "certifications": []
+}

@@ -31,18 +31,27 @@ export interface ZipResult {
   error?: string;
 }
 
+// ── Compiler configuration ─────────────────────────────────────────────────────
+// Explicitly locked to pdflatex — xelatex is not currently available in this
+// environment. Changing this value requires updating makeEsc() in cv-latex-generator
+// AND regenerating all regression snapshots (SNAPSHOT_UPDATE=1).
+const CV_COMPILER = 'pdflatex' as const;
+
 // Compile self-contained LaTeX to PDF.
 // No external .cls needed — the generator now produces a fully inline preamble.
 export async function compileLatexToPdf(latex: string, userId: string): Promise<CompileResult> {
-  const id = `${userId}-${crypto.randomBytes(6).toString('hex')}`;
+  const id      = `${userId}-${crypto.randomBytes(6).toString('hex')}`;
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), `cv-${id}-`));
+  const t0      = Date.now();
+
+  console.log(`[CV Compiler] START  compiler=${CV_COMPILER} user=${userId.slice(0, 8)} chars=${latex.length}`);
 
   try {
     const texFile = path.join(workDir, 'cv.tex');
     fs.writeFileSync(texFile, latex, 'utf8');
 
     // Two-pass compile for cross-references; -halt-on-error gives cleaner log output
-    const cmd = `pdflatex -interaction=nonstopmode -halt-on-error -output-directory=${workDir} ${texFile}`;
+    const cmd = `${CV_COMPILER} -interaction=nonstopmode -halt-on-error -output-directory=${workDir} ${texFile}`;
 
     let log = '';
     try {
@@ -60,16 +69,21 @@ export async function compileLatexToPdf(latex: string, userId: string): Promise<
         .filter(l => l.startsWith('!') || l.toLowerCase().includes('error'))
         .slice(0, 6)
         .join('\n');
+      console.warn(`[CV Compiler] FAIL   compiler=${CV_COMPILER} user=${userId.slice(0, 8)} elapsed=${Date.now() - t0}ms error="${errorLines.split('\n')[0]}"`);
       return { success: false, error: errorLines || 'Compilation failed — see LaTeX code for details', log };
     }
 
     const outFileName = `${id}.pdf`;
-    const outPath = path.join(PDF_OUT_DIR, outFileName);
+    const outPath     = path.join(PDF_OUT_DIR, outFileName);
     fs.copyFileSync(compiledPdf, outPath);
     try { fs.rmSync(workDir, { recursive: true, force: true }); } catch {}
 
+    const pdfKb = Math.round(fs.statSync(outPath).size / 1024);
+    console.log(`[CV Compiler] OK     compiler=${CV_COMPILER} user=${userId.slice(0, 8)} file=${outFileName} size=${pdfKb}KB elapsed=${Date.now() - t0}ms`);
+
     return { success: true, pdfPath: outPath, pdfId: outFileName };
   } catch (error: any) {
+    console.warn(`[CV Compiler] ERROR  compiler=${CV_COMPILER} user=${userId.slice(0, 8)} elapsed=${Date.now() - t0}ms msg="${error.message}"`);
     try { fs.rmSync(workDir, { recursive: true, force: true }); } catch {}
     return { success: false, error: error.message };
   }

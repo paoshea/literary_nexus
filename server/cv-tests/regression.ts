@@ -37,18 +37,25 @@ function metadataFor(result: ReturnType<typeof validateAndRepairResumeJSON>, fit
   };
 }
 
-function checkSnap(id: string, tex: string, meta: object): string | null {
-  const texFile  = path.join(SNAPSHOT_DIR, `${id}.tex`);
-  const metaFile = path.join(SNAPSHOT_DIR, `${id}.json`);
+// checkSnap saves/compares three files per test case:
+//   <id>.tex         — full LaTeX output (render regression)
+//   <id>.json        — summary metadata (semantic regression: repairs, warnings, ordering)
+//   <id>.result.json — full validated/repaired ResumeJSON (parse regression: isolate parse vs render)
+function checkSnap(id: string, tex: string, meta: object, resultJson: object): string | null {
+  const texFile    = path.join(SNAPSHOT_DIR, `${id}.tex`);
+  const metaFile   = path.join(SNAPSHOT_DIR, `${id}.json`);
+  const resultFile = path.join(SNAPSHOT_DIR, `${id}.result.json`);
 
   if (UPDATE || !fs.existsSync(texFile)) {
-    fs.writeFileSync(texFile,  tex,                       'utf8');
-    fs.writeFileSync(metaFile, JSON.stringify(meta, null, 2), 'utf8');
+    fs.writeFileSync(texFile,    tex,                            'utf8');
+    fs.writeFileSync(metaFile,   JSON.stringify(meta,       null, 2), 'utf8');
+    fs.writeFileSync(resultFile, JSON.stringify(resultJson, null, 2), 'utf8');
     return null; // no failure — saved
   }
 
-  const oldTex  = fs.readFileSync(texFile,  'utf8');
-  const oldMeta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+  const oldTex    = fs.readFileSync(texFile,    'utf8');
+  const oldMeta   = JSON.parse(fs.readFileSync(metaFile,   'utf8'));
+  const oldResult = JSON.parse(fs.readFileSync(resultFile, 'utf8'));
 
   if (oldTex !== tex) {
     const oldL = oldTex.split('\n');
@@ -57,10 +64,23 @@ function checkSnap(id: string, tex: string, meta: object): string | null {
     return `LaTeX snapshot mismatch at line ${i + 1}:\n  was: ${oldL[i]}\n  now: ${newL[i]}`;
   }
 
-  const metaStr    = JSON.stringify(meta, null, 2);
-  const oldMetaStr = JSON.stringify(oldMeta, null, 2);
+  const metaStr    = JSON.stringify(meta,       null, 2);
+  const oldMetaStr = JSON.stringify(oldMeta,    null, 2);
   if (metaStr !== oldMetaStr) {
     return `Metadata snapshot mismatch:\n  was: ${oldMetaStr}\n  now: ${metaStr}`;
+  }
+
+  const resultStr    = JSON.stringify(resultJson, null, 2);
+  const oldResultStr = JSON.stringify(oldResult,  null, 2);
+  if (resultStr !== oldResultStr) {
+    // Find first differing key for context
+    const oldKeys = Object.keys(oldResult);
+    for (const k of oldKeys) {
+      const a = JSON.stringify((oldResult as any)[k]);
+      const b = JSON.stringify((resultJson as any)[k]);
+      if (a !== b) return `ResumeJSON snapshot mismatch at key "${k}":\n  was: ${a?.slice(0, 120)}\n  now: ${b?.slice(0, 120)}`;
+    }
+    return `ResumeJSON snapshot mismatch (new keys added or ordering changed):\n  was: ${oldResultStr.slice(0, 200)}\n  now: ${resultStr.slice(0, 200)}`;
   }
 
   return null;
@@ -218,7 +238,7 @@ for (const tc of CASES) {
     assert(latex.length >= 200, `LaTeX suspiciously short (${latex.length} chars)`);
 
     const meta  = metadataFor(result);
-    const snapErr = checkSnap(tc.id, latex, meta);
+    const snapErr = checkSnap(tc.id, latex, meta, result.json);
 
     if (UPDATE || !snapErr) {
       if (UPDATE) process.stdout.write(`[SNAP SAVED ${latex.length}ch] `);
@@ -344,7 +364,7 @@ run('06 Ugly-input E2E — full loop determinism + repair assertions', () => {
 
   // ── Snapshot ──────────────────────────────────────────────────────────────
   const meta    = metadataFor(r1);
-  const snapErr = checkSnap('ugly-e2e', tex1, meta);
+  const snapErr = checkSnap('ugly-e2e', tex1, meta, r1.json);
   if (!UPDATE && snapErr) throw new Error(snapErr);
   if (UPDATE) process.stdout.write(`[SNAP SAVED ${tex1.length}ch] `);
 });

@@ -1,0 +1,72 @@
+{
+  "basics": {
+    "name": "José Muñoz García",
+    "location": "Madrid 28001",
+    "phone": "",
+    "email": "jose.munoz@email.com",
+    "linkedin": "",
+    "website": ""
+  },
+  "education": [
+    {
+      "institution": "IE Business School",
+      "degree": "MBA",
+      "location": "",
+      "start": "2018",
+      "end": "2019",
+      "gpa": "",
+      "details": []
+    },
+    {
+      "institution": "Universidad Complutense",
+      "degree": "Licenciatura Economics",
+      "location": "",
+      "start": "2013",
+      "end": "2018",
+      "gpa": "",
+      "details": []
+    }
+  ],
+  "experience": [
+    {
+      "company": "Acme Corp",
+      "role": "Senior Analyst",
+      "location": "",
+      "start": "2021",
+      "end": "2023",
+      "bullets": [
+        "Led M&A deal for €120M acquisition",
+        "Managed % budget variance"
+      ]
+    },
+    {
+      "company": "Bank of Spain",
+      "role": "Junior Analyst",
+      "location": "",
+      "start": "2019",
+      "end": "2021",
+      "bullets": [
+        "Built DCF models",
+        "Prepared board reports"
+      ]
+    }
+  ],
+  "activities": [],
+  "skills": {
+    "finance": [
+      "DCF",
+      "LBO",
+      "M&A advisory",
+      "Valuation"
+    ],
+    "technical": [
+      "Python",
+      "SQL",
+      "R",
+      "Tableau"
+    ]
+  },
+  "certifications": [
+    "CFA Level II Candidate"
+  ]
+}

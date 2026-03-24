@@ -1,0 +1,86 @@
+{
+  "basics": {
+    "name": "Sarah O'Connor",
+    "location": "Dublin",
+    "phone": "+353 87 999 0000",
+    "email": "sarah@ocr.ie",
+    "linkedin": "https://linkedin.com/in/sarahoc",
+    "website": ""
+  },
+  "education": [
+    {
+      "institution": "Trinity College Dublin",
+      "degree": "BA Economics",
+      "location": "",
+      "start": "2016",
+      "end": "2019",
+      "gpa": "",
+      "details": []
+    },
+    {
+      "institution": "University College Cork",
+      "degree": "HDip Data Analytics",
+      "location": "",
+      "start": "Sep 2020",
+      "end": "Jun 2021",
+      "gpa": "",
+      "details": []
+    }
+  ],
+  "experience": [
+    {
+      "company": "Deloitte Ireland",
+      "role": "Consultant",
+      "location": "",
+      "start": "November 2019",
+      "end": "present",
+      "bullets": [
+        "Delivered 20+ projects in financial services & tech sectors",
+        "Project budgets ranging £50K–£2M"
+      ]
+    },
+    {
+      "company": "McKinsey & Company",
+      "role": "Business Analyst",
+      "location": "",
+      "start": "2021/06",
+      "end": "2022/12",
+      "bullets": [
+        "Led workstreams across 5 client engagements"
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "name": "UCD Finance Society",
+      "role": "President",
+      "location": "",
+      "start": "2017",
+      "end": "2019",
+      "bullets": [
+        "Organised 12 events with combined attendance of 800+ students"
+      ]
+    }
+  ],
+  "skills": {
+    "technical": [
+      "Excel",
+      "PowerPoint",
+      "Tableau",
+      "SQL",
+      "Python"
+    ],
+    "languages": [
+      "English (Native)",
+      "Irish (Conversational)"
+    ],
+    "consulting": [
+      "Hypothesis-driven problem solving",
+      "stakeholder management"
+    ]
+  },
+  "certifications": [
+    "Chartered Financial Analyst (CFA) Level II Candidate",
+    "Google Data Analytics Professional Certificate"
+  ]
+}

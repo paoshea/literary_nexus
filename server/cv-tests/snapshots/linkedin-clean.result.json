@@ -1,0 +1,82 @@
+{
+  "basics": {
+    "name": "Aidan Timothy O'Shea",
+    "location": "Dublin, Ireland",
+    "phone": "+353 87 123 4567",
+    "email": "aidan.oshea@gmail.com",
+    "linkedin": "https://linkedin.com/in/aidanoshea1",
+    "website": ""
+  },
+  "education": [
+    {
+      "institution": "University College Dublin",
+      "degree": "MSc Finance (International)",
+      "location": "",
+      "start": "Sep 2025",
+      "end": "Jun 2026",
+      "gpa": "3.8/4.0",
+      "details": []
+    },
+    {
+      "institution": "University of Navarra",
+      "degree": "BBA Business & Finance",
+      "location": "",
+      "start": "Sep 2021",
+      "end": "Jun 2025",
+      "gpa": "7.7/10",
+      "details": []
+    }
+  ],
+  "experience": [
+    {
+      "company": "UCD Student Managed Fund",
+      "role": "Assistant Portfolio Manager",
+      "location": "Dublin, Ireland",
+      "start": "Jan 2025",
+      "end": "Present",
+      "bullets": [
+        "Led equity research across Communications Services sector using DCF and comparable company analysis",
+        "Managed a €50M+ simulated portfolio tracking MSCI benchmarks",
+        "Delivered weekly sector pitches to a 12-person investment committee"
+      ]
+    },
+    {
+      "company": "IgniteXL Venture Capital",
+      "role": "Investment Analyst Extern",
+      "location": "Remote",
+      "start": "Jun 2024",
+      "end": "Aug 2024",
+      "bullets": [
+        "Evaluated 30+ early-stage startups across fintech and SaaS verticals",
+        "Prepared investment memos and presented recommendations to senior partners",
+        "Built financial models to assess runway, CAC payback, and unit economics"
+      ]
+    }
+  ],
+  "activities": [],
+  "skills": {
+    "finance": [
+      "DCF",
+      "LBO",
+      "Comparable Company Analysis",
+      "Merger Modelling"
+    ],
+    "technical": [
+      "Excel",
+      "Bloomberg Terminal",
+      "Power BI",
+      "Python",
+      "R",
+      "SQL"
+    ],
+    "languages": [
+      "English (Native)",
+      "Spanish (Fluent)",
+      "French (Conversational)"
+    ]
+  },
+  "certifications": [
+    "CFA Level I Candidate (June 2025 exam)",
+    "Bloomberg Market Concepts (BMC)"
+  ]
+}

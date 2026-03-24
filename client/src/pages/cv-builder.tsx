@@ -371,6 +371,8 @@ export default function CVBuilder() {
   const [pdfFrameError, setPdfFrameError] = useState(false);
   const [studioView, setStudioView] = useState<'pdf' | 'code'>('pdf');
   const [copied, setCopied] = useState(false);
+  // Provenance of current output — tells the user what they are looking at
+  const [genSource, setGenSource] = useState<'extracted' | 'review' | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
   // Reset iframe error whenever a new PDF is ready
@@ -459,6 +461,7 @@ export default function CVBuilder() {
         setPdfId(data.pdfId || null);
         setPdfError(data.pdfError || null);
         setStudioView(data.pdfId ? 'pdf' : 'code');
+        setGenSource('extracted');
         if (data.resumeJson) {
           const j = data.resumeJson;
           setOriginalJson(j);
@@ -491,6 +494,7 @@ export default function CVBuilder() {
         setPdfId(data.pdfId || null);
         setPdfError(data.pdfError || null);
         setStudioView(data.pdfId ? 'pdf' : 'code');
+        setGenSource('review');
         if (data.repairs)   setRepairEvents(data.repairs);
         if (data.warnings)  setWarnEvents(data.warnings);
         if (data.fitStatus) setFitStatus(data.fitStatus);
@@ -502,7 +506,11 @@ export default function CVBuilder() {
     },
   });
 
+  // Guard against overlapping compile requests — both generate and recompile checked together
+  const anyCompilePending = convertToLatexMutation.isPending || recompileMutation.isPending;
+
   const handleConvertToLatex = () => {
+    if (anyCompilePending) return;  // race guard: block if any compile is already in flight
     if (!rawPasteText.trim() || rawPasteText.trim().length < 20) {
       toast({ title: 'Add more content', description: 'Paste at least a few lines of your CV to convert.', variant: 'destructive' });
       return;
@@ -510,6 +518,7 @@ export default function CVBuilder() {
     setPdfId(null);
     setPdfError(null);
     setLatexOutput('');
+    setGenSource(null);
     convertToLatexMutation.mutate({
       rawText: rawPasteText,
       industry: selectedIndustry,
@@ -1167,7 +1176,7 @@ export default function CVBuilder() {
             </Card>
 
             {/* Main split layout — expands to 3-column when output is ready */}
-            <div className={`grid gap-4 ${latexOutput && !convertToLatexMutation.isPending ? 'grid-cols-1 xl:grid-cols-3' : 'grid-cols-1 xl:grid-cols-2'}`} style={{ minHeight: '640px' }}>
+            <div className={`grid gap-4 ${latexOutput && !anyCompilePending ? 'grid-cols-1 xl:grid-cols-3' : 'grid-cols-1 xl:grid-cols-2'}`} style={{ minHeight: '640px' }}>
 
               {/* LEFT: Paste zone */}
               <Card className="flex flex-col">
@@ -1202,11 +1211,11 @@ export default function CVBuilder() {
                       )}
                       <Button
                         onClick={handleConvertToLatex}
-                        disabled={convertToLatexMutation.isPending || !rawPasteText.trim()}
+                        disabled={anyCompilePending || !rawPasteText.trim()}
                         className="bg-amber-600 hover:bg-amber-700 text-white"
                         data-testid="button-convert-latex"
                       >
-                        {convertToLatexMutation.isPending ? (
+                        {anyCompilePending ? (
                           <><RefreshCw className="w-4 h-4 mr-2 animate-spin" />Processing…</>
                         ) : (
                           <><Wand2 className="w-4 h-4 mr-2" />Generate CV</>
@@ -1221,13 +1230,13 @@ export default function CVBuilder() {
               </Card>
 
               {/* RIGHT: Output panel — splits into LaTeX | PDF side-by-side on xl */}
-              <div className={`flex flex-col border rounded-xl overflow-hidden dark:border-gray-700 bg-white dark:bg-gray-900 ${latexOutput && !convertToLatexMutation.isPending ? 'xl:col-span-2' : ''}`}>
+              <div className={`flex flex-col border rounded-xl overflow-hidden dark:border-gray-700 bg-white dark:bg-gray-900 ${latexOutput && !anyCompilePending ? 'xl:col-span-2' : ''}`}>
 
                 {/* Panel header: label / fit badge / action buttons */}
                 <div className="flex items-center justify-between px-3 py-2 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex-wrap gap-2">
 
                   {/* Mobile-only tab toggle (hidden on xl where both panes are always visible) */}
-                  {latexOutput && !convertToLatexMutation.isPending ? (
+                  {latexOutput && !anyCompilePending ? (
                     <div className="flex gap-1 xl:hidden">
                       <button
                         onClick={() => setStudioView('pdf')}
@@ -1249,7 +1258,7 @@ export default function CVBuilder() {
                   )}
 
                   {/* Desktop label (hidden on mobile) */}
-                  {latexOutput && !convertToLatexMutation.isPending && (
+                  {latexOutput && !anyCompilePending && (
                     <span className="hidden xl:flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">
                       <Code2 className="w-3.5 h-3.5" />LaTeX
                       <span className="mx-1 text-gray-300 dark:text-gray-600">|</span>
@@ -1267,6 +1276,13 @@ export default function CVBuilder() {
                       </span>
                     );
                   })()}
+
+                  {/* Provenance label — shows where the current output came from */}
+                  {genSource && !anyCompilePending && (
+                    <span className="text-[10px] text-gray-400 dark:text-gray-500 italic hidden sm:inline">
+                      {genSource === 'extracted' ? 'From extracted content' : 'Recompiled from review'}
+                    </span>
+                  )}
 
                   {/* Action buttons */}
                   {latexOutput && (
@@ -1296,7 +1312,7 @@ export default function CVBuilder() {
                 <div className="flex-1 overflow-hidden" style={{ minHeight: '560px' }}>
 
                   {/* Empty state */}
-                  {!latexOutput && !convertToLatexMutation.isPending && (
+                  {!latexOutput && !anyCompilePending && (
                     <div className="flex flex-col items-center justify-center h-full min-h-[560px] text-center p-8">
                       <div className="w-20 h-20 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4">
                         <FileText className="w-10 h-10 text-amber-300" />
@@ -1307,7 +1323,7 @@ export default function CVBuilder() {
                   )}
 
                   {/* Loading state */}
-                  {convertToLatexMutation.isPending && (
+                  {anyCompilePending && (
                     <div className="flex flex-col items-center justify-center h-full min-h-[560px] text-center p-8">
                       <div className="w-20 h-20 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4 animate-pulse">
                         <Wand2 className="w-10 h-10 text-amber-500" />
@@ -1322,7 +1338,7 @@ export default function CVBuilder() {
                   )}
 
                   {/* Split-screen: LaTeX (left) | PDF (right) on desktop; stacked on mobile */}
-                  {latexOutput && !convertToLatexMutation.isPending && (
+                  {latexOutput && !anyCompilePending && (
                     <div className="flex flex-col xl:flex-row h-full" style={{ minHeight: '560px' }}>
 
                       {/* LaTeX pane — full width on mobile (hidden if PDF tab active); 40% on xl */}
@@ -1356,7 +1372,10 @@ export default function CVBuilder() {
                             className="flex-1 border-0"
                             style={{ minHeight: '520px' }}
                             title="CV PDF Preview"
-                            onError={() => setPdfFrameError(true)}
+                            onError={() => {
+                              console.warn('[CV Studio] PDF iframe load failed — pdfId:', pdfId, '— delivery issue, not a compile failure');
+                              setPdfFrameError(true);
+                            }}
                           />
                         ) : (
                           <div className="flex flex-col items-center justify-center flex-1 min-h-[520px] text-center p-8">
@@ -1546,7 +1565,7 @@ export default function CVBuilder() {
                       </Button>
                       <Button
                         size="sm"
-                        disabled={recompileMutation.isPending}
+                        disabled={anyCompilePending}
                         className="bg-violet-600 hover:bg-violet-700 text-white"
                         onClick={() => {
                           if (!reviewModel) return;

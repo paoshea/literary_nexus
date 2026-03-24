@@ -1,0 +1,56 @@
+{
+  "basics": {
+    "name": "Björn Åkesson-Lindqvist",
+    "location": "Stockholm, Sweden",
+    "phone": "",
+    "email": "bjorn@example.com",
+    "linkedin": "https://linkedin.com/in/björn-åkesson",
+    "website": ""
+  },
+  "education": [
+    {
+      "institution": "KTH Royal Institute of Technology",
+      "degree": "M.Sc. Financial Mathematics",
+      "location": "",
+      "start": "2018",
+      "end": "2020",
+      "gpa": "",
+      "details": []
+    }
+  ],
+  "experience": [
+    {
+      "company": "Nordea Asset Management",
+      "role": "Portfolio Manager",
+      "location": "",
+      "start": "2020",
+      "end": "Present",
+      "bullets": [
+        "Managed €2.5B fixed income portfolio — Sharpe ratio 1.4, α = 3.2%",
+        "Reduced costs by 15% (~€50M p.a.) via automation",
+        "Structured ≥100 OTC swaps p.a. worth >€500M",
+        "\"Best performer\" award 2022 & 2023 (top 5% globally)"
+      ]
+    }
+  ],
+  "activities": [],
+  "skills": {
+    "finance": [
+      "Duration/Convexity",
+      "Yield Curve",
+      "MBS/ABS"
+    ],
+    "technical": [
+      "Python",
+      "R",
+      "MATLAB",
+      "QuantLib"
+    ],
+    "languages": [
+      "Swedish (native)",
+      "English (C2)",
+      "German (B2)"
+    ]
+  },
+  "certifications": []
+}
