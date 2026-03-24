@@ -37,6 +37,11 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { InspirationalQuote } from "@/components/inspirational-quote";
+import {
+  GOALS_GROWTH, POWER_TOOLS, TAGS_ORG, ANALYTICS_HUB,
+  PUBLISHING_REVENUE, COMMUNITY_HUB, PLATFORM_ACCOUNT,
+  type PlatformNavItem
+} from "@/lib/platform-nav-items";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, AreaChart, Area } from 'recharts';
 
 export default function WriterDashboard() {
@@ -853,6 +858,45 @@ export default function WriterDashboard() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* ─── FULL PLATFORM ACCESS HUB ──────────────────────────────── */}
+      {([
+        { title: 'Goals & Growth', subtitle: 'Gamification, challenges, sprints & motivation tools', Icon: Target, items: GOALS_GROWTH },
+        { title: 'Power Tools', subtitle: 'AI, voice, CV builder, automation & media processing', Icon: Zap, items: POWER_TOOLS },
+        { title: 'Tags & Organisation', subtitle: 'Tag tools, reporting, data export & repository', Icon: Library, items: TAGS_ORG },
+        { title: 'Analytics Hub', subtitle: 'All analytics, insights, forecasting & reporting', Icon: BarChart3, items: ANALYTICS_HUB },
+        { title: 'Publishing & Revenue', subtitle: 'Marketplace, submissions, workflow & billing', Icon: TrendingUp, items: PUBLISHING_REVENUE },
+        { title: 'Community Hub', subtitle: 'Forums, book clubs, co-reading, Q&A & social features', Icon: Brain, items: COMMUNITY_HUB },
+        { title: 'Account & Settings', subtitle: 'Profile, theme, language, notifications & referrals', Icon: Award, items: PLATFORM_ACCOUNT },
+      ] as Array<{ title: string; subtitle: string; Icon: React.ElementType; items: PlatformNavItem[] }>).map(({ title, subtitle, Icon, items }) => (
+        <div key={title} className="mt-10 mb-10">
+          <h2 className="text-2xl font-semibold mb-1 flex items-center gap-2">
+            <Icon className="w-6 h-6 text-blue-600" />
+            {title}
+          </h2>
+          <p className="text-muted-foreground text-sm mb-5">{subtitle}</p>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {items.map(({ href, label, desc, Icon: ItemIcon, cls, icls, tc, sc }: PlatformNavItem) => (
+              <Card key={href} className={`bg-gradient-to-br ${cls} hover:shadow-md transition-shadow cursor-pointer`}>
+                <Link href={href}>
+                  <CardContent className="p-4">
+                    <div className="flex items-center space-x-3">
+                      <div className={`w-9 h-9 ${icls} rounded-lg flex items-center justify-center shadow`}>
+                        <ItemIcon className="w-4 h-4 text-white" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className={`font-semibold text-sm ${tc} leading-tight`}>{label}</h3>
+                        <p className={`text-xs ${sc} truncate`}>{desc}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Link>
+              </Card>
+            ))}
+          </div>
+        </div>
+      ))}
+
     </div>
   );
 }
