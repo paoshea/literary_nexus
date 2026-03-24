@@ -39,12 +39,15 @@ const CV_COMPILER = 'pdflatex' as const;
 
 // Compile self-contained LaTeX to PDF.
 // No external .cls needed — the generator now produces a fully inline preamble.
-export async function compileLatexToPdf(latex: string, userId: string): Promise<CompileResult> {
+// reqId is a short hex string that links all log lines for a single user request together.
+// If the caller does not supply one, we generate one here (so logs are still correlated).
+export async function compileLatexToPdf(latex: string, userId: string, reqId?: string): Promise<CompileResult> {
+  const rid     = reqId ?? crypto.randomBytes(4).toString('hex');
   const id      = `${userId}-${crypto.randomBytes(6).toString('hex')}`;
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), `cv-${id}-`));
   const t0      = Date.now();
 
-  console.log(`[CV Compiler] START  compiler=${CV_COMPILER} user=${userId.slice(0, 8)} chars=${latex.length}`);
+  console.log(`[CV Compiler] START  req=${rid} compiler=${CV_COMPILER} user=${userId.slice(0, 8)} chars=${latex.length}`);
 
   try {
     const texFile = path.join(workDir, 'cv.tex');
@@ -69,7 +72,7 @@ export async function compileLatexToPdf(latex: string, userId: string): Promise<
         .filter(l => l.startsWith('!') || l.toLowerCase().includes('error'))
         .slice(0, 6)
         .join('\n');
-      console.warn(`[CV Compiler] FAIL   compiler=${CV_COMPILER} user=${userId.slice(0, 8)} elapsed=${Date.now() - t0}ms error="${errorLines.split('\n')[0]}"`);
+      console.warn(`[CV Compiler] FAIL   req=${rid} compiler=${CV_COMPILER} user=${userId.slice(0, 8)} elapsed=${Date.now() - t0}ms error="${errorLines.split('\n')[0]}"`);
       return { success: false, error: errorLines || 'Compilation failed — see LaTeX code for details', log };
     }
 
@@ -79,11 +82,11 @@ export async function compileLatexToPdf(latex: string, userId: string): Promise<
     try { fs.rmSync(workDir, { recursive: true, force: true }); } catch {}
 
     const pdfKb = Math.round(fs.statSync(outPath).size / 1024);
-    console.log(`[CV Compiler] OK     compiler=${CV_COMPILER} user=${userId.slice(0, 8)} file=${outFileName} size=${pdfKb}KB elapsed=${Date.now() - t0}ms`);
+    console.log(`[CV Compiler] OK     req=${rid} compiler=${CV_COMPILER} user=${userId.slice(0, 8)} file=${outFileName} size=${pdfKb}KB elapsed=${Date.now() - t0}ms`);
 
     return { success: true, pdfPath: outPath, pdfId: outFileName };
   } catch (error: any) {
-    console.warn(`[CV Compiler] ERROR  compiler=${CV_COMPILER} user=${userId.slice(0, 8)} elapsed=${Date.now() - t0}ms msg="${error.message}"`);
+    console.warn(`[CV Compiler] ERROR  req=${rid} compiler=${CV_COMPILER} user=${userId.slice(0, 8)} elapsed=${Date.now() - t0}ms msg="${error.message}"`);
     try { fs.rmSync(workDir, { recursive: true, force: true }); } catch {}
     return { success: false, error: error.message };
   }
@@ -135,14 +138,31 @@ const ZIP_MAX_AGE_MS  = 2 * 60 * 60 * 1000;   // 2 hours
 const TMPDIR_MAX_AGE_MS = 60 * 60 * 1000;     // 1 hour (catches crash-left dirs)
 
 export function cleanOldArtifacts(): void {
-  const now = Date.now();
+  const now   = Date.now();
+  const t0    = now;
+  let pdfsRemoved  = 0;
+  let zipsRemoved  = 0;
+  let dirsRemoved  = 0;
+  let oldestAgeMs  = 0;     // age of the single oldest artifact deleted
+
+  const trackAge = (mtimeMs: number) => {
+    const age = now - mtimeMs;
+    if (age > oldestAgeMs) oldestAgeMs = age;
+  };
 
   // PDFs
   try {
     for (const f of fs.readdirSync(PDF_OUT_DIR)) {
       if (!f.endsWith('.pdf')) continue;
       const fp = path.join(PDF_OUT_DIR, f);
-      try { if (now - fs.statSync(fp).mtimeMs > PDF_MAX_AGE_MS) fs.unlinkSync(fp); } catch {}
+      try {
+        const stat = fs.statSync(fp);
+        if (now - stat.mtimeMs > PDF_MAX_AGE_MS) {
+          trackAge(stat.mtimeMs);
+          fs.unlinkSync(fp);
+          pdfsRemoved++;
+        }
+      } catch {}
     }
   } catch {}
 
@@ -151,7 +171,14 @@ export function cleanOldArtifacts(): void {
     for (const f of fs.readdirSync(ZIP_OUT_DIR)) {
       if (!f.endsWith('.zip')) continue;
       const fp = path.join(ZIP_OUT_DIR, f);
-      try { if (now - fs.statSync(fp).mtimeMs > ZIP_MAX_AGE_MS) fs.unlinkSync(fp); } catch {}
+      try {
+        const stat = fs.statSync(fp);
+        if (now - stat.mtimeMs > ZIP_MAX_AGE_MS) {
+          trackAge(stat.mtimeMs);
+          fs.unlinkSync(fp);
+          zipsRemoved++;
+        }
+      } catch {}
     }
   } catch {}
 
@@ -165,11 +192,24 @@ export function cleanOldArtifacts(): void {
       try {
         const stat = fs.statSync(dp);
         if (stat.isDirectory() && now - stat.mtimeMs > TMPDIR_MAX_AGE_MS) {
+          trackAge(stat.mtimeMs);
           fs.rmSync(dp, { recursive: true, force: true });
+          dirsRemoved++;
         }
       } catch {}
     }
   } catch {}
+
+  const elapsed     = Date.now() - t0;
+  const totalRemoved = pdfsRemoved + zipsRemoved + dirsRemoved;
+  const oldestMin    = oldestAgeMs > 0 ? Math.round(oldestAgeMs / 60000) : 0;
+
+  if (totalRemoved > 0 || elapsed > 500) {
+    console.log(
+      `[CV Cleanup] removed=${totalRemoved} (pdfs=${pdfsRemoved} zips=${zipsRemoved} tmpdirs=${dirsRemoved})` +
+      ` oldestAge=${oldestMin}min elapsed=${elapsed}ms`
+    );
+  }
 }
 
 /** @deprecated Use cleanOldArtifacts instead */

@@ -577,6 +577,19 @@ export default function CVBuilder() {
     }
   };
 
+  const handleDownloadTex = () => {
+    if (!latexOutput) return;
+    const blob = new Blob([latexOutput], { type: 'text/plain;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'cv.tex';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const handleAutoPopulate = async () => {
     const result = await queryClient.fetchQuery({
       queryKey: ['/api/cv/auto-populate'],
@@ -1296,6 +1309,9 @@ export default function CVBuilder() {
                       </Button>
                       <Button variant="ghost" size="sm" onClick={handleDownloadZip} className="h-7 px-2 text-xs text-violet-600 dark:text-violet-400">
                         <Download className="w-3 h-3 mr-1" />ZIP
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={handleDownloadTex} className="h-7 px-2 text-xs text-orange-600 dark:text-orange-400" title="Download raw LaTeX source (.tex)">
+                        <Code2 className="w-3 h-3 mr-1" />.tex
                       </Button>
                       {pdfId && (
                         <a href={`/api/cv/preview-pdf/${pdfId}`} download="cv.pdf">

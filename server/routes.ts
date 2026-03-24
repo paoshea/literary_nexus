@@ -24969,11 +24969,15 @@ This AI-generated continuation demonstrates understanding of your context and pr
         return res.status(400).json({ message: 'Please provide more text to convert.' });
       }
 
+      // reqId correlates all log lines for this single user request across parse/repair/render/compile/preview
+      const reqId = Math.random().toString(36).slice(2, 10);
+
       const OpenAI = (await import('openai')).default;
       const { sanitizeRawInput, validateAndRepairResumeJSON, generateDeedyLatex } = await import('./cv-latex-generator');
       const { compileLatexToPdf, cleanOldPdfs } = await import('./cv-pdf-compiler');
 
       cleanOldPdfs();
+      console.log(`[CV Studio] START  req=${reqId} user=${String(req.user?.id).slice(0, 8)} chars=${rawText.length} industry=${industry} density=${density}`);
 
       const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -25157,7 +25161,7 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
 
       // Stage 3: Compile to PDF
       const userId = req.user.id;
-      const compileResult = await compileLatexToPdf(latex, String(userId));
+      const compileResult = await compileLatexToPdf(latex, String(userId), reqId);
 
       const t4 = Date.now(); // mark: compile complete
 
@@ -25170,7 +25174,7 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
         } catch {}
       }
 
-      console.log(`[CV Studio] ai=${t1 - tStart}ms repair=${t2 - t1}ms render=${t3 - t2}ms compile=${t4 - t3}ms total=${t4 - tStart}ms pdf=${pdfSizeKb}KB success=${compileResult.success}`);
+      console.log(`[CV Studio] OK     req=${reqId} ai=${t1 - tStart}ms repair=${t2 - t1}ms render=${t3 - t2}ms compile=${t4 - t3}ms total=${t4 - tStart}ms pdf=${pdfSizeKb}KB success=${compileResult.success} repairs=${repairEvents.length} warnings=${warnEvents.length}`);
 
       res.json({
         latex,
@@ -25201,8 +25205,13 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       if (!rawJson || typeof rawJson !== 'object') {
         return res.status(400).json({ message: 'resumeJson is required.' });
       }
+
+      // reqId correlates all log lines for this recompile request across repair/render/compile
+      const reqId = Math.random().toString(36).slice(2, 10);
+
       const { validateAndRepairResumeJSON, generateDeedyLatex } = await import('./cv-latex-generator');
       const { compileLatexToPdf } = await import('./cv-pdf-compiler');
+      console.log(`[CV Studio] RECOMPILE req=${reqId} user=${String(req.user?.id).slice(0, 8)} density=${density}`);
 
       // NOTE: The backend always re-validates posted JSON — the edit layer cannot bypass safety.
       let resumeJson: any;
@@ -25242,14 +25251,14 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       const opts = { density: (density === 'compact' ? 'compact' : 'balanced') as 'compact' | 'balanced', onePage };
       const latex = generateDeedyLatex(resumeJson, opts);
       const t1r = Date.now();
-      const compileResult = await compileLatexToPdf(latex, String(req.user.id));
+      const compileResult = await compileLatexToPdf(latex, String(req.user.id), reqId);
       const compileMs = Date.now() - t1r;
 
       let pdfSizeKb = 0;
       if (compileResult.success && compileResult.pdfPath) {
         try { const { statSync } = await import('fs'); pdfSizeKb = Math.round(statSync(compileResult.pdfPath).size / 1024); } catch {}
       }
-      console.log(`[CV Studio recompile] render=${t1r - t0}ms compile=${compileMs}ms pdf=${pdfSizeKb}KB success=${compileResult.success} fitStatus=${fitStatus} repairs=${repairEvents.length} warnings=${warnEvents.length}`);
+      console.log(`[CV Studio] OK     req=${reqId} render=${t1r - t0}ms compile=${compileMs}ms pdf=${pdfSizeKb}KB success=${compileResult.success} fitStatus=${fitStatus} repairs=${repairEvents.length} warnings=${warnEvents.length}`);
 
       res.json({
         latex,
