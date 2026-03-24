@@ -54,33 +54,45 @@ export interface GeneratorOptions {
 }
 
 // ── Pre-sanitize raw user input before sending to AI ──────────────────────────
-// Strips LaTeX injection patterns from raw text BEFORE it ever reaches the AI.
+// Goal: normalize for cleanliness and strip dangerous LaTeX patterns.
+// IMPORTANT: Do NOT strip meaningful characters:
+//   • ASCII apostrophes  '  (O'Shea, D'Amico)
+//   • Latin diacritics   é, ñ, ü, ç, ó, Ø, Å (José, Muñoz, O'Shea)
+//   • Euro/currency      €, £, ¥ — these survive here; esc() handles them at render
+//   • Smart apostrophes  '\u2018\u2019 — normalized to plain ' not stripped
+// Only remove: dangerous LaTeX commands, weird control bullets, non-breaking spaces.
 export function sanitizeRawInput(raw: string): string {
   return raw
-    // strip any LaTeX command-like sequences (anything starting with backslash + letters)
+    // strip explicit LaTeX command patterns that shouldn't appear in a CV paste
     .replace(/\\(?:usepackage|input|include|def|let|newcommand|renewcommand|documentclass|begin|end|write18|immediate|special|openout|closeout|read|newread|newwrite)\b[^\n]*/gi, '')
-    // strip percent-encoded shell attempts
-    .replace(/%20%7C%20/g, ' | ')
-    // normalize unicode bullets to ASCII
-    .replace(/[•·‣⁃◦▪▸]/g, '-')
-    // normalize non-breaking spaces
-    .replace(/\u00A0/g, ' ')
-    // normalize em-dash / en-dash to plain
-    .replace(/[\u2014\u2015]/g, '--')
+    // normalize unicode bullet/list markers to plain hyphen
+    .replace(/[•·‣⁃◦▪▸▶→]/g, '-')
+    // normalize non-breaking space and zero-width characters
+    .replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ')
+    // normalize em/en dash to ASCII equivalents (for cleaner AI extraction)
+    .replace(/[\u2014\u2015]/g, ' -- ')
     .replace(/\u2013/g, '-')
-    // normalize curly quotes to straight
+    // normalize curly/smart quotes to their ASCII equivalents
+    // NOTE: \u2018/\u2019 (smart apostrophes) → ' preserves O'Shea, D'Amico correctly
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
-    // collapse excessive whitespace
-    .replace(/[ \t]{3,}/g, '  ')
+    // collapse excessive whitespace (but not newlines — structure matters for parsing)
+    .replace(/[ \t]{4,}/g, '   ')
+    // remove duplicate blank lines
+    .replace(/\n{4,}/g, '\n\n\n')
     .trim();
 }
 
-// ── LaTeX character escaping (mandatory for all user-sourced strings) ──────────
+// ── LaTeX character escaping — applied ONLY at JSON→template render stage ──────
+// ASCII apostrophe ' is safe in LaTeX text and is NOT escaped.
+// Latin diacritics (é, ñ, ü, etc.) are safe with utf8 inputenc + T1 fontenc.
+// Currency symbols: € → \texteuro{} (textcomp), £ → \pounds{}, others safe.
 function esc(s: string): string {
   if (!s) return '';
   return s
+    // 1. Backslash first (must be first to avoid double-escaping)
     .replace(/\\/g, '\\textbackslash{}')
+    // 2. Core LaTeX special characters
     .replace(/&/g, '\\&')
     .replace(/%/g, '\\%')
     .replace(/\$/g, '\\$')
@@ -92,13 +104,95 @@ function esc(s: string): string {
     .replace(/\}/g, '\\}')
     .replace(/</g, '\\textless{}')
     .replace(/>/g, '\\textgreater{}')
+    // 3. Quotes — double quotes become '' (LaTeX close-quote pair)
     .replace(/"/g, "''")
+    // 4. Dash normalization (these are safe as LaTeX ligatures)
     .replace(/\u2014/g, '---')
     .replace(/\u2013/g, '--')
+    // 5. Smart quotes → straight (safe in LaTeX)
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, "''")
-    // strip any residual backslash-command that slipped through (safety net)
+    // 6. Currency symbols — require textcomp or font support
+    .replace(/€/g, '\\texteuro{}')
+    .replace(/£/g, '\\pounds{}')
+    .replace(/¥/g, '\\textyen{}')
+    // 7. Safety net: strip any residual LaTeX control commands from user content
     .replace(/\\(?:usepackage|input|include|def|let|newcommand|renewcommand|write18|special)\b[^}]*/gi, '');
+}
+
+// ── Strict schema validation with auto-repair ──────────────────────────────────
+// Repair > reject: fixes common AI output issues before rendering.
+// Only throws if completely unrecoverable (no name at all).
+export function validateAndRepairResumeJSON(raw: any): ResumeJSON {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Model returned malformed JSON — not an object.');
+  }
+
+  const S  = 200;  // max string length
+  const BL = 160;  // max bullet length
+  const SK = 60;   // max skill item length
+
+  const str  = (v: any, max = S)  => typeof v === 'string' ? v.slice(0, max) : (v != null ? String(v).slice(0, max) : '');
+  const arr  = (v: any)            => Array.isArray(v) ? v : [];
+  const strs = (v: any, max = BL) => arr(v).filter((s: any) => s != null).map((s: any) => str(s, max)).filter(Boolean);
+
+  // ── basics ──
+  const b = (raw.basics && typeof raw.basics === 'object' && !Array.isArray(raw.basics)) ? raw.basics : {};
+  const name = str(b.name || raw.name || '').trim();
+  if (!name) throw new Error('Could not extract a name — please include your full name in the pasted content.');
+
+  const basics = {
+    name,
+    location:  str(b.location),
+    phone:     str(b.phone, 30),
+    email:     str(b.email, 100),
+    linkedin:  str(b.linkedin, 300),
+    website:   str(b.website, 300),
+  };
+
+  // ── education ──
+  const education = arr(raw.education).filter((e: any) => e && typeof e === 'object').map((e: any) => ({
+    institution: str(e.institution) || '[Institution]',
+    degree:      str(e.degree),
+    location:    str(e.location),
+    start:       str(e.start  || e.dates || '', 20),
+    end:         str(e.end    || '',           20),
+    gpa:         str(e.gpa    || '',           20),
+    details:     strs(e.details || e.notes),
+  }));
+
+  // ── experience ──
+  const experience = arr(raw.experience).filter((e: any) => e && typeof e === 'object').map((e: any) => ({
+    company:  str(e.company || e.organization) || '[Company]',
+    role:     str(e.role    || e.title)        || '[Role]',
+    location: str(e.location),
+    start:    str(e.start || e.dates || '', 20),
+    end:      str(e.end   || '',           20),
+    bullets:  strs(e.bullets || e.responsibilities),
+  }));
+
+  // ── activities ──
+  const activities = arr(raw.activities).filter((a: any) => a && typeof a === 'object').map((a: any) => ({
+    name:     str(a.name  || a.organization) || '[Activity]',
+    role:     str(a.role  || a.title),
+    location: str(a.location),
+    start:    str(a.start || a.dates || '', 20),
+    end:      str(a.end   || '',           20),
+    bullets:  strs(a.bullets || a.responsibilities),
+  }));
+
+  // ── skills ──
+  const rawSkills = (raw.skills && typeof raw.skills === 'object' && !Array.isArray(raw.skills)) ? raw.skills : {};
+  const skills: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(rawSkills)) {
+    if (Array.isArray(v)) skills[k] = strs(v, SK);
+    else if (typeof v === 'string' && v) skills[k] = v.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+  }
+
+  // ── certifications ──
+  const certifications = strs(raw.certifications || raw.certificates, S);
+
+  return { basics, education, experience, activities, skills, certifications };
 }
 
 function escUrl(url: string): string {
@@ -218,6 +312,7 @@ function preamble(variant: 'compact' | 'balanced'): string {
 \\usepackage[hidelinks]{hyperref}
 \\usepackage{color}
 \\usepackage[scaled=0.92]{helvet}
+\\usepackage{textcomp}
 \\usepackage{fancyhdr}
 
 \\renewcommand{\\familydefault}{\\sfdefault}

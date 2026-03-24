@@ -271,6 +271,11 @@ export default function CVBuilder() {
   const [copied, setCopied] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
+  // Extracted & editable JSON from the AI pipeline
+  const [extractedJson, setExtractedJson] = useState<any | null>(null);
+  const [editableJson, setEditableJson] = useState<any | null>(null);
+  const [showEditPanel, setShowEditPanel] = useState(false);
+
   const { data: templates = [], isLoading: templatesLoading } = useQuery<CVTemplate[]>({
     queryKey: ['/api/cv/templates/tier'],
   });
@@ -345,8 +350,14 @@ export default function CVBuilder() {
         setPdfId(data.pdfId || null);
         setPdfError(data.pdfError || null);
         setStudioView(data.pdfId ? 'pdf' : 'code');
+        if (data.resumeJson) {
+          const j = JSON.parse(JSON.stringify(data.resumeJson));
+          setExtractedJson(j);
+          setEditableJson(j);
+          setShowEditPanel(false);
+        }
         if (data.pdfId) {
-          toast({ title: 'CV Ready!', description: 'PDF compiled and preview loaded.' });
+          toast({ title: 'CV Ready!', description: 'PDF compiled. Review & edit your data below if needed.' });
         } else {
           toast({ title: 'LaTeX Generated', description: data.pdfError || 'Open the LaTeX code tab. Use "Open in Overleaf" for a PDF preview.', variant: 'default' });
         }
@@ -354,6 +365,25 @@ export default function CVBuilder() {
     },
     onError: (error: any) => {
       toast({ title: 'Conversion Failed', description: error?.message || 'Please try again.', variant: 'destructive' });
+    },
+  });
+
+  const recompileMutation = useMutation({
+    mutationFn: async (data: { resumeJson: any; density: string; onePage: boolean }) => {
+      const response = await apiRequest('POST', '/api/cv/compile-json', data);
+      return await response.json();
+    },
+    onSuccess: (data: any) => {
+      if (data?.latex) {
+        setLatexOutput(data.latex);
+        setPdfId(data.pdfId || null);
+        setPdfError(data.pdfError || null);
+        setStudioView(data.pdfId ? 'pdf' : 'code');
+        toast({ title: data.pdfId ? 'PDF Updated!' : 'LaTeX Updated', description: data.pdfId ? 'Recompiled with your edits.' : (data.pdfError || 'Check the LaTeX code tab.') });
+      }
+    },
+    onError: () => {
+      toast({ title: 'Recompile Failed', description: 'Please try again.', variant: 'destructive' });
     },
   });
 
@@ -1184,6 +1214,130 @@ export default function CVBuilder() {
                 </div>
               </div>
             </div>
+
+            {/* Review & Edit Panel — shown after extraction */}
+            {editableJson && (
+              <div className="border border-violet-200 dark:border-violet-800 rounded-xl overflow-hidden">
+                <button
+                  className="w-full flex items-center justify-between px-4 py-3 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/40 text-sm font-medium text-violet-700 dark:text-violet-300 transition-colors"
+                  onClick={() => setShowEditPanel(p => !p)}
+                >
+                  <span className="flex items-center gap-2">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                    Review &amp; Edit Extracted Data
+                  </span>
+                  <svg className={`w-4 h-4 transition-transform ${showEditPanel ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                </button>
+
+                {showEditPanel && (
+                  <div className="p-4 space-y-5 bg-white dark:bg-gray-900">
+                    {/* Basics */}
+                    <div>
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Contact Information</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {(['name','email','phone','location','linkedin','website'] as const).map(field => (
+                          <div key={field}>
+                            <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1 capitalize">{field}</label>
+                            <input
+                              type="text"
+                              className="w-full px-2.5 py-1.5 text-sm rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
+                              value={editableJson.basics?.[field] ?? ''}
+                              onChange={e => {
+                                setEditableJson((j: any) => ({ ...j, basics: { ...j.basics, [field]: e.target.value } }));
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Experience */}
+                    {editableJson.experience?.length > 0 && (
+                      <div>
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Experience</h4>
+                        <div className="space-y-3">
+                          {editableJson.experience.map((exp: any, i: number) => (
+                            <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50">
+                              {(['title','company','location','dates'] as const).map(field => (
+                                <div key={field}>
+                                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1 capitalize">{field}</label>
+                                  <input
+                                    type="text"
+                                    className="w-full px-2.5 py-1.5 text-sm rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
+                                    value={exp[field] ?? ''}
+                                    onChange={e => {
+                                      setEditableJson((j: any) => {
+                                        const exps = [...j.experience];
+                                        exps[i] = { ...exps[i], [field]: e.target.value };
+                                        return { ...j, experience: exps };
+                                      });
+                                    }}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Education */}
+                    {editableJson.education?.length > 0 && (
+                      <div>
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Education</h4>
+                        <div className="space-y-3">
+                          {editableJson.education.map((edu: any, i: number) => (
+                            <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50">
+                              {(['school','degree','dates','location'] as const).map(field => (
+                                <div key={field}>
+                                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1 capitalize">{field}</label>
+                                  <input
+                                    type="text"
+                                    className="w-full px-2.5 py-1.5 text-sm rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
+                                    value={edu[field] ?? ''}
+                                    onChange={e => {
+                                      setEditableJson((j: any) => {
+                                        const edus = [...j.education];
+                                        edus[i] = { ...edus[i], [field]: e.target.value };
+                                        return { ...j, education: edus };
+                                      });
+                                    }}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex justify-end gap-2 pt-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => { setEditableJson(JSON.parse(JSON.stringify(extractedJson))); }}
+                      >
+                        Reset
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={recompileMutation.isPending}
+                        className="bg-violet-600 hover:bg-violet-700 text-white"
+                        onClick={() => {
+                          recompileMutation.mutate({
+                            resumeJson: editableJson,
+                            density: selectedDensity,
+                            onePage,
+                          });
+                        }}
+                      >
+                        {recompileMutation.isPending ? 'Recompiling…' : 'Recompile PDF'}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="manage" className="space-y-4">

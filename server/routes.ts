@@ -24970,7 +24970,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
       }
 
       const OpenAI = (await import('openai')).default;
-      const { sanitizeRawInput, generateDeedyLatex } = await import('./cv-latex-generator');
+      const { sanitizeRawInput, validateAndRepairResumeJSON, generateDeedyLatex } = await import('./cv-latex-generator');
       const { compileLatexToPdf, cleanOldPdfs } = await import('./cv-pdf-compiler');
 
       cleanOldPdfs();
@@ -25052,6 +25052,7 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
 
       const userPrompt = `Extract and rewrite this CV content into the JSON format above:\n\n${sanitizedText.slice(0, 6000)}`;
 
+      const tStart = Date.now();
       const response = await client.chat.completions.create({
         model: 'gpt-4o',
         messages: [
@@ -25062,57 +25063,66 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
         temperature: 0.2,
         response_format: { type: 'json_object' },
       });
+      const t1 = Date.now(); // AI complete
 
-      let resumeJson: any;
+      let rawJson: any;
       try {
-        resumeJson = JSON.parse(response.choices[0]?.message?.content || '{}');
+        rawJson = JSON.parse(response.choices[0]?.message?.content || '{}');
       } catch {
         return res.status(500).json({ message: 'AI returned invalid JSON. Please try again.' });
       }
 
-      // Validate minimal structure
-      if (!resumeJson.basics?.name) {
-        return res.status(422).json({ message: 'Could not extract a name from your content. Please include your full name.' });
+      // Validate + auto-repair JSON schema before rendering
+      let resumeJson: any;
+      try {
+        resumeJson = validateAndRepairResumeJSON(rawJson);
+      } catch (validErr: any) {
+        return res.status(422).json({ message: validErr.message || 'Could not extract a valid CV structure. Please include your name and at least one section.' });
       }
 
-      // Backend page-budget enforcement (trim excess before rendering)
-      if (resumeJson.education?.length > maxEdu)  resumeJson.education  = resumeJson.education.slice(0, maxEdu);
-      if (resumeJson.experience?.length > maxExp)  resumeJson.experience = resumeJson.experience.slice(0, maxExp);
-      if (resumeJson.activities?.length > maxActs) resumeJson.activities = resumeJson.activities.slice(0, maxActs);
-      if (resumeJson.certifications?.length > maxCerts) resumeJson.certifications = resumeJson.certifications.slice(0, maxCerts);
-      if (resumeJson.experience) {
-        resumeJson.experience = resumeJson.experience.map((e: any) => ({
-          ...e, bullets: (e.bullets || []).slice(0, maxExpBullets)
-        }));
-      }
-      if (resumeJson.activities) {
-        resumeJson.activities = resumeJson.activities.map((a: any) => ({
-          ...a, bullets: (a.bullets || []).slice(0, maxActBullets)
-        }));
-      }
-      // Cap skills per category
-      if (resumeJson.skills && typeof resumeJson.skills === 'object') {
-        for (const key of Object.keys(resumeJson.skills)) {
-          if (Array.isArray(resumeJson.skills[key])) {
-            resumeJson.skills[key] = resumeJson.skills[key].slice(0, maxSkillsPerCat);
-          }
-        }
+      // Backend page-budget enforcement — applied AFTER validation, BEFORE rendering
+      if (resumeJson.education.length    > maxEdu)   resumeJson.education    = resumeJson.education.slice(0, maxEdu);
+      if (resumeJson.experience.length   > maxExp)   resumeJson.experience   = resumeJson.experience.slice(0, maxExp);
+      if (resumeJson.activities.length   > maxActs)  resumeJson.activities   = resumeJson.activities.slice(0, maxActs);
+      if (resumeJson.certifications.length > maxCerts) resumeJson.certifications = resumeJson.certifications.slice(0, maxCerts);
+      resumeJson.experience = resumeJson.experience.map((e: any) => ({ ...e, bullets: e.bullets.slice(0, maxExpBullets) }));
+      resumeJson.activities = resumeJson.activities.map((a: any) => ({ ...a, bullets: (a.bullets || []).slice(0, maxActBullets) }));
+      for (const key of Object.keys(resumeJson.skills || {})) {
+        if (Array.isArray(resumeJson.skills[key])) resumeJson.skills[key] = resumeJson.skills[key].slice(0, maxSkillsPerCat);
       }
 
-      // Stage 2: Fill controlled template (two variants: compact / balanced)
+      const t2 = Date.now(); // mark: validation + page-budget complete
+
+      // Stage 2: Fill controlled template (compact 9pt / balanced 10pt)
       const opts = { density: (density === 'compact' ? 'compact' : 'balanced') as 'compact' | 'balanced', onePage };
       const latex = generateDeedyLatex(resumeJson, opts);
+
+      const t3 = Date.now(); // mark: template render complete
 
       // Stage 3: Compile to PDF
       const userId = req.user.id;
       const compileResult = await compileLatexToPdf(latex, String(userId));
 
+      const t4 = Date.now(); // mark: compile complete
+
+      // Collect PDF size for diagnostics
+      let pdfSizeKb = 0;
+      if (compileResult.success && compileResult.pdfPath) {
+        try {
+          const { statSync } = await import('fs');
+          pdfSizeKb = Math.round(statSync(compileResult.pdfPath).size / 1024);
+        } catch {}
+      }
+
+      console.log(`[CV Studio] ai=${t1 - tStart}ms repair=${t2 - t1}ms render=${t3 - t2}ms compile=${t4 - t3}ms total=${t4 - tStart}ms pdf=${pdfSizeKb}KB success=${compileResult.success}`);
+
       res.json({
         latex,
         resumeJson,
-        pdfId:    compileResult.success ? compileResult.pdfId    : null,
-        pdfError: compileResult.success ? null : (compileResult.error || 'PDF compilation failed — view or copy the LaTeX code and open in Overleaf.'),
-        compileDiag: compileResult.success ? null : compileResult.log?.split('\n').filter(l => l.startsWith('!')).slice(0, 5).join('\n'),
+        pdfId:       compileResult.success ? compileResult.pdfId : null,
+        pdfError:    compileResult.success ? null : (compileResult.error || 'PDF compilation failed — view or copy the LaTeX code and open in Overleaf.'),
+        compileDiag: compileResult.success ? null : compileResult.log?.split('\n').filter((l: string) => l.startsWith('!')).slice(0, 5).join('\n'),
+        diagnostics: { aiMs: t1 - (t4 - (t4 - t1)), repairMs: t2 - t1, renderMs: t3 - t2, compileMs: t4 - t3, pdfSizeKb },
       });
 
     } catch (error: any) {
@@ -25121,6 +25131,48 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
         ? 'OpenAI API key not configured.'
         : 'Conversion failed. Please try again.';
       res.status(500).json({ message });
+    }
+  });
+
+  // Recompile from edited structured JSON (skips AI extraction, runs repair + render + compile only)
+  app.post('/api/cv/compile-json', isAuthenticated, async (req: any, res) => {
+    try {
+      const { resumeJson: rawJson, density = 'balanced', onePage = true } = req.body;
+      if (!rawJson || typeof rawJson !== 'object') {
+        return res.status(400).json({ message: 'resumeJson is required.' });
+      }
+      const { validateAndRepairResumeJSON, generateDeedyLatex } = await import('./cv-latex-generator');
+      const { compileLatexToPdf } = await import('./cv-pdf-compiler');
+
+      let resumeJson: any;
+      try {
+        resumeJson = validateAndRepairResumeJSON(rawJson);
+      } catch (e: any) {
+        return res.status(422).json({ message: e.message });
+      }
+
+      const t0 = Date.now();
+      const opts = { density: (density === 'compact' ? 'compact' : 'balanced') as 'compact' | 'balanced', onePage };
+      const latex = generateDeedyLatex(resumeJson, opts);
+      const compileResult = await compileLatexToPdf(latex, String(req.user.id));
+      const compileMs = Date.now() - t0;
+
+      let pdfSizeKb = 0;
+      if (compileResult.success && compileResult.pdfPath) {
+        try { const { statSync } = await import('fs'); pdfSizeKb = Math.round(statSync(compileResult.pdfPath).size / 1024); } catch {}
+      }
+      console.log(`[CV Studio recompile] render+compile=${compileMs}ms pdf=${pdfSizeKb}KB success=${compileResult.success}`);
+
+      res.json({
+        latex,
+        pdfId:       compileResult.success ? compileResult.pdfId : null,
+        pdfError:    compileResult.success ? null : (compileResult.error || 'PDF compilation failed.'),
+        compileDiag: compileResult.success ? null : compileResult.log?.split('\n').filter((l: string) => l.startsWith('!')).slice(0, 5).join('\n'),
+        diagnostics: { renderMs: Date.now() - t0, pdfSizeKb },
+      });
+    } catch (error: any) {
+      console.error('CV compile-json error:', error);
+      res.status(500).json({ message: 'Compilation failed. Please try again.' });
     }
   });
 
