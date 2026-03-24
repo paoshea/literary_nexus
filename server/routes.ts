@@ -24946,6 +24946,55 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
+  // AI-Powered LaTeX CV Conversion
+  app.post('/api/cv/latex-convert', isAuthenticated, async (req: any, res) => {
+    try {
+      const { rawText, industry } = req.body;
+      if (!rawText || rawText.trim().length < 20) {
+        return res.status(400).json({ message: 'Please provide more text to convert.' });
+      }
+
+      const OpenAI = (await import('openai')).default;
+      const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+      const systemPrompt = `You are an expert LaTeX CV writer specialising in the Deedy CV / deedy-resume-openfont template. 
+You convert raw CV text (any format: plain English, bullet points, pasted CV content) into a complete, well-structured Deedy LaTeX CV document.
+
+STRICT RULES:
+1. Output ONLY valid LaTeX — no markdown, no explanations, no code fences.
+2. Start with: \\documentclass[]{deedy-resume-openfont}
+3. Use a two-column layout: left minipage 0.33\\textwidth for Skills/Certifications/Languages, right minipage 0.66\\textwidth for Education/Experience/Leadership.
+4. Use \\namesection{FirstName}{LastName}{contact block} at the top.
+5. Use \\runsubsection, \\descript, \\location, \\begin{tightemize}\\item...\\end{tightemize}, \\sectionsep correctly.
+6. Tailor the skills, section names and language to the ${industry || 'professional'} industry.
+7. If information is missing, use realistic placeholders appropriate for ${industry || 'the relevant'} industry.
+8. Make the CV look polished, ATS-friendly and industry-appropriate.`;
+
+      const userPrompt = `Convert the following text into a complete Deedy-style LaTeX CV for the ${industry || 'professional'} industry:\n\n${rawText}`;
+
+      const response = await client.chat.completions.create({
+        model: 'gpt-4o',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        max_tokens: 3000,
+        temperature: 0.3,
+      });
+
+      let latex = response.choices[0]?.message?.content || '';
+      latex = latex.replace(/```latex\n?/gi, '').replace(/```\n?/g, '').trim();
+
+      res.json({ latex });
+    } catch (error: any) {
+      console.error('Error converting CV to LaTeX:', error);
+      const message = error?.status === 401
+        ? 'OpenAI API key not configured. Please add your OPENAI_API_KEY.'
+        : 'AI conversion failed. Please try again.';
+      res.status(500).json({ message });
+    }
+  });
+
   // Conversion Analytics Routes - FREE.md Strategy
   const { conversionAnalyticsService } = await import('./services/conversion-analytics-service');
   

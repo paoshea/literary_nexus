@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,10 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest, queryClient } from '@/lib/queryClient';
-import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown } from 'lucide-react';
+import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown, Wand2, Code2, Building2, RefreshCw, Copy, CheckCheck } from 'lucide-react';
 
 interface CVTemplate {
   id: number;
@@ -78,6 +79,176 @@ interface CVData {
   };
 }
 
+const INDUSTRIES = [
+  { value: 'investment-banking', label: 'Investment Banking & Finance' },
+  { value: 'technology', label: 'Technology & Software' },
+  { value: 'consulting', label: 'Management Consulting' },
+  { value: 'law', label: 'Law & Legal' },
+  { value: 'medicine', label: 'Medicine & Healthcare' },
+  { value: 'academia', label: 'Academia & Research' },
+  { value: 'marketing', label: 'Marketing & Advertising' },
+  { value: 'engineering', label: 'Engineering' },
+  { value: 'creative', label: 'Creative & Design' },
+  { value: 'publishing', label: 'Publishing & Literary' },
+  { value: 'venture-capital', label: 'Venture Capital & Private Equity' },
+  { value: 'data-science', label: 'Data Science & AI' },
+];
+
+function extractBraceContent(str: string, start: number): [string, number] {
+  let depth = 0, result = '', i = start;
+  while (i < str.length) {
+    const ch = str[i];
+    if (ch === '{') { depth++; if (depth === 1) { i++; continue; } }
+    else if (ch === '}') { depth--; if (depth === 0) return [result, i + 1]; }
+    if (depth > 0) result += ch;
+    i++;
+  }
+  return [result, i];
+}
+
+function parseDeedyLatex(latex: string): string {
+  const esc = (s: string) => s
+    .replace(/\\&/g, '&').replace(/\\%/g, '%').replace(/\\\$/g, '$')
+    .replace(/\\#/g, '#').replace(/\\_/g, '_')
+    .replace(/\\textbf\{([^}]*)\}/g, '<strong>$1</strong>')
+    .replace(/\\textit\{([^}]*)\}/g, '<em>$1</em>')
+    .replace(/---/g, '\u2014').replace(/--/g, '\u2013')
+    .replace(/``/g, '\u201C').replace(/''/g, '\u201D');
+
+  const parseHref = (s: string) => s.replace(/\\href\{([^}]*)\}\{([^}]*)\}/g,
+    '<a href="$1" style="color:#4a90d9;text-decoration:none;" target="_blank">$2</a>');
+
+  const processText = (s: string) => parseHref(esc(s)).replace(/\\\\/g, '<br/>').trim();
+
+  let c = latex;
+  const docStart = c.indexOf('\\begin{document}');
+  if (docStart !== -1) c = c.slice(docStart + 16);
+  c = c.replace(/\\end\{document\}[\s\S]*$/, '');
+  c = c.replace(/^%.*$/gm, '');
+  c = c.replace(/\\pagestyle\{[^}]*\}/g, '');
+
+  let headerHtml = '';
+  const nsIdx = c.indexOf('\\namesection');
+  if (nsIdx !== -1) {
+    let pos = nsIdx + 12;
+    while (pos < c.length && c[pos] !== '{') pos++;
+    const [firstName, p1] = extractBraceContent(c, pos);
+    const [lastName, p2] = extractBraceContent(c, p1);
+    const [contact, p3] = extractBraceContent(c, p2);
+    headerHtml = `<div style="border-bottom:1.5pt solid #444;padding-bottom:10px;margin-bottom:16px;text-align:center;">
+      <div style="font-size:36px;font-weight:300;letter-spacing:2px;font-family:'Lato',Arial,sans-serif;line-height:1.1;">
+        <b style="font-weight:800;">${esc(firstName)}</b>&nbsp;${esc(lastName)}
+      </div>
+      <div style="font-size:10px;color:#666;margin-top:6px;line-height:1.8;">${processText(contact)}</div>
+    </div>`;
+    c = c.slice(0, nsIdx) + c.slice(p3);
+  }
+
+  const extractMinipage = (content: string, widthPattern: string): string => {
+    const re = new RegExp(`\\\\begin\\{minipage\\}\\[t\\]\\{${widthPattern}\\\\textwidth\\}([\\s\\S]*?)\\\\end\\{minipage\\}`);
+    const m = content.match(re);
+    return m ? m[1] : '';
+  };
+
+  const leftRaw = extractMinipage(c, '0\\.33');
+  const rightRaw = extractMinipage(c, '0\\.66');
+
+  const parseColumn = (raw: string, isLeft: boolean): string => {
+    let html = '';
+    const lines = raw.split('\n');
+    let i = 0;
+    let inList = false;
+
+    const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
+
+    while (i < lines.length) {
+      const line = lines[i].trim();
+      if (!line || line.startsWith('%')) { i++; continue; }
+
+      const sectionMatch = line.match(/^\\section\{(.*)\}$/);
+      if (sectionMatch) {
+        closeList();
+        const style = isLeft
+          ? 'margin-top:10px;font-size:11px;letter-spacing:2px;text-transform:uppercase;border-bottom:0.5pt solid #aaa;padding-bottom:2px;font-weight:700;color:#333;'
+          : 'margin-top:12px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;border-bottom:1pt solid #333;padding-bottom:2px;font-weight:700;';
+        html += `<div style="${style}">${esc(sectionMatch[1])}</div>`;
+        i++; continue;
+      }
+
+      const subMatch = line.match(/^\\subsection\{(.*)\}$/);
+      if (subMatch) {
+        closeList();
+        html += `<div style="margin-top:6px;font-size:9.5px;letter-spacing:0.8px;text-transform:uppercase;font-weight:700;color:#555;">${esc(subMatch[1])}</div>`;
+        i++; continue;
+      }
+
+      if (line === '\\sectionsep') { closeList(); html += '<div style="height:7px;"></div>'; i++; continue; }
+
+      const runSubMatch = line.match(/^\\runsubsection\{(.*)\}$/);
+      if (runSubMatch) {
+        closeList();
+        html += `<div style="margin-top:4px;"><span style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.2px;">${esc(runSubMatch[1])}</span>`;
+        i++;
+        if (i < lines.length) {
+          const nextLine = lines[i].trim();
+          const dMatch = nextLine.match(/^\\descript\{(.*)\}$/);
+          if (dMatch) {
+            html += `<span style="font-size:10px;color:#666;"> ${esc(dMatch[1])}</span>`;
+            i++;
+          }
+        }
+        html += '</div>';
+        continue;
+      }
+
+      const descriptMatch = line.match(/^\\descript\{(.*)\}$/);
+      if (descriptMatch) {
+        html += `<span style="font-size:10px;color:#666;"> ${esc(descriptMatch[1])}</span><br/>`;
+        i++; continue;
+      }
+
+      const locationMatch = line.match(/^\\location\{(.*)\}$/);
+      if (locationMatch) {
+        html += `<div style="font-size:9.5px;color:#888;font-style:italic;margin-bottom:3px;">${processText(locationMatch[1])}</div>`;
+        i++; continue;
+      }
+
+      if (line === '\\begin{tightemize}') {
+        html += '<ul style="margin:3px 0;padding-left:14px;list-style:disc;">';
+        inList = true; i++; continue;
+      }
+      if (line === '\\end{tightemize}') { closeList(); i++; continue; }
+
+      const itemMatch = line.match(/^\\item\s*(.*)/);
+      if (itemMatch) {
+        html += `<li style="font-size:10px;margin-bottom:2px;">${processText(itemMatch[1])}</li>`;
+        i++; continue;
+      }
+
+      const cleaned = processText(line);
+      if (cleaned) html += `<div style="font-size:10px;line-height:1.6;margin-bottom:1px;">${cleaned}</div>`;
+      i++;
+    }
+    closeList();
+    return html;
+  };
+
+  const leftHtml = parseColumn(leftRaw, true);
+  const rightHtml = parseColumn(rightRaw, false);
+  const hasColumns = leftHtml || rightHtml;
+
+  return `<div style="font-family:'Lato',Arial,sans-serif;font-size:10.5px;line-height:1.5;color:#222;max-width:780px;margin:0 auto;padding:24px 28px;background:#fff;">
+    ${headerHtml}
+    ${hasColumns
+      ? `<div style="display:flex;gap:0;align-items:flex-start;">
+          <div style="width:33%;border-right:0.5pt solid #ccc;padding-right:16px;">${leftHtml}</div>
+          <div style="width:67%;padding-left:16px;">${rightHtml}</div>
+        </div>`
+      : `<pre style="font-size:10px;white-space:pre-wrap;color:#444;">${latex.replace(/</g, '&lt;')}</pre>`
+    }
+  </div>`;
+}
+
 export default function CVBuilder() {
   const { toast } = useToast();
   const [selectedTemplate, setSelectedTemplate] = useState<CVTemplate | null>(null);
@@ -86,6 +257,13 @@ export default function CVBuilder() {
   const [editMode, setEditMode] = useState(false);
   const [editingCVId, setEditingCVId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState('create');
+
+  const [rawPasteText, setRawPasteText] = useState('');
+  const [selectedIndustry, setSelectedIndustry] = useState('investment-banking');
+  const [latexOutput, setLatexOutput] = useState('');
+  const [studioView, setStudioView] = useState<'preview' | 'code'>('preview');
+  const [copied, setCopied] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   const { data: templates = [], isLoading: templatesLoading } = useQuery<CVTemplate[]>({
     queryKey: ['/api/cv/templates/tier'],
@@ -149,6 +327,39 @@ export default function CVBuilder() {
       toast({ title: 'Error', description: message, variant: 'destructive' });
     },
   });
+
+  const convertToLatexMutation = useMutation({
+    mutationFn: async (data: { rawText: string; industry: string }) => {
+      const response = await apiRequest('POST', '/api/cv/latex-convert', data);
+      return await response.json();
+    },
+    onSuccess: (data: any) => {
+      if (data?.latex) {
+        setLatexOutput(data.latex);
+        setStudioView('preview');
+        toast({ title: 'CV Converted!', description: 'Your CV has been transformed into Deedy LaTeX. Check the preview.' });
+      }
+    },
+    onError: (error: any) => {
+      toast({ title: 'Conversion Failed', description: error?.message || 'Please try again.', variant: 'destructive' });
+    },
+  });
+
+  const handleConvertToLatex = () => {
+    if (!rawPasteText.trim() || rawPasteText.trim().length < 20) {
+      toast({ title: 'Add more content', description: 'Paste at least a few lines of your CV to convert.', variant: 'destructive' });
+      return;
+    }
+    const industryLabel = INDUSTRIES.find(i => i.value === selectedIndustry)?.label || selectedIndustry;
+    convertToLatexMutation.mutate({ rawText: rawPasteText, industry: industryLabel });
+  };
+
+  const handleCopyLatex = async () => {
+    if (!latexOutput) return;
+    await navigator.clipboard.writeText(latexOutput);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleAutoPopulate = async () => {
     const result = await queryClient.fetchQuery({
@@ -269,10 +480,14 @@ export default function CVBuilder() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 lg:w-auto">
+          <TabsList className="grid w-full grid-cols-3 lg:w-auto">
             <TabsTrigger value="create" data-testid="tab-create-cv">
               <Plus className="w-4 h-4 mr-2" />
               Create New CV
+            </TabsTrigger>
+            <TabsTrigger value="latex-studio" data-testid="tab-latex-studio">
+              <Wand2 className="w-4 h-4 mr-2" />
+              AI LaTeX Studio
             </TabsTrigger>
             <TabsTrigger value="manage" data-testid="tab-manage-cvs">
               <FileText className="w-4 h-4 mr-2" />
@@ -650,6 +865,192 @@ export default function CVBuilder() {
                 </Card>
               </>
             )}
+          </TabsContent>
+
+          {/* ===================== LATEX STUDIO TAB ===================== */}
+          <TabsContent value="latex-studio" className="space-y-0">
+            <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-gradient-to-br from-amber-50/60 to-orange-50/40 dark:from-amber-950/30 dark:to-orange-950/20 p-5 mb-4">
+              <div className="flex items-center gap-3 mb-1">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+                  <Wand2 className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">AI LaTeX Studio</h2>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Paste anything — plain text, notes, an old CV — and AI converts it to a polished Deedy-style LaTeX CV
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 min-h-[680px]">
+              {/* LEFT: Input Panel */}
+              <div className="flex flex-col gap-4">
+                {/* Industry Selector */}
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-amber-600" />
+                      Target Industry
+                    </CardTitle>
+                    <CardDescription>Choose your industry to tailor skills, terminology and tone</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Select value={selectedIndustry} onValueChange={setSelectedIndustry}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select industry..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {INDUSTRIES.map(ind => (
+                          <SelectItem key={ind.value} value={ind.value}>{ind.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </CardContent>
+                </Card>
+
+                {/* Paste Zone */}
+                <Card className="flex-1 flex flex-col">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-amber-600" />
+                      Freestyle Paste Zone
+                    </CardTitle>
+                    <CardDescription>
+                      Paste your CV, LinkedIn bio, bullet points, notes — anything. The AI will figure it out.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex-1 flex flex-col gap-3">
+                    <Textarea
+                      value={rawPasteText}
+                      onChange={(e) => setRawPasteText(e.target.value)}
+                      placeholder={`Paste anything here, for example:\n\nAidan O'Shea\nDublin | aidan@email.com | LinkedIn\n\nMSc Finance, UCD 2025-2026\nBSc Business, Univ. of Navarra 2021-2025\n\nExperience:\n- UCD Student Managed Fund: equity research, DCF modelling\n- IgniteXL VC Externship: evaluated 30+ startups\n\nSkills: Excel, Bloomberg, Power BI, R\nCertifications: CFA Level I Candidate, BMC`}
+                      className="flex-1 min-h-[300px] font-mono text-sm resize-none"
+                      data-testid="textarea-raw-paste"
+                    />
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-gray-400">
+                        {rawPasteText.length > 0 ? `${rawPasteText.trim().split(/\s+/).length} words` : 'Paste your CV content above'}
+                      </span>
+                      <div className="flex gap-2">
+                        {rawPasteText && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setRawPasteText('')}
+                            className="text-gray-400 hover:text-red-500"
+                          >
+                            <Trash2 className="w-3 h-3 mr-1" />
+                            Clear
+                          </Button>
+                        )}
+                        <Button
+                          onClick={handleConvertToLatex}
+                          disabled={convertToLatexMutation.isPending || !rawPasteText.trim()}
+                          className="bg-amber-600 hover:bg-amber-700 text-white"
+                          data-testid="button-convert-latex"
+                        >
+                          {convertToLatexMutation.isPending ? (
+                            <>
+                              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                              Converting...
+                            </>
+                          ) : (
+                            <>
+                              <Wand2 className="w-4 h-4 mr-2" />
+                              Convert to LaTeX
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Sample CV prefill hint */}
+                    <div className="rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 p-3 text-xs text-blue-700 dark:text-blue-300">
+                      <strong>Tip:</strong> Works with any format — plain English, bullet points, existing Word/PDF CV text, or even rough notes. The AI infers structure and fills gaps with realistic industry-appropriate content.
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* RIGHT: Output Panel */}
+              <div className="flex flex-col gap-0 border rounded-xl overflow-hidden dark:border-gray-700 bg-white dark:bg-gray-900">
+                {/* Output header bar */}
+                <div className="flex items-center justify-between px-4 py-2.5 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => setStudioView('preview')}
+                      className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'preview' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+                    >
+                      <Eye className="w-3 h-3 inline mr-1" />
+                      Preview
+                    </button>
+                    <button
+                      onClick={() => setStudioView('code')}
+                      className={`px-3 py-1 rounded text-xs font-medium transition-colors ${studioView === 'code' ? 'bg-amber-600 text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+                    >
+                      <Code2 className="w-3 h-3 inline mr-1" />
+                      LaTeX Code
+                    </button>
+                  </div>
+                  {latexOutput && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCopyLatex}
+                      className="h-7 px-2 text-xs text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                    >
+                      {copied ? <CheckCheck className="w-3 h-3 mr-1 text-green-500" /> : <Copy className="w-3 h-3 mr-1" />}
+                      {copied ? 'Copied!' : 'Copy LaTeX'}
+                    </Button>
+                  )}
+                </div>
+
+                {/* Output body */}
+                <div className="flex-1 overflow-auto" style={{ minHeight: '580px' }}>
+                  {!latexOutput && !convertToLatexMutation.isPending && (
+                    <div className="flex flex-col items-center justify-center h-full min-h-[580px] text-center p-8 text-gray-400">
+                      <div className="w-20 h-20 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4">
+                        <FileText className="w-10 h-10 text-amber-400" />
+                      </div>
+                      <p className="font-medium text-gray-500 dark:text-gray-400 mb-1">Your CV preview will appear here</p>
+                      <p className="text-sm text-gray-400 dark:text-gray-500">Paste your content and click Convert to LaTeX</p>
+                    </div>
+                  )}
+
+                  {convertToLatexMutation.isPending && (
+                    <div className="flex flex-col items-center justify-center h-full min-h-[580px] text-center p-8">
+                      <div className="w-20 h-20 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4 animate-pulse">
+                        <Wand2 className="w-10 h-10 text-amber-500" />
+                      </div>
+                      <p className="font-semibold text-gray-700 dark:text-gray-300 mb-2">AI is crafting your Deedy CV…</p>
+                      <p className="text-sm text-gray-400">Analysing content, matching industry tone, structuring sections</p>
+                    </div>
+                  )}
+
+                  {latexOutput && !convertToLatexMutation.isPending && studioView === 'preview' && (
+                    <div
+                      ref={previewRef}
+                      className="deedy-preview-wrapper"
+                      style={{ background: '#fff', minHeight: '580px', padding: '0' }}
+                      dangerouslySetInnerHTML={{ __html: parseDeedyLatex(latexOutput) }}
+                    />
+                  )}
+
+                  {latexOutput && !convertToLatexMutation.isPending && studioView === 'code' && (
+                    <div className="relative h-full">
+                      <Textarea
+                        value={latexOutput}
+                        onChange={(e) => setLatexOutput(e.target.value)}
+                        className="h-full min-h-[580px] font-mono text-xs rounded-none border-0 resize-none bg-gray-950 text-green-300 focus-visible:ring-0"
+                        spellCheck={false}
+                        data-testid="textarea-latex-output"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           </TabsContent>
 
           <TabsContent value="manage" className="space-y-4">
