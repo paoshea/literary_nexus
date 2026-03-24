@@ -25286,11 +25286,21 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
   });
 
   // CV Studio internal metrics dashboard (platform_owner only)
+  // Accepts ?window=24h|7d|all (default: all)
   app.get('/api/cv/metrics', isAuthenticated, async (req: any, res) => {
     try {
       if (req.user?.subscriptionTier !== 'platform_owner') {
         return res.status(403).json({ message: 'Metrics access restricted to platform owner.' });
       }
+
+      // Validate + map the time-window query param
+      const raw = String(req.query.window || 'all');
+      const safeWindow = ['24h', '7d', 'all'].includes(raw) ? raw : 'all';
+      // sql.raw is safe here — value is allowlisted above
+      const tf = safeWindow === '24h' ? sql.raw(`created_at > NOW() - INTERVAL '24 hours'`)
+               : safeWindow === '7d'  ? sql.raw(`created_at > NOW() - INTERVAL '7 days'`)
+               : sql.raw('TRUE');
+
       const rows = await db.execute(sql`
         SELECT
           COUNT(*)                                                           AS total,
@@ -25307,27 +25317,28 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
           COUNT(*) FILTER (WHERE fit_status = 'best_effort')                 AS best_effort_count,
           MIN(created_at)                                                    AS first_event,
           MAX(created_at)                                                    AS last_event
-        FROM cv_compile_events
+        FROM cv_compile_events WHERE ${tf}
       `);
       const byIndustry = await db.execute(sql`
         SELECT industry, COUNT(*) AS count
         FROM cv_compile_events
-        WHERE industry IS NOT NULL
+        WHERE industry IS NOT NULL AND ${tf}
         GROUP BY industry ORDER BY count DESC LIMIT 12
       `);
       const recentErrors = await db.execute(sql`
         SELECT req_id, user_id, event_type, total_ms, created_at
         FROM cv_compile_events
-        WHERE success = false
+        WHERE success = false AND ${tf}
         ORDER BY created_at DESC LIMIT 10
       `);
       const last30Days = await db.execute(sql`
         SELECT DATE(created_at) AS day, COUNT(*) AS total, COUNT(*) FILTER (WHERE success = true) AS ok
         FROM cv_compile_events
-        WHERE created_at > NOW() - INTERVAL '30 days'
+        WHERE created_at > NOW() - INTERVAL '30 days' AND ${tf}
         GROUP BY day ORDER BY day DESC
       `);
       res.json({
+        window: safeWindow,
         summary: rows.rows[0] || {},
         byIndustry: byIndustry.rows,
         recentErrors: recentErrors.rows,

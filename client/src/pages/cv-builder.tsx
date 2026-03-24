@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown, Wand2, Code2, Building2, RefreshCw, Copy, CheckCheck, CheckCircle2, AlertTriangle, Zap, Upload, BarChart3, Clock, TrendingUp, ClipboardList } from 'lucide-react';
 
@@ -352,6 +353,8 @@ const FIT_STATUS_CONFIG = {
 
 export default function CVBuilder() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const isPlatformOwner = (user as any)?.subscriptionTier === 'platform_owner';
   const [selectedTemplate, setSelectedTemplate] = useState<CVTemplate | null>(null);
   const [cvData, setCVData] = useState<CVData | null>(null);
   const [cvTitle, setCVTitle] = useState('');
@@ -790,10 +793,12 @@ export default function CVBuilder() {
               <FileText className="w-4 h-4 mr-2" />
               My CVs ({cvDocuments.length})
             </TabsTrigger>
-            <TabsTrigger value="metrics" data-testid="tab-metrics">
-              <BarChart3 className="w-4 h-4 mr-2" />
-              Studio Metrics
-            </TabsTrigger>
+            {isPlatformOwner && (
+              <TabsTrigger value="metrics" data-testid="tab-metrics">
+                <BarChart3 className="w-4 h-4 mr-2" />
+                Studio Metrics
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="create" className="space-y-6">
@@ -1269,8 +1274,8 @@ export default function CVBuilder() {
               <span className="flex items-center gap-1"><FileText className="w-3 h-3 text-blue-400" />PDF Output</span>
             </div>
 
-            {/* Main split layout — expands to 3-column when output is ready */}
-            <div className={`grid gap-4 transition-all duration-500 ${latexOutput && !anyCompilePending ? 'grid-cols-1 xl:grid-cols-3' : 'grid-cols-1 xl:grid-cols-2'}`} style={{ minHeight: '640px' }}>
+            {/* Main split layout — expands to 3-column when output is ready. No CSS column-count transition: grid-cols can't animate cleanly, snap is preferred */}
+            <div className={`grid gap-4 ${latexOutput && !anyCompilePending ? 'grid-cols-1 xl:grid-cols-3' : 'grid-cols-1 xl:grid-cols-2'}`} style={{ minHeight: '640px' }}>
 
               {/* LEFT: Paste zone */}
               <Card className={`flex flex-col transition-shadow duration-200 ${dragOver ? 'shadow-lg ring-2 ring-amber-400/60' : ''}`}>
@@ -1333,7 +1338,7 @@ export default function CVBuilder() {
               </Card>
 
               {/* RIGHT: Output panel — the workspace centrepiece */}
-              <div className={`flex flex-col rounded-xl overflow-hidden bg-white dark:bg-gray-900 shadow-xl ring-1 ring-gray-200 dark:ring-gray-700 transition-all duration-500 ${latexOutput && !anyCompilePending ? 'xl:col-span-2' : ''}`}>
+              <div className={`flex flex-col rounded-xl overflow-hidden bg-white dark:bg-gray-900 shadow-xl ring-1 ring-gray-200 dark:ring-gray-700 ${latexOutput && !anyCompilePending ? 'xl:col-span-2' : ''}`}>
 
                 {/* Command bar — left: status cluster · right: action toolbar */}
                 <div className="flex items-center justify-between px-3 py-2 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800 gap-2 flex-wrap">
@@ -1401,14 +1406,14 @@ export default function CVBuilder() {
                       </span>
                     )}
 
-                    {/* Recompile diff feedback */}
+                    {/* Recompile diff feedback — conservative labels, no section-level claims */}
                     {recompileChanged && !anyCompilePending && (
                       <span className={`hidden sm:inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${
                         recompileChanged === 'unchanged'
                           ? 'text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800'
                           : 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40'
                       }`}>
-                        {recompileChanged === 'unchanged' ? 'No changes detected' : 'Updated after edits'}
+                        {recompileChanged === 'unchanged' ? 'No output change' : 'Output updated'}
                       </span>
                     )}
                   </div>
@@ -1443,8 +1448,8 @@ export default function CVBuilder() {
                   )}
                 </div>
 
-                {/* Output body */}
-                <div className="flex-1 overflow-hidden" style={{ minHeight: '560px' }}>
+                {/* Output body — opacity transition only (no layout/height animation) */}
+                <div className={`flex-1 overflow-hidden transition-opacity duration-300 ${anyCompilePending ? 'opacity-60' : 'opacity-100'}`} style={{ minHeight: '560px' }}>
 
                   {/* Empty state */}
                   {!latexOutput && !anyCompilePending && (
@@ -1854,10 +1859,20 @@ export default function CVBuilder() {
   );
 }
 
+type MetricsWindow = '24h' | '7d' | 'all';
+const WINDOW_LABELS: Record<MetricsWindow, string> = { '24h': 'Last 24h', '7d': 'Last 7 days', 'all': 'All time' };
+
 // ── Internal Metrics Dashboard (platform_owner only) ─────────────────────────
 function MetricsDashboard() {
+  const [metricsWindow, setMetricsWindow] = useState<MetricsWindow>('all');
+
   const { data, isLoading, error } = useQuery<any>({
-    queryKey: ['/api/cv/metrics'],
+    queryKey: ['/api/cv/metrics', metricsWindow],
+    queryFn: async () => {
+      const res = await fetch(`/api/cv/metrics?window=${metricsWindow}`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Metrics fetch failed');
+      return res.json();
+    },
     refetchInterval: 60_000,
   });
 
@@ -1893,16 +1908,34 @@ function MetricsDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-lg bg-amber-100 dark:bg-amber-950/40">
-          <BarChart3 className="w-5 h-5 text-amber-600" />
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-amber-100 dark:bg-amber-950/40">
+            <BarChart3 className="w-5 h-5 text-amber-600" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-gray-900 dark:text-gray-100">AI CV Studio — Internal Metrics</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {WINDOW_LABELS[metricsWindow]} · {total} events
+              {metricsWindow === 'all' && s.first_event ? ` · since ${new Date(s.first_event).toLocaleDateString()}` : ''}
+            </p>
+          </div>
         </div>
-        <div>
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100">AI CV Studio — Internal Metrics</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Live pipeline analytics · {total} total events
-            {s.first_event ? ` · since ${new Date(s.first_event).toLocaleDateString()}` : ''}
-          </p>
+        {/* Time-window selector */}
+        <div className="flex items-center rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm overflow-hidden divide-x dark:divide-gray-700">
+          {(['24h', '7d', 'all'] as MetricsWindow[]).map(w => (
+            <button
+              key={w}
+              onClick={() => setMetricsWindow(w)}
+              className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                metricsWindow === w
+                  ? 'bg-amber-600 text-white'
+                  : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
+              }`}
+            >
+              {WINDOW_LABELS[w]}
+            </button>
+          ))}
         </div>
       </div>
 
