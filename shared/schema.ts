@@ -6586,6 +6586,22 @@ export type CoReadingMessage = typeof coReadingMessages.$inferSelect;
 export const insertCoReadingMessageSchema = createInsertSchema(coReadingMessages).omit({ id: true, createdAt: true });
 export type InsertCoReadingMessage = z.infer<typeof insertCoReadingMessageSchema>;
 
+// ── CV Studio saved CVs ───────────────────────────────────────────────────────
+export const cvSaves = pgTable("cv_saves", {
+  id:          serial("id").primaryKey(),
+  userId:      varchar("user_id").notNull(),
+  name:        varchar("name", { length: 200 }).notNull().default("Untitled CV"),
+  latexSource: text("latex_source").notNull(),
+  resumeJson:  jsonb("resume_json"),
+  pdfFilename: varchar("pdf_filename", { length: 300 }),
+  fitStatus:   varchar("fit_status", { length: 20 }),
+  industry:    varchar("industry", { length: 100 }),
+  pageBudget:  varchar("page_budget", { length: 20 }),
+  density:     varchar("density", { length: 20 }),
+  createdAt:   timestamp("created_at").defaultNow(),
+});
+export type CvSave = typeof cvSaves.$inferSelect;
+
 // ── CV Studio compile event log (internal metrics) ──────────────────────────
 export const cvCompileEvents = pgTable("cv_compile_events", {
   id:                serial("id").primaryKey(),

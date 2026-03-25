@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { apiRequest, queryClient } from '@/lib/queryClient';
-import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown, Wand2, Code2, Building2, RefreshCw, Copy, CheckCheck, CheckCircle2, AlertTriangle, Zap, Upload, BarChart3, Clock, TrendingUp, ClipboardList, Scissors, X } from 'lucide-react';
+import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown, Wand2, Code2, Building2, RefreshCw, Copy, CheckCheck, CheckCircle2, AlertTriangle, Zap, Upload, BarChart3, Clock, TrendingUp, ClipboardList, Scissors, X, Save, BookMarked, FolderOpen, ChevronDown } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 interface CVTemplate {
   id: number;
@@ -464,6 +465,12 @@ export default function CVBuilder() {
   const [recompileChanged, setRecompileChanged] = useState<'changed' | 'unchanged' | null>(null);
   // Capture pre-recompile latex for diff comparison (ref avoids stale closure)
   const prevLatexRef = useRef<string>('');
+  // Save dialog
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [saveName, setSaveName] = useState('');
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  // Saved CVs panel
+  const [showSavedCvs, setShowSavedCvs] = useState(false);
 
   const { data: templates = [], isLoading: templatesLoading } = useQuery<CVTemplate[]>({
     queryKey: ['/api/cv/templates/tier'],
@@ -588,6 +595,62 @@ export default function CVBuilder() {
       toast({ title: 'Recompile Failed', description: 'Please try again.', variant: 'destructive' });
     },
   });
+
+  // Saved CVs list
+  const { data: savedCvs = [], refetch: refetchSavedCvs } = useQuery<any[]>({
+    queryKey: ['/api/cv/saves'],
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async (payload: { name: string; latexSource: string; resumeJson: any; pdfId: string | null; fitStatus: string | null; industry: string; pageBudget: string; density: string }) => {
+      const response = await apiRequest('POST', '/api/cv/saves', payload);
+      return await response.json();
+    },
+    onSuccess: () => {
+      toast({ title: 'CV saved!', description: `"${saveName}" has been saved to your library.` });
+      setSaveStatus('saved');
+      setShowSaveDialog(false);
+      refetchSavedCvs();
+      setTimeout(() => setSaveStatus('idle'), 3000);
+    },
+    onError: () => {
+      toast({ title: 'Save failed', description: 'Please try again.', variant: 'destructive' });
+      setSaveStatus('idle');
+    },
+  });
+
+  const deleteSaveMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest('DELETE', `/api/cv/saves/${id}`);
+      return await response.json();
+    },
+    onSuccess: () => {
+      toast({ title: 'Deleted', description: 'Saved CV removed.' });
+      refetchSavedCvs();
+    },
+  });
+
+  const handleOpenSaveDialog = () => {
+    const autoName = `${selectedIndustry.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())} CV — ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    setSaveName(autoName);
+    setSaveStatus('idle');
+    setShowSaveDialog(true);
+  };
+
+  const handleConfirmSave = () => {
+    if (!latexOutput || saveStatus === 'saving') return;
+    setSaveStatus('saving');
+    saveMutation.mutate({
+      name: saveName.trim() || 'Untitled CV',
+      latexSource: latexOutput,
+      resumeJson: originalJson,
+      pdfId: pdfId,
+      fitStatus: fitStatus,
+      industry: selectedIndustry,
+      pageBudget: onePage ? 'one_page' : 'multi_page',
+      density: selectedDensity,
+    });
+  };
 
   // Guard against overlapping compile requests — both generate and recompile checked together
   const anyCompilePending = convertToLatexMutation.isPending || recompileMutation.isPending;
@@ -831,6 +894,7 @@ export default function CVBuilder() {
   };
 
   return (
+    <>
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
@@ -1508,6 +1572,18 @@ export default function CVBuilder() {
                           <Download className="w-3 h-3" />PDF
                         </a>
                       )}
+                      <button
+                        onClick={handleOpenSaveDialog}
+                        title="Save this CV to your library"
+                        className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                          saveStatus === 'saved'
+                            ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950/30'
+                            : 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30'
+                        }`}
+                      >
+                        {saveStatus === 'saved' ? <CheckCheck className="w-3 h-3" /> : <Save className="w-3 h-3" />}
+                        {saveStatus === 'saved' ? 'Saved!' : 'Save'}
+                      </button>
                     </div>
                   )}
                 </div>
@@ -1921,8 +1997,123 @@ export default function CVBuilder() {
           </TabsContent>
 
         </Tabs>
+
+        {/* ── My Saved CVs panel ── */}
+        {savedCvs.length > 0 && (
+          <div className="mt-6 border border-indigo-200 dark:border-indigo-800 rounded-xl overflow-hidden">
+            <button
+              className="w-full flex items-center justify-between px-4 py-3 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 text-sm font-medium text-indigo-700 dark:text-indigo-300 transition-colors"
+              onClick={() => setShowSavedCvs(p => !p)}
+            >
+              <span className="flex items-center gap-2">
+                <BookMarked className="w-4 h-4" />
+                My Saved CVs
+                <span className="px-1.5 py-0.5 rounded text-xs bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400">
+                  {savedCvs.length}
+                </span>
+              </span>
+              <ChevronDown className={`w-4 h-4 transition-transform ${showSavedCvs ? 'rotate-180' : ''}`} />
+            </button>
+            {showSavedCvs && (
+              <div className="p-4 bg-white dark:bg-gray-900 space-y-2">
+                {savedCvs.map((s: any) => (
+                  <div key={s.id} className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 text-sm">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <FileText className="w-4 h-4 text-indigo-400 flex-shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-medium text-gray-800 dark:text-gray-200 truncate">{s.name}</p>
+                        <p className="text-xs text-gray-400 dark:text-gray-500">
+                          {new Date(s.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {s.industry && ` · ${s.industry.replace(/-/g, ' ')}`}
+                          {s.fit_status && s.fit_status !== 'fit' && ` · ${s.fit_status.replace('_', ' ')}`}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      {s.pdf_filename && (
+                        <a
+                          href={`/api/cv/saves/${s.id}/pdf`}
+                          download="cv.pdf"
+                          title="Download saved PDF"
+                          className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
+                        >
+                          <Download className="w-3 h-3" />PDF
+                        </a>
+                      )}
+                      <button
+                        onClick={async () => {
+                          try {
+                            const res = await fetch(`/api/cv/saves/${s.id}`);
+                            const data = await res.json();
+                            if (data.latex_source) {
+                              setLatexOutput(data.latex_source);
+                              setPdfId(null);
+                              setStudioView('code');
+                              toast({ title: 'CV loaded', description: `"${s.name}" loaded into the editor. Click Recompile to rebuild the PDF.` });
+                            }
+                          } catch { toast({ title: 'Failed to load', variant: 'destructive' }); }
+                        }}
+                        title="Load LaTeX into editor"
+                        className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                      >
+                        <FolderOpen className="w-3 h-3" />Load
+                      </button>
+                      <button
+                        onClick={() => deleteSaveMutation.mutate(s.id)}
+                        title="Delete this saved CV"
+                        className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
+
+    {/* ── Save CV dialog ── */}
+    <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Save className="w-4 h-4 text-indigo-500" />Save CV to Library
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 py-2">
+          <Label htmlFor="cv-save-name" className="text-sm font-medium">Name this CV</Label>
+          <Input
+            id="cv-save-name"
+            value={saveName}
+            onChange={e => setSaveName(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleConfirmSave()}
+            placeholder="e.g. Software Engineer CV — March 2025"
+            autoFocus
+          />
+          <p className="text-xs text-gray-400">Saves the LaTeX source and PDF. You can load it back into the editor at any time.</p>
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => setShowSaveDialog(false)} disabled={saveStatus === 'saving'}>
+            Cancel
+          </Button>
+          <Button
+            onClick={handleConfirmSave}
+            disabled={!saveName.trim() || saveStatus === 'saving'}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white"
+          >
+            {saveStatus === 'saving' ? (
+              <><RefreshCw className="w-3 h-3 mr-1.5 animate-spin" />Saving…</>
+            ) : (
+              <><Save className="w-3 h-3 mr-1.5" />Save CV</>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }
 

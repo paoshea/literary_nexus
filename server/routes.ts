@@ -24946,6 +24946,132 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
+  // ── CV Save routes ────────────────────────────────────────────────────────
+
+  // Save a generated CV (copies the PDF to a persistent location)
+  app.post('/api/cv/saves', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = String(req.user.id);
+      const { name, latexSource, resumeJson, pdfId, fitStatus, industry, pageBudget, density } = req.body;
+      if (!latexSource) return res.status(400).json({ message: 'latexSource is required' });
+
+      let pdfFilename: string | null = null;
+      if (pdfId) {
+        try {
+          const fsModule = await import('fs');
+          const pathModule = await import('path');
+          const { getPdfPath } = await import('./cv-pdf-compiler');
+          const srcPath = getPdfPath(pdfId);
+          if (srcPath && fsModule.existsSync(srcPath)) {
+            const saveDir = pathModule.join(process.cwd(), 'data', 'cv-saves');
+            fsModule.mkdirSync(saveDir, { recursive: true });
+            const destName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
+            const destPath = pathModule.join(saveDir, destName);
+            fsModule.copyFileSync(srcPath, destPath);
+            pdfFilename = destName;
+          }
+        } catch (_) {}
+      }
+
+      const savedName = (name || 'Untitled CV').slice(0, 200);
+      const result = await db.execute(sql`
+        INSERT INTO cv_saves (user_id, name, latex_source, resume_json, pdf_filename, fit_status, industry, page_budget, density)
+        VALUES (${userId}, ${savedName}, ${latexSource}, ${resumeJson ? JSON.stringify(resumeJson) : null}, ${pdfFilename}, ${fitStatus || null}, ${industry || null}, ${pageBudget || null}, ${density || null})
+        RETURNING id, name, created_at
+      `);
+      const row = result.rows[0];
+      res.json({ id: row.id, name: row.name, createdAt: row.created_at });
+    } catch (err) {
+      console.error('[CV Save] error:', err);
+      res.status(500).json({ message: 'Failed to save CV' });
+    }
+  });
+
+  // List user's saved CVs (metadata only, no latex source)
+  app.get('/api/cv/saves', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = String(req.user.id);
+      const result = await db.execute(sql`
+        SELECT id, name, fit_status, industry, page_budget, density, pdf_filename, created_at
+        FROM cv_saves WHERE user_id = ${userId}
+        ORDER BY created_at DESC LIMIT 50
+      `);
+      res.json(result.rows);
+    } catch (err) {
+      console.error('[CV Save] list error:', err);
+      res.status(500).json({ message: 'Failed to list saves' });
+    }
+  });
+
+  // Load a saved CV (returns latex + resumeJson for re-editing)
+  app.get('/api/cv/saves/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = String(req.user.id);
+      const saveId = parseInt(req.params.id);
+      const result = await db.execute(sql`
+        SELECT id, name, latex_source, resume_json, pdf_filename, fit_status, industry, page_budget, density, created_at
+        FROM cv_saves WHERE id = ${saveId} AND user_id = ${userId}
+      `);
+      if (result.rows.length === 0) return res.status(404).json({ message: 'Saved CV not found' });
+      res.json(result.rows[0]);
+    } catch (err) {
+      console.error('[CV Save] load error:', err);
+      res.status(500).json({ message: 'Failed to load saved CV' });
+    }
+  });
+
+  // Delete a saved CV
+  app.delete('/api/cv/saves/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = String(req.user.id);
+      const saveId = parseInt(req.params.id);
+      const result = await db.execute(sql`
+        DELETE FROM cv_saves WHERE id = ${saveId} AND user_id = ${userId}
+        RETURNING pdf_filename
+      `);
+      if (result.rows.length === 0) return res.status(404).json({ message: 'Saved CV not found' });
+      // Clean up PDF file if present
+      const pdfFilename = result.rows[0].pdf_filename;
+      if (pdfFilename) {
+        try {
+          const fsModule = await import('fs');
+          const pathModule = await import('path');
+          const pdfPath = pathModule.join(process.cwd(), 'data', 'cv-saves', pdfFilename);
+          if (fsModule.existsSync(pdfPath)) fsModule.unlinkSync(pdfPath);
+        } catch (_) {}
+      }
+      res.json({ message: 'Saved CV deleted' });
+    } catch (err) {
+      console.error('[CV Save] delete error:', err);
+      res.status(500).json({ message: 'Failed to delete saved CV' });
+    }
+  });
+
+  // Serve PDF for a saved CV
+  app.get('/api/cv/saves/:id/pdf', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = String(req.user.id);
+      const saveId = parseInt(req.params.id);
+      const result = await db.execute(sql`
+        SELECT pdf_filename FROM cv_saves WHERE id = ${saveId} AND user_id = ${userId}
+      `);
+      if (result.rows.length === 0) return res.status(404).json({ message: 'Saved CV not found' });
+      const pdfFilename = result.rows[0].pdf_filename;
+      if (!pdfFilename) return res.status(404).json({ message: 'No PDF stored for this save' });
+      const pathModule = await import('path');
+      const pdfPath = pathModule.join(process.cwd(), 'data', 'cv-saves', pdfFilename);
+      const fsModule = await import('fs');
+      if (!fsModule.existsSync(pdfPath)) return res.status(404).json({ message: 'PDF file not found' });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="cv.pdf"`);
+      res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+      res.sendFile(pdfPath);
+    } catch (err) {
+      console.error('[CV Save] pdf error:', err);
+      res.status(500).json({ message: 'Failed to serve PDF' });
+    }
+  });
+
   // Serve compiled CV PDFs
   app.get('/api/cv/preview-pdf/:id', isAuthenticated, async (req: any, res) => {
     try {
