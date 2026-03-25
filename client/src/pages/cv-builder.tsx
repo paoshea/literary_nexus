@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { apiRequest, queryClient } from '@/lib/queryClient';
-import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown, Wand2, Code2, Building2, RefreshCw, Copy, CheckCheck, CheckCircle2, AlertTriangle, Zap, Upload, BarChart3, Clock, TrendingUp, ClipboardList } from 'lucide-react';
+import { FileText, Download, Eye, Plus, Trash2, Edit, BookOpen, Award, Briefcase, GraduationCap, Sparkles, Lock, Crown, Wand2, Code2, Building2, RefreshCw, Copy, CheckCheck, CheckCircle2, AlertTriangle, Zap, Upload, BarChart3, Clock, TrendingUp, ClipboardList, Scissors, X } from 'lucide-react';
 
 interface CVTemplate {
   id: number;
@@ -319,7 +319,7 @@ function parseDeedyLatex(latex: string): string {
 // These functions are the ONLY place that converts event types to human text.
 // Backend never stores display strings; frontend derives them here.
 type RepairEvent = { type: string; field: string; count?: number; detail?: string };
-type WarnEvent   = { type: string; field: string; count?: number; detail?: string };
+type WarnEvent   = { type: string; field: string; count?: number; detail?: string; omitted?: string[]; context?: string };
 
 function repairLabel(ev: RepairEvent): string {
   const n = ev.count ?? 1;
@@ -350,6 +350,70 @@ const FIT_STATUS_CONFIG = {
   compressed:  { label: 'Compressed',   tooltip: 'Minor content was reordered or condensed to fit one page.',           cls: 'bg-amber-100  dark:bg-amber-900/40  text-amber-700  dark:text-amber-300',  iconEl: Zap,          iconCls: 'text-amber-500' },
   best_effort: { label: 'Best effort',  tooltip: 'Some content was trimmed to fit one page. Try multi-page for full CV.',cls: 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300', iconEl: AlertTriangle, iconCls: 'text-orange-500' },
 } as const;
+
+function SacrificeLog({ events, fitStatus }: { events: WarnEvent[]; fitStatus: 'fit' | 'compressed' | 'best_effort' | null }) {
+  const [dismissed, setDismissed] = useState(false);
+
+  const omissionEvents = events.filter(e => e.type === 'section_omitted' || e.type === 'truncated_for_one_page');
+
+  if (!fitStatus || fitStatus === 'fit' || omissionEvents.length === 0 || dismissed) return null;
+
+  const chips: string[] = [];
+  for (const ev of omissionEvents) {
+    if (ev.type === 'section_omitted') {
+      if (ev.omitted && ev.omitted.length > 0) {
+        ev.omitted.forEach(name => chips.push(name));
+      } else {
+        chips.push(`${ev.count ?? 1} ${ev.field} entr${(ev.count ?? 1) !== 1 ? 'ies' : 'y'}`);
+      }
+    } else if (ev.type === 'truncated_for_one_page') {
+      const n = ev.count ?? 1;
+      const subject = ev.field.startsWith('skills.')
+        ? ev.field.replace('skills.', '') + ` (${n} skill${n !== 1 ? 's' : ''})`
+        : ev.context
+          ? `${ev.context} — ${n} bullet${n !== 1 ? 's' : ''}`
+          : `${n} bullet${n !== 1 ? 's' : ''}`;
+      chips.push(subject);
+    }
+  }
+
+  if (chips.length === 0) return null;
+
+  const isBestEffort = fitStatus === 'best_effort';
+  const borderCls = isBestEffort
+    ? 'border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/30 text-orange-800 dark:text-orange-200'
+    : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200';
+  const chipCls = isBestEffort
+    ? 'bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300'
+    : 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300';
+
+  return (
+    <div className={`mx-4 mb-3 rounded-lg border px-3 py-2.5 text-xs ${borderCls}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start gap-2 flex-1 min-w-0">
+          <Scissors className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 opacity-70" />
+          <div className="min-w-0">
+            <span className="font-semibold">To meet 1-page target, the following were omitted: </span>
+            <span className="flex flex-wrap gap-1 mt-1">
+              {chips.map((chip, i) => (
+                <span key={i} className={`inline-flex items-center px-1.5 py-0.5 rounded font-medium ${chipCls}`}>
+                  {chip}
+                </span>
+              ))}
+            </span>
+          </div>
+        </div>
+        <button
+          onClick={() => setDismissed(true)}
+          className="flex-shrink-0 opacity-50 hover:opacity-100 transition-opacity mt-0.5"
+          title="Dismiss"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function CVBuilder() {
   const { toast } = useToast();
@@ -386,7 +450,7 @@ export default function CVBuilder() {
   const [reviewModel, setReviewModel] = useState<ReviewModel | null>(null); // simplified model bound to the edit panel
   // Structured repair + warning events from the backend (type-derived UI text, not stored action strings)
   const [repairEvents, setRepairEvents] = useState<Array<{ type: string; field: string; count?: number; detail?: string }>>([]);
-  const [warnEvents,   setWarnEvents]   = useState<Array<{ type: string; field: string; count?: number; detail?: string }>>([]);
+  const [warnEvents,   setWarnEvents]   = useState<WarnEvent[]>([]);
   const [fitStatus,    setFitStatus]    = useState<'fit' | 'compressed' | 'best_effort' | null>(null);
   const [showEditPanel, setShowEditPanel] = useState(false);
 
@@ -1512,6 +1576,8 @@ export default function CVBuilder() {
 
                   {/* Split-screen: LaTeX (left) | PDF (right) on desktop; stacked on mobile */}
                   {latexOutput && !anyCompilePending && (
+                    <>
+                    <SacrificeLog events={warnEvents} fitStatus={fitStatus} />
                     <div className="flex flex-col xl:flex-row h-full" style={{ minHeight: '560px' }}>
 
                       {/* LaTeX pane — full width on mobile (hidden if PDF tab active); 40% on xl */}
@@ -1592,6 +1658,7 @@ export default function CVBuilder() {
                       </div>
 
                     </div>
+                    </>
                   )}
                 </div>
               </div>

@@ -25098,32 +25098,36 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       let pageBudgetActions = 0;
       if (resumeJson.education.length > maxEdu) {
         const dropped = resumeJson.education.length - maxEdu;
-        warnEvents.push({ type: 'section_omitted', field: 'education', count: dropped });
+        const omitted = resumeJson.education.slice(maxEdu).map((e: any) => e.institution).filter(Boolean);
+        warnEvents.push({ type: 'section_omitted', field: 'education', count: dropped, omitted });
         resumeJson.education = resumeJson.education.slice(0, maxEdu);
         pageBudgetActions += dropped;
       }
       if (resumeJson.experience.length > maxExp) {
         const dropped = resumeJson.experience.length - maxExp;
-        warnEvents.push({ type: 'section_omitted', field: 'experience', count: dropped });
+        const omitted = resumeJson.experience.slice(maxExp).map((e: any) => e.company).filter(Boolean);
+        warnEvents.push({ type: 'section_omitted', field: 'experience', count: dropped, omitted });
         resumeJson.experience = resumeJson.experience.slice(0, maxExp);
         pageBudgetActions += dropped;
       }
       if (resumeJson.activities.length > maxActs) {
         const dropped = resumeJson.activities.length - maxActs;
-        warnEvents.push({ type: 'section_omitted', field: 'activities', count: dropped });
+        const omitted = resumeJson.activities.slice(maxActs).map((a: any) => a.name || a.organization).filter(Boolean);
+        warnEvents.push({ type: 'section_omitted', field: 'activities', count: dropped, omitted });
         resumeJson.activities = resumeJson.activities.slice(0, maxActs);
         pageBudgetActions += dropped;
       }
       if (resumeJson.certifications.length > maxCerts) {
         const dropped = resumeJson.certifications.length - maxCerts;
-        warnEvents.push({ type: 'section_omitted', field: 'certifications', count: dropped });
+        const omitted = resumeJson.certifications.slice(maxCerts).map((c: any) => c.name).filter(Boolean);
+        warnEvents.push({ type: 'section_omitted', field: 'certifications', count: dropped, omitted });
         resumeJson.certifications = resumeJson.certifications.slice(0, maxCerts);
         pageBudgetActions += dropped;
       }
       resumeJson.experience = resumeJson.experience.map((e: any, i: number) => {
         const orig = e.bullets.length;
         if (orig > maxExpBullets) {
-          warnEvents.push({ type: 'truncated_for_one_page', field: `experience[${i}].bullets`, count: orig - maxExpBullets });
+          warnEvents.push({ type: 'truncated_for_one_page', field: `experience[${i}].bullets`, count: orig - maxExpBullets, context: e.company });
           pageBudgetActions += orig - maxExpBullets;
           return { ...e, bullets: e.bullets.slice(0, maxExpBullets) };
         }
@@ -25132,7 +25136,7 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       resumeJson.activities = resumeJson.activities.map((a: any, i: number) => {
         const orig = (a.bullets || []).length;
         if (orig > maxActBullets) {
-          warnEvents.push({ type: 'truncated_for_one_page', field: `activities[${i}].bullets`, count: orig - maxActBullets });
+          warnEvents.push({ type: 'truncated_for_one_page', field: `activities[${i}].bullets`, count: orig - maxActBullets, context: a.name || a.organization });
           pageBudgetActions += orig - maxActBullets;
           return { ...a, bullets: (a.bullets || []).slice(0, maxActBullets) };
         }
@@ -25243,12 +25247,12 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       const maxSkillsPerCat = density === 'compact' ? 4 : 5;
       let pageBudgetActions = 0;
 
-      if (resumeJson.education.length > maxEdu) { const d = resumeJson.education.length - maxEdu; warnEvents.push({ type: 'section_omitted', field: 'education', count: d }); resumeJson.education = resumeJson.education.slice(0, maxEdu); pageBudgetActions += d; }
-      if (resumeJson.experience.length > maxExp) { const d = resumeJson.experience.length - maxExp; warnEvents.push({ type: 'section_omitted', field: 'experience', count: d }); resumeJson.experience = resumeJson.experience.slice(0, maxExp); pageBudgetActions += d; }
-      if (resumeJson.activities.length > maxActs) { const d = resumeJson.activities.length - maxActs; warnEvents.push({ type: 'section_omitted', field: 'activities', count: d }); resumeJson.activities = resumeJson.activities.slice(0, maxActs); pageBudgetActions += d; }
-      if (resumeJson.certifications.length > maxCerts) { const d = resumeJson.certifications.length - maxCerts; warnEvents.push({ type: 'section_omitted', field: 'certifications', count: d }); resumeJson.certifications = resumeJson.certifications.slice(0, maxCerts); pageBudgetActions += d; }
-      resumeJson.experience = resumeJson.experience.map((e: any, i: number) => { const orig = e.bullets.length; if (orig > maxExpBullets) { warnEvents.push({ type: 'truncated_for_one_page', field: `experience[${i}].bullets`, count: orig - maxExpBullets }); pageBudgetActions += orig - maxExpBullets; return { ...e, bullets: e.bullets.slice(0, maxExpBullets) }; } return e; });
-      resumeJson.activities = resumeJson.activities.map((a: any, i: number) => { const orig = (a.bullets || []).length; if (orig > maxActBullets) { warnEvents.push({ type: 'truncated_for_one_page', field: `activities[${i}].bullets`, count: orig - maxActBullets }); pageBudgetActions += orig - maxActBullets; return { ...a, bullets: (a.bullets || []).slice(0, maxActBullets) }; } return a; });
+      if (resumeJson.education.length > maxEdu) { const d = resumeJson.education.length - maxEdu; const omitted = resumeJson.education.slice(maxEdu).map((e: any) => e.institution).filter(Boolean); warnEvents.push({ type: 'section_omitted', field: 'education', count: d, omitted }); resumeJson.education = resumeJson.education.slice(0, maxEdu); pageBudgetActions += d; }
+      if (resumeJson.experience.length > maxExp) { const d = resumeJson.experience.length - maxExp; const omitted = resumeJson.experience.slice(maxExp).map((e: any) => e.company).filter(Boolean); warnEvents.push({ type: 'section_omitted', field: 'experience', count: d, omitted }); resumeJson.experience = resumeJson.experience.slice(0, maxExp); pageBudgetActions += d; }
+      if (resumeJson.activities.length > maxActs) { const d = resumeJson.activities.length - maxActs; const omitted = resumeJson.activities.slice(maxActs).map((a: any) => a.name || a.organization).filter(Boolean); warnEvents.push({ type: 'section_omitted', field: 'activities', count: d, omitted }); resumeJson.activities = resumeJson.activities.slice(0, maxActs); pageBudgetActions += d; }
+      if (resumeJson.certifications.length > maxCerts) { const d = resumeJson.certifications.length - maxCerts; const omitted = resumeJson.certifications.slice(maxCerts).map((c: any) => c.name).filter(Boolean); warnEvents.push({ type: 'section_omitted', field: 'certifications', count: d, omitted }); resumeJson.certifications = resumeJson.certifications.slice(0, maxCerts); pageBudgetActions += d; }
+      resumeJson.experience = resumeJson.experience.map((e: any, i: number) => { const orig = e.bullets.length; if (orig > maxExpBullets) { warnEvents.push({ type: 'truncated_for_one_page', field: `experience[${i}].bullets`, count: orig - maxExpBullets, context: e.company }); pageBudgetActions += orig - maxExpBullets; return { ...e, bullets: e.bullets.slice(0, maxExpBullets) }; } return e; });
+      resumeJson.activities = resumeJson.activities.map((a: any, i: number) => { const orig = (a.bullets || []).length; if (orig > maxActBullets) { warnEvents.push({ type: 'truncated_for_one_page', field: `activities[${i}].bullets`, count: orig - maxActBullets, context: a.name || a.organization }); pageBudgetActions += orig - maxActBullets; return { ...a, bullets: (a.bullets || []).slice(0, maxActBullets) }; } return a; });
       for (const key of Object.keys(resumeJson.skills || {})) { if (Array.isArray(resumeJson.skills[key])) { const orig = resumeJson.skills[key].length; if (orig > maxSkillsPerCat) { warnEvents.push({ type: 'truncated_for_one_page', field: `skills.${key}`, count: orig - maxSkillsPerCat }); resumeJson.skills[key] = resumeJson.skills[key].slice(0, maxSkillsPerCat); pageBudgetActions += orig - maxSkillsPerCat; } } }
 
       const fitStatus: 'fit' | 'compressed' | 'best_effort' =
