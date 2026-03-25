@@ -6,31 +6,17 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
 import { Link } from "wouter";
 import { Progress } from "@/components/ui/progress";
-import { 
-  BookOpen, 
-  Search, 
-  Play, 
-  Bot, 
-  Store, 
-  Camera, 
-  Quote, 
-  Users, 
-  BarChart3, 
-  Plus, 
-  Sparkles,
-  Target,
-  PenTool,
-  MessageCircle,
-  Zap,
-  Flame,
-  BookMarked,
-  ChevronRight,
-  AlertTriangle
+import {
+  BookOpen, Search, Play, Bot, Store, Camera, Quote, Users, BarChart3, Plus, Sparkles,
+  Target, PenTool, MessageCircle, Zap, Flame, BookMarked, ChevronRight, Timer, Mic,
+  GraduationCap, Globe, TrendingUp, Award, FileText, Newspaper, HeartHandshake,
+  Library, Compass, Star, ScrollText, Video, Activity, Brain
 } from "lucide-react";
 import { DynamicStreakCelebration } from "@/components/dynamic-streak-celebration";
 import { BookClubsStats } from "@/components/book-clubs-stats";
@@ -41,13 +27,10 @@ export default function Home() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const navigate = (path: string) => setLocation(path);
-  
-  // Safari-specific deployment verification
+
   useEffect(() => {
     const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
     if (isSafari) {
-      console.log('Safari Home component loaded - deployment verification complete');
-      // Clear any Safari-specific cache flags
       const url = new URL(window.location.href);
       if (url.searchParams.has('_safari_fix')) {
         url.searchParams.delete('_safari_fix');
@@ -55,68 +38,53 @@ export default function Home() {
       }
     }
   }, []);
-  
-  // Quick Quote state
+
   const [quickQuoteDialog, setQuickQuoteDialog] = useState(false);
-  const [streakCelebration, setStreakCelebration] = useState({ isOpen: false, data: null });
+  const [streakCelebration, setStreakCelebration] = useState<{ isOpen: boolean; data: any }>({ isOpen: false, data: null });
   const [quickQuote, setQuickQuote] = useState({
-    quoteText: "",
-    author: "",
-    customAuthor: "",
-    source: "",
-    theme: "",
-    reflection: ""
+    quoteText: "", author: "", customAuthor: "", source: "", theme: "", reflection: ""
   });
 
-  // Check if user is founding member with null safety
   const isFoundingMember = Boolean(user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership || user?.foundingMemberNumber);
 
-  // Fetch reading progress for "Continue Reading" section
   const { data: readingProgressData = [] } = useQuery<any[]>({
     queryKey: ['/api/my-reading-progress'],
     enabled: !!user
   });
 
-  // Fetch streak data for streak alert
   const { data: streakData } = useQuery<any>({
     queryKey: ['/api/gamification/streak'],
     enabled: !!user
   });
 
-  // E036: Fetch "What to Read Next" recommendations
   const { data: recommendationsData } = useQuery<any>({
     queryKey: ['/api/recommendations/what-to-read-next'],
     enabled: !!user
   });
 
-  // E035: Community Reading Challenges
   const { data: communityChallenges = [] } = useQuery<any[]>({
     queryKey: ['/api/community-challenges'],
     enabled: true
   });
 
-  // Fetch photo stories for quote books
   const { data: stories, isLoading: storiesLoading } = useQuery({
     queryKey: ['/api/photo-stories'],
     enabled: !!user
   });
 
   const quoteBooks = Array.isArray(stories) ? stories.filter((story: any) => story.template === 'quote_book') : [];
-  
-  // Authors list
+
   const authors = [
     'Maya Angelou', 'Albert Einstein', 'Steve Jobs', 'Oprah Winfrey', 'Nelson Mandela',
     'Marie Curie', 'Martin Luther King Jr.', 'Gandhi', 'Winston Churchill', 'Theodore Roosevelt',
     'Ralph Waldo Emerson', 'Mark Twain', 'Oscar Wilde', 'Friedrich Nietzsche', 'Aristotle'
   ];
 
+  const themes = ['inspiration', 'wisdom', 'love', 'courage', 'growth', 'gratitude', 'success', 'friendship', 'family', 'dreams'];
+
   const handleQuickQuoteSubmit = () => {
     if (!quickQuote.quoteText || !quickQuote.author || (quickQuote.author === "Custom" && !quickQuote.customAuthor)) {
-      toast({
-        title: "Missing required fields",
-        description: "Please fill in quote text and author.",
-        variant: "destructive"
-      });
+      toast({ title: "Missing required fields", description: "Please fill in quote text and author.", variant: "destructive" });
       return;
     }
     quickQuoteMutation.mutate(quickQuote);
@@ -124,336 +92,221 @@ export default function Home() {
 
   const quickQuoteMutation = useMutation({
     mutationFn: async (quoteData: typeof quickQuote) => {
-      console.log('🎯 Quick Quote: Starting submission process');
-      
       let targetBookId;
-      
       if (isFoundingMember) {
-        // For founding members, use the shared Family Book (ID 12)
-        // First check in local stories, then fall back to the known Family Book ID
-        const familyBook = Array.isArray(stories) ? stories.find((story: any) => 
-          story.template === 'quote_book' && 
-          story.title?.toLowerCase().includes('family')
+        const familyBook = Array.isArray(stories) ? stories.find((story: any) =>
+          story.template === 'quote_book' && story.title?.toLowerCase().includes('family')
         ) : null;
-        
-        if (familyBook) {
-          targetBookId = familyBook.id;
-          console.log('📚 Using Family Book from stories:', targetBookId);
-        } else {
-          // Use the known Family Book ID (12) directly for founding members
-          targetBookId = 12;
-          console.log('📚 Using shared Family Book ID:', targetBookId);
-        }
+        targetBookId = familyBook ? familyBook.id : 12;
       } else {
-        // Regular users: use existing quote book or create new one
         if (quoteBooks && quoteBooks.length > 0) {
           targetBookId = quoteBooks[0].id;
-          console.log('📖 Using existing quote book:', targetBookId);
         } else {
-          console.log('🆕 Creating new quote book for user');
           const response = await fetch('/api/photo-stories', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              title: 'My Quote Collection',
-              template: 'quote_book',
-              storyData: { quotes: [] }
-            })
+            body: JSON.stringify({ title: 'My Quote Collection', template: 'quote_book', storyData: { quotes: [] } })
           });
-          
-          if (!response.ok) {
-            throw new Error('Failed to create quote book');
-          }
-          
+          if (!response.ok) throw new Error('Failed to create quote book');
           const newBook = await response.json();
           targetBookId = newBook.id;
-          console.log('✅ New quote book created:', targetBookId);
         }
       }
-      
-      // Use unified quote submission system
       const { submitQuote } = await import('@/lib/quote-submission');
-      
-      // Handle custom author selection
       const finalAuthor = quoteData.author === "Custom" ? quoteData.customAuthor : quoteData.author;
-      
       return await submitQuote(
-        {
-          quoteText: quoteData.quoteText,
-          author: finalAuthor,
-          source: quoteData.source,
-          reflection: quoteData.reflection,
-          theme: quoteData.theme || 'inspiration',
-          tags: []
-        },
-        {
-          bookId: targetBookId,
-          user,
-          enableAIReflection: !quoteData.reflection || quoteData.reflection.trim() === ''
-        }
+        { quoteText: quoteData.quoteText, author: finalAuthor, source: quoteData.source, reflection: quoteData.reflection, theme: quoteData.theme || 'inspiration', tags: [] },
+        { bookId: targetBookId, user, enableAIReflection: !quoteData.reflection || quoteData.reflection.trim() === '' }
       );
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setQuickQuoteDialog(false);
       setQuickQuote({ quoteText: "", author: "", customAuthor: "", source: "", theme: "", reflection: "" });
-      
-      // Show gamified celebration popup if streak data is available
       if (data.streak) {
         setStreakCelebration({ isOpen: true, data: data.streak });
       } else {
-        toast({
-          title: "Quote added successfully",
-          description: "Your quote has been added to the Family Book of Favorite Quotes."
-        });
-        
-        // Redirect to collaborative collections to view the new quote in Family Book
-        setTimeout(() => {
-          navigate('/community');
-        }, 1000);
+        toast({ title: "Quote added successfully", description: "Your quote has been added to the Family Book of Favorite Quotes." });
+        setTimeout(() => navigate('/community'), 1000);
       }
     },
-    onError: (error) => {
-      console.error('Quick quote error:', error);
-      
-      // Handle authentication errors specially
+    onError: (error: any) => {
       if (error.message === 'AUTHENTICATION_REQUIRED') {
-        toast({
-          title: "Authentication Required",
-          description: "Your session has expired. Please log in again to add quotes.",
-          variant: "destructive"
-        });
-        
-        // Redirect to login after a short delay
-        setTimeout(() => {
-          window.location.href = '/login';
-        }, 2000);
+        toast({ title: "Authentication Required", description: "Your session has expired. Please log in again.", variant: "destructive" });
+        setTimeout(() => { window.location.href = '/login'; }, 2000);
         return;
       }
-      
-      toast({
-        title: "Failed to add quote",
-        description: error.message || "Please try again later.",
-        variant: "destructive"
-      });
+      toast({ title: "Failed to add quote", description: error.message || "Please try again later.", variant: "destructive" });
     }
   });
 
-  const themes = ['inspiration', 'wisdom', 'love', 'courage', 'growth', 'gratitude', 'success', 'friendship', 'family', 'dreams'];
+  const spotlightFeatures = [
+    { icon: FileText, label: "AI CV Studio", description: "One-page CVs powered by Nexus One AI with LaTeX typesetting", href: "/cv-builder", color: "from-indigo-500 to-violet-600", badge: "New" },
+    { icon: Timer, label: "Writing Sprints", description: "Timed distraction-free sessions to unlock your best writing", href: "/writing-sprints", color: "from-orange-500 to-amber-500", badge: "New" },
+    { icon: Users, label: "Co-Reading Mode", description: "Read live with friends — shared progress and group chat", href: "/co-reading", color: "from-teal-500 to-cyan-600", badge: "New" },
+    { icon: Mic, label: "Author Q&A", description: "Live Q&A sessions between authors and their readers", href: "/author-qa", color: "from-pink-500 to-rose-600", badge: "New" },
+    { icon: Sparkles, label: "Reading Wrapped", description: "Your year in books — Spotify-style reading review", href: "/reading-wrapped", color: "from-purple-500 to-violet-600", badge: "New" },
+    { icon: GraduationCap, label: "Learning Center", description: "AI reading practice, vocabulary training, and voice AI tutor", href: "/learning-center", color: "from-emerald-500 to-green-600", badge: "New" },
+  ];
+
+  const createFeatures = [
+    { icon: Bot, label: "AI Writing Assistant", description: "Smart writing help, style improvement, and genre suggestions", href: "/ai-writing-assistant", color: "from-purple-400 to-purple-600" },
+    { icon: BookOpen, label: "Create Book", description: "Start a new book with AI-assisted chapter building", href: "/create-book", color: "from-amber-400 to-amber-600" },
+    { icon: Target, label: "Bullet Journal", description: "Goals, reflections, and daily prompts with AI insights", href: "/bullet-journal", color: "from-blue-400 to-blue-600" },
+    { icon: Camera, label: "Photo Story Book", description: "Multimedia stories with photos, quotes, and rich layouts", href: "/photo-story-creation", color: "from-rose-400 to-rose-600" },
+    { icon: ScrollText, label: "Writing Goals", description: "Set targets, track daily words, and build writing habits", href: "/writing-goals", color: "from-green-400 to-green-600" },
+    { icon: Brain, label: "Nexus One AI", description: "Your personal AI literary companion — customise your persona", href: "/nexus-one-customize-persona", color: "from-slate-400 to-slate-700" },
+  ];
+
+  const readFeatures = [
+    { icon: Library, label: "Library", description: "Browse all books with enhanced reading experience", href: "/books", color: "from-emerald-400 to-emerald-600" },
+    { icon: Compass, label: "Discover", description: "Find books, authors, and clubs tailored to your taste", href: "/discover", color: "from-sky-400 to-sky-600" },
+    { icon: Quote, label: "Quote Collection", description: "Capture and organise your favourite literary quotes", href: "/quote-books", color: "from-amber-400 to-yellow-600" },
+    { icon: Activity, label: "Reading Stats", description: "Deep reading analytics: pace, genres, and milestones", href: "/reading-stats", color: "from-blue-400 to-indigo-600" },
+    { icon: Globe, label: "Activity Feed", description: "Follow authors and readers — see what the community is doing", href: "/feed", color: "from-violet-400 to-purple-600" },
+    { icon: BookMarked, label: "Offline Library", description: "Download books and read anywhere, even without internet", href: "/offline-library", color: "from-slate-400 to-slate-600" },
+  ];
+
+  const connectFeatures = [
+    { icon: HeartHandshake, label: "Book Clubs", description: "Join or create reading communities with live discussions", href: "/book-clubs", color: "from-indigo-400 to-indigo-600" },
+    { icon: MessageCircle, label: "Connect", description: "Real-time messaging and collaboration with other writers", href: "/connect", color: "from-teal-400 to-teal-600" },
+    { icon: Store, label: "Marketplace", description: "Publish and monetise your writing", href: "/self-publishing-marketplace", color: "from-purple-400 to-purple-600" },
+    { icon: Award, label: "Achievements", description: "Badges, streaks, leaderboards, and challenges", href: "/author-gamification", color: "from-orange-400 to-amber-500" },
+    { icon: TrendingUp, label: "Analytics", description: "Platform-wide insights into your writing and reading", href: "/analytics-dashboard", color: "from-cyan-400 to-cyan-600" },
+    { icon: Star, label: "VIP Lounge", description: "Exclusive perks, early access, and founding member benefits", href: "/vip-lounge", color: "from-yellow-400 to-amber-600" },
+  ];
 
   return (
     <div className="min-h-screen glass-bg">
-      {/* Safari deployment verification marker */}
-      <div style={{ display: 'none' }} data-component="authenticated-home-2025-06-17" data-user-role={user?.platformRole}>
-        Safari Home Component Loaded Successfully
-      </div>
-      
-      {/* Main content */}
-      <div>
-        <div className="max-w-7xl mx-auto px-4 py-4">
+      <div style={{ display: 'none' }} data-component="authenticated-home-2025-06-17" data-user-role={user?.platformRole} />
 
-        {/* Quick Quote for Founding Members - Enhanced with Welcome Back Styling */}
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-10">
+
+        {/* ── Quick Quote for Founding Members ── */}
         {user && isFoundingMember && !storiesLoading && (
-          <section className="py-8 px-4 relative overflow-hidden mb-8">
-            <div className="absolute inset-0 glass-bg opacity-60"></div>
-            <div className="max-w-4xl mx-auto relative z-10 text-center">
-              <div className="space-y-6">
-                <div className="space-y-3">
-                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
-                    <span className="bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">Quick Quote</span>
-                  </h1>
-                  <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
-                    Founding Member Feature - Add inspiring quotes to your collaborative collection
-                  </p>
+          <section className="relative overflow-hidden rounded-2xl border border-amber-200/40 dark:border-amber-700/30 bg-gradient-to-br from-amber-50/60 to-orange-50/40 dark:from-amber-900/20 dark:to-orange-900/10 p-6">
+            <div className="flex flex-col sm:flex-row items-center gap-4 justify-between">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100 border-0 text-xs">Founding Member</Badge>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                  <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
-                    <DialogTrigger asChild>
-                      <Button 
-                        size="lg" 
-                        className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm"
-                      >
-                        <Plus className="mr-2 w-5 h-5" />
-                        Add Quick Quote
-                        <Sparkles className="ml-2 w-5 h-5" />
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4 bg-white/10 dark:bg-gray-900/10 backdrop-blur-md border border-white/20 dark:border-gray-700/30">
-                    <DialogHeader>
-                      <DialogTitle>Add Quick Quote</DialogTitle>
-                    </DialogHeader>
+                <h2 className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">Quick Quote</h2>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Add an inspiring quote to the shared Family Book</p>
+              </div>
+              <div className="flex gap-3 shrink-0">
+                <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
+                  <DialogTrigger asChild>
+                    <Button className="glass-button bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white border-0 shadow-lg font-semibold">
+                      <Plus className="mr-2 w-4 h-4" />Add Quote<Sparkles className="ml-2 w-4 h-4" />
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4 bg-white/10 dark:bg-gray-900/10 backdrop-blur-md border border-white/20 dark:border-gray-700/30">
+                    <DialogHeader><DialogTitle>Add Quick Quote</DialogTitle></DialogHeader>
                     <div className="space-y-4 pb-4">
                       <div>
                         <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Quote Text *</label>
-                        <Textarea
-                          placeholder="Enter the quote..."
-                          value={quickQuote.quoteText}
-                          onChange={(e) => setQuickQuote(prev => ({ ...prev, quoteText: e.target.value }))}
-                          className="min-h-20"
-                        />
+                        <Textarea placeholder="Enter the quote..." value={quickQuote.quoteText} onChange={(e) => setQuickQuote(prev => ({ ...prev, quoteText: e.target.value }))} className="min-h-20" />
                       </div>
-                      
                       <div>
                         <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Author *</label>
-                        <Select
-                          value={quickQuote.author}
-                          onValueChange={(value) => setQuickQuote(prev => ({ ...prev, author: value }))}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select or type author name" />
-                          </SelectTrigger>
+                        <Select value={quickQuote.author} onValueChange={(value) => setQuickQuote(prev => ({ ...prev, author: value }))}>
+                          <SelectTrigger><SelectValue placeholder="Select or type author name" /></SelectTrigger>
                           <SelectContent>
-                            {authors.map((author) => (
-                              <SelectItem key={author} value={author}>
-                                {author}
-                              </SelectItem>
-                            ))}
+                            {authors.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}
                             <SelectItem value="Custom">Custom Author</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
-                      
                       {quickQuote.author === "Custom" && (
                         <div>
                           <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Custom Author *</label>
-                          <Input
-                            placeholder="Enter author name..."
-                            value={quickQuote.customAuthor}
-                            onChange={(e) => setQuickQuote(prev => ({ ...prev, customAuthor: e.target.value }))}
-                          />
+                          <Input placeholder="Enter author name..." value={quickQuote.customAuthor} onChange={(e) => setQuickQuote(prev => ({ ...prev, customAuthor: e.target.value }))} />
                         </div>
                       )}
-                      
                       <div>
                         <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Source</label>
-                        <Input
-                          placeholder="Book, speech, etc. (optional)"
-                          value={quickQuote.source}
-                          onChange={(e) => setQuickQuote(prev => ({ ...prev, source: e.target.value }))}
-                        />
+                        <Input placeholder="Book, speech, etc. (optional)" value={quickQuote.source} onChange={(e) => setQuickQuote(prev => ({ ...prev, source: e.target.value }))} />
                       </div>
-                      
                       <div>
                         <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Theme</label>
-                        <Select
-                          value={quickQuote.theme}
-                          onValueChange={(value) => setQuickQuote(prev => ({ ...prev, theme: value }))}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a theme (optional)" />
-                          </SelectTrigger>
+                        <Select value={quickQuote.theme} onValueChange={(value) => setQuickQuote(prev => ({ ...prev, theme: value }))}>
+                          <SelectTrigger><SelectValue placeholder="Select a theme (optional)" /></SelectTrigger>
                           <SelectContent>
-                            {themes.map((theme) => (
-                              <SelectItem key={theme} value={theme}>
-                                {theme.charAt(0).toUpperCase() + theme.slice(1)}
-                              </SelectItem>
-                            ))}
+                            {themes.map((t) => <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
-                      
                       <div>
                         <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Your Reflection</label>
-                        <Textarea
-                          placeholder="Why does this quote inspire you? (Leave blank for Nexus One AI reflection)"
-                          value={quickQuote.reflection}
-                          onChange={(e) => setQuickQuote(prev => ({ ...prev, reflection: e.target.value }))}
-                          className="min-h-20"
-                        />
+                        <Textarea placeholder="Why does this quote inspire you? (Leave blank for AI reflection)" value={quickQuote.reflection} onChange={(e) => setQuickQuote(prev => ({ ...prev, reflection: e.target.value }))} className="min-h-20" />
                       </div>
-                      
-                      <Button 
-                        onClick={handleQuickQuoteSubmit} 
-                        disabled={!quickQuote.quoteText || !quickQuote.author || (quickQuote.author === "Custom" && !quickQuote.customAuthor) || quickQuoteMutation.isPending}
-                        className="w-full glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold backdrop-blur-sm"
-                      >
+                      <Button onClick={handleQuickQuoteSubmit} disabled={!quickQuote.quoteText || !quickQuote.author || (quickQuote.author === "Custom" && !quickQuote.customAuthor) || quickQuoteMutation.isPending} className="w-full glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0">
                         {quickQuoteMutation.isPending ? "Adding..." : "Add Quote"}
                       </Button>
-                      
-                      <div className="text-xs text-gray-500">
-                        <p>
-                          {isFoundingMember 
-                            ? "Will be added to the Family Book of Favorite Quotes"
-                            : quoteBooks && quoteBooks.length > 0 
-                              ? `Will be added to "${quoteBooks[0].title}"`
-                              : "Will create a new quote collection for you"
-                          }
-                        </p>
-                      </div>
+                      <p className="text-xs text-gray-500 text-center">
+                        {isFoundingMember ? "Will be added to the Family Book of Favorite Quotes" : quoteBooks?.length > 0 ? `Will be added to "${quoteBooks[0].title}"` : "Will create a new quote collection for you"}
+                      </p>
                     </div>
                   </DialogContent>
                 </Dialog>
-                
-                {/* Connect Quick Access */}
                 <Link href="/connect">
-                  <Button 
-                    size="lg" 
-                    className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm"
-                  >
-                    <MessageCircle className="mr-2 w-5 h-5" />
-                    Quick Connect
-                    <Zap className="ml-2 w-5 h-5" />
+                  <Button variant="outline" className="glass-button border-amber-300/50 hover:border-amber-600">
+                    <MessageCircle className="mr-2 w-4 h-4" />Quick Connect<Zap className="ml-2 w-4 h-4" />
                   </Button>
                 </Link>
               </div>
             </div>
-            </div>
           </section>
         )}
-        </div>
 
-        {/* Welcome Hero Section - Matching Landing Page Style */}
-        <section className="py-12 px-4 relative overflow-hidden mb-8">
-          <div className="absolute inset-0 glass-bg opacity-60"></div>
-          <div className="max-w-4xl mx-auto relative z-10 text-center">
+        {/* ── Hero ── */}
+        <section className="relative overflow-hidden rounded-2xl py-10 px-6 text-center" style={{ background: 'linear-gradient(135deg, rgba(59,130,246,0.12) 0%, rgba(139,92,246,0.12) 50%, rgba(236,72,153,0.08) 100%)' }}>
+          <div className="absolute inset-0 glass-bg opacity-40 rounded-2xl" />
+          <div className="relative z-10 max-w-3xl mx-auto">
             {user ? (
-              <div className="space-y-6">
-                <div className="space-y-3">
-                  <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
-                    <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Welcome back!</span>
-                  </h1>
-                  <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
-                    Continue your literary journey with AI-powered tools, collaborative features, and personalized insights.
-                  </p>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Button size="lg" className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm" asChild>
-                    <Link href="/dashboard" className="text-white font-semibold drop-shadow-sm">
-                      <BookOpen className="mr-2 w-5 h-5" />
-                      Go to Dashboard
-                    </Link>
+              <div className="space-y-4">
+                <h1 className="text-3xl sm:text-4xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
+                  Welcome back to <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
+                </h1>
+                <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+                  Your AI-powered literary platform — write, read, connect, and grow.
+                </p>
+                <div className="flex flex-wrap gap-3 justify-center">
+                  <Button size="lg" className="glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold" asChild>
+                    <Link href="/dashboard"><BookOpen className="mr-2 w-5 h-5" />Go to Dashboard</Link>
                   </Button>
-                  <Button size="lg" variant="outline" className="glass-button text-lg px-8 py-4 border-gray-300/50 hover:border-blue-600 hover:text-blue-600 backdrop-blur-md shadow-lg font-semibold bg-white/20" asChild>
-                    <Link href="/books" className="font-semibold">
-                      <Search className="mr-2 w-5 h-5" />
-                      Explore Library
-                    </Link>
+                  <Button size="lg" variant="outline" className="glass-button backdrop-blur-md font-semibold" asChild>
+                    <Link href="/discover"><Search className="mr-2 w-5 h-5" />Discover</Link>
+                  </Button>
+                  <Button size="lg" variant="outline" className="glass-button backdrop-blur-md font-semibold" asChild>
+                    <Link href="/cv-builder"><FileText className="mr-2 w-5 h-5" />AI CV Studio</Link>
                   </Button>
                 </div>
               </div>
             ) : (
-              <div className="space-y-6">
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
+              <div className="space-y-4">
+                <h1 className="text-3xl sm:text-4xl font-serif font-bold text-gray-900 dark:text-gray-100">
                   Welcome to <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
                 </h1>
-                <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
-                  Sign in to access your personalized writing and reading experience with AI assistance.
+                <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+                  The AI-enhanced literary platform for authors, readers, and publishers. Write better. Read deeper. Connect wider.
                 </p>
-                <Button size="lg" className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm" asChild>
-                  <Link href="/onboarding-showcase" className="text-white font-semibold drop-shadow-sm">
-                    <Play className="mr-2 w-5 h-5" />
-                    Explore Demo
-                  </Link>
-                </Button>
+                <div className="flex flex-wrap gap-3 justify-center">
+                  <Button size="lg" className="glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold" asChild>
+                    <Link href="/onboarding-showcase"><Play className="mr-2 w-5 h-5" />Explore the Platform</Link>
+                  </Button>
+                  <Button size="lg" variant="outline" className="glass-button backdrop-blur-md font-semibold" asChild>
+                    <Link href="/auth-register">Create Free Account</Link>
+                  </Button>
+                </div>
               </div>
             )}
           </div>
         </section>
 
-        {/* Personalized section: streak alert + continue reading */}
+        {/* ── Personalised: Streak + Continue Reading ── */}
         {user && (streakData || readingProgressData.length > 0) && (
-          <section className="mb-8 space-y-4">
-            {/* Streak Alert */}
+          <section className="space-y-4">
             {streakData && (streakData.currentStreak > 0 || streakData.readingStreak > 0) && (
               <div className="flex items-center gap-3 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50/80 dark:bg-orange-900/20 px-4 py-3">
                 <Flame className="w-5 h-5 text-orange-500 shrink-0" />
@@ -473,12 +326,10 @@ export default function Home() {
               </div>
             )}
 
-            {/* Continue Reading */}
             {readingProgressData.length > 0 && (
               <div>
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
-                  <BookMarked className="w-5 h-5 text-blue-600" />
-                  Continue Reading
+                  <BookMarked className="w-5 h-5 text-blue-600" />Continue Reading
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {readingProgressData.slice(0, 3).map((item: any) => (
@@ -486,12 +337,8 @@ export default function Home() {
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex-1 min-w-0 pr-2">
-                            <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 truncate">
-                              {item.book?.title || 'Untitled Book'}
-                            </h3>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
-                              Chapter {item.currentChapter || 1} of {item.totalChapters || '?'}
-                            </p>
+                            <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 truncate">{item.book?.title || 'Untitled Book'}</h3>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Chapter {item.currentChapter || 1} of {item.totalChapters || '?'}</p>
                           </div>
                           <BookOpen className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
                         </div>
@@ -511,15 +358,12 @@ export default function Home() {
           </section>
         )}
 
-        {/* What to Read Next — E036 */}
+        {/* ── What to Read Next ── */}
         {user && recommendationsData?.recommendations?.length > 0 && (
-          <section className="mb-10">
+          <section>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-purple-500" />
-              What to Read Next
-              {recommendationsData.basedOn?.length > 0 && (
-                <span className="text-xs font-normal text-gray-500 ml-1">based on your reading history</span>
-              )}
+              <Sparkles className="w-5 h-5 text-purple-500" />What to Read Next
+              {recommendationsData.basedOn?.length > 0 && <span className="text-xs font-normal text-gray-500">based on your reading history</span>}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {recommendationsData.recommendations.slice(0, 3).map((book: any) => (
@@ -527,11 +371,7 @@ export default function Home() {
                   <CardContent className="p-4">
                     <div className="flex items-start gap-3 mb-2">
                       <div className="w-10 h-14 bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900/40 dark:to-pink-900/40 rounded flex items-center justify-center shrink-0">
-                        {book.coverImageUrl ? (
-                          <img src={book.coverImageUrl} alt={book.title} className="w-full h-full object-cover rounded" />
-                        ) : (
-                          <BookOpen className="w-5 h-5 text-purple-400" />
-                        )}
+                        {book.coverImageUrl ? <img src={book.coverImageUrl} alt={book.title} className="w-full h-full object-cover rounded" /> : <BookOpen className="w-5 h-5 text-purple-400" />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 line-clamp-2">{book.title}</h3>
@@ -546,7 +386,7 @@ export default function Home() {
                 </Card>
               ))}
             </div>
-            <div className="mt-3 text-right">
+            <div className="mt-2 text-right">
               <Link href="/discover">
                 <Button variant="link" size="sm" className="text-xs text-gray-500 hover:text-purple-600">
                   See more recommendations <ChevronRight className="w-3 h-3 ml-0.5" />
@@ -556,18 +396,16 @@ export default function Home() {
           </section>
         )}
 
-        {/* Community Reading Challenges — E035 */}
+        {/* ── Community Challenges ── */}
         {communityChallenges.length > 0 && (
-          <section className="mb-10">
+          <section>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
-              <Target className="w-5 h-5 text-orange-500" />
-              Community Reading Challenges
-              <span className="text-xs font-normal text-gray-500 ml-1">{communityChallenges.length} active this month</span>
+              <Target className="w-5 h-5 text-orange-500" />Community Challenges
+              <span className="text-xs font-normal text-gray-500">{communityChallenges.length} active</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {communityChallenges.slice(0, 4).map((challenge: any) => {
-                const endDate = new Date(challenge.end_date);
-                const daysLeft = Math.max(0, Math.ceil((endDate.getTime() - Date.now()) / 86400000));
+                const daysLeft = Math.max(0, Math.ceil((new Date(challenge.end_date).getTime() - Date.now()) / 86400000));
                 return (
                   <Card key={challenge.id} className="hover:shadow-md transition-shadow border-l-4 border-l-orange-400">
                     <CardContent className="p-3">
@@ -591,203 +429,147 @@ export default function Home() {
           </section>
         )}
 
-        {/* Enhanced Feature Cards with Literary Glassmorphic Design */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-amber-100/80 to-amber-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
-                <Bot className="h-6 w-6 text-amber-600" />
-              </div>
-              <CardTitle className="font-display text-xl text-primary-amber mb-2">Create</CardTitle>
-              <CardDescription className="font-body text-text-secondary">
-                Write and manage your books with AI assistance
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="relative z-10">
-              <Link href="/create-book">
-                <Button className="w-full glass-button touch-target font-body font-semibold">Start Creating</Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-            <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-emerald-100/80 to-emerald-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
-                <BookOpen className="h-6 w-6 text-emerald-600" />
-              </div>
-              <CardTitle className="font-display text-xl text-primary-amber mb-2">Library</CardTitle>
-              <CardDescription className="font-body text-text-secondary">
-                Enhanced reading experience with progress tracking
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="relative z-10">
-              <Link href="/books">
-                <Button className="w-full glass-button touch-target font-body font-semibold">Start Reading</Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-purple-100/80 to-purple-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
-                <Store className="h-6 w-6 text-purple-600" />
-              </div>
-              <CardTitle className="font-display text-xl text-primary-amber mb-2">Marketplace</CardTitle>
-              <CardDescription className="font-body text-text-secondary">
-                Publish and monetize your books
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="relative z-10">
-              <Link href="/self-publishing-marketplace">
-                <Button className="w-full glass-button touch-target font-body font-semibold">Browse Marketplace</Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-            <div className="absolute inset-0 bg-gradient-to-br from-rose-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-rose-100/80 to-rose-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
-                <Camera className="h-6 w-6 text-rose-600" />
-              </div>
-              <CardTitle className="font-display text-xl text-primary-amber mb-2">Photo Story Book</CardTitle>
-              <CardDescription className="font-body text-text-secondary">
-                Create multimedia story experiences
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="relative z-10">
-              <Link href="/photo-story-creation">
-                <Button className="w-full glass-button touch-target font-body font-semibold">Create Photo Story</Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          {/* Bullet Journal Quick Access Card */}
-          {user && (
-            <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-              <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <CardHeader className="relative z-10">
-                <div className="w-12 h-12 glass-widget bg-gradient-to-br from-blue-100/80 to-blue-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
-                  <Target className="h-6 w-6 text-blue-600" />
-                </div>
-                <CardTitle className="font-display text-xl text-primary-amber mb-2">Bullet Journal</CardTitle>
-                <CardDescription className="font-body text-text-secondary">
-                  Track goals, entries, and get AI-powered prompts
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="relative z-10">
-                <Link href="/bullet-journal">
-                  <Button className="w-full glass-button touch-target font-body font-semibold">Open Journal</Button>
-                </Link>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-amber-200/80 to-amber-300/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
-                <Quote className="h-6 w-6 text-amber-700" />
-              </div>
-              <CardTitle className="font-display text-xl text-primary-amber mb-2">Quote Collection</CardTitle>
-              <CardDescription className="font-body text-text-secondary">
-                Capture and organize inspiring quotes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="relative z-10">
-              <Link href="/quote-books">
-                <Button className="w-full glass-button touch-target font-body font-semibold">View Collections</Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          {/* Book Clubs Quick Access */}
-          {user && (
-            <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-              <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <CardHeader className="relative z-10">
-                <div className="w-12 h-12 glass-widget bg-gradient-to-br from-indigo-100/80 to-indigo-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
-                  <Users className="h-6 w-6 text-indigo-600" />
-                </div>
-                <CardTitle className="font-display text-xl text-primary-amber mb-2">Book Clubs</CardTitle>
-                <CardDescription className="font-body text-text-secondary">
-                  Join reading communities and discuss books
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="relative z-10">
-                <Link href="/book-clubs">
-                  <Button className="w-full glass-button touch-target font-body font-semibold">Explore Clubs</Button>
-                </Link>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* AI Writing Assistant Quick Access */}
-          {user && (
-            <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-              <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <CardHeader className="relative z-10">
-                <div className="w-12 h-12 glass-widget bg-gradient-to-br from-purple-100/80 to-purple-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
-                  <PenTool className="h-6 w-6 text-purple-600" />
-                </div>
-                <CardTitle className="font-display text-xl text-primary-amber mb-2">AI Writing Assistant</CardTitle>
-                <CardDescription className="font-body text-text-secondary">
-                  Get AI-powered writing help and suggestions
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="relative z-10">
-                <Link href="/ai-writing-assistant">
-                  <Button className="w-full glass-button touch-target font-body font-semibold">Start Writing</Button>
-                </Link>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
-            <div className="absolute inset-0 bg-gradient-to-br from-cyan-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-cyan-100/80 to-cyan-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
-                <BarChart3 className="h-6 w-6 text-cyan-600" />
-              </div>
-              <CardTitle className="font-display text-xl text-primary-amber mb-2">Analytics</CardTitle>
-              <CardDescription className="font-body text-text-secondary">
-                Track your reading and writing progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="relative z-10">
-              <Link href="/analytics-dashboard">
-                <Button className="w-full glass-button touch-target font-body font-semibold">View Analytics</Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          {/* Book Clubs Dynamic Stats - Database-Driven */}
-          <div className="lg:col-span-2 xl:col-span-1">
-            <BookClubsStats />
+        {/* ── Platform Spotlight — recently shipped features ── */}
+        <section>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+              <Zap className="w-5 h-5 text-indigo-500" />Platform Spotlight
+              <Badge className="bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-100 border-0 text-xs">Newly Added</Badge>
+            </h2>
+            <Link href="/whats-new">
+              <Button variant="link" size="sm" className="text-xs text-gray-500 hover:text-indigo-600">
+                What's New <ChevronRight className="w-3 h-3 ml-0.5" />
+              </Button>
+            </Link>
           </div>
-        </div>
-        
-        {/* Celebration Modal */}
-        {streakCelebration.data && (
-          <DynamicStreakCelebration 
-            isOpen={streakCelebration.isOpen}
-            onClose={() => setStreakCelebration({ isOpen: false, data: null })}
-            streakData={streakCelebration.data}
-          />
-        )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {spotlightFeatures.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <Link key={feature.href} href={feature.href}>
+                  <Card className="group cursor-pointer hover:shadow-lg transition-all duration-200 border border-gray-200/60 dark:border-gray-700/60 hover:border-indigo-300/60 dark:hover:border-indigo-600/60 h-full">
+                    <CardContent className="p-4 flex items-start gap-4">
+                      <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform duration-200`}>
+                        <Icon className="w-5 h-5 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100">{feature.label}</h3>
+                          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100 border-0 text-[10px] px-1.5 py-0">New</Badge>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{feature.description}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-indigo-500 shrink-0 mt-0.5 transition-colors" />
+                    </CardContent>
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ── Create & Write ── */}
+        <section>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <PenTool className="w-5 h-5 text-amber-500" />Create &amp; Write
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {createFeatures.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <Card key={feature.href} className="glass-card group hover:glass-hover-effect">
+                  <CardHeader className="pb-3">
+                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center mb-3 shadow-md group-hover:scale-105 transition-transform duration-200`}>
+                      <Icon className="w-5 h-5 text-white" />
+                    </div>
+                    <CardTitle className="text-base font-semibold text-gray-900 dark:text-gray-100">{feature.label}</CardTitle>
+                    <CardDescription className="text-xs">{feature.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <Link href={feature.href}>
+                      <Button className="w-full glass-button text-sm font-semibold" size="sm">Open</Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ── Read & Discover ── */}
+        <section>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-emerald-500" />Read &amp; Discover
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {readFeatures.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <Card key={feature.href} className="glass-card group hover:glass-hover-effect">
+                  <CardHeader className="pb-3">
+                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center mb-3 shadow-md group-hover:scale-105 transition-transform duration-200`}>
+                      <Icon className="w-5 h-5 text-white" />
+                    </div>
+                    <CardTitle className="text-base font-semibold text-gray-900 dark:text-gray-100">{feature.label}</CardTitle>
+                    <CardDescription className="text-xs">{feature.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <Link href={feature.href}>
+                      <Button className="w-full glass-button text-sm font-semibold" size="sm">Open</Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ── Connect & Grow ── */}
+        <section>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <Users className="w-5 h-5 text-indigo-500" />Connect &amp; Grow
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {connectFeatures.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <Card key={feature.href} className="glass-card group hover:glass-hover-effect">
+                  <CardHeader className="pb-3">
+                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center mb-3 shadow-md group-hover:scale-105 transition-transform duration-200`}>
+                      <Icon className="w-5 h-5 text-white" />
+                    </div>
+                    <CardTitle className="text-base font-semibold text-gray-900 dark:text-gray-100">{feature.label}</CardTitle>
+                    <CardDescription className="text-xs">{feature.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <Link href={feature.href}>
+                      <Button className="w-full glass-button text-sm font-semibold" size="sm">Open</Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ── Book Clubs Live Stats ── */}
+        <section>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <Activity className="w-5 h-5 text-blue-500" />Community Activity
+          </h2>
+          <BookClubsStats />
+        </section>
+
       </div>
+
+      {/* Celebration Modal */}
+      {streakCelebration.data && (
+        <DynamicStreakCelebration
+          isOpen={streakCelebration.isOpen}
+          onClose={() => setStreakCelebration({ isOpen: false, data: null })}
+          streakData={streakCelebration.data}
+        />
+      )}
     </div>
   );
 }
