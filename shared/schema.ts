@@ -2072,6 +2072,29 @@ export const paymentHistory = pgTable("payment_history", {
   index("idx_payment_history_date").on(table.createdAt),
 ]);
 
+// Stripe webhook event log — captures all incoming Stripe events for audit & revenue analytics
+export const stripeEvents = pgTable("stripe_events", {
+  id: serial("id").primaryKey(),
+  stripeEventId: varchar("stripe_event_id").unique().notNull(),
+  eventType: varchar("event_type").notNull(),
+  customerId: varchar("customer_id"),
+  userId: varchar("user_id").references(() => users.id),
+  subscriptionId: varchar("subscription_id"),
+  amountCents: integer("amount_cents"),
+  currency: varchar("currency", { length: 8 }),
+  status: varchar("status"),
+  payload: jsonb("payload").notNull(),
+  occurredAt: timestamp("occurred_at").notNull(),
+  receivedAt: timestamp("received_at").defaultNow(),
+}, (table) => [
+  index("idx_stripe_events_type").on(table.eventType),
+  index("idx_stripe_events_user").on(table.userId),
+  index("idx_stripe_events_occurred").on(table.occurredAt),
+]);
+
+export type StripeEvent = typeof stripeEvents.$inferSelect;
+export type InsertStripeEvent = typeof stripeEvents.$inferInsert;
+
 // Subscription Analytics table for business intelligence
 export const subscriptionAnalytics = pgTable("subscription_analytics", {
   id: serial("id").primaryKey(),

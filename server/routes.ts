@@ -159,7 +159,7 @@ function getCategoryColor(category: string): string {
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike, inArray } from "drizzle-orm";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes, userPoints } from "../shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes, userPoints, stripeEvents } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
@@ -6304,17 +6304,127 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
 
+      // Helper to look up our internal user id by Stripe customer id
+      const findUserIdByCustomer = async (customerId: string | null | undefined): Promise<string | null> => {
+        if (!customerId) return null;
+        try {
+          const found = await storage.getUserByStripeCustomerId?.(customerId);
+          return found?.id || null;
+        } catch {
+          return null;
+        }
+      };
+
+      // Persist a record of every event to stripe_events for audit + analytics
+      const persistEvent = async (overrides: Partial<{
+        customerId: string | null;
+        userId: string | null;
+        subscriptionId: string | null;
+        amountCents: number | null;
+        currency: string | null;
+        status: string | null;
+      }> = {}) => {
+        try {
+          await db.insert(stripeEvents).values({
+            stripeEventId: event.id,
+            eventType: event.type,
+            customerId: overrides.customerId ?? null,
+            userId: overrides.userId ?? null,
+            subscriptionId: overrides.subscriptionId ?? null,
+            amountCents: overrides.amountCents ?? null,
+            currency: overrides.currency ?? null,
+            status: overrides.status ?? null,
+            payload: event.data.object as any,
+            occurredAt: new Date(event.created * 1000),
+          }).onConflictDoNothing();
+        } catch (err) {
+          console.error('Failed to persist stripe event:', err);
+        }
+      };
+
       switch (event.type) {
         case 'customer.subscription.created':
         case 'customer.subscription.updated':
+        case 'customer.subscription.deleted': {
           const subscription = event.data.object as Stripe.Subscription;
-          console.log('Subscription event:', event.type, subscription.id);
+          const customerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id;
+          const userId = await findUserIdByCustomer(customerId);
+          await persistEvent({
+            customerId: customerId || null,
+            userId,
+            subscriptionId: subscription.id,
+            status: subscription.status,
+          });
           break;
-        case 'customer.subscription.deleted':
-          console.log('Subscription canceled:', event.data.object);
+        }
+        case 'invoice.paid':
+        case 'invoice.payment_succeeded': {
+          const invoice = event.data.object as Stripe.Invoice;
+          const customerId = typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
+          const userId = await findUserIdByCustomer(customerId);
+          const amountCents = invoice.amount_paid ?? invoice.amount_due ?? 0;
+          const currency = invoice.currency || 'usd';
+          const subscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id || null;
+
+          await persistEvent({
+            customerId: customerId || null,
+            userId,
+            subscriptionId,
+            amountCents,
+            currency,
+            status: 'succeeded',
+          });
+
+          // Write to payment_history so the analytics dashboard picks it up immediately
+          if (userId && amountCents > 0) {
+            try {
+              await db.insert(paymentHistory).values({
+                userId,
+                stripeInvoiceId: invoice.id,
+                stripePaymentIntentId: typeof (invoice as any).payment_intent === 'string'
+                  ? (invoice as any).payment_intent
+                  : (invoice as any).payment_intent?.id,
+                amount: (amountCents / 100).toFixed(2),
+                currency,
+                status: 'succeeded',
+                paymentMethod: 'card',
+                metadata: { source: 'stripe_webhook', eventId: event.id, invoiceId: invoice.id },
+              }).onConflictDoNothing();
+            } catch (err) {
+              console.error('Failed to insert payment_history record:', err);
+            }
+          }
           break;
+        }
+        case 'invoice.payment_failed': {
+          const invoice = event.data.object as Stripe.Invoice;
+          const customerId = typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
+          const userId = await findUserIdByCustomer(customerId);
+          await persistEvent({
+            customerId: customerId || null,
+            userId,
+            amountCents: invoice.amount_due ?? 0,
+            currency: invoice.currency || 'usd',
+            status: 'failed',
+          });
+          break;
+        }
+        case 'charge.succeeded':
+        case 'charge.refunded': {
+          const charge = event.data.object as Stripe.Charge;
+          const customerId = typeof charge.customer === 'string' ? charge.customer : charge.customer?.id;
+          const userId = await findUserIdByCustomer(customerId);
+          await persistEvent({
+            customerId: customerId || null,
+            userId,
+            amountCents: charge.amount,
+            currency: charge.currency,
+            status: charge.status,
+          });
+          break;
+        }
         default:
-          console.log(`Unhandled event type ${event.type}`);
+          await persistEvent();
       }
 
       res.json({ success: true, received: true });
@@ -7203,8 +7313,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const shareToken = `qb_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
       const shareUrl = `${req.protocol}://${req.get('host')}/shared/quote-book/${shareToken}`;
       
-      // Generate QR code (simplified placeholder - you would use a QR library)
-      const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`;
+      // Generate QR code as a base64 data URL using the qrcode library
+      const qrCodeUrl = await QRCode.toDataURL(shareUrl, {
+        width: 256,
+        margin: 2,
+        color: { dark: '#000000', light: '#FFFFFF' }
+      });
 
       // Store share record
       const shareData = {
@@ -7254,13 +7368,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate export based on format
       if (format === 'pdf') {
-        // Generate PDF content
-        const pdfContent = `PDF generation placeholder for ${book.title}`;
-        
+        const PDFDocument = (await import('pdfkit')).default;
+        const safeTitle = book.title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+
         res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename="${book.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_quotes.pdf"`);
-        
-        res.send(Buffer.from(pdfContent, 'utf-8'));
+        res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_quotes.pdf"`);
+
+        const doc = new PDFDocument({ size: 'A4', margin: 60 });
+        doc.pipe(res);
+
+        // Cover page
+        doc.font('Times-Bold').fontSize(28).text(book.title, { align: 'center' });
+        doc.moveDown(0.5);
+        if (book.description) {
+          doc.font('Times-Italic').fontSize(14).text(book.description, { align: 'center' });
+        }
+        doc.moveDown(2);
+        doc.font('Times-Roman').fontSize(11).fillColor('#666')
+          .text(`A collection of ${quotes.length} quote${quotes.length === 1 ? '' : 's'}`, { align: 'center' })
+          .text(`Exported ${new Date().toLocaleDateString()}`, { align: 'center' });
+
+        // Quotes
+        quotes.forEach((quote: any, idx: number) => {
+          doc.addPage();
+          doc.fillColor('#000');
+          doc.font('Times-Bold').fontSize(12).fillColor('#888').text(`Quote ${idx + 1} of ${quotes.length}`);
+          doc.moveDown(1.5);
+          doc.font('Times-Italic').fontSize(18).fillColor('#222')
+            .text(`"${quote.quoteText || ''}"`, { align: 'left' });
+          doc.moveDown(1);
+          if (quote.author) {
+            doc.font('Times-Roman').fontSize(13).fillColor('#444').text(`— ${quote.author}`);
+          }
+          if (quote.source) {
+            doc.font('Times-Italic').fontSize(11).fillColor('#666').text(quote.source);
+          }
+          if (quote.theme) {
+            doc.moveDown(0.5);
+            doc.font('Times-Roman').fontSize(10).fillColor('#888').text(`Theme: ${quote.theme}`);
+          }
+          if (quote.reflection) {
+            doc.moveDown(1.5);
+            doc.font('Times-Bold').fontSize(11).fillColor('#444').text('Reflection');
+            doc.font('Times-Roman').fontSize(11).fillColor('#333').text(quote.reflection);
+          }
+          if (quote.contributor?.name) {
+            doc.moveDown(2);
+            doc.font('Times-Italic').fontSize(9).fillColor('#999')
+              .text(`Contributed by ${quote.contributor.name}`, { align: 'right' });
+          }
+        });
+
+        doc.end();
+        return;
       } else if (format === 'json') {
         // Export as JSON
         const exportData = {
