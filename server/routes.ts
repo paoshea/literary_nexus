@@ -876,7 +876,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Email/Password Authentication Routes  
   app.post('/api/auth/register', async (req, res) => {
     try {
-      const { email, password, firstName, lastName } = req.body;
+      const { email, password, firstName, lastName, referralCode } = req.body;
       
       if (!email || !password) {
         return res.status(400).json({ message: "Email and password are required" });
@@ -889,7 +889,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const user = await storage.createUser({ email, password, firstName, lastName });
-      res.status(201).json({ message: "User created successfully", userId: user.id });
+
+      // If a referral code was provided, fire the conversion pipeline (awards
+      // points to the founder + sends them a celebration email). Failures here
+      // must not block registration.
+      let referralApplied = false;
+      if (referralCode && typeof referralCode === 'string' && referralCode.trim()) {
+        try {
+          const code = await storage.getReferralCodeByCode(referralCode.trim());
+          if (code) {
+            await storage.updateReferralCodeUsage(code.id);
+            await storage.createReferralConversion({
+              founderId: code.founderId,
+              referredUserId: user.id,
+              conversionType: 'signup',
+              revenueValue: '0.00',
+              conversionDate: new Date(),
+              metadata: { source: 'register_endpoint' }
+            });
+            const basePoints = 100;
+            const founderPoints = basePoints * 2; // 2x multiplier for founders
+            await storage.addFounderPoints({
+              founderId: code.founderId,
+              actionType: 'referral_signup',
+              pointsEarned: founderPoints,
+              description: `Signup conversion: ${user.id}`,
+              earnedAt: new Date()
+            });
+            await storage.updateFounderAnalytics(code.founderId, {
+              conversions: 1,
+              points_earned: founderPoints,
+              signup_conversion: 1
+            });
+            const totalPoints = await storage.getFounderPoints(code.founderId);
+            const founder = await storage.getUser(code.founderId);
+            if (founder?.email) {
+              const founderName = (founder.firstName && founder.lastName)
+                ? `${founder.firstName} ${founder.lastName}`
+                : (founder.username || 'Founder');
+              emailService.sendReferralConversionNotice(
+                founder.email,
+                founderName,
+                user.email || 'A new BookBridge member',
+                founderPoints,
+                totalPoints
+              ).catch(err => console.error('Referral conversion email failed:', err));
+            }
+            referralApplied = true;
+          }
+        } catch (refErr) {
+          console.error('Referral conversion at signup failed:', refErr);
+        }
+      }
+
+      res.status(201).json({ message: "User created successfully", userId: user.id, referralApplied });
     } catch (error) {
       console.error("Registration error:", error);
       res.status(500).json({ message: "Registration failed" });

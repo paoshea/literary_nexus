@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -26,7 +26,25 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 
 export default function AuthRegister() {
   const [isLoading, setIsLoading] = useState(false);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
   const { toast } = useToast();
+
+  // Capture referral code from ?ref= query param and persist it across reloads
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const ref = params.get('ref');
+      if (ref) {
+        sessionStorage.setItem('bookbridge_ref', ref);
+        setReferralCode(ref);
+      } else {
+        const stored = sessionStorage.getItem('bookbridge_ref');
+        if (stored) setReferralCode(stored);
+      }
+    } catch {
+      // sessionStorage may be unavailable; ignore
+    }
+  }, []);
 
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -43,13 +61,17 @@ export default function AuthRegister() {
     setIsLoading(true);
     try {
       const { confirmPassword, ...registerData } = data;
-      const response = await apiRequest("POST", "/api/auth/register", registerData);
-      
+      const payload = referralCode ? { ...registerData, referralCode } : registerData;
+      const response = await apiRequest("POST", "/api/auth/register", payload);
+
       if (response.ok) {
         const result = await response.json();
+        try { sessionStorage.removeItem('bookbridge_ref'); } catch {}
         toast({
           title: "Success",
-          description: "Account created successfully! Please sign in.",
+          description: result?.referralApplied
+            ? "Account created and referral applied! Please sign in."
+            : "Account created successfully! Please sign in.",
         });
         // Redirect to login page
         window.location.href = "/auth/login";

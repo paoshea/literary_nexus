@@ -7,6 +7,8 @@ import {
   notifications,
   writingProgressSessions,
   writingSessionTimers,
+  writingSessions,
+  wordCountSnapshots,
   photoStories,
   readingSessions,
   readingBookmarks,
@@ -404,7 +406,7 @@ class ComprehensiveAnalyticsService {
           chaptersWrittenToday: chaptersWrittenTodayResult[0]?.count || 0,
           wordsWrittenToday: await this.calculateWordsWrittenToday(),
           
-          activeWritingSessions: this.getActiveWritingSessions(),
+          activeWritingSessions: await this.getActiveWritingSessions(),
           readingSessionsToday,
           commentsToday,
           bookmarksToday,
@@ -575,19 +577,30 @@ class ComprehensiveAnalyticsService {
    * Calculate words written today (placeholder - implement when word count tracking is available)
    */
   private async calculateWordsWrittenToday(): Promise<number> {
-    // Placeholder calculation - would need actual word count tracking
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    
+
     try {
-      const [chaptersToday] = await db
-        .select({ count: count() })
-        .from(chapters)
-        .where(gte(chapters.createdAt, todayStart));
-      
-      // Estimate 500 words per chapter as placeholder
-      return (chaptersToday?.count || 0) * 500;
+      // Primary source: actual writing sessions completed today.
+      const [sessionTotals] = await db
+        .select({ total: sum(writingSessions.actualWordCount) })
+        .from(writingSessions)
+        .where(gte(writingSessions.createdAt, todayStart));
+
+      const sessionWords = Number(sessionTotals?.total || 0);
+
+      // Augment with snapshot deltas captured on chapter saves (covers writes
+      // that didn't go through the session tracker).
+      const [snapshotTotals] = await db
+        .select({ total: sum(wordCountSnapshots.wordsAddedToday) })
+        .from(wordCountSnapshots)
+        .where(gte(wordCountSnapshots.snapshotDate, todayStart));
+
+      const snapshotWords = Number(snapshotTotals?.total || 0);
+
+      return sessionWords + snapshotWords;
     } catch (error) {
+      console.error('calculateWordsWrittenToday failed:', error);
       return 0;
     }
   }
@@ -617,11 +630,18 @@ class ComprehensiveAnalyticsService {
   }
 
   /**
-   * Get active writing sessions (placeholder)
+   * Get active writing sessions count from the database.
    */
-  private getActiveWritingSessions(): number {
-    // Placeholder - implement when writing session tracking is available
-    return Math.floor(Math.random() * 10);
+  private async getActiveWritingSessions(): Promise<number> {
+    try {
+      const [row] = await db
+        .select({ count: count() })
+        .from(writingSessions)
+        .where(eq(writingSessions.status, 'active'));
+      return Number(row?.count || 0);
+    } catch (error) {
+      return 0;
+    }
   }
 
   /**

@@ -1991,19 +1991,34 @@ export const writingSessions = pgTable("writing_sessions", {
   userId: varchar("user_id").notNull().references(() => users.id),
   projectName: varchar("project_name").notNull(),
   sessionType: varchar("session_type").notNull(), // 'draft', 'edit', 'research', 'outline', 'review'
-  startTime: timestamp("start_time").notNull(),
-  endTime: timestamp("end_time"),
-  duration: integer("duration").default(0), // in seconds
-  targetWords: integer("target_words").default(0),
-  actualWords: integer("actual_words").default(0),
-  notes: text("notes"),
+  targetWordCount: integer("target_word_count").default(0),
+  actualWordCount: integer("actual_word_count").default(0),
+  durationMinutes: integer("duration_minutes").default(0),
   status: varchar("status").default("active"), // 'active', 'completed', 'cancelled'
+  notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
   index("idx_writing_sessions_user").on(table.userId),
   index("idx_writing_sessions_status").on(table.status),
-  index("idx_writing_sessions_date").on(table.startTime),
+  index("idx_writing_sessions_date").on(table.createdAt),
+]);
+
+// Daily snapshots of total word count per user/book — powers trend charts &
+// the analytics service's "words written today" metric. Captured automatically
+// on chapter save when the day's snapshot doesn't yet exist.
+export const wordCountSnapshots = pgTable("word_count_snapshots", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").references(() => books.id),
+  snapshotDate: timestamp("snapshot_date").notNull().defaultNow(),
+  totalWords: integer("total_words").notNull().default(0),
+  wordsAddedToday: integer("words_added_today").notNull().default(0),
+  chapterCount: integer("chapter_count").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_word_count_snapshots_user_date").on(table.userId, table.snapshotDate),
+  index("idx_word_count_snapshots_book").on(table.bookId),
 ]);
 
 

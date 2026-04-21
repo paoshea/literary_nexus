@@ -32,6 +32,7 @@ import {
   aiMessages,
   platformSettings,
   writingSessionTimers,
+  wordCountSnapshots,
   writingRewards,
   userWritingStats,
   writingSessionParticipants,
@@ -2379,8 +2380,18 @@ export class DatabaseStorage implements IStorage {
 
   async updateChapter(id: number, updates: Partial<InsertChapter>): Promise<Chapter> {
     const updateData = { ...updates };
+    let wordsDelta = 0;
+    let previousWordCount = 0;
+
     if (updates.content) {
-      updateData.wordCount = updates.content.split(/\s+/).filter(word => word.length > 0).length;
+      const [existing] = await db
+        .select({ wordCount: chapters.wordCount })
+        .from(chapters)
+        .where(eq(chapters.id, id));
+      previousWordCount = existing?.wordCount || 0;
+      const newWordCount = updates.content.split(/\s+/).filter(word => word.length > 0).length;
+      updateData.wordCount = newWordCount;
+      wordsDelta = newWordCount - previousWordCount;
     }
 
     const [updatedChapter] = await db
@@ -2388,7 +2399,72 @@ export class DatabaseStorage implements IStorage {
       .set(updateData)
       .where(eq(chapters.id, id))
       .returning();
+
+    if (updates.content && wordsDelta !== 0 && updatedChapter) {
+      try {
+        await this.captureWordCountSnapshot(updatedChapter.bookId, wordsDelta);
+      } catch (snapshotError) {
+        console.error('Failed to capture word count snapshot:', snapshotError);
+      }
+    }
+
     return updatedChapter;
+  }
+
+  /**
+   * Upsert a daily word-count snapshot for the book's author. Aggregates
+   * `wordsAddedToday` for the current day so we can compute words-written-today
+   * across the platform.
+   */
+  private async captureWordCountSnapshot(bookId: number, wordsDelta: number): Promise<void> {
+    const [book] = await db
+      .select({ id: books.id, authorId: books.authorId })
+      .from(books)
+      .where(eq(books.id, bookId));
+    if (!book?.authorId) return;
+
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const [chapterStats] = await db
+      .select({
+        total: sql<number>`COALESCE(SUM(${chapters.wordCount}), 0)`,
+        count: sql<number>`COUNT(*)`,
+      })
+      .from(chapters)
+      .where(eq(chapters.bookId, bookId));
+
+    const totalWords = Number(chapterStats?.total || 0);
+    const chapterCount = Number(chapterStats?.count || 0);
+
+    const [existing] = await db
+      .select()
+      .from(wordCountSnapshots)
+      .where(and(
+        eq(wordCountSnapshots.userId, book.authorId),
+        eq(wordCountSnapshots.bookId, bookId),
+        gte(wordCountSnapshots.snapshotDate, todayStart),
+      ))
+      .limit(1);
+
+    if (existing) {
+      await db
+        .update(wordCountSnapshots)
+        .set({
+          totalWords,
+          chapterCount,
+          wordsAddedToday: (existing.wordsAddedToday || 0) + Math.max(0, wordsDelta),
+        })
+        .where(eq(wordCountSnapshots.id, existing.id));
+    } else {
+      await db.insert(wordCountSnapshots).values({
+        userId: book.authorId,
+        bookId,
+        totalWords,
+        chapterCount,
+        wordsAddedToday: Math.max(0, wordsDelta),
+      });
+    }
   }
 
   async deleteChapter(id: number): Promise<void> {
