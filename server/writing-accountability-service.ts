@@ -108,7 +108,7 @@ export class WritingAccountabilityService {
       .from(writingSessions)
       .where(and(
         eq(writingSessions.userId, userId),
-        gte(writingSessions.startTime, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
+        gte(writingSessions.createdAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
       ))
       .limit(50);
 
@@ -346,7 +346,7 @@ Provide JSON response with:
       .from(writingSessions)
       .where(and(
         eq(writingSessions.userId, userId),
-        gte(writingSessions.startTime, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))
+        gte(writingSessions.createdAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))
       ));
 
     try {

@@ -444,7 +444,7 @@ router.post('/items/:id/purchase', isAuthenticated, async (req: Request, res: Re
     const accessModel = purchaseType || item.accessModel;
     
     if (accessModel === 'free_preview') {
-      const purchase = await marketplaceService.recordPurchase(userId, itemId, 'free_preview', 0, 0);
+      const purchase = await marketplaceService.recordPurchase(userId, itemId, 'one_time' as const, 0, 0);
       return res.status(201).json({ purchase, success: true });
     }
     
@@ -538,7 +538,7 @@ router.post('/items/:id/confirm-purchase', isAuthenticated, async (req: Request,
     const purchase = await marketplaceService.recordPurchase(
       userId,
       itemId,
-      item.accessModel,
+      item.accessModel as 'one_time' | 'subscription' | 'credit',
       pricePaid,
       0,
       paymentIntentId

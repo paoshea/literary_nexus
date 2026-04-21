@@ -186,7 +186,7 @@ app.use((req, res, next) => {
       // Apply DB performance indexes AFTER port is bound so they never delay startup
       import('./performance-indexes').then(({ applyPerformanceIndexes }) => {
         applyPerformanceIndexes()
-          .then(r => console.log(`✅ DB indexes: ${r.applied} applied, ${r.skipped ?? 0} already existed`))
+          .then(r => console.log(`✅ DB indexes: ${r.applied} applied, ${r.failed} failed`))
           .catch(e => console.warn('DB index optimisation warning:', e));
       }).catch(() => {});
     });

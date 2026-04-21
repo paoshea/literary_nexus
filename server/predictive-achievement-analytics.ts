@@ -159,7 +159,7 @@ export class PredictiveAchievementAnalytics {
       .from(writingSessionsTable)
       .where(and(
         eq(writingSessionsTable.userId, userId),
-        gte(writingSessionsTable.startTime, new Date(Date.now() - 60 * 24 * 60 * 60 * 1000))
+        gte(writingSessionsTable.createdAt, new Date(Date.now() - 60 * 24 * 60 * 60 * 1000))
       ));
 
     // Get mood data

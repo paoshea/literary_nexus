@@ -4,18 +4,18 @@ import { familyPlanService } from '../services/family-plan-service';
 import { educationalTutorService } from '../services/educational-tutor-service';
 import type { Request, Response } from 'express';
 
-interface AuthenticatedRequest extends Request {
+type AuthenticatedRequest = Request & {
   user?: {
     id: string;
     email?: string;
     subscriptionTier?: string;
     [key: string]: any;
   };
-}
+};
 
 export const familyRoutes = Router();
 
-familyRoutes.post('/create', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.post('/create', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -31,7 +31,7 @@ familyRoutes.post('/create', isAuthenticated, async (req: AuthenticatedRequest, 
   }
 });
 
-familyRoutes.get('/my-family', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.get('/my-family', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -47,7 +47,7 @@ familyRoutes.get('/my-family', isAuthenticated, async (req: AuthenticatedRequest
   }
 });
 
-familyRoutes.get('/:familyId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.get('/:familyId', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -67,7 +67,7 @@ familyRoutes.get('/:familyId', isAuthenticated, async (req: AuthenticatedRequest
   }
 });
 
-familyRoutes.get('/:familyId/members', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.get('/:familyId/members', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -87,7 +87,7 @@ familyRoutes.get('/:familyId/members', isAuthenticated, async (req: Authenticate
   }
 });
 
-familyRoutes.get('/:familyId/dashboard', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.get('/:familyId/dashboard', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -107,7 +107,7 @@ familyRoutes.get('/:familyId/dashboard', isAuthenticated, async (req: Authentica
   }
 });
 
-familyRoutes.post('/:familyId/invite', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.post('/:familyId/invite', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -134,7 +134,7 @@ familyRoutes.post('/:familyId/invite', isAuthenticated, async (req: Authenticate
   }
 });
 
-familyRoutes.post('/accept-invitation', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.post('/accept-invitation', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -150,7 +150,7 @@ familyRoutes.post('/accept-invitation', isAuthenticated, async (req: Authenticat
   }
 });
 
-familyRoutes.delete('/:familyId/members/:memberId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.delete('/:familyId/members/:memberId', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -175,7 +175,7 @@ familyRoutes.delete('/:familyId/members/:memberId', isAuthenticated, async (req:
   }
 });
 
-familyRoutes.get('/:familyId/parental-controls/:childUserId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.get('/:familyId/parental-controls/:childUserId', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -200,7 +200,7 @@ familyRoutes.get('/:familyId/parental-controls/:childUserId', isAuthenticated, a
   }
 });
 
-familyRoutes.put('/:familyId/parental-controls/:childUserId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.put('/:familyId/parental-controls/:childUserId', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -226,7 +226,7 @@ familyRoutes.put('/:familyId/parental-controls/:childUserId', isAuthenticated, a
   }
 });
 
-familyRoutes.post('/:familyId/use-credits', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.post('/:familyId/use-credits', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -251,7 +251,7 @@ familyRoutes.post('/:familyId/use-credits', isAuthenticated, async (req: Authent
   }
 });
 
-familyRoutes.get('/:familyId/credit-usage', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.get('/:familyId/credit-usage', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -271,7 +271,7 @@ familyRoutes.get('/:familyId/credit-usage', isAuthenticated, async (req: Authent
   }
 });
 
-familyRoutes.get('/:familyId/reading-activity', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.get('/:familyId/reading-activity', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -293,7 +293,7 @@ familyRoutes.get('/:familyId/reading-activity', isAuthenticated, async (req: Aut
   }
 });
 
-familyRoutes.post('/cancel', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.post('/cancel', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -311,7 +311,7 @@ familyRoutes.post('/cancel', isAuthenticated, async (req: AuthenticatedRequest, 
   }
 });
 
-familyRoutes.get('/tutor/session-types', isAuthenticated, (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.get('/tutor/session-types', isAuthenticated, (req: any, res: Response) => {
   try {
     const sessionTypes = educationalTutorService.getSessionTypes();
     res.json({ success: true, sessionTypes });
@@ -321,7 +321,7 @@ familyRoutes.get('/tutor/session-types', isAuthenticated, (req: AuthenticatedReq
   }
 });
 
-familyRoutes.post('/tutor/start', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.post('/tutor/start', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -348,7 +348,7 @@ familyRoutes.post('/tutor/start', isAuthenticated, async (req: AuthenticatedRequ
   }
 });
 
-familyRoutes.post('/tutor/message', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.post('/tutor/message', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -366,7 +366,7 @@ familyRoutes.post('/tutor/message', isAuthenticated, async (req: AuthenticatedRe
   }
 });
 
-familyRoutes.post('/tutor/end', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.post('/tutor/end', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -382,7 +382,7 @@ familyRoutes.post('/tutor/end', isAuthenticated, async (req: AuthenticatedReques
   }
 });
 
-familyRoutes.get('/tutor/sessions', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.get('/tutor/sessions', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -401,7 +401,7 @@ familyRoutes.get('/tutor/sessions', isAuthenticated, async (req: AuthenticatedRe
   }
 });
 
-familyRoutes.get('/tutor/parent-review', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.get('/tutor/parent-review', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
@@ -423,7 +423,7 @@ familyRoutes.get('/tutor/parent-review', isAuthenticated, async (req: Authentica
   }
 });
 
-familyRoutes.post('/tutor/parent-review/:sessionId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+familyRoutes.post('/tutor/parent-review/:sessionId', isAuthenticated, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });

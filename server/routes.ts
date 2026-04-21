@@ -926,7 +926,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (founder?.email) {
               const founderName = (founder.firstName && founder.lastName)
                 ? `${founder.firstName} ${founder.lastName}`
-                : (founder.username || 'Founder');
+                : ((founder as any).username || 'Founder');
               emailService.sendReferralConversionNotice(
                 founder.email,
                 founderName,
@@ -1358,7 +1358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const themes = await db.select().from(userCustomThemes).where(eq(userCustomThemes.userId, userId));
       
       // Transform to match frontend format
-      const formattedThemes = themes.map(t => ({
+      const formattedThemes = themes.map((t: any) => ({
         id: t.themeId,
         name: t.name,
         description: t.description,
@@ -4653,7 +4653,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Get all organizations as teams for the leaderboard
       const organizations = await db.select().from(organizationMemberships).limit(10);
-      const uniqueOrgIds = [...new Set(organizations.map(o => o.organizationId))];
+      const uniqueOrgIds = [...new Set(organizations.map((o: any) => o.organizationId))];
       
       if (uniqueOrgIds.length === 0) {
         // Return sample team data if no organizations exist
@@ -6417,7 +6417,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const userId = await findUserIdByCustomer(customerId);
           const amountCents = invoice.amount_paid ?? invoice.amount_due ?? 0;
           const currency = invoice.currency || 'usd';
-          const subscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id || null;
+          const invoiceSubscription = (invoice as any).subscription;
+          const subscriptionId = typeof invoiceSubscription === 'string' ? invoiceSubscription : invoiceSubscription?.id || null;
 
           await persistEvent({
             customerId: customerId || null,
@@ -6854,12 +6855,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdAt: books.createdAt,
       }).from(books).orderBy(desc(books.createdAt));
 
-      const pending = allBooks.filter(b => b.status === 'pending' || b.status === 'submitted').length;
-      const inReview = allBooks.filter(b => b.status === 'in_review' || b.status === 'under_review').length;
-      const approved = allBooks.filter(b => b.status === 'approved' || b.status === 'published').length;
-      const rejected = allBooks.filter(b => b.status === 'rejected').length;
+      const pending = allBooks.filter((b: any) => b.status === 'pending' || b.status === 'submitted').length;
+      const inReview = allBooks.filter((b: any) => b.status === 'in_review' || b.status === 'under_review').length;
+      const approved = allBooks.filter((b: any) => b.status === 'approved' || b.status === 'published').length;
+      const rejected = allBooks.filter((b: any) => b.status === 'rejected').length;
 
-      const recentSubmissions = allBooks.slice(0, 10).map(b => ({
+      const recentSubmissions = allBooks.slice(0, 10).map((b: any) => ({
         id: b.id,
         title: b.title || 'Untitled',
         author: b.author || 'Unknown Author',
@@ -7007,7 +7008,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .orderBy(desc(books.isFeatured), desc(books.averageRating))
         .limit(10);
 
-      const featuredBooks = allBooks.map(b => ({
+      const featuredBooks = allBooks.map((b: any) => ({
         id: b.id,
         title: b.title || 'Untitled',
         author: b.author || 'Unknown',
@@ -7016,13 +7017,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         reviews: b.reviewCount || 0,
       }));
 
-      const genreGroups = allBooks.reduce<Record<string, number>>((acc, b) => {
+      const genreGroups = (allBooks as any[]).reduce((acc: Record<string, number>, b: any) => {
         if (b.genre) acc[b.genre] = (acc[b.genre] || 0) + 1;
         return acc;
-      }, {});
+      }, {} as Record<string, number>);
       const trendingGenres = Object.entries(genreGroups).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([g]) => g);
 
-      const newReleases = allBooks.filter(b => b.publishedAt && new Date(b.publishedAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)).length;
+      const newReleases = (allBooks as any[]).filter((b: any) => b.publishedAt && new Date(b.publishedAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)).length;
 
       res.json({
         success: true,
@@ -19147,7 +19148,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const referralLink = `${req.protocol}://${req.hostname}/signup?ref=${referralCode.code}`;
       const inviterName = (user.firstName && user.lastName)
         ? `${user.firstName} ${user.lastName}`
-        : (user.username || user.email || 'A BookBridge member');
+        : ((user as any).username || user.email || 'A BookBridge member');
 
       let emailSent = false;
       try {
@@ -19229,9 +19230,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (founder?.email) {
         const founderName = (founder.firstName && founder.lastName)
           ? `${founder.firstName} ${founder.lastName}`
-          : (founder.username || 'Founder');
+          : ((founder as any).username || 'Founder');
         const newUser = newUserId ? await storage.getUser(newUserId).catch(() => null) : null;
-        const newUserDescriptor = newUser?.email || newUser?.username || 'A new BookBridge member';
+        const newUserDescriptor = newUser?.email || (newUser as any)?.username || 'A new BookBridge member';
         try {
           founderEmailSent = await emailService.sendReferralConversionNotice(
             founder.email,
@@ -20917,7 +20918,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             try {
               const u = await storage.getUser(userId);
               if (u?.email && (u as any).emailNotifications !== false) {
-                const displayName = (u.firstName && u.lastName) ? `${u.firstName} ${u.lastName}` : (u.username || 'Reader');
+                const displayName = (u.firstName && u.lastName) ? `${u.firstName} ${u.lastName}` : ((u as any).username || 'Reader');
                 emailService.sendAchievementUnlocked(u.email, displayName, ach.name, ach.description)
                   .catch(err => console.error('Achievement email failed:', err));
               }

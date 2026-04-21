@@ -51,9 +51,9 @@ interface PreviewData {
     type?: string;
     title?: string;
     dataSource?: string;
-    chartData?: ReturnType<typeof ExportService.prototype.generateRealChartData>;
-    metricData?: ReturnType<typeof ExportService.prototype.generateRealMetricData>;
-    tableData?: ReturnType<typeof ExportService.prototype.generateRealTableData>;
+    chartData?: any;
+    metricData?: any;
+    tableData?: any;
     textContent?: string;
     content?: string;
   }>;

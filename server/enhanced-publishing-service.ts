@@ -558,16 +558,16 @@ export class EnhancedPublishingService {
       const publishedCount = genreBooks.length;
       const threeMonthsAgo = new Date();
       threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
-      const recentBooks = genreBooks.filter((b) => {
+      const recentBooks = genreBooks.filter((b: any) => {
         const createdAt = b.createdAt ? new Date(b.createdAt) : null;
         return createdAt && createdAt > threeMonthsAgo;
       });
       
       // Calculate real metrics from book data
       const prices = genreBooks
-        .filter((b) => b.price && Number(b.price) > 0)
-        .map((b) => Number(b.price));
-      const avgPrice = prices.length > 0 ? prices.reduce((a, b) => a + b, 0) / prices.length : 4.99;
+        .filter((b: any) => b.price && Number(b.price) > 0)
+        .map((b: any) => Number(b.price));
+      const avgPrice = prices.length > 0 ? prices.reduce((a: number, b: number) => a + b, 0) / prices.length : 4.99;
       const minPrice = prices.length > 0 ? Math.min(...prices) : 0.99;
       const maxPrice = prices.length > 0 ? Math.max(...prices) : 14.99;
       

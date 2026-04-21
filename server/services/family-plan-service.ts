@@ -187,8 +187,9 @@ export class FamilyPlanService {
     }
 
     const currentMembers = await this.getFamilyMembers(invitation.familyId);
-    if (currentMembers.length >= family.maxMembers) {
-      throw new Error(`Family has reached maximum capacity of ${family.maxMembers} members`);
+    const maxMembers = family.maxMembers ?? 6;
+    if (currentMembers.length >= maxMembers) {
+      throw new Error(`Family has reached maximum capacity of ${maxMembers} members`);
     }
 
     const [member] = await db.insert(familyMembers).values({

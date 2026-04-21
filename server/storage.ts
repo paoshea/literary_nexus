@@ -2418,10 +2418,10 @@ export class DatabaseStorage implements IStorage {
    */
   private async captureWordCountSnapshot(bookId: number, wordsDelta: number): Promise<void> {
     const [book] = await db
-      .select({ id: books.id, authorId: books.authorId })
+      .select({ id: books.id, authorUserId: books.authorUserId })
       .from(books)
       .where(eq(books.id, bookId));
-    if (!book?.authorId) return;
+    if (!book?.authorUserId) return;
 
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
@@ -2441,7 +2441,7 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(wordCountSnapshots)
       .where(and(
-        eq(wordCountSnapshots.userId, book.authorId),
+        eq(wordCountSnapshots.userId, book.authorUserId),
         eq(wordCountSnapshots.bookId, bookId),
         gte(wordCountSnapshots.snapshotDate, todayStart),
       ))
@@ -2458,7 +2458,7 @@ export class DatabaseStorage implements IStorage {
         .where(eq(wordCountSnapshots.id, existing.id));
     } else {
       await db.insert(wordCountSnapshots).values({
-        userId: book.authorId,
+        userId: book.authorUserId,
         bookId,
         totalWords,
         chapterCount,
@@ -11198,10 +11198,10 @@ export class DatabaseStorage implements IStorage {
     .groupBy(bookClubEvents.id, users.id)
     .orderBy(asc(bookClubEvents.scheduledAt));
 
-    if (!currentUserId) return rows.map(r => ({ ...r, userRsvpStatus: null }));
+    if (!currentUserId) return rows.map((r: any) => ({ ...r, userRsvpStatus: null }));
 
     // Fetch current user's RSVP status for each event
-    const eventIds = rows.map(r => r.id);
+    const eventIds = rows.map((r: any) => r.id);
     if (eventIds.length === 0) return [];
     const { bookClubEventAttendees: bcea } = await import("../shared/schema");
     const rsvps = await db.select({
@@ -11210,9 +11210,9 @@ export class DatabaseStorage implements IStorage {
     })
     .from(bcea)
     .where(and(eq(bcea.userId, currentUserId!), inArray(bcea.eventId, eventIds)));
-    const rsvpMap = new Map(rsvps.map(r => [r.eventId, r.rsvpStatus]));
+    const rsvpMap = new Map(rsvps.map((r: any) => [r.eventId, r.rsvpStatus]));
 
-    return rows.map(r => ({
+    return rows.map((r: any) => ({
       ...r,
       attendeeCount: Number(r.attendeeCount) || 0,
       userRsvpStatus: rsvpMap.get(r.id) || null,
