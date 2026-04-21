@@ -215,6 +215,115 @@ class EmailService {
     return this.transporter !== null;
   }
 
+  async sendReferralInvitation(
+    toEmail: string,
+    inviterName: string,
+    referralLink: string,
+    personalMessage?: string
+  ): Promise<boolean> {
+    const safeMessage = personalMessage ? personalMessage.replace(/[<>]/g, '') : '';
+    const html = `
+      <!DOCTYPE html><html><body style="font-family:Arial,sans-serif;line-height:1.6;color:#333;">
+        <div style="max-width:600px;margin:0 auto;padding:20px;">
+          <div style="background:#1a2332;color:#fff;padding:24px;border-radius:8px;text-align:center;">
+            <h1 style="margin:0;font-family:Georgia,serif;">You're invited to BookBridge</h1>
+          </div>
+          <div style="padding:24px 0;">
+            <p>Hi there,</p>
+            <p><strong>${inviterName}</strong> thought you'd love BookBridge — an AI-enhanced literary platform for readers, authors, and publishers.</p>
+            ${safeMessage ? `<blockquote style="border-left:4px solid #D4A574;padding:12px 16px;background:#FBF7F0;color:#444;font-style:italic;">${safeMessage}</blockquote>` : ''}
+            <p>As a member you'll get:</p>
+            <ul>
+              <li>AI writing assistance & a personal CV studio</li>
+              <li>Reading challenges, book clubs and live author Q&amp;As</li>
+              <li>A daily AI credit allowance — completely free</li>
+            </ul>
+            <p style="text-align:center;margin:32px 0;">
+              <a href="${referralLink}" style="display:inline-block;background:#D4A574;color:#1a2332;padding:14px 32px;text-decoration:none;border-radius:6px;font-weight:bold;">Join BookBridge</a>
+            </p>
+            <p style="font-size:13px;color:#666;">Or paste this link into your browser:<br>${referralLink}</p>
+          </div>
+        </div>
+      </body></html>`;
+    return this.sendEmail({ to: toEmail, subject: `${inviterName} invited you to BookBridge`, html });
+  }
+
+  async sendReferralConversionNotice(
+    founderEmail: string,
+    founderName: string,
+    newUserDescriptor: string,
+    pointsEarned: number,
+    totalPoints: number
+  ): Promise<boolean> {
+    const html = `
+      <!DOCTYPE html><html><body style="font-family:Arial,sans-serif;line-height:1.6;color:#333;">
+        <div style="max-width:600px;margin:0 auto;padding:20px;">
+          <div style="background:#10b981;color:#fff;padding:24px;border-radius:8px;text-align:center;">
+            <h1 style="margin:0;">🎉 Your referral converted!</h1>
+          </div>
+          <div style="padding:24px 0;">
+            <p>Hi ${founderName},</p>
+            <p>Great news — <strong>${newUserDescriptor}</strong> just signed up using your referral link!</p>
+            <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:8px;padding:20px;text-align:center;margin:24px 0;">
+              <div style="font-size:14px;color:#065F46;">You earned</div>
+              <div style="font-size:36px;font-weight:bold;color:#10b981;margin:8px 0;">+${pointsEarned} points</div>
+              <div style="font-size:13px;color:#065F46;">Lifetime total: <strong>${totalPoints.toLocaleString()}</strong></div>
+            </div>
+            <p>Keep sharing — every signup unlocks rewards on the founders leaderboard.</p>
+          </div>
+        </div>
+      </body></html>`;
+    return this.sendEmail({ to: founderEmail, subject: `Your BookBridge referral just converted (+${pointsEarned} pts)`, html });
+  }
+
+  async sendAchievementUnlocked(
+    toEmail: string,
+    userName: string,
+    achievementName: string,
+    achievementDescription: string
+  ): Promise<boolean> {
+    const html = `
+      <!DOCTYPE html><html><body style="font-family:Arial,sans-serif;line-height:1.6;color:#333;">
+        <div style="max-width:600px;margin:0 auto;padding:20px;">
+          <div style="background:linear-gradient(135deg,#D4A574,#B8860B);color:#fff;padding:32px;border-radius:8px;text-align:center;">
+            <div style="font-size:48px;">🏆</div>
+            <h1 style="margin:8px 0 0;font-family:Georgia,serif;">Achievement Unlocked</h1>
+          </div>
+          <div style="padding:24px 0;text-align:center;">
+            <p style="font-size:14px;color:#888;text-transform:uppercase;letter-spacing:2px;margin:0;">${userName}, you earned</p>
+            <h2 style="font-family:Georgia,serif;color:#1a2332;margin:8px 0;">${achievementName}</h2>
+            <p style="color:#666;font-size:15px;">${achievementDescription}</p>
+            <p style="margin-top:32px;"><a href="${process.env.APP_URL || ''}/achievements" style="background:#1a2332;color:#fff;padding:12px 28px;text-decoration:none;border-radius:6px;">View All Achievements</a></p>
+          </div>
+        </div>
+      </body></html>`;
+    return this.sendEmail({ to: toEmail, subject: `🏆 Achievement unlocked: ${achievementName}`, html });
+  }
+
+  async sendStreakMilestone(
+    toEmail: string,
+    userName: string,
+    streakDays: number,
+    milestoneLabel: string
+  ): Promise<boolean> {
+    const html = `
+      <!DOCTYPE html><html><body style="font-family:Arial,sans-serif;line-height:1.6;color:#333;">
+        <div style="max-width:600px;margin:0 auto;padding:20px;">
+          <div style="background:#EF4444;color:#fff;padding:32px;border-radius:8px;text-align:center;">
+            <div style="font-size:56px;">🔥</div>
+            <h1 style="margin:8px 0 0;">${streakDays}-Day Streak!</h1>
+          </div>
+          <div style="padding:24px 0;text-align:center;">
+            <p>Hi ${userName},</p>
+            <p style="font-size:18px;">You've hit the <strong>${milestoneLabel}</strong> milestone — that's ${streakDays} days in a row.</p>
+            <p style="color:#666;">Keep the streak alive and unlock bigger rewards.</p>
+            <p style="margin-top:24px;"><a href="${process.env.APP_URL || ''}/dashboard" style="background:#EF4444;color:#fff;padding:12px 28px;text-decoration:none;border-radius:6px;">Open BookBridge</a></p>
+          </div>
+        </div>
+      </body></html>`;
+    return this.sendEmail({ to: toEmail, subject: `🔥 ${streakDays}-day streak — ${milestoneLabel}!`, html });
+  }
+
   async sendFamilyQuoteExport(
     recipient: string,
     subject: string,

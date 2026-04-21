@@ -14129,6 +14129,170 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Photo Story PDF export — Magazine and Vintage templates (real PDFKit pipeline)
+  app.post('/api/photo-stories/export-pdf', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: "User not authenticated" });
+
+      const {
+        title,
+        description,
+        template = 'magazine',
+        author,
+        photos = []
+      }: {
+        title: string;
+        description?: string;
+        template?: 'magazine' | 'vintage';
+        author?: string;
+        photos: Array<{ caption?: string; storyText?: string; dataUrl?: string }>;
+      } = req.body || {};
+
+      if (!title || !title.trim()) {
+        return res.status(400).json({ message: "Story title is required" });
+      }
+      if (!Array.isArray(photos) || photos.length === 0) {
+        return res.status(400).json({ message: "At least one photo is required" });
+      }
+      if (!['magazine', 'vintage'].includes(template)) {
+        return res.status(400).json({ message: "Template must be 'magazine' or 'vintage'" });
+      }
+
+      const PDFDocument = (await import('pdfkit')).default;
+      const safeFilename = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'photo-story';
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}-${template}.pdf"`);
+
+      const doc = new PDFDocument({ size: 'A4', margin: 50, info: { Title: title, Author: author || 'BookBridge' } });
+      doc.pipe(res);
+
+      const decodeImage = (dataUrl?: string): Buffer | null => {
+        if (!dataUrl) return null;
+        const m = dataUrl.match(/^data:image\/(png|jpe?g|webp);base64,(.+)$/i);
+        if (!m) return null;
+        try { return Buffer.from(m[2], 'base64'); } catch { return null; }
+      };
+
+      const pageWidth = doc.page.width;
+      const pageHeight = doc.page.height;
+
+      if (template === 'vintage') {
+        // Sepia-toned cover
+        doc.rect(0, 0, pageWidth, pageHeight).fill('#F4E9D8');
+        doc.fillColor('#3D2817')
+          .font('Times-Bold').fontSize(42)
+          .text(title, 60, 200, { align: 'center', width: pageWidth - 120 });
+        doc.moveTo(pageWidth / 2 - 80, 280).lineTo(pageWidth / 2 + 80, 280).strokeColor('#8B6F47').lineWidth(1).stroke();
+        if (author) {
+          doc.font('Times-Italic').fontSize(16).fillColor('#5C4030')
+            .text(`A photo memoir by ${author}`, 60, 300, { align: 'center', width: pageWidth - 120 });
+        }
+        if (description) {
+          doc.font('Times-Italic').fontSize(13).fillColor('#5C4030')
+            .text(description, 80, 360, { align: 'center', width: pageWidth - 160 });
+        }
+        doc.font('Times-Roman').fontSize(11).fillColor('#8B6F47')
+          .text(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long' }), 60, pageHeight - 80, { align: 'center', width: pageWidth - 120 });
+
+        // One photo per page, centered with caption below in serif italic
+        for (const photo of photos) {
+          doc.addPage();
+          doc.rect(0, 0, pageWidth, pageHeight).fill('#FBF5E9');
+          const imgBuf = decodeImage(photo.dataUrl);
+          const imgW = pageWidth - 140;
+          const imgY = 70;
+          const imgH = 380;
+          if (imgBuf) {
+            try {
+              doc.rect(65, imgY - 5, imgW + 10, imgH + 10).fillAndStroke('#FFFFFF', '#8B6F47');
+              doc.image(imgBuf, 70, imgY, { fit: [imgW, imgH], align: 'center', valign: 'center' });
+            } catch {
+              doc.fillColor('#8B6F47').font('Times-Italic').fontSize(12)
+                .text('[Image could not be rendered]', 70, imgY + imgH / 2, { width: imgW, align: 'center' });
+            }
+          } else {
+            doc.rect(70, imgY, imgW, imgH).fillAndStroke('#EBDDC4', '#8B6F47');
+            doc.fillColor('#8B6F47').font('Times-Italic').fontSize(12)
+              .text('[Photo placeholder]', 70, imgY + imgH / 2, { width: imgW, align: 'center' });
+          }
+          let textY = imgY + imgH + 30;
+          if (photo.caption) {
+            doc.fillColor('#3D2817').font('Times-Bold').fontSize(15)
+              .text(photo.caption, 70, textY, { width: pageWidth - 140, align: 'center' });
+            textY = doc.y + 10;
+          }
+          if (photo.storyText) {
+            doc.fillColor('#5C4030').font('Times-Italic').fontSize(11)
+              .text(photo.storyText, 80, textY, { width: pageWidth - 160, align: 'center', lineGap: 3 });
+          }
+        }
+      } else {
+        // Magazine template — modern grid, sans-serif
+        doc.rect(0, 0, pageWidth, 220).fill('#1a2332');
+        doc.fillColor('#D4A574').font('Helvetica-Bold').fontSize(11)
+          .text('BOOKBRIDGE · PHOTO ESSAY', 50, 90, { characterSpacing: 3 });
+        doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(36)
+          .text(title, 50, 115, { width: pageWidth - 100 });
+        if (author) {
+          doc.fillColor('#D4A574').font('Helvetica').fontSize(12)
+            .text(`by ${author}`, 50, 180);
+        }
+        doc.fillColor('#1a2332').font('Helvetica').fontSize(13)
+          .text(description || '', 50, 250, { width: pageWidth - 100, lineGap: 4 });
+
+        // Two photos per page, side-by-side captions
+        let pageIdx = 0;
+        for (let i = 0; i < photos.length; i += 2) {
+          if (pageIdx > 0 || i === 0) {
+            if (i > 0) doc.addPage();
+            else if (doc.y > 350) doc.addPage();
+          }
+          pageIdx++;
+          const startY = i === 0 && pageIdx === 1 ? Math.max(doc.y + 20, 380) : 60;
+          const colW = (pageWidth - 100 - 20) / 2;
+          const imgH = 200;
+
+          for (let col = 0; col < 2; col++) {
+            const photo = photos[i + col];
+            if (!photo) break;
+            const x = 50 + col * (colW + 20);
+            const imgBuf = decodeImage(photo.dataUrl);
+            if (imgBuf) {
+              try {
+                doc.image(imgBuf, x, startY, { fit: [colW, imgH], align: 'center', valign: 'center' });
+              } catch {
+                doc.rect(x, startY, colW, imgH).fillAndStroke('#F3F4F6', '#D1D5DB');
+              }
+            } else {
+              doc.rect(x, startY, colW, imgH).fillAndStroke('#F3F4F6', '#D1D5DB');
+              doc.fillColor('#9CA3AF').font('Helvetica-Oblique').fontSize(10)
+                .text('[Photo placeholder]', x, startY + imgH / 2, { width: colW, align: 'center' });
+            }
+            let ty = startY + imgH + 12;
+            if (photo.caption) {
+              doc.fillColor('#1a2332').font('Helvetica-Bold').fontSize(12)
+                .text(photo.caption, x, ty, { width: colW });
+              ty = doc.y + 4;
+            }
+            if (photo.storyText) {
+              doc.fillColor('#4B5563').font('Helvetica').fontSize(10)
+                .text(photo.storyText, x, ty, { width: colW, lineGap: 2, height: 140, ellipsis: true });
+            }
+          }
+        }
+      }
+
+      doc.end();
+    } catch (error) {
+      console.error('Error exporting photo story PDF:', error);
+      if (!res.headersSent) {
+        res.status(500).json({ message: 'Failed to export photo story' });
+      }
+    }
+  });
+
   // Self-publishing endpoints
   app.post('/api/books/self-publish', isAuthenticated, async (req: any, res) => {
     try {
@@ -18927,13 +19091,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         earnedAt: new Date()
       });
 
-      // Notification service placeholder - method not available
+      const referralLink = `${req.protocol}://${req.hostname}/signup?ref=${referralCode.code}`;
+      const inviterName = (user.firstName && user.lastName)
+        ? `${user.firstName} ${user.lastName}`
+        : (user.username || user.email || 'A BookBridge member');
 
-      res.json({ 
-        success: true, 
+      let emailSent = false;
+      try {
+        emailSent = await emailService.sendReferralInvitation(email, inviterName, referralLink, personalMessage);
+      } catch (mailErr) {
+        console.error('Referral invitation email failed:', mailErr);
+      }
+
+      res.json({
+        success: true,
         invitation,
-        referralLink: `${req.protocol}://${req.hostname}/signup?ref=${referralCode.code}`,
-        pointsEarned: 10
+        referralLink,
+        pointsEarned: 10,
+        emailSent
       });
     } catch (error) {
       console.error('Error sending referral invitation:', error);
@@ -18996,14 +19171,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Notification service placeholder - method not available
       const founder = await storage.getUser(code.founderId);
+      let founderEmailSent = false;
+      if (founder?.email) {
+        const founderName = (founder.firstName && founder.lastName)
+          ? `${founder.firstName} ${founder.lastName}`
+          : (founder.username || 'Founder');
+        const newUser = newUserId ? await storage.getUser(newUserId).catch(() => null) : null;
+        const newUserDescriptor = newUser?.email || newUser?.username || 'A new BookBridge member';
+        try {
+          founderEmailSent = await emailService.sendReferralConversionNotice(
+            founder.email,
+            founderName,
+            newUserDescriptor,
+            founderPoints,
+            totalPoints
+          );
+        } catch (mailErr) {
+          console.error('Referral conversion email failed:', mailErr);
+        }
+      }
 
-      res.json({ 
-        success: true, 
+      res.json({
+        success: true,
         conversion,
         pointsAwarded: founderPoints,
-        totalPoints
+        totalPoints,
+        founderEmailSent
       });
     } catch (error) {
       console.error('Error processing referral conversion:', error);
@@ -20653,8 +20847,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
             tags: data.tags || []
           });
           
-          // Check for achievements and celebrations (placeholder - to be implemented in storage)
+          // Check milestone achievements based on total quote count
+          const allQuotes = await storage.getUserPhotoStories(userId).catch(() => []);
+          const totalCount = allQuotes.length;
+          const milestoneMap: Record<number, { name: string; description: string }> = {
+            1: { name: 'First Words', description: 'You captured your very first quote on BookBridge.' },
+            10: { name: 'Quote Collector', description: 'Ten meaningful passages preserved — and counting.' },
+            50: { name: 'Literary Curator', description: 'Fifty quotes gathered into your personal library.' },
+            100: { name: 'Centurion of Words', description: 'One hundred quotes — a milestone of dedication.' },
+            500: { name: 'Anthology Master', description: 'Five hundred quotes! Your collection is now an anthology.' }
+          };
           const achievements: any[] = [];
+          if (milestoneMap[totalCount]) {
+            const ach = milestoneMap[totalCount];
+            achievements.push({ id: `quotes_${totalCount}`, name: ach.name, description: ach.description });
+            try {
+              const u = await storage.getUser(userId);
+              if (u?.email && (u as any).emailNotifications !== false) {
+                const displayName = (u.firstName && u.lastName) ? `${u.firstName} ${u.lastName}` : (u.username || 'Reader');
+                emailService.sendAchievementUnlocked(u.email, displayName, ach.name, ach.description)
+                  .catch(err => console.error('Achievement email failed:', err));
+              }
+            } catch (mailErr) {
+              console.error('Achievement notification lookup failed:', mailErr);
+            }
+          }
           result = { quote: quoteResult, achievements };
           break;
           

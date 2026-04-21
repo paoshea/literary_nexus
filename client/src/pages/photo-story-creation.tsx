@@ -62,6 +62,7 @@ export default function PhotoStoryCreation() {
   const [qrCodeUrl, setQrCodeUrl] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
   const [currentStoryId, setCurrentStoryId] = useState<number | null>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   
   const queryClient = useQueryClient();
   
@@ -379,6 +380,76 @@ export default function PhotoStoryCreation() {
     };
 
     saveStoryMutation.mutate(storyData);
+  };
+
+  // Convert a File to a base64 data URL
+  const fileToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  // Export the photo story as a PDF using the magazine or vintage template
+  const exportStoryAsPdf = async (template: 'magazine' | 'vintage') => {
+    if (!storyTitle.trim()) {
+      toast({ title: 'Title required', description: 'Please add a story title before exporting.', variant: 'destructive' });
+      return;
+    }
+    if (uploadedPhotos.length === 0) {
+      toast({ title: 'No photos', description: 'Add at least one photo before exporting.', variant: 'destructive' });
+      return;
+    }
+
+    setIsExportingPdf(true);
+    try {
+      const photosPayload = await Promise.all(
+        uploadedPhotos.map(async (p) => ({
+          caption: p.caption || '',
+          storyText: p.storyText || p.detailedDescription || '',
+          dataUrl: await fileToDataUrl(p.file)
+        }))
+      );
+
+      const response = await fetch('/api/photo-stories/export-pdf', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: storyTitle,
+          description: storyDescription,
+          template,
+          photos: photosPayload
+        })
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(errText || 'Export failed');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safe = storyTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'photo-story';
+      a.download = `${safe}-${template}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast({
+        title: template === 'magazine' ? 'Magazine PDF ready' : 'Vintage album ready',
+        description: 'Your photo story has been downloaded.'
+      });
+    } catch (err: any) {
+      console.error('Photo story export error:', err);
+      toast({ title: 'Export failed', description: err?.message || 'Could not generate PDF.', variant: 'destructive' });
+    } finally {
+      setIsExportingPdf(false);
+    }
   };
 
   // Auto-save functionality
@@ -1485,23 +1556,20 @@ export default function PhotoStoryCreation() {
                       Magazine Export Options
                     </h3>
                     <div className="space-y-2">
-                      <Button 
+                      <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => {
-                          toast({
-                            title: "Magazine Export",
-                            description: "Magazine layout export coming soon!"
-                          });
-                        }}
+                        onClick={() => exportStoryAsPdf('magazine')}
+                        disabled={isExportingPdf || !storyTitle.trim() || uploadedPhotos.length === 0}
+                        data-testid="button-export-magazine-pdf"
                       >
                         <Download className="w-4 h-4 mr-2" />
-                        Export as Magazine PDF
+                        {isExportingPdf ? 'Generating...' : 'Export as Magazine PDF'}
                       </Button>
                     </div>
                   </div>
                 )}
-                
+
                 {selectedTemplate === "vintage" && (
                   <div className="border rounded-lg p-4 bg-gray-50 dark:bg-gray-800">
                     <h3 className="font-medium mb-3 flex items-center">
@@ -1509,18 +1577,15 @@ export default function PhotoStoryCreation() {
                       Vintage Album Export Options
                     </h3>
                     <div className="space-y-2">
-                      <Button 
+                      <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => {
-                          toast({
-                            title: "Vintage Album",
-                            description: "Vintage photo album export coming soon!"
-                          });
-                        }}
+                        onClick={() => exportStoryAsPdf('vintage')}
+                        disabled={isExportingPdf || !storyTitle.trim() || uploadedPhotos.length === 0}
+                        data-testid="button-export-vintage-pdf"
                       >
                         <Download className="w-4 h-4 mr-2" />
-                        Export as Vintage Album
+                        {isExportingPdf ? 'Generating...' : 'Export as Vintage Album'}
                       </Button>
                     </div>
                   </div>
