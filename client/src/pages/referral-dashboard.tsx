@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/hooks/useAuth';
@@ -57,6 +58,42 @@ export default function ReferralDashboard() {
   const [dashboardData, setDashboardData] = useState<ReferralDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [generatingCode, setGeneratingCode] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteMessage, setInviteMessage] = useState('');
+  const [sendingInvite, setSendingInvite] = useState(false);
+
+  const sendEmailInvitation = async () => {
+    const trimmed = inviteEmail.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      toast({ title: 'Invalid email', description: 'Please enter a valid email address.', variant: 'destructive' });
+      return;
+    }
+    setSendingInvite(true);
+    try {
+      const res = await apiRequest('POST', '/api/referrals/invite', {
+        email: trimmed,
+        personalMessage: inviteMessage.trim() || undefined
+      });
+      const data = await res.json();
+      toast({
+        title: data?.emailSent ? 'Invitation sent!' : 'Invitation recorded',
+        description: data?.emailSent
+          ? `${trimmed} will receive your invitation in their inbox.`
+          : `Saved the invite for ${trimmed}, but the email could not be delivered.`,
+      });
+      setInviteEmail('');
+      setInviteMessage('');
+      fetchDashboardData();
+    } catch (err: any) {
+      toast({
+        title: 'Invitation failed',
+        description: err?.message || 'Could not send invitation. Only founding members can invite.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSendingInvite(false);
+    }
+  };
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -271,6 +308,41 @@ export default function ReferralDashboard() {
                 disabled={generatingCode}
               >
                 {generatingCode ? "Generating..." : "Generate New"}
+              </Button>
+            </div>
+
+            <div className="border-t pt-4 mt-2 space-y-3">
+              <div>
+                <h4 className="font-medium text-sm flex items-center gap-2">
+                  <Gift className="h-4 w-4" /> Invite a friend by email
+                </h4>
+                <p className="text-xs text-muted-foreground mt-1">
+                  We'll email them your referral link. Earn +10 points per invitation sent.
+                </p>
+              </div>
+              <Input
+                type="email"
+                placeholder="friend@example.com"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                disabled={sendingInvite}
+                data-testid="input-referral-invite-email"
+              />
+              <Textarea
+                placeholder="Add a personal message (optional)"
+                value={inviteMessage}
+                onChange={(e) => setInviteMessage(e.target.value)}
+                disabled={sendingInvite}
+                rows={2}
+                data-testid="input-referral-invite-message"
+              />
+              <Button
+                onClick={sendEmailInvitation}
+                disabled={sendingInvite || !inviteEmail.trim()}
+                className="w-full"
+                data-testid="button-send-referral-invite"
+              >
+                {sendingInvite ? 'Sending…' : 'Send Email Invitation'}
               </Button>
             </div>
           </CardContent>
