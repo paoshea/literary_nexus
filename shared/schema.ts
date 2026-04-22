@@ -2192,6 +2192,30 @@ export const bookDistributions = pgTable("book_distributions", {
 export type BookDistribution = typeof bookDistributions.$inferSelect;
 export type InsertBookDistribution = typeof bookDistributions.$inferInsert;
 
+// Per-book submissions to external distribution partners (Amazon KDP,
+// Draft2Digital, etc.). Each row records one upload attempt and the
+// partner's response so the UI can show listing status / errors.
+export const bookDistributionSubmissions = pgTable("book_distribution_submissions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  partner: varchar("partner").notNull(), // 'amazon_kdp' | 'draft2digital'
+  status: varchar("status").notNull(), // 'pending' | 'submitted' | 'failed'
+  externalId: varchar("external_id"), // partner-side listing/job id when known
+  listingUrl: varchar("listing_url"), // direct link to partner listing when known
+  message: text("message"), // success message or error string surfaced to UI
+  response: jsonb("response").default({}), // raw partner response body for debugging
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_bds_user").on(table.userId),
+  index("idx_bds_book").on(table.bookId),
+  index("idx_bds_partner").on(table.partner),
+]);
+
+export type BookDistributionSubmission = typeof bookDistributionSubmissions.$inferSelect;
+export type InsertBookDistributionSubmission = typeof bookDistributionSubmissions.$inferInsert;
+
 // Subscription Analytics table for business intelligence
 export const subscriptionAnalytics = pgTable("subscription_analytics", {
   id: serial("id").primaryKey(),

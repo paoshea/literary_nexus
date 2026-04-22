@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SelfPublishingWorkflow } from "@/components/self-publishing-workflow";
+import { DistributionChannelsPanel } from "@/components/distribution-channels-panel";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
@@ -682,13 +683,13 @@ export default function SelfPublishingMarketplace() {
 
       {/* Enhanced Main Content Tabs with Glassmorphic Styling */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4 sm:space-y-6">
-          <TabsList className={`glass-card grid w-full ${user?.email === 'philip.a.oshea@gmail.com' ? 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-6' : 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-5'} gap-0.5 sm:gap-1 p-1`}>
+          <TabsList className={`glass-card grid w-full ${user?.email === 'philip.a.oshea@gmail.com' ? 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-7' : 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-6'} gap-0.5 sm:gap-1 p-1`}>
             <TabsTrigger value="browse" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Browse</TabsTrigger>
             <TabsTrigger value="my-books" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">My Books</TabsTrigger>
             <TabsTrigger value="library" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Library</TabsTrigger>
             <TabsTrigger value="wishlist" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Wishlist</TabsTrigger>
             <TabsTrigger value="analytics" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Analytics</TabsTrigger>
-            <TabsTrigger value="distribution" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Distribution</TabsTrigger>
+            <TabsTrigger value="distribution" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target" data-testid="tab-distribute">Distribution</TabsTrigger>
             {user?.email === 'philip.a.oshea@gmail.com' && (
               <TabsTrigger value="tests" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Tests</TabsTrigger>
             )}
@@ -965,6 +966,10 @@ export default function SelfPublishingMarketplace() {
               </CardContent>
             </Card>
           )}
+        </TabsContent>
+
+        <TabsContent value="distribute" className="space-y-6">
+          <DistributionChannelsPanel />
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">

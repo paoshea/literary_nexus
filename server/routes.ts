@@ -14679,6 +14679,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Publish a book to a connected distribution partner. Builds a fresh EPUB,
+  // pushes it to the partner's API using the user's stored credentials, and
+  // records the result in `book_distribution_submissions`.
+  app.post('/api/self-publishing/distribution-channels/:partner/publish', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: 'Not authenticated' });
+      const partner = String(req.params.partner || '').toLowerCase();
+      const { isSupportedPartner, publishBookToPartner } = await import('./distributionPartners');
+      if (!isSupportedPartner(partner)) {
+        return res.status(400).json({ message: 'Unsupported partner' });
+      }
+      const bookId = Number(req.body?.bookId);
+      if (!bookId || Number.isNaN(bookId)) {
+        return res.status(400).json({ message: 'bookId is required' });
+      }
+      const submission = await publishBookToPartner({ userId, bookId, partner });
+      res.json({ success: true, submission });
+    } catch (error: any) {
+      const status = typeof error?.partnerStatus === 'number' && error.partnerStatus < 500
+        ? error.partnerStatus
+        : 502;
+      console.error('Distribution publish error:', error?.message || error);
+      res.status(status).json({
+        success: false,
+        message: error?.message || 'Failed to publish to partner',
+        submission: error?.submission,
+        authFailure: !!error?.authFailure,
+      });
+    }
+  });
+
+  // Lightweight list of the current user's authored books, used by the
+  // Distribute panel to populate the publish-to-partner book selector.
+  // Does not require the author role flag — anyone with at least one book
+  // they own can push it to a partner.
+  app.get('/api/self-publishing/distribution-channels/books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: 'Not authenticated' });
+      const { books } = await import('../shared/schema');
+      const { db } = await import('./db');
+      const { eq, desc } = await import('drizzle-orm');
+      const rows = await db
+        .select({ id: books.id, title: books.title, status: books.status })
+        .from(books)
+        .where(eq(books.authorUserId, userId))
+        .orderBy(desc(books.id))
+        .limit(200);
+      res.json({ books: rows });
+    } catch (error) {
+      console.error('Failed to list author books for distribution:', error);
+      res.status(500).json({ message: 'Failed to list books' });
+    }
+  });
+
+  // List the current user's distribution submissions (optionally filtered by
+  // partner or book) so the UI can render listing/status history.
+  app.get('/api/self-publishing/distribution-channels/submissions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: 'Not authenticated' });
+      const { isSupportedPartner, listSubmissionsForUser } = await import('./distributionPartners');
+      const partnerParam = req.query.partner ? String(req.query.partner).toLowerCase() : undefined;
+      const partner = partnerParam && isSupportedPartner(partnerParam) ? partnerParam : undefined;
+      const bookId = req.query.bookId ? Number(req.query.bookId) : undefined;
+      const submissions = await listSubmissionsForUser(userId, { partner, bookId });
+      res.json({ submissions });
+    } catch (error) {
+      console.error('Failed to list distribution submissions:', error);
+      res.status(500).json({ message: 'Failed to list submissions' });
+    }
+  });
+
   app.get('/api/self-publishing/dashboard', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;
