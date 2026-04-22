@@ -13361,7 +13361,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (org.ownerId !== user.id) {
         return res.status(403).json({ success: false, error: 'Forbidden' });
       }
-      const result = await enhancedPublishingService.getPublisherDashboard(organizationId);
+      const parseRange = (raw: unknown, allowed: number[], fallback: number) => {
+        const n = parseInt(String(raw ?? ''), 10);
+        return allowed.includes(n) ? n : fallback;
+      };
+      const monthsBack = parseRange(req.query.monthsBack, [3, 6, 12], 6);
+      const weeksBack = parseRange(req.query.weeksBack, [4, 8, 13], 8);
+      const result = await enhancedPublishingService.getPublisherDashboard(organizationId, {
+        monthsBack,
+        weeksBack,
+      });
       res.json(result);
     } catch (error) {
       res.status(500).json({ success: false, error: 'Failed to load publisher dashboard' });

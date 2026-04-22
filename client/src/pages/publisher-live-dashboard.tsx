@@ -184,8 +184,22 @@ function KpiCard({
   );
 }
 
+const REVENUE_RANGES = [
+  { value: 3, label: "Last 3 months" },
+  { value: 6, label: "Last 6 months" },
+  { value: 12, label: "Last 12 months" },
+] as const;
+
+const SUBMISSION_RANGES = [
+  { value: 4, label: "Last 4 weeks" },
+  { value: 8, label: "Last 8 weeks" },
+  { value: 13, label: "Last 13 weeks" },
+] as const;
+
 export default function PublisherLiveDashboard() {
   const [selectedOrgId, setSelectedOrgId] = useState<number | null>(null);
+  const [monthsBack, setMonthsBack] = useState<number>(6);
+  const [weeksBack, setWeeksBack] = useState<number>(8);
 
   const orgsQuery = useQuery<OrganizationsResponse>({
     queryKey: ["/api/publishing/publisher/organizations"],
@@ -204,11 +218,17 @@ export default function PublisherLiveDashboard() {
       "/api/publishing/publisher/organizations",
       selectedOrgId,
       "dashboard",
+      monthsBack,
+      weeksBack,
     ],
     enabled: selectedOrgId != null,
     queryFn: async () => {
+      const params = new URLSearchParams({
+        monthsBack: String(monthsBack),
+        weeksBack: String(weeksBack),
+      });
       const res = await fetch(
-        `/api/publishing/publisher/organizations/${selectedOrgId}/dashboard`,
+        `/api/publishing/publisher/organizations/${selectedOrgId}/dashboard?${params.toString()}`,
         { credentials: "include" },
       );
       if (!res.ok) {
@@ -382,10 +402,31 @@ export default function PublisherLiveDashboard() {
               <div className="grid gap-4 lg:grid-cols-2" data-testid="trend-charts">
                 <Card data-testid="card-revenue-trend">
                   <CardHeader>
-                    <CardTitle>Revenue trend</CardTitle>
-                    <CardDescription>
-                      Monthly succeeded payments to the organization owner over the last 6 months.
-                    </CardDescription>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <CardTitle>Revenue trend</CardTitle>
+                        <CardDescription>
+                          Monthly succeeded payments to the organization owner over the last {monthsBack} months.
+                        </CardDescription>
+                      </div>
+                      <div className="w-36 shrink-0">
+                        <Select
+                          value={String(monthsBack)}
+                          onValueChange={(v) => setMonthsBack(Number(v))}
+                        >
+                          <SelectTrigger data-testid="select-revenue-range">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {REVENUE_RANGES.map((r) => (
+                              <SelectItem key={r.value} value={String(r.value)}>
+                                {r.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     {(dashboard.revenueByMonth ?? []).length === 0 ? (
@@ -394,7 +435,7 @@ export default function PublisherLiveDashboard() {
                       </p>
                     ) : (dashboard.revenueByMonth ?? []).every((p) => p.revenue === 0) ? (
                       <p className="text-sm text-muted-foreground" data-testid="empty-revenue-trend">
-                        No revenue recorded in the last 6 months.
+                        No revenue recorded in the last {monthsBack} months.
                       </p>
                     ) : (
                       <ResponsiveContainer width="100%" height={220}>
@@ -422,10 +463,31 @@ export default function PublisherLiveDashboard() {
 
                 <Card data-testid="card-submissions-trend">
                   <CardHeader>
-                    <CardTitle>Submissions per week</CardTitle>
-                    <CardDescription>
-                      Manuscripts attached to this publisher over the last 8 weeks.
-                    </CardDescription>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <CardTitle>Submissions per week</CardTitle>
+                        <CardDescription>
+                          Manuscripts attached to this publisher over the last {weeksBack} weeks.
+                        </CardDescription>
+                      </div>
+                      <div className="w-36 shrink-0">
+                        <Select
+                          value={String(weeksBack)}
+                          onValueChange={(v) => setWeeksBack(Number(v))}
+                        >
+                          <SelectTrigger data-testid="select-submissions-range">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SUBMISSION_RANGES.map((r) => (
+                              <SelectItem key={r.value} value={String(r.value)}>
+                                {r.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     {(dashboard.submissionsByWeek ?? []).length === 0 ? (
@@ -434,7 +496,7 @@ export default function PublisherLiveDashboard() {
                       </p>
                     ) : (dashboard.submissionsByWeek ?? []).every((p) => p.submissions === 0) ? (
                       <p className="text-sm text-muted-foreground" data-testid="empty-submissions-trend">
-                        No submissions in the last 8 weeks.
+                        No submissions in the last {weeksBack} weeks.
                       </p>
                     ) : (
                       <ResponsiveContainer width="100%" height={220}>

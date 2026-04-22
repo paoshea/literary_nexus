@@ -75,13 +75,16 @@ export class EnhancedPublishingService {
     }
   }
 
-  async getPublisherDashboard(publisherId: number) {
+  async getPublisherDashboard(
+    publisherId: number,
+    opts: { monthsBack?: number; weeksBack?: number } = {},
+  ) {
     try {
       const organization = await (this.storage as any).getPublisherOrganization(publisherId);
       const authors = await (this.storage as any).getPublisherAuthors(publisherId);
       const submissions = await (this.storage as any).getPublisherSubmissions(publisherId);
       const analytics = await (this.storage as any).getPublisherAnalytics(publisherId);
-      const trends = (await (this.storage as any).getPublisherTrends?.(publisherId)) ?? {
+      const trends = (await (this.storage as any).getPublisherTrends?.(publisherId, opts)) ?? {
         revenueByMonth: [],
         submissionsByWeek: [],
       };
