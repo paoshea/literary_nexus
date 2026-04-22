@@ -11,7 +11,9 @@ import {
   readingProgress,
   readerBehaviorPatterns,
   marketTrendAnalysis,
-  readingSessions
+  readingSessions,
+  contentTags,
+  tags as tagsTable
 } from '@shared/schema';
 import { eq, desc, gte, lte, sql, and, avg, count, sum } from 'drizzle-orm';
 import type { 
@@ -641,6 +643,56 @@ Provide a JSON response with:
 
       const topGenres = enriched.slice(0, 10);
       const competitors = topGenres.slice(0, 5).map(g => g.genre);
+
+      // Book-tag dimension: join content_tags (where contentType='book') ->
+      // books -> reading_sessions, then aggregate per tag for the same
+      // current vs previous window so the response also exposes which
+      // themes/tropes (not just genres) are gaining or losing reader
+      // attention. This is the platform's `book_tags` equivalent.
+      let topTags: Array<{
+        tag: string;
+        category: string | null;
+        sessionsCurrent: number;
+        sessionsPrevious: number;
+        share: number;
+        trendPct: number;
+        trend: 'rising' | 'falling' | 'flat';
+      }> = [];
+      try {
+        const tagRows = await db
+          .select({
+            tag: tagsTable.name,
+            category: tagsTable.category,
+            sessionsCurrent: sql<number>`COALESCE(COUNT(${readingSessions.id}) FILTER (WHERE ${readingSessions.sessionStart} >= ${currentSince}), 0)`,
+            sessionsPrevious: sql<number>`COALESCE(COUNT(${readingSessions.id}) FILTER (WHERE ${readingSessions.sessionStart} >= ${previousSince} AND ${readingSessions.sessionStart} < ${currentSince}), 0)`,
+          })
+          .from(contentTags)
+          .innerJoin(tagsTable, eq(tagsTable.id, contentTags.tagId))
+          .innerJoin(books, sql`${contentTags.contentId} = ${books.id}::text`)
+          .leftJoin(readingSessions, eq(readingSessions.bookId, books.id))
+          .where(eq(contentTags.contentType, 'book'))
+          .groupBy(tagsTable.name, tagsTable.category)
+          .orderBy(desc(sql`COALESCE(COUNT(${readingSessions.id}) FILTER (WHERE ${readingSessions.sessionStart} >= ${currentSince}), 0)`))
+          .limit(20);
+
+        topTags = (tagRows as Array<{ tag: string; category: string | null; sessionsCurrent: number; sessionsPrevious: number }>).map(row => {
+          const sessionsCurrent = Number(row.sessionsCurrent) || 0;
+          const sessionsPrevious = Number(row.sessionsPrevious) || 0;
+          const { trendPct, trend } = computeTrend(sessionsCurrent, sessionsPrevious);
+          return {
+            tag: row.tag,
+            category: row.category,
+            sessionsCurrent,
+            sessionsPrevious,
+            share: totalSessions > 0 ? Number((sessionsCurrent / totalSessions).toFixed(4)) : 0,
+            trendPct,
+            trend,
+          };
+        });
+      } catch (tagErr) {
+        console.warn('Tag-level competitive analysis failed (continuing with genres only):', tagErr);
+        topTags = [];
+      }
 
       // Movers: only consider genres with at least 5 sessions in the current window
       // to avoid noisy "infinite growth" from a single session.

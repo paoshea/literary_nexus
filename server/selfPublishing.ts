@@ -541,6 +541,7 @@ export class SelfPublishingService {
     enabled: boolean;
     setupRequired: boolean;
     revenueShare: number;
+    manualSetup?: boolean;
   }>> {
     let connectedPartners = new Set<string>();
     if (userId) {
@@ -570,17 +571,23 @@ export class SelfPublishingService {
       {
         partner: 'amazon_kdp',
         name: 'Amazon KDP',
-        description: 'Distribute through Amazon Kindle Direct Publishing',
+        description: connectedPartners.has('amazon_kdp')
+          ? 'Connected to Amazon Kindle Direct Publishing using your saved API credentials.'
+          : 'Manual setup required: paste your Amazon KDP API key / SP-API credentials to connect. Once connected you can push EPUB uploads from BookBridge.',
         enabled: connectedPartners.has('amazon_kdp'),
         setupRequired: !connectedPartners.has('amazon_kdp'),
+        manualSetup: true,
         revenueShare: 0.30,
       },
       {
         partner: 'draft2digital',
         name: 'Draft2Digital',
-        description: 'Multi-platform distribution through Draft2Digital',
+        description: connectedPartners.has('draft2digital')
+          ? 'Connected to Draft2Digital using your saved API key. Books you publish here can be pushed to D2D for multi-retailer distribution.'
+          : 'Manual setup required: paste your Draft2Digital API key (Account → API in your D2D dashboard) to connect. BookBridge does not auto-distribute until credentials are saved.',
         enabled: connectedPartners.has('draft2digital'),
         setupRequired: !connectedPartners.has('draft2digital'),
+        manualSetup: true,
         revenueShare: 0.10,
       },
     ];
