@@ -546,6 +546,7 @@ export class SelfPublishingService {
     reconnectReason?: string | null;
     lastVerifiedAt?: string | null;
     accountDisplayName?: string | null;
+    verifiedMarketplace?: string | null;
   }>> {
     const connectedPartners = new Set<string>();
     const partnerInfo = new Map<string, {
@@ -553,6 +554,7 @@ export class SelfPublishingService {
       reconnectReason: string | null;
       lastVerifiedAt: string | null;
       accountDisplayName: string | null;
+      verifiedMarketplace: string | null;
     }>();
     if (userId) {
       try {
@@ -578,6 +580,7 @@ export class SelfPublishingService {
             reconnectReason: meta.lastVerificationError ?? null,
             lastVerifiedAt: meta.lastVerifiedAt ?? meta.verifiedAt ?? null,
             accountDisplayName: meta.accountDisplayName ?? null,
+            verifiedMarketplace: meta.marketplace ?? null,
           });
         }
       } catch (err) {
@@ -612,6 +615,7 @@ export class SelfPublishingService {
         reconnectReason: kdpInfo?.reconnectReason ?? null,
         lastVerifiedAt: kdpInfo?.lastVerifiedAt ?? null,
         accountDisplayName: kdpInfo?.accountDisplayName ?? null,
+        verifiedMarketplace: kdpInfo?.verifiedMarketplace ?? null,
       },
       {
         partner: 'draft2digital',

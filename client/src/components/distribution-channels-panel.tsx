@@ -37,6 +37,7 @@ interface DistributionChannel {
   reconnectReason?: string | null;
   lastVerifiedAt?: string | null;
   accountDisplayName?: string | null;
+  verifiedMarketplace?: string | null;
 }
 
 type SubmissionStatus =
@@ -373,9 +374,13 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
                   <div>
                     <CardTitle className="text-base">{c.name}</CardTitle>
                     <CardDescription className="mt-1">{c.description}</CardDescription>
-                    {c.accountDisplayName ? (
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Signed in as {c.accountDisplayName}
+                    {c.accountDisplayName || c.verifiedMarketplace ? (
+                      <div
+                        className="text-xs text-muted-foreground mt-1"
+                        data-testid={`channel-account-${c.partner}`}
+                      >
+                        {c.accountDisplayName ? `Signed in as ${c.accountDisplayName}` : "Signed in"}
+                        {c.verifiedMarketplace ? ` · ${c.verifiedMarketplace} marketplace` : ""}
                       </div>
                     ) : null}
                     {lastVerified ? (
@@ -383,7 +388,7 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
                         className="text-xs text-muted-foreground mt-1"
                         data-testid={`channel-last-verified-${c.partner}`}
                       >
-                        Last credential check: {lastVerified}
+                        Verified {lastVerified}
                       </div>
                     ) : null}
                   </div>
