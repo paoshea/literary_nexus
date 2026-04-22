@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -135,8 +135,56 @@ export default function PublisherDashboard() {
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all');
   const [sortBy, setSortBy] = useState('revenue');
-  const [retailerFilter, setRetailerFilter] = useState<'all' | 'amazon_kdp' | 'draft2digital'>('all');
-  const [listingStatusFilter, setListingStatusFilter] = useState<'all' | 'submitted' | 'failed' | 'pending' | 'not_listed'>('all');
+  type RetailerFilter = 'all' | 'amazon_kdp' | 'draft2digital';
+  type ListingStatusFilter = 'all' | 'submitted' | 'failed' | 'pending' | 'not_listed';
+  const booksFilterStorageKey = user?.id
+    ? `publisher-dashboard:books-filter:${user.id}`
+    : null;
+  const readPersistedBooksFilter = (): { retailer: RetailerFilter; status: ListingStatusFilter } | null => {
+    if (typeof window === 'undefined' || !booksFilterStorageKey) return null;
+    try {
+      const raw = window.localStorage.getItem(booksFilterStorageKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { retailer?: string; status?: string };
+      const retailerOptions: RetailerFilter[] = ['all', 'amazon_kdp', 'draft2digital'];
+      const statusOptions: ListingStatusFilter[] = ['all', 'submitted', 'failed', 'pending', 'not_listed'];
+      const retailer = retailerOptions.includes(parsed.retailer as RetailerFilter)
+        ? (parsed.retailer as RetailerFilter)
+        : 'all';
+      const status = statusOptions.includes(parsed.status as ListingStatusFilter)
+        ? (parsed.status as ListingStatusFilter)
+        : 'all';
+      return { retailer, status };
+    } catch {
+      return null;
+    }
+  };
+  const [retailerFilter, setRetailerFilter] = useState<RetailerFilter>(
+    () => readPersistedBooksFilter()?.retailer ?? 'all'
+  );
+  const [listingStatusFilter, setListingStatusFilter] = useState<ListingStatusFilter>(
+    () => readPersistedBooksFilter()?.status ?? 'all'
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !booksFilterStorageKey) return;
+    const persisted = readPersistedBooksFilter();
+    setRetailerFilter(persisted?.retailer ?? 'all');
+    setListingStatusFilter(persisted?.status ?? 'all');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booksFilterStorageKey]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !booksFilterStorageKey) return;
+    if (retailerFilter === 'all' && listingStatusFilter === 'all') {
+      window.localStorage.removeItem(booksFilterStorageKey);
+      return;
+    }
+    window.localStorage.setItem(
+      booksFilterStorageKey,
+      JSON.stringify({ retailer: retailerFilter, status: listingStatusFilter })
+    );
+  }, [booksFilterStorageKey, retailerFilter, listingStatusFilter]);
   
   const [inviteForm, setInviteForm] = useState({
     email: '',
