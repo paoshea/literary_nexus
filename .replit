@@ -41,3 +41,7 @@ outputType = "webview"
 
 [agent]
 integrations = ["javascript_stripe:1.0.0", "javascript_sendgrid:1.0.0"]
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 180000
