@@ -14894,6 +14894,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Cancel an in-flight partner submission. Authors use this when a KDP
+  // upload sits in "Awaiting ASIN" too long and they want to give up
+  // instead of waiting for the bridge timeout. Marks the row failed,
+  // aborts the in-flight fetch, and (best effort) tells the bridge.
+  app.post('/api/self-publishing/distribution-channels/submissions/:id/cancel', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: 'Not authenticated' });
+      const submissionId = parseInt(req.params.id, 10);
+      if (!submissionId || Number.isNaN(submissionId)) {
+        return res.status(400).json({ message: 'Invalid submission id' });
+      }
+      const { cancelSubmission } = await import('./distributionPartners');
+      const submission = await cancelSubmission({ submissionId, userId });
+      res.json({ success: true, submission });
+    } catch (error: any) {
+      const status = typeof error?.partnerStatus === 'number' ? error.partnerStatus : 500;
+      console.error('Cancel submission error:', error?.message || error);
+      res.status(status).json({
+        success: false,
+        message: error?.message || 'Failed to cancel submission',
+      });
+    }
+  });
+
   app.get('/api/self-publishing/distribution-channels/submissions', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;

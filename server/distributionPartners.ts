@@ -345,6 +345,62 @@ export function isAmazonKdpBridgeConfigured(): boolean {
 const KDP_POLL_INTERVAL_MS = Number(process.env.AMAZON_KDP_POLL_INTERVAL_MS || 3000);
 const KDP_POLL_TIMEOUT_MS = Number(process.env.AMAZON_KDP_POLL_TIMEOUT_MS || 60000);
 
+/**
+ * Tracks in-flight partner submissions so authors can cancel a stuck row.
+ *
+ * - `inFlightControllers` lets `cancelSubmission` abort an outstanding fetch
+ *   (upload or status poll) immediately instead of waiting for the bridge
+ *   timeout.
+ * - `cancelledSubmissions` is a marker the background runner consults at
+ *   each step so that, even if the abort happens between fetches, we stop
+ *   the workflow before notifying the author or overwriting the row.
+ */
+interface InFlightController {
+  controller: AbortController;
+  bridgeBase?: string;
+  statusUrl?: string;
+}
+const inFlightControllers = new Map<number, InFlightController>();
+const cancelledSubmissions = new Set<number>();
+
+function registerInFlight(submissionId: number, base?: string): AbortController {
+  const controller = new AbortController();
+  inFlightControllers.set(submissionId, { controller, bridgeBase: base });
+  return controller;
+}
+
+function setInFlightStatusUrl(submissionId: number, statusUrl: string): void {
+  const entry = inFlightControllers.get(submissionId);
+  if (entry) entry.statusUrl = statusUrl;
+  // Race: the author cancelled before we knew the bridge's status URL.
+  // Now that we have it, fire the best-effort bridge abort so the bridge
+  // can release its session instead of carrying the job to completion.
+  if (cancelledSubmissions.has(submissionId)) {
+    void tellBridgeToAbort(statusUrl).catch((e) => {
+      console.warn(`Late KDP bridge abort for submission ${submissionId} failed:`, e?.message ?? e);
+    });
+  }
+}
+
+function clearInFlight(submissionId: number): void {
+  inFlightControllers.delete(submissionId);
+}
+
+export function isSubmissionCancelled(submissionId: number): boolean {
+  return cancelledSubmissions.has(submissionId);
+}
+
+async function sleepCancellable(
+  ms: number,
+  opts: { signal?: AbortSignal; isCancelled?: () => boolean } = {},
+): Promise<void> {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    if (opts.signal?.aborted || opts.isCancelled?.()) return;
+    await new Promise((r) => setTimeout(r, Math.min(200, ms - (Date.now() - start))));
+  }
+}
+
 function pickAsin(json: any): string | undefined {
   return json?.asin || json?.ASIN || json?.result?.asin || undefined;
 }
@@ -390,7 +446,10 @@ function bridgeAuthHeaders(): Record<string, string> {
   return headers;
 }
 
-async function pollKdpBridgeForAsin(statusUrl: string): Promise<{
+async function pollKdpBridgeForAsin(statusUrl: string, opts: {
+  signal?: AbortSignal;
+  isCancelled?: () => boolean;
+} = {}): Promise<{
   json: any;
   asin?: string;
   listingUrl?: string;
@@ -398,10 +457,16 @@ async function pollKdpBridgeForAsin(statusUrl: string): Promise<{
   const deadline = Date.now() + KDP_POLL_TIMEOUT_MS;
   let lastJson: any = null;
   while (Date.now() < deadline) {
+    if (opts.isCancelled?.() || opts.signal?.aborted) {
+      throw makePartnerError("Submission cancelled by author.", { responseBody: lastJson });
+    }
     let res: Response;
     try {
-      res = await fetch(statusUrl, { headers: bridgeAuthHeaders() });
+      res = await fetch(statusUrl, { headers: bridgeAuthHeaders(), signal: opts.signal });
     } catch (e: any) {
+      if (opts.signal?.aborted || opts.isCancelled?.()) {
+        throw makePartnerError("Submission cancelled by author.", { responseBody: lastJson });
+      }
       throw makePartnerError(`Could not reach Amazon KDP bridge while polling (${e?.message || e})`);
     }
     const { json, text } = await readPartnerResponse(res);
@@ -423,7 +488,7 @@ async function pollKdpBridgeForAsin(statusUrl: string): Promise<{
     if (asin || status === "succeeded" || status === "completed" || status === "live") {
       return { json, asin, listingUrl: pickListingUrl(json, asin) };
     }
-    await new Promise((r) => setTimeout(r, KDP_POLL_INTERVAL_MS));
+    await sleepCancellable(KDP_POLL_INTERVAL_MS, opts);
   }
   throw makePartnerError(
     "Timed out waiting for the Amazon KDP bridge to assign an ASIN. The submission is still in flight; check the partner submissions panel.",
@@ -541,6 +606,9 @@ async function publishToAmazonKdp(args: {
   epub: { filename: string; buffer: Buffer };
   metadata: Record<string, any>;
   onAwaitingAsin?: () => Promise<void> | void;
+  signal?: AbortSignal;
+  isCancelled?: () => boolean;
+  onStatusUrl?: (statusUrl: string) => void;
 }): Promise<PartnerPublishResult> {
   const base = (process.env.AMAZON_KDP_API_BASE || "").replace(/\/+$/, "");
   if (!base) {
@@ -585,8 +653,12 @@ async function publishToAmazonKdp(args: {
       method: "POST",
       headers: bridgeAuthHeaders(),
       body: form,
+      signal: args.signal,
     });
   } catch (e: any) {
+    if (args.signal?.aborted || args.isCancelled?.()) {
+      throw makePartnerError("Submission cancelled by author.");
+    }
     throw makePartnerError(`Could not reach Amazon KDP bridge (${e?.message || e})`);
   }
 
@@ -620,10 +692,16 @@ async function publishToAmazonKdp(args: {
       );
     }
     const statusUrl = resolveBridgeUrl(rawStatusUrl, base);
+    if (args.onStatusUrl) {
+      try { args.onStatusUrl(statusUrl); } catch { /* best-effort */ }
+    }
     if (args.onAwaitingAsin) {
       try { await args.onAwaitingAsin(); } catch { /* progress hook is best-effort */ }
     }
-    const polled = await pollKdpBridgeForAsin(statusUrl);
+    const polled = await pollKdpBridgeForAsin(statusUrl, {
+      signal: args.signal,
+      isCancelled: args.isCancelled,
+    });
     asin = polled.asin;
     listingUrl = polled.listingUrl;
     finalResponse = polled.json;
@@ -811,6 +889,12 @@ async function runPartnerSubmission(args: {
   partner: DistributionPartner;
 }): Promise<void> {
   const submissionId = args.submissionId;
+  const controller = registerInFlight(
+    submissionId,
+    (process.env.AMAZON_KDP_API_BASE || "").replace(/\/+$/, "") || undefined,
+  );
+  const isCancelled = () => cancelledSubmissions.has(submissionId);
+  try {
   const [book] = await db.select().from(books).where(eq(books.id, args.bookId)).limit(1);
   if (!book) {
     await markSubmissionFailed(submissionId, "Book not found", {});
@@ -877,6 +961,9 @@ async function runPartnerSubmission(args: {
         credentials,
         epub,
         metadata,
+        signal: controller.signal,
+        isCancelled,
+        onStatusUrl: (statusUrl) => setInFlightStatusUrl(submissionId, statusUrl),
         onAwaitingAsin: () => updateSubmissionProgress(submissionId, {
           status: "awaiting_asin",
           message: `Uploaded "${book.title}" to Amazon KDP. Waiting for an ASIN…`,
@@ -885,6 +972,10 @@ async function runPartnerSubmission(args: {
     }
   } catch (e: any) {
     const err = e as PartnerError;
+    // If the author cancelled, the row was already marked failed by
+    // `cancelSubmission` and the author was notified there. Do not
+    // overwrite that message or fire a second failure notification.
+    if (isCancelled()) return;
     if (err.authFailure) {
       await db
         .update(distributionPartnerCredentials)
@@ -905,6 +996,11 @@ async function runPartnerSubmission(args: {
     });
     return;
   }
+
+  // Race: the partner returned success at the same time the author hit
+  // cancel. Honor the cancellation — the row has already been marked
+  // failed and we should not flip it back to `submitted`.
+  if (isCancelled()) return;
 
   const [savedRow] = await db
     .update(bookDistributionSubmissions)
@@ -931,6 +1027,14 @@ async function runPartnerSubmission(args: {
     externalId: result.externalId ?? null,
     submissionId: savedRow?.id ?? submissionId,
   });
+  } finally {
+    clearInFlight(submissionId);
+    // Keep the cancellation marker around briefly so any straggling
+    // poll iteration can observe it, then clean up.
+    if (cancelledSubmissions.has(submissionId)) {
+      setTimeout(() => cancelledSubmissions.delete(submissionId), 30_000).unref?.();
+    }
+  }
 }
 
 async function updateSubmissionProgress(
@@ -957,6 +1061,91 @@ async function markSubmissionFailed(id: number, message: string, response: any):
       updatedAt: new Date(),
     })
     .where(eq(bookDistributionSubmissions.id, id));
+}
+
+/**
+ * Best-effort: tell the KDP bridge to abort an in-flight job. Bridges that
+ * implement the optional cancellation endpoint expose either
+ * `POST {statusUrl}/cancel` or `DELETE {statusUrl}` — we try the POST first
+ * and fall back to DELETE. Failures are logged but do not block the
+ * caller's response: the local row has already been marked failed and
+ * polling has been aborted.
+ */
+async function tellBridgeToAbort(statusUrl: string): Promise<void> {
+  const cancelUrl = statusUrl.endsWith("/") ? `${statusUrl}cancel` : `${statusUrl}/cancel`;
+  try {
+    const res = await fetch(cancelUrl, { method: "POST", headers: bridgeAuthHeaders() });
+    if (res.ok || res.status === 404 || res.status === 204) return;
+  } catch (e: any) {
+    console.warn(`KDP bridge cancel POST failed (${e?.message || e}); trying DELETE`);
+  }
+  try {
+    await fetch(statusUrl, { method: "DELETE", headers: bridgeAuthHeaders() });
+  } catch (e: any) {
+    console.warn(`KDP bridge cancel DELETE failed: ${e?.message || e}`);
+  }
+}
+
+/**
+ * Cancel an in-flight partner submission on the author's behalf. Marks the
+ * row failed with a clear "cancelled by author" message, aborts any
+ * outstanding upload/poll fetch, and asks the bridge to abort if it
+ * exposes a cancellation endpoint. Returns the updated row.
+ *
+ * Throws a `PartnerError` (with `partnerStatus`) for the route layer to
+ * map to HTTP 404 / 403 / 409 when the row is missing, owned by another
+ * user, or already in a terminal state.
+ */
+export async function cancelSubmission(args: {
+  submissionId: number;
+  userId: string;
+}): Promise<BookDistributionSubmission> {
+  const { submissionId, userId } = args;
+  const [row] = await db
+    .select()
+    .from(bookDistributionSubmissions)
+    .where(eq(bookDistributionSubmissions.id, submissionId))
+    .limit(1);
+  if (!row) throw makePartnerError("Submission not found", { partnerStatus: 404 });
+  if (row.userId !== userId) {
+    throw makePartnerError("You can only cancel your own submissions", { partnerStatus: 403 });
+  }
+  const inFlight = row.status === "uploading" || row.status === "awaiting_asin" || row.status === "pending";
+  if (!inFlight) {
+    throw makePartnerError(
+      `Submission is already ${row.status} and cannot be cancelled.`,
+      { partnerStatus: 409 },
+    );
+  }
+
+  // 1. Mark the cancellation locally before any awaits so the background
+  //    runner sees it on its next checkpoint.
+  cancelledSubmissions.add(submissionId);
+  const entry = inFlightControllers.get(submissionId);
+  try { entry?.controller.abort(); } catch { /* abort is best-effort */ }
+
+  // 2. Update the row so the UI reflects the cancellation immediately.
+  const cancelMessage = "Cancelled by author.";
+  const [updated] = await db
+    .update(bookDistributionSubmissions)
+    .set({
+      status: "failed",
+      message: cancelMessage,
+      response: { ...(row.response as any || {}), cancelledByAuthor: true, cancelledAt: new Date().toISOString() },
+      updatedAt: new Date(),
+    })
+    .where(eq(bookDistributionSubmissions.id, submissionId))
+    .returning();
+
+  // 3. Best-effort: tell the bridge to abort. Don't await long network
+  //    calls — the local state is already correct.
+  if (entry?.statusUrl) {
+    void tellBridgeToAbort(entry.statusUrl).catch((e) => {
+      console.warn(`KDP bridge abort for submission ${submissionId} failed:`, e?.message ?? e);
+    });
+  }
+
+  return updated;
 }
 
 export async function listSubmissionsForUser(userId: string, opts: { partner?: DistributionPartner; bookId?: number } = {}) {

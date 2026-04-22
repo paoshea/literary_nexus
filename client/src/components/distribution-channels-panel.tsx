@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CheckCircle2, Clock, ExternalLink, Loader2, Plug, RefreshCcw, Rocket, Unplug, UploadCloud, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, ExternalLink, Loader2, Plug, RefreshCcw, Rocket, Unplug, UploadCloud, X, XCircle } from "lucide-react";
 
 interface DistributionChannel {
   partner: string;
@@ -163,6 +163,31 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
     },
     onError: (err: any) => {
       toast({ title: "Could not disconnect", description: err?.message || "Try again", variant: "destructive" });
+    },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: async (submissionId: number) => {
+      const res = await apiRequest(
+        "POST",
+        `/api/self-publishing/distribution-channels/submissions/${submissionId}/cancel`,
+      );
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Submission cancelled",
+        description: "We've stopped polling and marked the row failed.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/distribution-channels/submissions"] });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Could not cancel",
+        description: extractErrorMessage(err) || err?.message || "Try again",
+        variant: "destructive",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/distribution-channels/submissions"] });
     },
   });
 
@@ -379,6 +404,18 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
+                      {inFlight ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => cancelMutation.mutate(s.id)}
+                          disabled={cancelMutation.isPending}
+                          data-testid={`button-cancel-${s.id}`}
+                        >
+                          <X className="w-4 h-4 mr-2" />
+                          Cancel
+                        </Button>
+                      ) : null}
                       {s.status === "failed" ? (
                         <Button
                           size="sm"
