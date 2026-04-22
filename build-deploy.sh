@@ -1,7 +1,17 @@
 #!/bin/bash
+set -e
 
 # Fast deployment script that bypasses complex builds
 echo "🚀 Starting Fast BookBridge Deployment..."
+
+# Guardrail: every sidebar entry must be a discoverable dashboard card
+# (docs/TASKS.md §4). Fail the build if a new sidebar page has no card and
+# is not explicitly allow-listed.
+echo "🧭 Verifying sidebar/dashboard coverage..."
+# The test harness imports and exercises scripts/check-sidebar-coverage.mjs,
+# so this single command covers both the real-route audit and the
+# regression checks (unmapped route detection, allow-list behaviour).
+node tests/sidebar-coverage.test.mjs
 
 # Set production environment
 export NODE_ENV=production
