@@ -80,6 +80,8 @@ export class EnhancedPublishingService {
         dashboard: {
           organization,
           totalAuthors: authors.length,
+          activeAuthors: analytics.activeAuthors || 0,
+          totalBooks: analytics.totalBooks || 0,
           activeSubmissions: submissions.filter((s: any) => s.status === 'submitted').length,
           monthlyRevenue: analytics.monthlyRevenue || 0,
           authors: authors.slice(0, 10), // Top 10 authors

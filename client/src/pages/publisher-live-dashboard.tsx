@@ -1,0 +1,474 @@
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AlertTriangle,
+  BookOpen,
+  Building2,
+  DollarSign,
+  Inbox,
+  Users,
+} from "lucide-react";
+
+interface PublisherOrganization {
+  id: number;
+  name: string;
+  tier?: string | null;
+  ownerId?: string | null;
+  monthlyFee?: string | number | null;
+  authorLimit?: number | null;
+  submissionLimit?: number | null;
+  createdAt?: string | null;
+}
+
+interface PublisherAuthor {
+  relationshipId: number;
+  authorId: string;
+  contractType: string | null;
+  royaltyRate: string | number | null;
+  status: string | null;
+  contractStart: string | null;
+  genres: string[] | null;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  profileImageUrl: string | null;
+}
+
+interface PublisherSubmission {
+  id: number;
+  title: string;
+  author: string | null;
+  authorUserId: string | null;
+  status: string | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  publishedAt: string | null;
+  genre: string | null;
+  createdAt: string | null;
+}
+
+interface PublisherDashboardData {
+  organization: PublisherOrganization | null;
+  totalAuthors: number;
+  activeAuthors: number;
+  totalBooks: number;
+  activeSubmissions: number;
+  monthlyRevenue: number;
+  authors: PublisherAuthor[];
+  recentSubmissions: PublisherSubmission[];
+}
+
+interface DashboardResponse {
+  success: boolean;
+  dashboard?: PublisherDashboardData;
+  error?: string;
+}
+
+interface OrganizationsResponse {
+  success: boolean;
+  organizations?: PublisherOrganization[];
+  error?: string;
+}
+
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2,
+  }).format(value || 0);
+
+const formatDate = (value: string | null | undefined) => {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString();
+};
+
+const authorDisplayName = (author: PublisherAuthor) => {
+  const name = [author.firstName, author.lastName].filter(Boolean).join(" ").trim();
+  return name || author.email || `Author ${author.authorId.slice(0, 6)}`;
+};
+
+const statusVariant = (status: string | null | undefined) => {
+  switch ((status || "").toLowerCase()) {
+    case "active":
+    case "published":
+    case "approved":
+      return "default" as const;
+    case "submitted":
+    case "under_review":
+    case "pending":
+      return "secondary" as const;
+    case "rejected":
+    case "inactive":
+      return "destructive" as const;
+    default:
+      return "outline" as const;
+  }
+};
+
+function KpiCard({
+  label,
+  value,
+  icon: Icon,
+  testId,
+}: {
+  label: string;
+  value: string;
+  icon: React.ComponentType<{ className?: string }>;
+  testId: string;
+}) {
+  return (
+    <Card data-testid={testId}>
+      <CardContent className="flex items-center gap-4 p-6">
+        <div className="rounded-md bg-muted p-3">
+          <Icon className="h-5 w-5 text-muted-foreground" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-sm text-muted-foreground">{label}</p>
+          <p className="text-2xl font-semibold leading-none">{value}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function PublisherLiveDashboard() {
+  const [selectedOrgId, setSelectedOrgId] = useState<number | null>(null);
+
+  const orgsQuery = useQuery<OrganizationsResponse>({
+    queryKey: ["/api/publishing/publisher/organizations"],
+  });
+
+  const organizations = orgsQuery.data?.organizations ?? [];
+
+  useEffect(() => {
+    if (selectedOrgId == null && organizations.length > 0) {
+      setSelectedOrgId(organizations[0].id);
+    }
+  }, [organizations, selectedOrgId]);
+
+  const dashboardQuery = useQuery<DashboardResponse>({
+    queryKey: [
+      "/api/publishing/publisher/organizations",
+      selectedOrgId,
+      "dashboard",
+    ],
+    enabled: selectedOrgId != null,
+    queryFn: async () => {
+      const res = await fetch(
+        `/api/publishing/publisher/organizations/${selectedOrgId}/dashboard`,
+        { credentials: "include" },
+      );
+      if (!res.ok) {
+        throw new Error(`${res.status}: ${await res.text()}`);
+      }
+      return res.json();
+    },
+  });
+
+  const dashboard = dashboardQuery.data?.dashboard;
+
+  return (
+    <div className="container mx-auto space-y-6 p-6" data-testid="publisher-live-dashboard">
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Publisher Dashboard</h1>
+          <p className="text-muted-foreground">
+            Live roster, submissions, and revenue for your publishing organization.
+          </p>
+        </div>
+        {organizations.length > 1 && selectedOrgId != null && (
+          <div className="w-full md:w-72">
+            <Select
+              value={String(selectedOrgId)}
+              onValueChange={(v) => setSelectedOrgId(Number(v))}
+            >
+              <SelectTrigger data-testid="select-organization">
+                <SelectValue placeholder="Select organization" />
+              </SelectTrigger>
+              <SelectContent>
+                {organizations.map((org) => (
+                  <SelectItem key={org.id} value={String(org.id)}>
+                    {org.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
+
+      {orgsQuery.isLoading && (
+        <div className="grid gap-4 md:grid-cols-3" data-testid="loading-organizations">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+        </div>
+      )}
+
+      {orgsQuery.isError && (
+        <Card data-testid="error-organizations">
+          <CardContent className="flex items-center gap-3 p-6 text-destructive">
+            <AlertTriangle className="h-5 w-5" />
+            <span>Could not load your publisher organizations. Please try again later.</span>
+          </CardContent>
+        </Card>
+      )}
+
+      {!orgsQuery.isLoading && !orgsQuery.isError && organizations.length === 0 && (
+        <Card data-testid="empty-organizations">
+          <CardHeader>
+            <CardTitle>No publisher organization yet</CardTitle>
+            <CardDescription>
+              You need a publisher organization before this dashboard has anything to show.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/publisher-organizations">Create an organization</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {selectedOrgId != null && (
+        <>
+          {dashboardQuery.isLoading && (
+            <div className="space-y-4" data-testid="loading-dashboard">
+              <div className="grid gap-4 md:grid-cols-4">
+                <Skeleton className="h-28" />
+                <Skeleton className="h-28" />
+                <Skeleton className="h-28" />
+                <Skeleton className="h-28" />
+              </div>
+              <Skeleton className="h-64" />
+              <Skeleton className="h-64" />
+            </div>
+          )}
+
+          {dashboardQuery.isError && (
+            <Card data-testid="error-dashboard">
+              <CardContent className="flex items-center gap-3 p-6 text-destructive">
+                <AlertTriangle className="h-5 w-5" />
+                <span>Could not load the dashboard for this organization.</span>
+              </CardContent>
+            </Card>
+          )}
+
+          {dashboard && (
+            <>
+              <Card data-testid="card-organization">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <Building2 className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <CardTitle data-testid="text-org-name">
+                        {dashboard.organization?.name ?? "Unknown organization"}
+                      </CardTitle>
+                      <CardDescription>
+                        {dashboard.organization?.tier
+                          ? `${dashboard.organization.tier.charAt(0).toUpperCase()}${dashboard.organization.tier.slice(1)} tier`
+                          : "Publisher organization"}
+                        {dashboard.organization?.createdAt
+                          ? ` · founded ${formatDate(dashboard.organization.createdAt)}`
+                          : ""}
+                      </CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="grid gap-4 text-sm md:grid-cols-3">
+                  <div>
+                    <p className="text-muted-foreground">Author limit</p>
+                    <p className="font-medium" data-testid="text-author-limit">
+                      {dashboard.organization?.authorLimit ?? "Unlimited"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Submission limit</p>
+                    <p className="font-medium" data-testid="text-submission-limit">
+                      {dashboard.organization?.submissionLimit ?? "Unlimited"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Monthly fee</p>
+                    <p className="font-medium" data-testid="text-monthly-fee">
+                      {dashboard.organization?.monthlyFee != null
+                        ? formatCurrency(Number(dashboard.organization.monthlyFee))
+                        : "—"}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="grid gap-4 md:grid-cols-4">
+                <KpiCard
+                  label="Monthly revenue"
+                  value={formatCurrency(dashboard.monthlyRevenue)}
+                  icon={DollarSign}
+                  testId="kpi-monthly-revenue"
+                />
+                <KpiCard
+                  label="Total books"
+                  value={String(dashboard.totalBooks)}
+                  icon={BookOpen}
+                  testId="kpi-total-books"
+                />
+                <KpiCard
+                  label="Active authors"
+                  value={String(dashboard.activeAuthors)}
+                  icon={Users}
+                  testId="kpi-active-authors"
+                />
+                <KpiCard
+                  label="Active submissions"
+                  value={String(dashboard.activeSubmissions)}
+                  icon={Inbox}
+                  testId="kpi-active-submissions"
+                />
+              </div>
+
+              <Card data-testid="card-authors">
+                <CardHeader>
+                  <CardTitle>Top authors</CardTitle>
+                  <CardDescription>
+                    Up to 10 most recent authors signed to this publisher.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {dashboard.authors.length === 0 ? (
+                    <p className="text-sm text-muted-foreground" data-testid="empty-authors">
+                      No authors are signed to this publisher yet.
+                    </p>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Author</TableHead>
+                          <TableHead>Contract</TableHead>
+                          <TableHead>Royalty</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Since</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {dashboard.authors.map((author) => (
+                          <TableRow
+                            key={author.relationshipId}
+                            data-testid={`row-author-${author.relationshipId}`}
+                          >
+                            <TableCell>
+                              <div className="font-medium">{authorDisplayName(author)}</div>
+                              {author.email && (
+                                <div className="text-xs text-muted-foreground">
+                                  {author.email}
+                                </div>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="capitalize">
+                                {author.contractType ?? "—"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {author.royaltyRate != null
+                                ? `${Number(author.royaltyRate)}%`
+                                : "—"}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={statusVariant(author.status)} className="capitalize">
+                                {author.status ?? "unknown"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{formatDate(author.contractStart)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card data-testid="card-submissions">
+                <CardHeader>
+                  <CardTitle>Recent submissions</CardTitle>
+                  <CardDescription>
+                    Latest manuscripts attached to this organization.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {dashboard.recentSubmissions.length === 0 ? (
+                    <p className="text-sm text-muted-foreground" data-testid="empty-submissions">
+                      No submissions have been received yet.
+                    </p>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Title</TableHead>
+                          <TableHead>Author</TableHead>
+                          <TableHead>Genre</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Submitted</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {dashboard.recentSubmissions.map((submission) => (
+                          <TableRow
+                            key={submission.id}
+                            data-testid={`row-submission-${submission.id}`}
+                          >
+                            <TableCell className="font-medium">{submission.title}</TableCell>
+                            <TableCell>{submission.author ?? "—"}</TableCell>
+                            <TableCell>{submission.genre ?? "—"}</TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={statusVariant(submission.status)}
+                                className="capitalize"
+                              >
+                                {(submission.status ?? "unknown").replace(/_/g, " ")}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {formatDate(submission.submittedAt ?? submission.createdAt)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
