@@ -12743,13 +12743,60 @@ export class DatabaseStorage implements IStorage {
         )
         .orderBy(desc(publishingMetrics.periodDate));
 
-      return salesHistory.map((sale: any) => ({
-        date: sale.periodDate,
-        quantity: Number(sale.value),
-        revenue: Number(sale.value) * 10, // Placeholder calculation
-        platform: sale.platform || 'direct',
-        region: sale.region || 'US'
-      }));
+      // Pull real per-day sales totals from book_sales (succeeded payments only).
+      const realSales = await db
+        .select({
+          purchaseDate: bookSales.purchaseDate,
+          salePrice: bookSales.salePrice,
+          paymentStatus: bookSales.paymentStatus,
+        })
+        .from(bookSales)
+        .where(eq(bookSales.bookId, bookId));
+
+      const dateKey = (d: Date | string | null | undefined) => {
+        if (!d) return '';
+        const date = d instanceof Date ? d : new Date(String(d));
+        if (Number.isNaN(date.getTime())) return '';
+        return date.toISOString().split('T')[0];
+      };
+
+      const realByDay = new Map<string, { revenue: number; quantity: number }>();
+      for (const sale of realSales) {
+        if (sale.paymentStatus && sale.paymentStatus !== 'completed') continue;
+        const key = dateKey(sale.purchaseDate as any);
+        if (!key) continue;
+        const entry = realByDay.get(key) ?? { revenue: 0, quantity: 0 };
+        entry.revenue += Number(sale.salePrice ?? 0);
+        entry.quantity += 1;
+        realByDay.set(key, entry);
+      }
+
+      // Fallback list price from the books table for days we have no real sale rows for.
+      const [bookRow] = await db
+        .select({ price: books.price })
+        .from(books)
+        .where(eq(books.id, bookId))
+        .limit(1);
+      const listPrice = bookRow?.price != null ? Number(bookRow.price) : 0;
+
+      return salesHistory.map((sale: any) => {
+        const quantity = Number(sale.value);
+        const key = dateKey(sale.periodDate);
+        const real = key ? realByDay.get(key) : undefined;
+        const revenue = real
+          ? real.revenue
+          : listPrice > 0
+            ? quantity * listPrice
+            : 0;
+        return {
+          date: sale.periodDate,
+          quantity,
+          revenue,
+          revenueSource: real ? 'book_sales' : listPrice > 0 ? 'list_price' : 'unavailable',
+          platform: sale.platform || 'direct',
+          region: sale.region || 'US',
+        };
+      });
     } catch (error) {
       console.error('Error getting book sales history:', error);
       return [];
