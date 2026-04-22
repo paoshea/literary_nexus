@@ -159,7 +159,7 @@ function getCategoryColor(category: string): string {
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike, inArray } from "drizzle-orm";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes, userPoints, stripeEvents } from "../shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes, userPoints, stripeEvents, bookReviews, publisherOrganizations, authorPublisherRelationships } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
@@ -6721,42 +6721,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Publishing API Endpoints for Testing
   app.get('/api/publishing/marketplace', isAuthenticated, async (req: any, res) => {
     try {
-      const marketplace = {
-        editors: [
-          {
-            id: 1,
-            name: "Sarah Chen Editorial Services",
-            specialization: "Fiction Developmental Editing",
-            rating: 4.9,
-            completedProjects: 127,
-            hourlyRate: 75,
-            projectRate: 1200,
-            availability: "Available",
-            turnaroundTime: "2-3 weeks",
-            verified: true
-          }
-        ],
-        designers: [
-          {
-            id: 2,
-            name: "Marcus Rodriguez Design Studio",
-            specialization: "Book Cover Design",
-            rating: 4.9,
-            completedProjects: 89,
-            hourlyRate: 85,
-            projectRate: 800,
-            availability: "Available",
-            turnaroundTime: "5-7 days",
-            verified: true
-          }
-        ],
-        totalProviders: 2
-      };
-      
+      // Service-provider directory: real publishers act as service providers; editor/designer
+      // freelancer marketplace is not yet seeded with provider accounts.
+      const orgs = await db.select().from(publisherOrganizations).limit(50);
+      const providers = orgs.map((o: any) => ({
+        id: o.id,
+        name: o.name,
+        tier: o.tier,
+        type: 'publisher',
+        availability: o.subscriptionStatus === 'active' ? 'Available' : 'Unavailable',
+        verified: true,
+      }));
+
       res.json({
         success: true,
-        marketplace,
-        totalProviders: marketplace.totalProviders
+        marketplace: {
+          editors: [],
+          designers: [],
+          publishers: providers,
+          totalProviders: providers.length,
+        },
+        totalProviders: providers.length,
       });
     } catch (error) {
       console.error('Publishing marketplace error:', error);
@@ -6766,23 +6751,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/publishing/analytics', isAuthenticated, async (req: any, res) => {
     try {
-      const analytics = {
-        totalRevenue: 15420.50,
-        monthlyGrowth: 12.8,
-        activeProjects: 23,
-        completedProjects: 156,
-        clientSatisfaction: 4.8,
-        topServices: [
-          { service: "Developmental Editing", revenue: 8500, projects: 45 },
-          { service: "Cover Design", revenue: 4200, projects: 67 },
-          { service: "Marketing", revenue: 2720, projects: 12 }
-        ]
-      };
-      
+      // Real platform-wide publishing analytics from payment_history + books
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+      const [revenueRow] = await db.select({
+        total: sql<string>`COALESCE(SUM(${paymentHistory.amount}::numeric), 0)`,
+      }).from(paymentHistory).where(eq(paymentHistory.status, 'succeeded'));
+
+      const [thisMonthRow] = await db.select({
+        total: sql<string>`COALESCE(SUM(${paymentHistory.amount}::numeric), 0)`,
+      }).from(paymentHistory).where(and(
+        eq(paymentHistory.status, 'succeeded'),
+        gte(paymentHistory.createdAt, monthStart),
+      ));
+
+      const [prevMonthRow] = await db.select({
+        total: sql<string>`COALESCE(SUM(${paymentHistory.amount}::numeric), 0)`,
+      }).from(paymentHistory).where(and(
+        eq(paymentHistory.status, 'succeeded'),
+        gte(paymentHistory.createdAt, prevMonthStart),
+        lte(paymentHistory.createdAt, monthStart),
+      ));
+
+      const [activeRow] = await db.select({ c: count() }).from(books).where(
+        or(eq(books.status, 'submitted'), eq(books.status, 'under_review'), eq(books.status, 'in_review'))
+      );
+      const [completedRow] = await db.select({ c: count() }).from(books).where(
+        or(eq(books.status, 'published'), eq(books.status, 'approved'))
+      );
+      const [satRow] = await db.select({
+        avg: sql<string>`COALESCE(AVG(${books.averageRating}::numeric), 0)`,
+      }).from(books).where(isNotNull(books.averageRating));
+
+      const totalRevenue = Number(revenueRow?.total || 0);
+      const thisMonth = Number(thisMonthRow?.total || 0);
+      const prev = Number(prevMonthRow?.total || 0);
+      const monthlyGrowth = prev > 0 ? Number((((thisMonth - prev) / prev) * 100).toFixed(1)) : 0;
+
       res.json({
         success: true,
-        analytics,
-        timestamp: new Date().toISOString()
+        analytics: {
+          totalRevenue: Number(totalRevenue.toFixed(2)),
+          monthlyGrowth,
+          activeProjects: Number(activeRow?.c || 0),
+          completedProjects: Number(completedRow?.c || 0),
+          clientSatisfaction: Number(Number(satRow?.avg || 0).toFixed(2)),
+          topServices: [],
+        },
+        timestamp: new Date().toISOString(),
       });
     } catch (error) {
       console.error('Publishing analytics error:', error);
@@ -6873,32 +6891,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/publishing/publishers', isAuthenticated, async (req: any, res) => {
     try {
-      const publishers = {
-        organizations: [
-          {
-            id: 1,
-            name: "Independent Literary Press",
-            tier: "professional",
-            activeAuthors: 23,
-            monthlySubmissions: 45,
-            reviewerCapacity: 12
-          },
-          {
-            id: 2,
-            name: "Creative Publishing House",
-            tier: "enterprise",
-            activeAuthors: 89,
-            monthlySubmissions: 156,
-            reviewerCapacity: 35
-          }
-        ],
-        totalPublishers: 2
-      };
-      
+      const orgs = await db.select().from(publisherOrganizations);
+      const monthStart = new Date();
+      monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+
+      const organizations = await Promise.all(orgs.map(async (o: any) => {
+        const [authors] = await db.select({ c: count() })
+          .from(authorPublisherRelationships)
+          .where(eq(authorPublisherRelationships.publisherId, o.id));
+        const [monthlySubs] = await db.select({ c: count() })
+          .from(books)
+          .where(and(eq(books.organizationId, o.id), gte(books.submittedAt, monthStart)));
+        return {
+          id: o.id,
+          name: o.name,
+          tier: o.tier,
+          activeAuthors: Number(authors?.c || 0),
+          monthlySubmissions: Number(monthlySubs?.c || 0),
+          reviewerCapacity: o.reviewerLimit ?? 0,
+        };
+      }));
+
       res.json({
         success: true,
-        publishers,
-        totalPublishers: publishers.totalPublishers
+        publishers: { organizations, totalPublishers: organizations.length },
+        totalPublishers: organizations.length,
       });
     } catch (error) {
       console.error('Publishers error:', error);
@@ -6908,29 +6925,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/publishing/services', isAuthenticated, async (req: any, res) => {
     try {
-      const services = {
-        editorial: {
-          developmental: 15,
-          copyEditing: 23,
-          proofreading: 12
-        },
-        design: {
-          coverDesign: 18,
-          formatting: 25,
-          illustration: 8
-        },
-        marketing: {
-          socialMedia: 14,
-          bookLaunch: 9,
-          advertising: 6
-        },
-        totalServices: 130
+      // Real submission counts, bucketed by status. The platform does not yet have a freelance
+      // services marketplace — these counts reflect actual workflow demand from submitted books.
+      const [submitted] = await db.select({ c: count() }).from(books)
+        .where(or(eq(books.status, 'submitted'), eq(books.status, 'pending')));
+      const [inReview] = await db.select({ c: count() }).from(books)
+        .where(or(eq(books.status, 'under_review'), eq(books.status, 'in_review')));
+      const [revisions] = await db.select({ c: count() }).from(books)
+        .where(eq(books.status, 'revision_requested'));
+      const [approved] = await db.select({ c: count() }).from(books)
+        .where(or(eq(books.status, 'approved'), eq(books.status, 'published')));
+
+      const editorial = {
+        developmental: Number(submitted?.c || 0),
+        copyEditing: Number(inReview?.c || 0),
+        proofreading: Number(revisions?.c || 0),
       };
-      
+      const design = { coverDesign: 0, formatting: 0, illustration: 0 };
+      const marketing = { socialMedia: 0, bookLaunch: Number(approved?.c || 0), advertising: 0 };
+      const totalServices = Object.values(editorial).reduce((a, b) => a + b, 0)
+        + Object.values(design).reduce((a, b) => a + b, 0)
+        + Object.values(marketing).reduce((a, b) => a + b, 0);
+
       res.json({
         success: true,
-        services,
-        totalServices: services.totalServices
+        services: { editorial, design, marketing, totalServices },
+        totalServices,
       });
     } catch (error) {
       console.error('Publishing services error:', error);
@@ -16743,21 +16763,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Generate revenue analytics data
-      const revenueData = [
-        { month: 'Jan', totalRevenue: 8450, royalties: 6500, subscriptions: 1500, oneTimePurchases: 450 },
-        { month: 'Feb', totalRevenue: 9200, royalties: 7100, subscriptions: 1650, oneTimePurchases: 450 },
-        { month: 'Mar', totalRevenue: 7800, royalties: 6000, subscriptions: 1400, oneTimePurchases: 400 },
-        { month: 'Apr', totalRevenue: 10500, royalties: 8200, subscriptions: 1800, oneTimePurchases: 500 },
-        { month: 'May', totalRevenue: 11200, royalties: 8800, subscriptions: 1900, oneTimePurchases: 500 },
-        { month: 'Jun', totalRevenue: 12100, royalties: 9500, subscriptions: 2100, oneTimePurchases: 500 },
-        { month: 'Jul', totalRevenue: 13450, royalties: 10500, subscriptions: 2350, oneTimePurchases: 600 },
-        { month: 'Aug', totalRevenue: 14200, royalties: 11100, subscriptions: 2500, oneTimePurchases: 600 },
-        { month: 'Sep', totalRevenue: 15800, royalties: 12400, subscriptions: 2700, oneTimePurchases: 700 },
-        { month: 'Oct', totalRevenue: 16500, royalties: 13000, subscriptions: 2800, oneTimePurchases: 700 },
-        { month: 'Nov', totalRevenue: 17200, royalties: 13500, subscriptions: 2900, oneTimePurchases: 800 },
-        { month: 'Dec', totalRevenue: 18900, royalties: 14800, subscriptions: 3200, oneTimePurchases: 900 },
-      ];
+      // Real monthly revenue from payment_history (subscriptions) + book_sales (royalties) over the last 12 months
+      const months: { month: string; year: number; mIndex: number }[] = [];
+      const start = new Date();
+      start.setMonth(start.getMonth() - 11);
+      start.setDate(1); start.setHours(0, 0, 0, 0);
+      const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      for (let i = 0; i < 12; i++) {
+        const d = new Date(start.getFullYear(), start.getMonth() + i, 1);
+        months.push({ month: monthNames[d.getMonth()], year: d.getFullYear(), mIndex: d.getMonth() });
+      }
+      const seriesStart = new Date(start);
+
+      const subRows = await db.execute(sql`
+        SELECT date_trunc('month', created_at) AS m, COALESCE(SUM(amount::numeric), 0) AS total
+        FROM payment_history
+        WHERE status = 'succeeded' AND created_at >= ${seriesStart}
+        GROUP BY 1
+      `);
+      const royaltyRows = await db.execute(sql`
+        SELECT date_trunc('month', purchase_date) AS m,
+               COALESCE(SUM(author_revenue::numeric), 0) AS royalties,
+               COALESCE(SUM(sale_price::numeric), 0) AS gross
+        FROM book_sales
+        WHERE payment_status = 'completed' AND seller_id = ${userId} AND purchase_date >= ${seriesStart}
+        GROUP BY 1
+      `);
+
+      const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+      const subMap = new Map<string, number>();
+      for (const r of (subRows as any).rows || subRows as any) {
+        subMap.set(keyOf(new Date(r.m)), Number(r.total));
+      }
+      const royaltyMap = new Map<string, { royalties: number; gross: number }>();
+      for (const r of (royaltyRows as any).rows || royaltyRows as any) {
+        royaltyMap.set(keyOf(new Date(r.m)), {
+          royalties: Number(r.royalties),
+          gross: Number(r.gross),
+        });
+      }
+
+      const revenueData = months.map(({ month, year, mIndex }) => {
+        const key = `${year}-${String(mIndex+1).padStart(2,'0')}`;
+        const subscriptions = Number((subMap.get(key) || 0).toFixed(2));
+        const royalties = Number((royaltyMap.get(key)?.royalties || 0).toFixed(2));
+        const oneTimePurchases = Number(((royaltyMap.get(key)?.gross || 0) - royalties).toFixed(2));
+        const totalRevenue = Number((subscriptions + royalties + Math.max(0, oneTimePurchases)).toFixed(2));
+        return { month, totalRevenue, royalties, subscriptions, oneTimePurchases: Math.max(0, oneTimePurchases) };
+      });
 
       res.json(revenueData);
     } catch (error) {
@@ -16776,57 +16829,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Generate book performance data
-      const bookPerformance = [
-        {
-          id: 1,
-          title: "The Digital Age Chronicles",
-          status: "published",
-          totalRevenue: 4500,
-          copiesSold: 342,
-          averageRating: 4.7,
-          totalReviews: 89,
-          engagementScore: 92,
-          publishedDate: "2024-08-15T00:00:00Z",
-          monthlyGrowth: 15.2
-        },
-        {
-          id: 2,
-          title: "Future Technology Handbook",
-          status: "published",
-          totalRevenue: 3200,
-          copiesSold: 256,
-          averageRating: 4.5,
-          totalReviews: 67,
-          engagementScore: 88,
-          publishedDate: "2024-09-20T00:00:00Z",
-          monthlyGrowth: 12.8
-        },
-        {
-          id: 3,
-          title: "AI and Human Connection",
-          status: "published",
-          totalRevenue: 2800,
-          copiesSold: 198,
-          averageRating: 4.6,
-          totalReviews: 45,
-          engagementScore: 85,
-          publishedDate: "2024-10-05T00:00:00Z",
-          monthlyGrowth: 18.5
-        },
-        {
-          id: 4,
-          title: "Collaborative Writing Guide",
-          status: "under_review",
-          totalRevenue: 0,
-          copiesSold: 0,
-          averageRating: 0,
-          totalReviews: 0,
-          engagementScore: 0,
-          publishedDate: "2024-12-01T00:00:00Z",
-          monthlyGrowth: 0
-        }
-      ];
+      // Real per-book performance for the user's books
+      const userBooks = await db.select({
+        id: books.id,
+        title: books.title,
+        status: books.status,
+        averageRating: books.averageRating,
+        reviewCount: books.reviewCount,
+        publishedAt: books.publishedAt,
+        createdAt: books.createdAt,
+      }).from(books).where(eq(books.authorUserId, userId)).orderBy(desc(books.createdAt));
+
+      const bookPerformance = await Promise.all(userBooks.map(async (b: any) => {
+        const [salesRow] = await db.select({
+          revenue: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}::numeric), 0)`,
+          copies: sql<string>`COUNT(*)`,
+        }).from(bookSales).where(and(eq(bookSales.bookId, b.id), eq(bookSales.paymentStatus, 'completed')));
+
+        // Engagement score = avg of completion proxy (sessions w/ duration) over 0-100 scale
+        const [sessRow] = await db.select({
+          sessions: sql<string>`COUNT(*)`,
+          avgDuration: sql<string>`COALESCE(AVG(${readingSessions.duration}), 0)`,
+        }).from(readingSessions).where(eq(readingSessions.bookId, b.id));
+
+        const sessions = Number(sessRow?.sessions || 0);
+        const avgDuration = Number(sessRow?.avgDuration || 0);
+        const engagementScore = Math.min(100, Math.round((sessions * 2) + (avgDuration / 60)));
+
+        // Monthly growth = sales this month vs last month
+        const now = new Date();
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const [thisMonth] = await db.select({
+          rev: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}::numeric), 0)`,
+        }).from(bookSales).where(and(
+          eq(bookSales.bookId, b.id),
+          eq(bookSales.paymentStatus, 'completed'),
+          gte(bookSales.purchaseDate, monthStart),
+        ));
+        const [prevMonth] = await db.select({
+          rev: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}::numeric), 0)`,
+        }).from(bookSales).where(and(
+          eq(bookSales.bookId, b.id),
+          eq(bookSales.paymentStatus, 'completed'),
+          gte(bookSales.purchaseDate, prevMonthStart),
+          lte(bookSales.purchaseDate, monthStart),
+        ));
+        const tm = Number(thisMonth?.rev || 0);
+        const pm = Number(prevMonth?.rev || 0);
+        const monthlyGrowth = pm > 0 ? Number((((tm - pm) / pm) * 100).toFixed(1)) : 0;
+
+        return {
+          id: b.id,
+          title: b.title || 'Untitled',
+          status: b.status || 'draft',
+          totalRevenue: Number(Number(salesRow?.revenue || 0).toFixed(2)),
+          copiesSold: Number(salesRow?.copies || 0),
+          averageRating: Number(b.averageRating || 0),
+          totalReviews: b.reviewCount || 0,
+          engagementScore,
+          publishedDate: (b.publishedAt || b.createdAt || new Date()).toISOString(),
+          monthlyGrowth,
+        };
+      }));
 
       res.json(bookPerformance);
     } catch (error) {
@@ -16845,17 +16910,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Generate engagement metrics
-      const engagementMetrics = {
-        totalReaders: 1847,
-        activeReaders: 892,
-        averageReadingTime: 28.5,
-        completionRate: 74.2,
-        interactionRate: 65.8,
-        retentionRate: 81.3
-      };
+      // Real engagement metrics across the user's books
+      const userBookIds = (await db.select({ id: books.id }).from(books).where(eq(books.authorUserId, userId))).map((b: any) => b.id);
 
-      res.json(engagementMetrics);
+      if (userBookIds.length === 0) {
+        return res.json({ totalReaders: 0, activeReaders: 0, averageReadingTime: 0, completionRate: 0, interactionRate: 0, retentionRate: 0 });
+      }
+
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+      const [totalReadersRow] = await db.select({
+        c: sql<string>`COUNT(DISTINCT ${readingSessions.userId})`,
+      }).from(readingSessions).where(inArray(readingSessions.bookId, userBookIds));
+
+      const [activeReadersRow] = await db.select({
+        c: sql<string>`COUNT(DISTINCT ${readingSessions.userId})`,
+      }).from(readingSessions).where(and(
+        inArray(readingSessions.bookId, userBookIds),
+        gte(readingSessions.sessionStart, sevenDaysAgo),
+      ));
+
+      const [recentRow] = await db.select({
+        c: sql<string>`COUNT(DISTINCT ${readingSessions.userId})`,
+      }).from(readingSessions).where(and(
+        inArray(readingSessions.bookId, userBookIds),
+        gte(readingSessions.sessionStart, thirtyDaysAgo),
+      ));
+
+      const [durationRow] = await db.select({
+        avg: sql<string>`COALESCE(AVG(${readingSessions.duration}), 0)`,
+      }).from(readingSessions).where(inArray(readingSessions.bookId, userBookIds));
+
+      const [annoRow] = await db.select({
+        sum: sql<string>`COALESCE(SUM(${readingSessions.annotationsCreated}), 0)`,
+        sessions: sql<string>`COUNT(*)`,
+      }).from(readingSessions).where(inArray(readingSessions.bookId, userBookIds));
+
+      const totalReaders = Number(totalReadersRow?.c || 0);
+      const activeReaders = Number(activeReadersRow?.c || 0);
+      const recentReaders = Number(recentRow?.c || 0);
+      const averageReadingTime = Number(((Number(durationRow?.avg || 0)) / 60).toFixed(1));
+      const sessions = Number(annoRow?.sessions || 0);
+      const annotations = Number(annoRow?.sum || 0);
+      const interactionRate = sessions > 0 ? Number(((annotations / sessions) * 100).toFixed(1)) : 0;
+      const completionRate = sessions > 0 ? Number(Math.min(100, (averageReadingTime / 30) * 100).toFixed(1)) : 0;
+      const retentionRate = recentReaders > 0 ? Number(((activeReaders / recentReaders) * 100).toFixed(1)) : 0;
+
+      res.json({
+        totalReaders,
+        activeReaders,
+        averageReadingTime,
+        completionRate,
+        interactionRate,
+        retentionRate,
+      });
     } catch (error) {
       console.error("Error fetching engagement metrics:", error);
       res.status(500).json({ message: "Failed to fetch engagement metrics" });
@@ -16872,18 +16981,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Generate publishing analytics overview
-      const analyticsOverview = {
-        totalRevenue: 18900,
-        totalBooksPublished: 8,
-        averageRating: 4.6,
-        totalReaders: 1847,
-        growthRate: 12.5,
-        revenueGrowth: 15.2,
-        readerGrowth: 8.3
-      };
+      // Real publishing analytics overview for the user
+      const userBookIds = (await db.select({ id: books.id }).from(books).where(eq(books.authorUserId, userId))).map((b: any) => b.id);
 
-      res.json(analyticsOverview);
+      const [revRow] = await db.select({
+        total: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}::numeric), 0)`,
+      }).from(bookSales).where(and(
+        eq(bookSales.sellerId, userId),
+        eq(bookSales.paymentStatus, 'completed'),
+      ));
+
+      const [pubRow] = await db.select({ c: count() }).from(books).where(and(
+        eq(books.authorUserId, userId),
+        eq(books.status, 'published'),
+      ));
+
+      const [ratingRow] = await db.select({
+        avg: sql<string>`COALESCE(AVG(${books.averageRating}::numeric), 0)`,
+      }).from(books).where(and(eq(books.authorUserId, userId), isNotNull(books.averageRating)));
+
+      let totalReaders = 0;
+      let readersThisMonth = 0;
+      let readersPrevMonth = 0;
+      if (userBookIds.length > 0) {
+        const [tr] = await db.select({
+          c: sql<string>`COUNT(DISTINCT ${readingSessions.userId})`,
+        }).from(readingSessions).where(inArray(readingSessions.bookId, userBookIds));
+        totalReaders = Number(tr?.c || 0);
+
+        const monthStart = new Date();
+        monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+        const prevMonthStart = new Date(monthStart);
+        prevMonthStart.setMonth(prevMonthStart.getMonth() - 1);
+
+        const [tm] = await db.select({
+          c: sql<string>`COUNT(DISTINCT ${readingSessions.userId})`,
+        }).from(readingSessions).where(and(
+          inArray(readingSessions.bookId, userBookIds),
+          gte(readingSessions.sessionStart, monthStart),
+        ));
+        const [pm] = await db.select({
+          c: sql<string>`COUNT(DISTINCT ${readingSessions.userId})`,
+        }).from(readingSessions).where(and(
+          inArray(readingSessions.bookId, userBookIds),
+          gte(readingSessions.sessionStart, prevMonthStart),
+          lte(readingSessions.sessionStart, monthStart),
+        ));
+        readersThisMonth = Number(tm?.c || 0);
+        readersPrevMonth = Number(pm?.c || 0);
+      }
+
+      // Revenue growth this vs last month
+      const monthStart2 = new Date();
+      monthStart2.setDate(1); monthStart2.setHours(0, 0, 0, 0);
+      const prevMonthStart2 = new Date(monthStart2);
+      prevMonthStart2.setMonth(prevMonthStart2.getMonth() - 1);
+
+      const [thisM] = await db.select({
+        rev: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}::numeric), 0)`,
+      }).from(bookSales).where(and(
+        eq(bookSales.sellerId, userId),
+        eq(bookSales.paymentStatus, 'completed'),
+        gte(bookSales.purchaseDate, monthStart2),
+      ));
+      const [prevM] = await db.select({
+        rev: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}::numeric), 0)`,
+      }).from(bookSales).where(and(
+        eq(bookSales.sellerId, userId),
+        eq(bookSales.paymentStatus, 'completed'),
+        gte(bookSales.purchaseDate, prevMonthStart2),
+        lte(bookSales.purchaseDate, monthStart2),
+      ));
+      const tmRev = Number(thisM?.rev || 0);
+      const pmRev = Number(prevM?.rev || 0);
+      const revenueGrowth = pmRev > 0 ? Number((((tmRev - pmRev) / pmRev) * 100).toFixed(1)) : 0;
+      const readerGrowth = readersPrevMonth > 0 ? Number((((readersThisMonth - readersPrevMonth) / readersPrevMonth) * 100).toFixed(1)) : 0;
+      const growthRate = Number(((revenueGrowth + readerGrowth) / 2).toFixed(1));
+
+      res.json({
+        totalRevenue: Number(Number(revRow?.total || 0).toFixed(2)),
+        totalBooksPublished: Number(pubRow?.c || 0),
+        averageRating: Number(Number(ratingRow?.avg || 0).toFixed(2)),
+        totalReaders,
+        growthRate,
+        revenueGrowth,
+        readerGrowth,
+      });
     } catch (error) {
       console.error("Error fetching analytics overview:", error);
       res.status(500).json({ message: "Failed to fetch analytics overview" });
