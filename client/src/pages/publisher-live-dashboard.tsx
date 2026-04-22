@@ -31,6 +31,7 @@ import {
   BookOpen,
   Building2,
   DollarSign,
+  Download,
   Inbox,
   Users,
 } from "lucide-react";
@@ -204,6 +205,34 @@ const trendPrefsStorageKey = (orgId: number) =>
 
 const allowedMonths = new Set<number>(REVENUE_RANGES.map((r) => r.value));
 const allowedWeeks = new Set<number>(SUBMISSION_RANGES.map((r) => r.value));
+
+const csvEscape = (value: unknown): string => {
+  const str = value == null ? "" : String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+};
+
+const downloadCsv = (
+  filename: string,
+  headers: string[],
+  rows: (string | number)[][],
+) => {
+  if (typeof window === "undefined") return;
+  const lines = [headers, ...rows]
+    .map((row) => row.map(csvEscape).join(","))
+    .join("\r\n");
+  const blob = new Blob([`\ufeff${lines}`], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
 
 function readTrendPrefs(orgId: number): { monthsBack: number; weeksBack: number } {
   if (typeof window === "undefined") {
@@ -463,22 +492,45 @@ export default function PublisherLiveDashboard() {
                           Monthly succeeded payments to the organization owner over the last {monthsBack} months.
                         </CardDescription>
                       </div>
-                      <div className="w-36 shrink-0">
-                        <Select
-                          value={String(monthsBack)}
-                          onValueChange={(v) => setMonthsBack(Number(v))}
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={(dashboard.revenueByMonth ?? []).length === 0}
+                          onClick={() =>
+                            downloadCsv(
+                              `revenue-trend-${monthsBack}mo.csv`,
+                              ["Period", "Label", "Revenue (USD)"],
+                              (dashboard.revenueByMonth ?? []).map((p) => [
+                                p.period,
+                                p.label,
+                                p.revenue,
+                              ]),
+                            )
+                          }
+                          data-testid="button-export-revenue"
                         >
-                          <SelectTrigger data-testid="select-revenue-range">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {REVENUE_RANGES.map((r) => (
-                              <SelectItem key={r.value} value={String(r.value)}>
-                                {r.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          <Download className="mr-2 h-4 w-4" />
+                          Export CSV
+                        </Button>
+                        <div className="w-36">
+                          <Select
+                            value={String(monthsBack)}
+                            onValueChange={(v) => setMonthsBack(Number(v))}
+                          >
+                            <SelectTrigger data-testid="select-revenue-range">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {REVENUE_RANGES.map((r) => (
+                                <SelectItem key={r.value} value={String(r.value)}>
+                                  {r.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
                     </div>
                   </CardHeader>
@@ -524,22 +576,45 @@ export default function PublisherLiveDashboard() {
                           Manuscripts attached to this publisher over the last {weeksBack} weeks.
                         </CardDescription>
                       </div>
-                      <div className="w-36 shrink-0">
-                        <Select
-                          value={String(weeksBack)}
-                          onValueChange={(v) => setWeeksBack(Number(v))}
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={(dashboard.submissionsByWeek ?? []).length === 0}
+                          onClick={() =>
+                            downloadCsv(
+                              `submissions-trend-${weeksBack}wk.csv`,
+                              ["Period", "Label", "Submissions"],
+                              (dashboard.submissionsByWeek ?? []).map((p) => [
+                                p.period,
+                                p.label,
+                                p.submissions,
+                              ]),
+                            )
+                          }
+                          data-testid="button-export-submissions"
                         >
-                          <SelectTrigger data-testid="select-submissions-range">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {SUBMISSION_RANGES.map((r) => (
-                              <SelectItem key={r.value} value={String(r.value)}>
-                                {r.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          <Download className="mr-2 h-4 w-4" />
+                          Export CSV
+                        </Button>
+                        <div className="w-36">
+                          <Select
+                            value={String(weeksBack)}
+                            onValueChange={(v) => setWeeksBack(Number(v))}
+                          >
+                            <SelectTrigger data-testid="select-submissions-range">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {SUBMISSION_RANGES.map((r) => (
+                                <SelectItem key={r.value} value={String(r.value)}>
+                                  {r.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
                     </div>
                   </CardHeader>
