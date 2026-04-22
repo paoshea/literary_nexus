@@ -300,6 +300,48 @@ class EmailService {
     return this.sendEmail({ to: toEmail, subject: `🏆 Achievement unlocked: ${achievementName}`, html });
   }
 
+  async sendPartnerPublishFailure(
+    toEmail: string,
+    args: {
+      bookTitle: string;
+      partnerLabel: string;
+      reason: string;
+      authFailure?: boolean;
+      actionUrl?: string;
+    }
+  ): Promise<boolean> {
+    const safeReason = (args.reason || 'Unknown error').replace(/[<>]/g, '');
+    const safeTitle = (args.bookTitle || 'your book').replace(/[<>]/g, '');
+    const safePartner = (args.partnerLabel || 'the distribution partner').replace(/[<>]/g, '');
+    const action = args.actionUrl || `${process.env.APP_URL || ''}/self-publishing-marketplace`;
+    const credLine = args.authFailure
+      ? `<p style="background:#FEF3C7;border-left:4px solid #F59E0B;padding:10px 14px;color:#7C2D12;">Your saved ${safePartner} credentials look invalid — reconnect the partner before retrying.</p>`
+      : '';
+    const html = `
+      <!DOCTYPE html><html><body style="font-family:Arial,sans-serif;line-height:1.6;color:#333;">
+        <div style="max-width:600px;margin:0 auto;padding:20px;">
+          <div style="background:#B91C1C;color:#fff;padding:24px;border-radius:8px;text-align:center;">
+            <h1 style="margin:0;">Re-publish failed</h1>
+          </div>
+          <div style="padding:24px 0;">
+            <p>Hi,</p>
+            <p>We tried to re-publish <strong>${safeTitle}</strong> to <strong>${safePartner}</strong>, but the partner returned an error:</p>
+            <blockquote style="border-left:4px solid #B91C1C;padding:12px 16px;background:#FEF2F2;color:#7F1D1D;">${safeReason}</blockquote>
+            ${credLine}
+            <p style="margin-top:24px;text-align:center;">
+              <a href="${action}" style="display:inline-block;background:#1a2332;color:#fff;padding:12px 28px;text-decoration:none;border-radius:6px;">Open the External Listings panel</a>
+            </p>
+            <p style="font-size:13px;color:#666;">No action is required if you've already retried successfully — this notice covers the most recent failure only.</p>
+          </div>
+        </div>
+      </body></html>`;
+    return this.sendEmail({
+      to: toEmail,
+      subject: `Re-publish to ${safePartner} failed for "${safeTitle}"`,
+      html,
+    });
+  }
+
   async sendStreakMilestone(
     toEmail: string,
     userName: string,

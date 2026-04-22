@@ -36,6 +36,89 @@ export async function readManualBundle(submissionId: number): Promise<{ filename
   }
 }
 
+const PARTNER_LABELS: Record<string, string> = {
+  amazon_kdp: "Amazon KDP",
+  draft2digital: "Draft2Digital",
+};
+
+function partnerLabel(p: string): string {
+  return PARTNER_LABELS[p] || p;
+}
+
+async function notifyAuthorOfPublishResult(args: {
+  authorId: string;
+  authorEmail: string | null;
+  bookId: number;
+  bookTitle: string;
+  partner: DistributionPartner;
+  outcome: "success" | "failure" | "queued";
+  message: string;
+  listingUrl?: string | null;
+  externalId?: string | null;
+  submissionId?: number;
+  authFailure?: boolean;
+}) {
+  const label = partnerLabel(args.partner);
+  let title: string;
+  let body: string;
+  let priority: "normal" | "high" = "normal";
+  let type: string;
+  if (args.outcome === "success") {
+    type = `${args.partner}_publish_success`;
+    title = `Re-publish to ${label} succeeded`;
+    body = `"${args.bookTitle}" is now live on ${label}${args.externalId ? ` (${args.externalId})` : ""}.`;
+  } else if (args.outcome === "queued") {
+    type = `${args.partner}_publish_queued`;
+    title = `Re-publish to ${label} queued for manual review`;
+    body = `"${args.bookTitle}" was received and is waiting for an admin to complete the upload.`;
+  } else {
+    type = `${args.partner}_publish_failed`;
+    title = `Re-publish to ${label} failed`;
+    body = `"${args.bookTitle}" could not be re-published: ${args.message}`;
+    priority = "high";
+  }
+
+  try {
+    await storage.createNotification({
+      userId: args.authorId,
+      type,
+      title,
+      message: body,
+      priority,
+      actionUrl: args.listingUrl || "/self-publishing-marketplace",
+      metadata: {
+        partner: args.partner,
+        bookId: args.bookId,
+        submissionId: args.submissionId,
+        externalId: args.externalId ?? null,
+        listingUrl: args.listingUrl ?? null,
+      },
+    });
+  } catch (e: any) {
+    console.error(
+      `Failed to notify author ${args.authorId} of ${args.partner} ${args.outcome}:`,
+      e?.message ?? e,
+    );
+  }
+
+  if (args.outcome === "failure" && args.authorEmail) {
+    try {
+      const { emailService } = await import("./email-service");
+      await emailService.sendPartnerPublishFailure(args.authorEmail, {
+        bookTitle: args.bookTitle,
+        partnerLabel: label,
+        reason: args.message,
+        authFailure: args.authFailure,
+      });
+    } catch (e: any) {
+      console.error(
+        `Failed to email author ${args.authorEmail} about ${args.partner} failure:`,
+        e?.message ?? e,
+      );
+    }
+  }
+}
+
 async function notifyAdminsOfManualReview(args: {
   submissionId: number;
   bookId: number;
@@ -433,6 +516,13 @@ export async function publishBookToPartner(args: {
     throw makePartnerError("You can only publish your own books", { partnerStatus: 403 });
   }
 
+  const [authorRow] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, args.userId))
+    .limit(1);
+  const authorEmail = authorRow?.email ?? null;
+
   const epub = await SelfPublishingService.generateEpub(args.bookId, args.userId);
   const metadata = {
     title: book.title,
@@ -450,7 +540,6 @@ export async function publishBookToPartner(args: {
   // download the bundle, upload at kdp.amazon.com, and complete the
   // submission with the resulting ASIN.
   if (args.partner === "amazon_kdp" && !isAmazonKdpBridgeConfigured()) {
-    const [author] = await db.select({ email: users.email }).from(users).where(eq(users.id, args.userId)).limit(1);
     const [pendingRow] = await db
       .insert(bookDistributionSubmissions)
       .values({
@@ -472,12 +561,53 @@ export async function publishBookToPartner(args: {
       submissionId: pendingRow.id,
       bookId: args.bookId,
       bookTitle: book.title,
-      authorEmail: author?.email ?? null,
+      authorEmail,
+    });
+    await notifyAuthorOfPublishResult({
+      authorId: args.userId,
+      authorEmail,
+      bookId: args.bookId,
+      bookTitle: book.title,
+      partner: "amazon_kdp",
+      outcome: "queued",
+      message: pendingRow.message ?? "",
+      submissionId: pendingRow.id,
     });
     return pendingRow;
   }
 
-  const { rowId: credentialId, credentials } = await loadActiveCredentials(args.userId, args.partner);
+  let credentialId: number;
+  let credentials: Record<string, any>;
+  try {
+    const loaded = await loadActiveCredentials(args.userId, args.partner);
+    credentialId = loaded.rowId;
+    credentials = loaded.credentials;
+  } catch (e: any) {
+    const err = e as PartnerError;
+    const [failedRow] = await db
+      .insert(bookDistributionSubmissions)
+      .values({
+        userId: args.userId,
+        bookId: args.bookId,
+        partner: args.partner,
+        status: "failed",
+        message: err.message,
+        response: (err.responseBody as any) ?? {},
+      })
+      .returning();
+    await notifyAuthorOfPublishResult({
+      authorId: args.userId,
+      authorEmail,
+      bookId: args.bookId,
+      bookTitle: book.title,
+      partner: args.partner,
+      outcome: "failure",
+      message: err.message,
+      submissionId: failedRow.id,
+      authFailure: !!err.authFailure,
+    });
+    throw Object.assign(err, { submission: failedRow });
+  }
 
   let result: PartnerPublishResult;
   try {
@@ -508,6 +638,17 @@ export async function publishBookToPartner(args: {
         response: (err.responseBody as any) ?? {},
       })
       .returning();
+    await notifyAuthorOfPublishResult({
+      authorId: args.userId,
+      authorEmail,
+      bookId: args.bookId,
+      bookTitle: book.title,
+      partner: args.partner,
+      outcome: "failure",
+      message: err.message,
+      submissionId: failedRow.id,
+      authFailure: !!err.authFailure,
+    });
     throw Object.assign(err, { submission: failedRow });
   }
 
@@ -524,6 +665,19 @@ export async function publishBookToPartner(args: {
       response: (result.response as any) ?? {},
     })
     .returning();
+
+  await notifyAuthorOfPublishResult({
+    authorId: args.userId,
+    authorEmail,
+    bookId: args.bookId,
+    bookTitle: book.title,
+    partner: args.partner,
+    outcome: "success",
+    message: result.message,
+    listingUrl: result.listingUrl ?? null,
+    externalId: result.externalId ?? null,
+    submissionId: savedRow.id,
+  });
 
   return savedRow;
 }
