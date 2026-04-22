@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Crown, Mail, Users, BarChart3, Settings, Zap, Star, Lock, Bug, Bot, Globe } from "lucide-react";
+import { Crown, Mail, Users, BarChart3, Settings, Zap, Star, Lock, Bug, Bot, Globe, ShieldCheck, FileSearch, Layers } from "lucide-react";
 import { Link } from "wouter";
 import { TierDebug } from "@/components/tier-debug";
 
@@ -86,6 +86,30 @@ const vipFeatures: VIPFeature[] = [
     icon: Bug,
     status: "available",
     category: "analytics"
+  },
+  {
+    id: "moderation_queue",
+    title: "Unified Moderation Queue",
+    description: "Single inbox for flagged reviews, comments, and marketplace submissions awaiting platform-owner action",
+    icon: ShieldCheck,
+    status: "coming_soon",
+    category: "app_enhancements"
+  },
+  {
+    id: "audit_log",
+    title: "Platform Audit Log",
+    description: "Searchable trail of every privileged action — tier overrides, refunds, broadcasts, and feature flag flips",
+    icon: FileSearch,
+    status: "coming_soon",
+    category: "analytics"
+  },
+  {
+    id: "feature_flags",
+    title: "Feature Flag Console",
+    description: "Toggle experimental features per cohort or tier without redeploying",
+    icon: Layers,
+    status: "coming_soon",
+    category: "experimental"
   }
 ];
 
@@ -238,14 +262,14 @@ export default function VipLounge() {
             </h3>
           </div>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
-            We're continuously developing new VIP features based on platform needs and user feedback. 
-            Coming features include advanced AI personalization, internationalization support, and 
-            enhanced collaboration tools.
+            We're continuously developing new VIP features based on platform needs and operator feedback.
+            The next wave focuses on platform-owner safety, observability, and progressive rollout.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="outline" className="bg-white dark:bg-gray-800">Q2 2025: Nexus-One Character Builder</Badge>
-            <Badge variant="outline" className="bg-white dark:bg-gray-800">Q3 2025: Multi-Language Support</Badge>
-            <Badge variant="outline" className="bg-white dark:bg-gray-800">Q4 2025: Advanced AI Workflows</Badge>
+            <Badge variant="outline" className="bg-white dark:bg-gray-800">Next: Unified Moderation Queue</Badge>
+            <Badge variant="outline" className="bg-white dark:bg-gray-800">Next: Platform Audit Log</Badge>
+            <Badge variant="outline" className="bg-white dark:bg-gray-800">Next: Feature Flag Console</Badge>
+            <Badge variant="outline" className="bg-white dark:bg-gray-800">Later: Internationalisation Phase 1</Badge>
           </div>
         </div>
       </div>

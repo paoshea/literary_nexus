@@ -114,7 +114,7 @@ const NAVIGATION_SECTIONS = [
       { href: '/writing-analytics', label: 'Writing Analytics', icon: TrendingUp },
       { href: '/revenue-analytics', label: 'Self-Publishing Analytics', icon: BarChart3 },
       { href: '/publisher-dashboard', label: 'Publisher Analytics', icon: Building2 },
-      { href: '/tag-analysis', label: 'Tag Analysis', icon: Tag },
+      { href: '/tag-intelligence-dashboard', label: 'Tag Analysis', icon: Tag },
       { href: '/real-time-analytics', label: 'Real-Time Analytics', icon: Radio },
       { href: '/predictive-analytics', label: 'Predictive Analytics', icon: Brain },
       { href: '/collaboration-analytics', label: 'Collaboration Analytics', icon: Users },

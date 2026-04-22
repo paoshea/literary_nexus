@@ -2,19 +2,85 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
-import { 
-  Quote, 
-  Users, 
-  Bot, 
-  MessageCircle, 
-  Search, 
+import {
+  Quote,
+  Users,
+  Bot,
+  MessageCircle,
+  Search,
   ArrowRight,
   BookOpen,
   Sparkles,
-  Star,
-  Calendar,
-  TrendingUp
+  FileText,
+  Timer,
+  Mic,
+  PartyPopper,
+  GraduationCap,
+  Map
 } from "lucide-react";
+
+const RECENT_RELEASES = [
+  {
+    title: "AI CV Studio",
+    href: "/cv-studio",
+    description: "Generate polished LaTeX CVs from a single prompt — review panel, save library, and one-page sacrifice log.",
+    icon: FileText,
+    shippedOn: "April 2026",
+    border: "border-amber-200 dark:border-amber-800",
+    bg: "bg-amber-100 dark:bg-amber-900",
+    iconColor: "text-amber-600 dark:text-amber-400",
+  },
+  {
+    title: "Writing Sprints",
+    href: "/writing-sprints",
+    description: "Distraction-free timed writing sessions with live word-count tracking and streak credit.",
+    icon: Timer,
+    shippedOn: "April 2026",
+    border: "border-emerald-200 dark:border-emerald-800",
+    bg: "bg-emerald-100 dark:bg-emerald-900",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+  },
+  {
+    title: "Co-Reading Mode",
+    href: "/co-reading",
+    description: "Create or join shared live reading sessions with chat, participants, and synced book reader.",
+    icon: Users,
+    shippedOn: "April 2026",
+    border: "border-blue-200 dark:border-blue-800",
+    bg: "bg-blue-100 dark:bg-blue-900",
+    iconColor: "text-blue-600 dark:text-blue-400",
+  },
+  {
+    title: "Author Q&A",
+    href: "/author-qa",
+    description: "Live Q&A rooms between authors and readers, powered by free Jitsi Meet — no account required.",
+    icon: Mic,
+    shippedOn: "April 2026",
+    border: "border-purple-200 dark:border-purple-800",
+    bg: "bg-purple-100 dark:bg-purple-900",
+    iconColor: "text-purple-600 dark:text-purple-400",
+  },
+  {
+    title: "Reading Wrapped",
+    href: "/reading-wrapped",
+    description: "A Spotify-style year-in-review of your reading habits, top genres, and standout moments.",
+    icon: PartyPopper,
+    shippedOn: "April 2026",
+    border: "border-pink-200 dark:border-pink-800",
+    bg: "bg-pink-100 dark:bg-pink-900",
+    iconColor: "text-pink-600 dark:text-pink-400",
+  },
+  {
+    title: "Learning Center",
+    href: "/learning-center",
+    description: "AI-powered Reading Practice and Vocabulary Training modules with adaptive difficulty.",
+    icon: GraduationCap,
+    shippedOn: "April 2026",
+    border: "border-indigo-200 dark:border-indigo-800",
+    bg: "bg-indigo-100 dark:bg-indigo-900",
+    iconColor: "text-indigo-600 dark:text-indigo-400",
+  },
+] as const;
 
 export default function WhatsNew() {
   const { user } = useAuth();
@@ -106,120 +172,58 @@ export default function WhatsNew() {
           </div>
         </div>
 
-        {/* Recent Updates Section */}
+        {/* Recently Shipped */}
         <div className="mb-8 md:mb-12">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6 text-center">
-            Recent Updates
+            Recently Shipped
           </h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Enhanced Security */}
-            <Card className="hover:shadow-lg transition-shadow border-green-200 dark:border-green-800">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
-                    <Star className="h-4 w-4 text-green-600 dark:text-green-400" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">Enhanced Security</CardTitle>
-                    <p className="text-sm text-gray-500">December 2024</p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-sm">
-                  Improved user permissions and data protection with strict access controls for collaborative features.
-                </CardDescription>
-              </CardContent>
-            </Card>
-
-            {/* AI Reflection System */}
-            <Card className="hover:shadow-lg transition-shadow border-purple-200 dark:border-purple-800">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center">
-                    <Bot className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">AI Reflection System</CardTitle>
-                    <p className="text-sm text-gray-500">November 2024</p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-sm">
-                  Intelligent quote analysis and personalized insights for deeper understanding and engagement.
-                </CardDescription>
-              </CardContent>
-            </Card>
-
-            {/* Mobile Optimization */}
-            <Card className="hover:shadow-lg transition-shadow border-blue-200 dark:border-blue-800">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
-                    <BookOpen className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">Mobile Optimization</CardTitle>
-                    <p className="text-sm text-gray-500">October 2024</p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-sm">
-                  Improved mobile experience with responsive design and touch-optimized interactions.
-                </CardDescription>
-              </CardContent>
-            </Card>
+            {RECENT_RELEASES.map((release) => {
+              const Icon = release.icon;
+              return (
+                <Link key={release.href} href={release.href}>
+                  <Card className={`h-full hover:shadow-lg transition-shadow ${release.border} cursor-pointer`}>
+                    <CardHeader>
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 ${release.bg} rounded-lg flex items-center justify-center`}>
+                          <Icon className={`h-4 w-4 ${release.iconColor}`} />
+                        </div>
+                        <div>
+                          <CardTitle className="text-lg">{release.title}</CardTitle>
+                          <p className="text-sm text-gray-500">{release.shippedOn}</p>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <CardDescription className="text-sm">
+                        {release.description}
+                      </CardDescription>
+                    </CardContent>
+                  </Card>
+                </Link>
+              );
+            })}
           </div>
         </div>
 
-        {/* Coming Soon Section */}
-        <div className="mb-8 md:mb-12">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6 text-center">
-            Coming Soon
-          </h2>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card className="hover:shadow-lg transition-shadow border-orange-200 dark:border-orange-800 opacity-80">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-orange-100 dark:bg-orange-900 rounded-lg flex items-center justify-center">
-                    <Calendar className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">Advanced Scheduling</CardTitle>
-                    <p className="text-sm text-gray-500">Q1 2025</p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-sm">
-                  Schedule quote sharing, set reading reminders, and create automated reflection prompts.
-                </CardDescription>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition-shadow border-indigo-200 dark:border-indigo-800 opacity-80">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-indigo-100 dark:bg-indigo-900 rounded-lg flex items-center justify-center">
-                    <TrendingUp className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">Analytics Dashboard</CardTitle>
-                    <p className="text-sm text-gray-500">Q2 2025</p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-sm">
-                  Track reading progress, quote engagement, and personal growth insights across all your collections.
-                </CardDescription>
-              </CardContent>
-            </Card>
+        {/* What's Next - pointer to live roadmap */}
+        <div className="mb-8 md:mb-12 bg-white dark:bg-gray-800 rounded-2xl p-6 md:p-8 border border-gray-200 dark:border-gray-700">
+          <div className="flex items-center gap-3 mb-4">
+            <Map className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              What's Next
+            </h2>
           </div>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
+            We work in the open. Our active backlog — what's in progress, what's queued, and what just shipped — lives in the platform task registry. Browse the home page Platform Spotlight for the latest launches, or follow our roadmap below.
+          </p>
+          <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-2 mb-2 list-disc pl-5">
+            <li>Real publisher analytics rewrite (Tier 1) — shipped, see your <Link href="/publisher-dashboard" className="text-indigo-600 dark:text-indigo-400 underline">publisher dashboard</Link></li>
+            <li>Persistent generation jobs — shipped, polling now survives restarts</li>
+            <li>Streak milestone emails — now wired to the writing-streak update path</li>
+            <li>Internationalisation (Phase 0) — scoped, kicks off next</li>
+          </ul>
         </div>
 
         {/* Call to Action */}

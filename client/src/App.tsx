@@ -26,7 +26,6 @@ import UnifiedMotivationDashboard from "@/pages/unified-motivation-dashboard";
 import { MobileDashboard, MobileBookLibrary, MobileAnalytics } from "@/components/mobile/mobile-optimized-pages";
 import TagIntelligenceDashboard from "@/pages/tag-intelligence-dashboard";
 import TagExplorer from "@/pages/tag-explorer";
-import TagAnalysis from "@/pages/tag-analysis";
 import PublisherDashboard from "@/pages/publisher-dashboard";
 import EnhancedPublisherDashboard from "@/pages/enhanced-publisher-dashboard";
 import BookVerification from "@/pages/book-verification";
@@ -84,7 +83,6 @@ import DatabaseMonitoringDashboard from "@/pages/DatabaseMonitoringDashboard";
 import DemoWhimsicalLoading from "@/pages/demo-whimsical-loading";
 import OrganizationDashboard from "@/pages/organization-dashboard";
 import { AccessibilityEnhancer } from "@/components/accessibility-enhancer";
-import ComingSoon from "@/pages/coming-soon";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import ReaderMotivationDashboard from "@/pages/reader-motivation-dashboard";
@@ -284,7 +282,6 @@ function Router() {
         <Route path="/theme-settings" component={ThemeSettings} />
         <Route path="/language-settings" component={LanguageSettings} />
         <Route path="/featuring-now" component={FeaturingNow} />
-        <Route path="/coming-soon" component={ComingSoon} />
         <Route path="/onboarding-showcase" component={OnboardingShowcase} />
         <Route path="/settings" component={Settings} />
         <Route path="/search" component={Search} />
@@ -437,7 +434,6 @@ function Router() {
         <Route path="/email-templates" component={EmailTemplates} />
         <Route path="/tag-management" component={TagManagement} />
         <Route path="/tag-explorer" component={TagExplorer} />
-        <Route path="/tag-analysis" component={TagAnalysis} />
         <Route path="/author-writing-progress" component={AuthorWritingProgress} />
         <Route path="/author-notification-settings" component={AuthorNotificationSettings} />
         <Route path="/enhanced-real-time-analytics" component={EnhancedRealTimeAnalytics} />

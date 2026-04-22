@@ -196,6 +196,30 @@ export default function DemoSystem() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Demo-mode disclosure banner — this page is intentionally a guided tour
+             of platform UI using illustrative mock data so unauthenticated visitors
+             can preview features. Real functionality lives at the linked routes
+             once a user signs in. */}
+        <div className="mb-6 rounded-lg border border-amber-400/30 bg-amber-500/10 backdrop-blur-sm p-4 flex items-start gap-3">
+          <Eye className="h-5 w-5 text-amber-300 mt-0.5 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="text-amber-100 font-semibold text-sm">
+              You're previewing the demo gallery
+            </p>
+            <p className="text-amber-200/80 text-sm mt-1">
+              Every preview below is rendered with illustrative sample data so you can explore the UI without signing in. To work with your own books, analytics, and collaborators,{" "}
+              <Link href="/auth/register" className="underline hover:text-amber-100">
+                create a free account
+              </Link>
+              {" "}or{" "}
+              <Link href="/auth/login" className="underline hover:text-amber-100">
+                log in
+              </Link>
+              .
+            </p>
+          </div>
+        </div>
+
         {/* Category Navigation */}
         <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="space-y-6">
           <div className="flex items-center justify-between">

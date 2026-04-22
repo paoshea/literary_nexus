@@ -360,7 +360,7 @@ export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
   '/revenue-analytics': 'self_publisher', // Self-Publisher Revenue
   '/publisher-dashboard': 'publisher', // Publisher Analytics
   '/tag-management': 'free', // Tag Management - accessible by all tiers
-  '/tag-analysis': 'self_publisher',
+  '/tag-intelligence-dashboard': 'self_publisher',
   '/real-time-analytics': 'self_publisher',
   '/predictive-analytics': 'self_publisher',
   '/collaboration-analytics': 'publisher',
