@@ -4759,6 +4759,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard export endpoint
+  // RESTful alias: GET /api/dashboards/:id/export?format=pdf|csv|json
+  app.get('/api/dashboards/:id/export', isAuthenticated, async (req: any, res) => {
+    try {
+      const dashboardId = String(req.params.id);
+      const format = String(req.query.format || 'pdf').toLowerCase();
+      if (!['json', 'csv', 'pdf'].includes(format)) {
+        return res.status(400).json({ message: 'format must be one of json, csv, pdf' });
+      }
+      const exportData = await dashboardDataService.exportDashboardData(dashboardId, format as 'json' | 'csv' | 'pdf');
+      const ext = format;
+      const ct = format === 'pdf' ? 'application/pdf' : format === 'csv' ? 'text/csv' : 'application/json';
+      res.setHeader('Content-Type', ct);
+      res.setHeader('Content-Disposition', `attachment; filename="dashboard-${dashboardId}.${ext}"`);
+      if (Buffer.isBuffer(exportData)) {
+        res.setHeader('Content-Length', String(exportData.length));
+        return res.end(exportData);
+      }
+      return res.send(exportData);
+    } catch (err: any) {
+      console.error('Dashboard export error:', err);
+      return res.status(500).json({ message: err?.message || 'Failed to export dashboard' });
+    }
+  });
+
   app.post('/api/dashboard/export', isAuthenticated, async (req: any, res) => {
     try {
       const { dashboardId, format } = req.body;
@@ -14507,6 +14531,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { distributionPartnerCredentials } = await import('../shared/schema');
       const { db } = await import('./db');
       const { and, eq } = await import('drizzle-orm');
+      const { encryptSecret } = await import('./secrets-vault');
+      // Encrypt the credentials blob before persisting so the raw API
+      // secret never sits in plaintext in the database.
+      let encrypted;
+      try {
+        encrypted = encryptSecret(credentials);
+      } catch (e: any) {
+        console.error('Cannot encrypt partner credentials:', e?.message);
+        return res.status(500).json({ message: 'Server is missing encryption configuration; cannot store credentials' });
+      }
       // Upsert: revoke prior active rows then insert fresh.
       const existing = await db
         .select()
@@ -14528,7 +14562,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId,
           partner,
           status: 'active',
-          credentials,
+          credentials: encrypted,
           metadata: req.body?.metadata ?? {},
         })
         .returning({ id: distributionPartnerCredentials.id, partner: distributionPartnerCredentials.partner });

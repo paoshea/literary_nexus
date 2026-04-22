@@ -556,13 +556,27 @@ Provide a JSON response with:
     marketSize: string;
     competitors: string[];
     differentiators: string[];
-    topGenres: Array<{ genre: string; books: number; sessionsLast30d: number; share: number }>;
+    topGenres: Array<{
+      genre: string;
+      books: number;
+      sessionsCurrent: number;
+      sessionsPrevious: number;
+      share: number;
+      trendPct: number;
+      trend: 'rising' | 'falling' | 'flat';
+    }>;
+    topMovers: {
+      rising: Array<{ genre: string; trendPct: number; sessionsCurrent: number; sessionsPrevious: number }>;
+      falling: Array<{ genre: string; trendPct: number; sessionsCurrent: number; sessionsPrevious: number }>;
+    };
     source: 'internal';
     windowDays: number;
   }> {
     const windowDays = 30;
     try {
-      const since = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
+      const now = Date.now();
+      const currentSince = new Date(now - windowDays * 24 * 60 * 60 * 1000);
+      const previousSince = new Date(now - 2 * windowDays * 24 * 60 * 60 * 1000);
 
       const [totalBooksRow] = await db
         .select({ cnt: count() })
@@ -572,38 +586,79 @@ Provide a JSON response with:
       const [totalSessionsRow] = await db
         .select({ cnt: count() })
         .from(readingSessions)
-        .where(gte(readingSessions.sessionStart, since));
+        .where(gte(readingSessions.sessionStart, currentSince));
       const totalSessions = Number(totalSessionsRow?.cnt) || 0;
 
       const genreRows = await db
         .select({
           genre: books.genre,
           books: count(books.id),
-          sessions: sql<number>`COALESCE(COUNT(${readingSessions.id}) FILTER (WHERE ${readingSessions.sessionStart} >= ${since}), 0)`,
+          sessionsCurrent: sql<number>`COALESCE(COUNT(${readingSessions.id}) FILTER (WHERE ${readingSessions.sessionStart} >= ${currentSince}), 0)`,
+          sessionsPrevious: sql<number>`COALESCE(COUNT(${readingSessions.id}) FILTER (WHERE ${readingSessions.sessionStart} >= ${previousSince} AND ${readingSessions.sessionStart} < ${currentSince}), 0)`,
         })
         .from(books)
         .leftJoin(readingSessions, eq(readingSessions.bookId, books.id))
         .where(sql`${books.genre} IS NOT NULL AND ${books.genre} <> ''`)
         .groupBy(books.genre)
-        .orderBy(desc(sql`COALESCE(COUNT(${readingSessions.id}) FILTER (WHERE ${readingSessions.sessionStart} >= ${since}), 0)`))
-        .limit(10);
+        .orderBy(desc(sql`COALESCE(COUNT(${readingSessions.id}) FILTER (WHERE ${readingSessions.sessionStart} >= ${currentSince}), 0)`))
+        .limit(20);
 
-      const topGenres = genreRows.map(row => {
-        const sessionsLast30d = Number(row.sessions) || 0;
+      const computeTrend = (current: number, previous: number): { trendPct: number; trend: 'rising' | 'falling' | 'flat' } => {
+        if (previous === 0) {
+          if (current === 0) return { trendPct: 0, trend: 'flat' };
+          return { trendPct: 100, trend: 'rising' };
+        }
+        const pct = ((current - previous) / previous) * 100;
+        const rounded = Number(pct.toFixed(2));
+        const trend: 'rising' | 'falling' | 'flat' = rounded > 5 ? 'rising' : rounded < -5 ? 'falling' : 'flat';
+        return { trendPct: rounded, trend };
+      };
+
+      type EnrichedGenre = {
+        genre: string;
+        books: number;
+        sessionsCurrent: number;
+        sessionsPrevious: number;
+        share: number;
+        trendPct: number;
+        trend: 'rising' | 'falling' | 'flat';
+      };
+      const enriched: EnrichedGenre[] = (genreRows as Array<{ genre: string | null; books: number; sessionsCurrent: number; sessionsPrevious: number }>).map((row): EnrichedGenre => {
+        const sessionsCurrent = Number(row.sessionsCurrent) || 0;
+        const sessionsPrevious = Number(row.sessionsPrevious) || 0;
         const bookCount = Number(row.books) || 0;
+        const { trendPct, trend } = computeTrend(sessionsCurrent, sessionsPrevious);
         return {
           genre: row.genre as string,
           books: bookCount,
-          sessionsLast30d,
-          share: totalSessions > 0 ? Number((sessionsLast30d / totalSessions).toFixed(4)) : 0,
+          sessionsCurrent,
+          sessionsPrevious,
+          share: totalSessions > 0 ? Number((sessionsCurrent / totalSessions).toFixed(4)) : 0,
+          trendPct,
+          trend,
         };
       });
 
+      const topGenres = enriched.slice(0, 10);
       const competitors = topGenres.slice(0, 5).map(g => g.genre);
+
+      // Movers: only consider genres with at least 5 sessions in the current window
+      // to avoid noisy "infinite growth" from a single session.
+      const meaningful = enriched.filter(g => g.sessionsCurrent + g.sessionsPrevious >= 5);
+      const rising = [...meaningful]
+        .filter(g => g.trend === 'rising')
+        .sort((a, b) => b.trendPct - a.trendPct)
+        .slice(0, 5)
+        .map(({ genre, trendPct, sessionsCurrent, sessionsPrevious }) => ({ genre, trendPct, sessionsCurrent, sessionsPrevious }));
+      const falling = [...meaningful]
+        .filter(g => g.trend === 'falling')
+        .sort((a, b) => a.trendPct - b.trendPct)
+        .slice(0, 5)
+        .map(({ genre, trendPct, sessionsCurrent, sessionsPrevious }) => ({ genre, trendPct, sessionsCurrent, sessionsPrevious }));
 
       const marketSize = totalBooks === 0
         ? 'No catalog yet — competitive landscape will populate as books are added.'
-        : `${totalBooks.toLocaleString()} catalog titles across ${topGenres.length} active genres (${totalSessions.toLocaleString()} reading sessions in the last ${windowDays} days).`;
+        : `${totalBooks.toLocaleString()} catalog titles across ${enriched.length} active genres (${totalSessions.toLocaleString()} reading sessions in the last ${windowDays} days).`;
 
       return {
         marketSize,
@@ -614,6 +669,7 @@ Provide a JSON response with:
           'Multi-format content',
         ],
         topGenres,
+        topMovers: { rising, falling },
         source: 'internal',
         windowDays,
       };
@@ -628,6 +684,7 @@ Provide a JSON response with:
           'Multi-format content',
         ],
         topGenres: [],
+        topMovers: { rising: [], falling: [] },
         source: 'internal',
         windowDays,
       };

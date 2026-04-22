@@ -692,11 +692,15 @@ class DashboardDataService {
         case 'csv':
           return this.convertToCSV(exportData);
 
-        case 'pdf':
+        case 'pdf': {
+          const description = typeof (dashboard as { description?: unknown }).description === 'string'
+            ? (dashboard as { description: string }).description
+            : null;
           return await this.renderDashboardPdf(
-            { id: dashboard.id, name: dashboard.name, description: (dashboard as any).description },
+            { id: dashboard.id, name: dashboard.name, description },
             exportData,
           );
+        }
 
         default:
           throw new Error(`Unsupported export format: ${format}`);
