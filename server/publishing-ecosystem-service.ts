@@ -1,11 +1,106 @@
+import Stripe from 'stripe';
 import { DatabaseStorage } from './storage';
 import { db } from './db';
-import { books, bookSales, publisherOrganizations } from '@shared/schema';
+import { books, bookSales, publisherOrganizations, users } from '@shared/schema';
 import { and, eq, or, sql, count } from 'drizzle-orm';
 
 function generatePublisherOrganizationCode(): string {
   const random = Math.random().toString(36).slice(2, 8).toUpperCase();
   return `PUB-${Date.now().toString(36).toUpperCase()}-${random}`;
+}
+
+const PUBLISHER_TRIAL_DAYS = 14;
+
+const stripeClient: Stripe | null = process.env.STRIPE_SECRET_KEY
+  ? new Stripe(process.env.STRIPE_SECRET_KEY)
+  : null;
+
+async function startPublisherSubscription(params: {
+  organizationId: number;
+  organizationName: string;
+  ownerId: string;
+  tier: 'independent' | 'professional' | 'enterprise';
+  monthlyFee: number;
+}): Promise<{
+  stripeSubscriptionId: string | null;
+  subscriptionStatus: string;
+  warning?: string;
+}> {
+  if (!stripeClient) {
+    return {
+      stripeSubscriptionId: null,
+      subscriptionStatus: 'unconfigured',
+      warning: 'Stripe is not configured; subscription was not started.',
+    };
+  }
+
+  // Free tier — nothing to bill.
+  if (!Number.isFinite(params.monthlyFee) || params.monthlyFee <= 0) {
+    return { stripeSubscriptionId: null, subscriptionStatus: 'active' };
+  }
+
+  const [owner] = await db
+    .select({ id: users.id, email: users.email, stripeCustomerId: users.stripeCustomerId })
+    .from(users)
+    .where(eq(users.id, params.ownerId))
+    .limit(1);
+
+  if (!owner) {
+    return {
+      stripeSubscriptionId: null,
+      subscriptionStatus: 'unpaid',
+      warning: 'Owner account not found; could not start billing.',
+    };
+  }
+
+  let customerId = owner.stripeCustomerId ?? null;
+  if (!customerId) {
+    const customer = await stripeClient.customers.create({
+      email: owner.email ?? undefined,
+      metadata: { userId: owner.id, role: 'publisher_owner' },
+    });
+    customerId = customer.id;
+    await db.update(users).set({ stripeCustomerId: customerId }).where(eq(users.id, owner.id));
+  }
+
+  const unitAmount = Math.round(params.monthlyFee * 100);
+
+  const product = await stripeClient.products.create({
+    name: `Publisher subscription — ${params.tier} (${params.organizationName})`,
+    metadata: {
+      publisherOrganizationId: String(params.organizationId),
+      tier: params.tier,
+    },
+  });
+
+  const subscription = await stripeClient.subscriptions.create({
+    customer: customerId,
+    items: [
+      {
+        price_data: {
+          currency: 'usd',
+          unit_amount: unitAmount,
+          recurring: { interval: 'month' },
+          product: product.id,
+        },
+      },
+    ],
+    trial_period_days: PUBLISHER_TRIAL_DAYS,
+    trial_settings: {
+      end_behavior: { missing_payment_method: 'pause' },
+    },
+    payment_settings: { save_default_payment_method: 'on_subscription' },
+    metadata: {
+      publisherOrganizationId: String(params.organizationId),
+      ownerId: params.ownerId,
+      tier: params.tier,
+    },
+  });
+
+  return {
+    stripeSubscriptionId: subscription.id,
+    subscriptionStatus: subscription.status,
+  };
 }
 
 // Simplified Publishing Ecosystem Service for Dual-Path Publishing
@@ -36,13 +131,56 @@ export class PublishingEcosystemService {
           monthlyFee: String(data.monthlyFee),
           ownerId: data.ownerId,
           organizationCode,
+          subscriptionStatus: 'pending',
           ...(data.authorLimit !== undefined ? { authorLimit: data.authorLimit } : {}),
           ...(data.reviewerLimit !== undefined ? { reviewerLimit: data.reviewerLimit } : {}),
           ...(data.submissionLimit !== undefined ? { submissionLimit: data.submissionLimit } : {}),
         })
         .returning();
 
-      return { success: true, organization };
+      let subscriptionWarning: string | undefined;
+      let updatedOrg = organization;
+      try {
+        const sub = await startPublisherSubscription({
+          organizationId: organization.id,
+          organizationName: organization.name,
+          ownerId: data.ownerId,
+          tier: data.tier,
+          monthlyFee: data.monthlyFee,
+        });
+        subscriptionWarning = sub.warning;
+
+        const [persisted] = await db
+          .update(publisherOrganizations)
+          .set({
+            stripeSubscriptionId: sub.stripeSubscriptionId,
+            subscriptionStatus: sub.subscriptionStatus,
+            updatedAt: new Date(),
+          })
+          .where(eq(publisherOrganizations.id, organization.id))
+          .returning();
+        if (persisted) updatedOrg = persisted;
+      } catch (billingError: any) {
+        console.error(
+          'Failed to start publisher Stripe subscription:',
+          billingError?.message ?? billingError,
+        );
+        subscriptionWarning =
+          billingError?.message ||
+          'Failed to start subscription. Please update billing details.';
+        const [persisted] = await db
+          .update(publisherOrganizations)
+          .set({ subscriptionStatus: 'unpaid', updatedAt: new Date() })
+          .where(eq(publisherOrganizations.id, organization.id))
+          .returning();
+        if (persisted) updatedOrg = persisted;
+      }
+
+      return {
+        success: true,
+        organization: updatedOrg,
+        ...(subscriptionWarning ? { subscriptionWarning } : {}),
+      };
     } catch (error) {
       console.error('Failed to create publisher organization:', error);
       return { success: false, error: 'Failed to create organization' };

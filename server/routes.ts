@@ -6481,6 +6481,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       };
 
+      // Helper to update publisher_organizations.subscriptionStatus from sub events
+      const updatePublisherOrgFromSubscription = async (
+        subscription: Stripe.Subscription,
+      ): Promise<void> => {
+        try {
+          const metaPubId = subscription.metadata?.publisherOrganizationId;
+          const targetStatus = subscription.status;
+          if (metaPubId) {
+            const id = parseInt(metaPubId, 10);
+            if (Number.isFinite(id)) {
+              await db
+                .update(publisherOrganizations)
+                .set({ subscriptionStatus: targetStatus, updatedAt: new Date() })
+                .where(eq(publisherOrganizations.id, id));
+              return;
+            }
+          }
+          await db
+            .update(publisherOrganizations)
+            .set({ subscriptionStatus: targetStatus, updatedAt: new Date() })
+            .where(eq(publisherOrganizations.stripeSubscriptionId, subscription.id));
+        } catch (err) {
+          console.error('Failed to sync publisher org from subscription event:', err);
+        }
+      };
+
       switch (event.type) {
         case 'customer.subscription.created':
         case 'customer.subscription.updated':
@@ -6494,6 +6520,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             subscriptionId: subscription.id,
             status: subscription.status,
           });
+          await updatePublisherOrgFromSubscription(subscription);
           break;
         }
         case 'invoice.paid':
@@ -6547,6 +6574,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
             currency: invoice.currency || 'usd',
             status: 'failed',
           });
+          // If this invoice belongs to a publisher subscription, mark the org past_due
+          try {
+            const invoiceSub = (invoice as any).subscription;
+            const subId = typeof invoiceSub === 'string' ? invoiceSub : invoiceSub?.id || null;
+            if (subId) {
+              await db
+                .update(publisherOrganizations)
+                .set({ subscriptionStatus: 'past_due', updatedAt: new Date() })
+                .where(eq(publisherOrganizations.stripeSubscriptionId, subId));
+            }
+          } catch (err) {
+            console.error('Failed to mark publisher org past_due from invoice failure:', err);
+          }
           break;
         }
         case 'charge.succeeded':
