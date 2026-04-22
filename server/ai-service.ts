@@ -1679,26 +1679,38 @@ ${request.context.worldBuilding ? `World building: ${request.context.worldBuildi
 
 Generate content that fits seamlessly into this context.`;
 
-      const response = await this.makeAICall(client, provider, model, [
+      const tryParse = (raw: string): ContextAwareContentResponse | null => {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && typeof parsed.generatedContent === 'string' && parsed.generatedContent.trim().length > 0) {
+            return parsed as ContextAwareContentResponse;
+          }
+          return null;
+        } catch {
+          return null;
+        }
+      };
+
+      const firstResponse = await this.makeAICall(client, provider, model, [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt }
       ], request.constraints.maxWords * 2);
 
-      const parsed = this.safeJsonParse(response.content, {
-        generatedContent: "Generated content placeholder",
-        alternatives: [],
-        confidence: 0.8,
-        coherenceScore: 8.0,
-        styleAlignment: 8.0,
-        contextualFit: 8.0,
-        suggestions: [],
-        metadata: {
-          wordCount: 100,
-          readabilityScore: 8.0,
-          toneMatch: 8.0,
-          characterConsistency: 8.0
-        }
-      });
+      let parsed = tryParse(firstResponse.content);
+
+      if (!parsed) {
+        // One retry with a stricter "respond ONLY with valid JSON" reminder before failing.
+        console.warn('Context-aware content generation: first response was not valid JSON; retrying with stricter instructions.');
+        const retryResponse = await this.makeAICall(client, provider, model, [
+          { role: "system", content: systemPrompt + "\n\nIMPORTANT: Respond with ONLY a single valid JSON object matching the schema above. Do not include any markdown fences, explanations, or surrounding text." },
+          { role: "user", content: userPrompt }
+        ], request.constraints.maxWords * 2);
+        parsed = tryParse(retryResponse.content);
+      }
+
+      if (!parsed) {
+        throw new Error('AI provider returned content that could not be parsed as the expected JSON schema after one retry.');
+      }
 
       return parsed;
 

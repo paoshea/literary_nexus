@@ -1,6 +1,7 @@
 import { db } from "./db";
-import { books, users, bookSales, selfPublishingPlans, selfPublishingSubscriptions } from "../shared/schema";
-import { eq, and, sql, desc, count } from "drizzle-orm";
+import { books, users, bookSales, selfPublishingPlans, selfPublishingSubscriptions, distributionPartnerCredentials, chapters } from "../shared/schema";
+import { eq, and, sql, desc, count, asc } from "drizzle-orm";
+import JSZip from "jszip";
 
 export interface SelfPublishingLimits {
   planName: string;
@@ -374,38 +375,214 @@ export class SelfPublishingService {
   }
 
   /**
-   * Get available publishing distribution channels
+   * Build a real EPUB 3.0 file for a published book using JSZip.
+   * Returns the EPUB bytes as a Buffer suitable for streaming back to the client.
    */
-  static async getDistributionChannels(): Promise<Array<{
+  static async generateEpub(bookId: number, requestingUserId?: string): Promise<{ filename: string; buffer: Buffer }> {
+    const [book] = await db
+      .select()
+      .from(books)
+      .where(eq(books.id, bookId))
+      .limit(1);
+
+    if (!book) throw new Error('Book not found');
+
+    // Public/published books are downloadable by anyone; otherwise require ownership.
+    const isPublic = book.status === 'published' && (book.visibility === 'public' || !book.visibility);
+    if (!isPublic) {
+      if (!requestingUserId || requestingUserId !== book.authorUserId) {
+        throw new Error('Not authorized to download this book');
+      }
+    }
+
+    const chapterRows = await db
+      .select()
+      .from(chapters)
+      .where(eq(chapters.bookId, bookId))
+      .orderBy(asc(chapters.chapterNumber));
+
+    const escapeXml = (raw: string | null | undefined) =>
+      String(raw ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+
+    const paragraphHtml = (raw: string | null | undefined) =>
+      String(raw ?? '')
+        .split(/\n{2,}/)
+        .map(p => `<p>${escapeXml(p.trim()).replace(/\n/g, '<br/>')}</p>`)
+        .join('\n');
+
+    const bookId4 = book.id.toString();
+    const isbnUrn = book.isbn ? `urn:isbn:${book.isbn}` : `urn:bookbridge:book:${bookId4}`;
+    const title = book.title || 'Untitled';
+    const author = book.author || 'Unknown Author';
+    const lang = 'en';
+    const modified = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+    const zip = new JSZip();
+    // Mimetype must be the first file and stored uncompressed.
+    zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+    zip.file('META-INF/container.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>`);
+
+    const cssHref = 'styles.css';
+    zip.file('OEBPS/' + cssHref, `body{font-family:Georgia,serif;line-height:1.55;margin:1.25em}h1,h2{font-family:'Helvetica Neue',Arial,sans-serif}h1{font-size:1.6em}h2{font-size:1.3em;margin-top:1.4em}p{margin:0 0 1em 0}.cover{text-align:center;margin-top:30%}.cover h1{font-size:2.2em}.cover .author{margin-top:1em;font-size:1.2em;color:#444}`);
+
+    const coverHtml = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="${lang}">
+<head><meta charset="utf-8"/><title>${escapeXml(title)}</title><link rel="stylesheet" href="${cssHref}"/></head>
+<body><section class="cover"><h1>${escapeXml(title)}</h1><div class="author">${escapeXml(author)}</div>${book.description ? `<p style="margin-top:2em">${escapeXml(book.description)}</p>` : ''}</section></body>
+</html>`;
+    zip.file('OEBPS/cover.xhtml', coverHtml);
+
+    const chapterFiles: Array<{ id: string; href: string; title: string }> = [];
+    chapterRows.forEach((ch: any, idx: number) => {
+      const id = `chapter${idx + 1}`;
+      const href = `${id}.xhtml`;
+      const cTitle = ch.title || `Chapter ${ch.chapterNumber ?? idx + 1}`;
+      const body = paragraphHtml(ch.content);
+      const html = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="${lang}">
+<head><meta charset="utf-8"/><title>${escapeXml(cTitle)}</title><link rel="stylesheet" href="${cssHref}"/></head>
+<body><section><h2>${escapeXml(cTitle)}</h2>${body || '<p><em>(This chapter has no content.)</em></p>'}</section></body>
+</html>`;
+      zip.file('OEBPS/' + href, html);
+      chapterFiles.push({ id, href, title: cTitle });
+    });
+
+    if (chapterFiles.length === 0) {
+      const id = 'chapter1';
+      const href = `${id}.xhtml`;
+      const html = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="${lang}">
+<head><meta charset="utf-8"/><title>${escapeXml(title)}</title><link rel="stylesheet" href="${cssHref}"/></head>
+<body><section><h2>${escapeXml(title)}</h2>${paragraphHtml(book.description) || '<p><em>(No content available.)</em></p>'}</section></body>
+</html>`;
+      zip.file('OEBPS/' + href, html);
+      chapterFiles.push({ id, href, title });
+    }
+
+    const manifestItems = [
+      `<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>`,
+      `<item id="css" href="${cssHref}" media-type="text/css"/>`,
+      `<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`,
+      ...chapterFiles.map(c => `<item id="${c.id}" href="${c.href}" media-type="application/xhtml+xml"/>`),
+    ].join('\n    ');
+
+    const spineItems = [
+      `<itemref idref="cover"/>`,
+      `<itemref idref="nav"/>`,
+      ...chapterFiles.map(c => `<itemref idref="${c.id}"/>`),
+    ].join('\n    ');
+
+    const opf = `<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="${lang}">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="bookid">${escapeXml(isbnUrn)}</dc:identifier>
+    <dc:title>${escapeXml(title)}</dc:title>
+    <dc:creator>${escapeXml(author)}</dc:creator>
+    <dc:language>${lang}</dc:language>
+    ${book.description ? `<dc:description>${escapeXml(book.description)}</dc:description>` : ''}
+    ${book.genre ? `<dc:subject>${escapeXml(book.genre)}</dc:subject>` : ''}
+    <meta property="dcterms:modified">${modified}</meta>
+  </metadata>
+  <manifest>
+    ${manifestItems}
+  </manifest>
+  <spine>
+    ${spineItems}
+  </spine>
+</package>`;
+    zip.file('OEBPS/content.opf', opf);
+
+    const navList = chapterFiles.map(c => `<li><a href="${c.href}">${escapeXml(c.title)}</a></li>`).join('\n      ');
+    const nav = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}">
+<head><meta charset="utf-8"/><title>${escapeXml(title)} — Contents</title></head>
+<body>
+  <nav epub:type="toc" id="toc"><h1>Contents</h1><ol>
+      ${navList}
+    </ol></nav>
+</body>
+</html>`;
+    zip.file('OEBPS/nav.xhtml', nav);
+
+    const buffer = await zip.generateAsync({
+      type: 'nodebuffer',
+      mimeType: 'application/epub+zip',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    });
+
+    const safeTitle = title.replace(/[^\w\d-_]+/g, '_').slice(0, 60) || `book-${book.id}`;
+    return { filename: `${safeTitle}.epub`, buffer };
+  }
+
+  /**
+   * Get available publishing distribution channels.
+   * Channels enable themselves once the user has stored credentials for the
+   * matching partner in `distribution_partner_credentials`.
+   */
+  static async getDistributionChannels(userId?: string): Promise<Array<{
+    partner: string;
     name: string;
     description: string;
     enabled: boolean;
     setupRequired: boolean;
     revenueShare: number;
   }>> {
-    // Return available distribution channels (would be configurable in real implementation)
+    let connectedPartners = new Set<string>();
+    if (userId) {
+      try {
+        const rows = await db
+          .select({ partner: distributionPartnerCredentials.partner })
+          .from(distributionPartnerCredentials)
+          .where(and(
+            eq(distributionPartnerCredentials.userId, userId),
+            eq(distributionPartnerCredentials.status, 'active'),
+          ));
+        connectedPartners = new Set(rows.map((r: { partner: string }) => r.partner));
+      } catch (err) {
+        console.error('Failed to load distribution partner credentials:', err);
+      }
+    }
+
     return [
       {
+        partner: 'platform_direct',
         name: 'Platform Direct',
         description: 'Publish directly on our platform marketplace',
         enabled: true,
         setupRequired: false,
-        revenueShare: 0.15 // 15% platform fee
+        revenueShare: 0.15,
       },
       {
+        partner: 'amazon_kdp',
         name: 'Amazon KDP',
         description: 'Distribute through Amazon Kindle Direct Publishing',
-        enabled: false, // Placeholder for future integration
-        setupRequired: true,
-        revenueShare: 0.30 // Amazon's typical share
+        enabled: connectedPartners.has('amazon_kdp'),
+        setupRequired: !connectedPartners.has('amazon_kdp'),
+        revenueShare: 0.30,
       },
       {
+        partner: 'draft2digital',
         name: 'Draft2Digital',
         description: 'Multi-platform distribution through Draft2Digital',
-        enabled: false, // Placeholder for future integration
-        setupRequired: true,
-        revenueShare: 0.10 // D2D's share
-      }
+        enabled: connectedPartners.has('draft2digital'),
+        setupRequired: !connectedPartners.has('draft2digital'),
+        revenueShare: 0.10,
+      },
     ];
   }
 }

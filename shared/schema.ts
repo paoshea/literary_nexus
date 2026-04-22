@@ -2147,6 +2147,27 @@ export const generationJobs = pgTable("generation_jobs", {
 export type GenerationJob = typeof generationJobs.$inferSelect;
 export type InsertGenerationJob = typeof generationJobs.$inferInsert;
 
+// Distribution partner credentials — once a row exists for a partner the
+// matching channel surfaces as `enabled` in self-publishing distribution.
+// Secrets are stored as opaque JSON so the schema does not need to know about
+// each provider's auth shape (KDP API key, OAuth token, D2D login, etc.).
+export const distributionPartnerCredentials = pgTable("distribution_partner_credentials", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  partner: varchar("partner").notNull(), // 'amazon_kdp' | 'draft2digital' | future partners
+  status: varchar("status").notNull().default("active"), // 'active' | 'revoked'
+  credentials: jsonb("credentials").notNull(), // opaque per-partner credential blob
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_dpc_user").on(table.userId),
+  index("idx_dpc_partner").on(table.partner),
+]);
+
+export type DistributionPartnerCredential = typeof distributionPartnerCredentials.$inferSelect;
+export type InsertDistributionPartnerCredential = typeof distributionPartnerCredentials.$inferInsert;
+
 // Subscription Analytics table for business intelligence
 export const subscriptionAnalytics = pgTable("subscription_analytics", {
   id: serial("id").primaryKey(),

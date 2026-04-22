@@ -70,6 +70,8 @@ import {
   publishedPhotoStories,
   publishedStoryViews,
   publishingProjects,
+  publisherOrganizations,
+  authorPublisherRelationships,
   serviceProviders,
   serviceBookings,
   queryLetters,
@@ -12864,6 +12866,127 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Error getting book sales history:', error);
       return [];
+    }
+  }
+
+  // ============================================================================
+  // Publisher Dashboard (used by EnhancedPublishingService.getPublisherDashboard)
+  // ============================================================================
+
+  async getPublisherOrganization(publisherId: number): Promise<any | null> {
+    try {
+      const [org] = await db
+        .select()
+        .from(publisherOrganizations)
+        .where(eq(publisherOrganizations.id, publisherId))
+        .limit(1);
+      return org ?? null;
+    } catch (error) {
+      console.error('Error getting publisher organization:', error);
+      return null;
+    }
+  }
+
+  async getPublisherAuthors(publisherId: number): Promise<any[]> {
+    try {
+      const rows = await db
+        .select({
+          relationshipId: authorPublisherRelationships.id,
+          authorId: authorPublisherRelationships.authorId,
+          contractType: authorPublisherRelationships.contractType,
+          royaltyRate: authorPublisherRelationships.royaltyRate,
+          status: authorPublisherRelationships.status,
+          contractStart: authorPublisherRelationships.contractStart,
+          genres: authorPublisherRelationships.genres,
+          performanceMetrics: authorPublisherRelationships.performanceMetrics,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          profileImageUrl: users.profileImageUrl,
+        })
+        .from(authorPublisherRelationships)
+        .leftJoin(users, eq(users.id, authorPublisherRelationships.authorId))
+        .where(eq(authorPublisherRelationships.publisherId, publisherId))
+        .orderBy(desc(authorPublisherRelationships.createdAt));
+      return rows;
+    } catch (error) {
+      console.error('Error getting publisher authors:', error);
+      return [];
+    }
+  }
+
+  async getPublisherSubmissions(publisherId: number): Promise<any[]> {
+    try {
+      // Books linked to a publisher organization act as submissions in this product.
+      const rows = await db
+        .select({
+          id: books.id,
+          title: books.title,
+          author: books.author,
+          authorUserId: books.authorUserId,
+          status: books.status,
+          submittedAt: books.submittedAt,
+          reviewedAt: books.reviewedAt,
+          publishedAt: books.publishedAt,
+          genre: books.genre,
+          createdAt: books.createdAt,
+        })
+        .from(books)
+        .where(eq(books.organizationId, publisherId))
+        .orderBy(desc(books.submittedAt));
+      return rows;
+    } catch (error) {
+      console.error('Error getting publisher submissions:', error);
+      return [];
+    }
+  }
+
+  async getPublisherAnalytics(publisherId: number): Promise<{ monthlyRevenue: number; totalBooks: number; activeAuthors: number }> {
+    try {
+      const [org] = await db
+        .select({ ownerId: publisherOrganizations.ownerId })
+        .from(publisherOrganizations)
+        .where(eq(publisherOrganizations.id, publisherId))
+        .limit(1);
+
+      const monthStart = new Date();
+      monthStart.setDate(1);
+      monthStart.setHours(0, 0, 0, 0);
+
+      let monthlyRevenue = 0;
+      if (org?.ownerId) {
+        const [revRow] = await db
+          .select({ total: sql<number>`COALESCE(SUM(${paymentHistory.amount}), 0)` })
+          .from(paymentHistory)
+          .where(and(
+            eq(paymentHistory.userId, org.ownerId),
+            eq(paymentHistory.status, 'succeeded'),
+            gte(paymentHistory.createdAt, monthStart),
+          ));
+        monthlyRevenue = Number(revRow?.total) || 0;
+      }
+
+      const [bookRow] = await db
+        .select({ cnt: count() })
+        .from(books)
+        .where(eq(books.organizationId, publisherId));
+
+      const [authorRow] = await db
+        .select({ cnt: count() })
+        .from(authorPublisherRelationships)
+        .where(and(
+          eq(authorPublisherRelationships.publisherId, publisherId),
+          eq(authorPublisherRelationships.status, 'active'),
+        ));
+
+      return {
+        monthlyRevenue,
+        totalBooks: Number(bookRow?.cnt) || 0,
+        activeAuthors: Number(authorRow?.cnt) || 0,
+      };
+    } catch (error) {
+      console.error('Error getting publisher analytics:', error);
+      return { monthlyRevenue: 0, totalBooks: 0, activeAuthors: 0 };
     }
   }
 

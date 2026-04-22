@@ -105,31 +105,18 @@ export class EnhancedPublishingService {
     marketingPlan?: any;
   }) {
     try {
-      // Check if the method exists before calling
-      if (typeof this.storage.createPublishingProject === 'function') {
-        const project = await this.storage.createPublishingProject({
-          ...data,
-          budget: data.budget.toString(),
-          status: 'planning',
-          currentStage: 'manuscript_preparation',
-          serviceProviders: [],
-          qualityCheckpoints: [],
-          revenueTracking: {},
-          metadata: {},
-        });
-        const workflowTemplate = this.generateWorkflowTemplate(data.pathType, data.budget);
-        return { success: true, project, workflowTemplate };
-      } else {
-        // Placeholder implementation
-        const project = {
-          id: Date.now(),
-          ...data,
-          status: 'planning',
-          currentStage: 'manuscript_preparation'
-        };
-        const workflowTemplate = this.generateWorkflowTemplate(data.pathType, data.budget);
-        return { success: true, project, workflowTemplate };
-      }
+      const project = await this.storage.createPublishingProject({
+        ...data,
+        budget: data.budget.toString(),
+        status: 'planning',
+        currentStage: 'manuscript_preparation',
+        serviceProviders: [],
+        qualityCheckpoints: [],
+        revenueTracking: {},
+        metadata: {},
+      });
+      const workflowTemplate = this.generateWorkflowTemplate(data.pathType, data.budget);
+      return { success: true, project, workflowTemplate };
     } catch (error) {
       console.error('Failed to create self-publishing project:', error);
       return { success: false, error: 'Failed to create project' };
@@ -144,24 +131,8 @@ export class EnhancedPublishingService {
     language?: string;
   }) {
     try {
-      let providers = [];
-      if (typeof this.storage.findServiceProviders === 'function') {
-        providers = await this.storage.findServiceProviders(criteria);
-      } else {
-        // Placeholder implementation with mock data
-        providers = [
-          {
-            id: 1,
-            name: 'Professional Editor',
-            serviceType: criteria.serviceType,
-            specialties: [criteria.genre || 'fiction'],
-            pricing: { baseRate: 500 },
-            rating: 4.5,
-            responseTime: 48
-          }
-        ];
-      }
-      
+      const providers = await this.storage.findServiceProviders(criteria);
+
       // Score and rank providers based on criteria
       const rankedProviders = providers.map(provider => ({
         ...provider,
@@ -186,24 +157,12 @@ export class EnhancedPublishingService {
     requirements: any;
   }) {
     try {
-      let booking;
-      if (typeof this.storage.createServiceBooking === 'function') {
-        booking = await this.storage.createServiceBooking({
-          ...data,
-          status: 'pending',
-          deliverables: [],
-          communicationLog: [],
-        });
-      } else {
-        // Placeholder implementation
-        booking = {
-          id: Date.now(),
-          ...data,
-          status: 'pending',
-          deliverables: [],
-          communicationLog: []
-        };
-      }
+      const booking = await this.storage.createServiceBooking({
+        ...data,
+        status: 'pending',
+        deliverables: [],
+        communicationLog: [],
+      });
 
       // Send notification to service provider
       await this.notifyServiceProvider(data.providerId, booking);
@@ -233,24 +192,12 @@ export class EnhancedPublishingService {
     authorBio?: string;
   }) {
     try {
-      let queryLetter;
-      if (typeof this.storage.createQueryLetter === 'function') {
-        queryLetter = await this.storage.createQueryLetter({
-          ...data,
-          status: 'draft',
-          comparableBooks: data.comparableBooks || [],
-          aiGenerated: false,
-        });
-      } else {
-        // Placeholder implementation
-        queryLetter = {
-          id: Date.now(),
-          ...data,
-          status: 'draft',
-          comparableBooks: data.comparableBooks || [],
-          aiGenerated: false
-        };
-      }
+      const queryLetter = await this.storage.createQueryLetter({
+        ...data,
+        status: 'draft',
+        comparableBooks: data.comparableBooks || [],
+        aiGenerated: false,
+      });
 
       return { success: true, queryLetter };
     } catch (error) {
@@ -265,22 +212,8 @@ export class EnhancedPublishingService {
     recentSales?: boolean;
   }) {
     try {
-      let agents = [];
-      if (typeof this.storage.findLiteraryAgents === 'function') {
-        agents = await this.storage.findLiteraryAgents(criteria);
-      } else {
-        // Placeholder implementation with mock data
-        agents = [
-          {
-            id: 1,
-            name: 'Sample Literary Agent',
-            genres: criteria.genres,
-            openToSubmissions: true,
-            recentSales: [{ title: 'Sample Book', year: 2024 }]
-          }
-        ];
-      }
-      
+      const agents = await this.storage.findLiteraryAgents(criteria);
+
       // Score agents based on match with criteria
       const rankedAgents = agents.map(agent => ({
         ...agent,
@@ -303,24 +236,12 @@ export class EnhancedPublishingService {
     notes?: string;
   }) {
     try {
-      let submission;
-      if (typeof this.storage.createQuerySubmission === 'function') {
-        submission = await this.storage.createQuerySubmission({
-          ...data,
-          submissionDate: new Date(),
-          status: 'submitted',
-          metadata: {},
-        });
-      } else {
-        // Placeholder implementation
-        submission = {
-          id: Date.now(),
-          ...data,
-          submissionDate: new Date(),
-          status: 'submitted',
-          metadata: {}
-        };
-      }
+      const submission = await this.storage.createQuerySubmission({
+        ...data,
+        submissionDate: new Date(),
+        status: 'submitted',
+        metadata: {},
+      });
 
       // Set follow-up reminder based on agent response time
       const followUpDate = this.calculateFollowUpDate(data.agentId);

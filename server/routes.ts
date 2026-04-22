@@ -14456,6 +14456,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Real EPUB download for a book — anyone can download a published/public book;
+  // owners may download their unpublished books as well.
+  app.get('/api/books/:bookId/download/epub', async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId, 10);
+      if (!Number.isFinite(bookId)) {
+        return res.status(400).json({ message: 'Invalid book id' });
+      }
+      const requesterId = (req.user as any)?.id;
+      const { filename, buffer } = await SelfPublishingService.generateEpub(bookId, requesterId);
+      res.setHeader('Content-Type', 'application/epub+zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', String(buffer.length));
+      return res.end(buffer);
+    } catch (error: any) {
+      const msg = error?.message || 'Failed to generate EPUB';
+      const code = /not authorized/i.test(msg) ? 403 : /not found/i.test(msg) ? 404 : 500;
+      console.error('EPUB download error:', error);
+      return res.status(code).json({ message: msg });
+    }
+  });
+
+  // Distribution channels — surfaces partner connection state for the current user.
+  app.get('/api/self-publishing/distribution-channels', async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      const channels = await SelfPublishingService.getDistributionChannels(userId);
+      res.json({ channels });
+    } catch (error) {
+      console.error('Failed to load distribution channels:', error);
+      res.status(500).json({ message: 'Failed to load distribution channels' });
+    }
+  });
+
+  // Connect a distribution partner by storing opaque credentials.
+  app.post('/api/self-publishing/distribution-channels/:partner/connect', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: 'Not authenticated' });
+      const partner = String(req.params.partner || '').toLowerCase();
+      const allowed = new Set(['amazon_kdp', 'draft2digital']);
+      if (!allowed.has(partner)) {
+        return res.status(400).json({ message: 'Unsupported partner' });
+      }
+      const credentials = req.body?.credentials;
+      if (!credentials || typeof credentials !== 'object') {
+        return res.status(400).json({ message: 'Missing credentials object' });
+      }
+      const { distributionPartnerCredentials } = await import('../shared/schema');
+      const { db } = await import('./db');
+      const { and, eq } = await import('drizzle-orm');
+      // Upsert: revoke prior active rows then insert fresh.
+      const existing = await db
+        .select()
+        .from(distributionPartnerCredentials)
+        .where(and(
+          eq(distributionPartnerCredentials.userId, userId),
+          eq(distributionPartnerCredentials.partner, partner),
+          eq(distributionPartnerCredentials.status, 'active'),
+        ));
+      for (const row of existing) {
+        await db
+          .update(distributionPartnerCredentials)
+          .set({ status: 'revoked', updatedAt: new Date() })
+          .where(eq(distributionPartnerCredentials.id, row.id));
+      }
+      const [inserted] = await db
+        .insert(distributionPartnerCredentials)
+        .values({
+          userId,
+          partner,
+          status: 'active',
+          credentials,
+          metadata: req.body?.metadata ?? {},
+        })
+        .returning({ id: distributionPartnerCredentials.id, partner: distributionPartnerCredentials.partner });
+      res.json({ success: true, partner: inserted.partner });
+    } catch (error) {
+      console.error('Failed to connect distribution partner:', error);
+      res.status(500).json({ message: 'Failed to connect distribution partner' });
+    }
+  });
+
+  app.delete('/api/self-publishing/distribution-channels/:partner', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: 'Not authenticated' });
+      const partner = String(req.params.partner || '').toLowerCase();
+      const { distributionPartnerCredentials } = await import('../shared/schema');
+      const { db } = await import('./db');
+      const { and, eq } = await import('drizzle-orm');
+      await db
+        .update(distributionPartnerCredentials)
+        .set({ status: 'revoked', updatedAt: new Date() })
+        .where(and(
+          eq(distributionPartnerCredentials.userId, userId),
+          eq(distributionPartnerCredentials.partner, partner),
+          eq(distributionPartnerCredentials.status, 'active'),
+        ));
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Failed to disconnect distribution partner:', error);
+      res.status(500).json({ message: 'Failed to disconnect partner' });
+    }
+  });
+
   app.get('/api/self-publishing/dashboard', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;

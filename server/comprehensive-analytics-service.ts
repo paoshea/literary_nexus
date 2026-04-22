@@ -51,7 +51,8 @@ export interface LivePlatformMetrics {
     commentsToday: number;
     bookmarksToday: number;
     
-    // Revenue Metrics (placeholder for when Stripe is integrated)
+    // Revenue Metrics — sourced from payment_history (Stripe-backed) + book_sales.
+    // See collectMetrics(): live SUM of paymentHistory.amount + bookSales.salePrice for today.
     revenueToday: number;
     subscriptionConversions: number;
     

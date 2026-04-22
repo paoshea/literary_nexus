@@ -10,7 +10,8 @@ import {
   predictiveModels,
   readingProgress,
   readerBehaviorPatterns,
-  marketTrendAnalysis
+  marketTrendAnalysis,
+  readingSessions
 } from '@shared/schema';
 import { eq, desc, gte, lte, sql, and, avg, count, sum } from 'drizzle-orm';
 import type { 
@@ -543,16 +544,94 @@ Provide a JSON response with:
   }
 
   /**
-   * Get competitive analysis data (placeholder - would integrate with external APIs)
+   * Get competitive analysis data — derived entirely from internal signals.
+   *
+   * Top genres on the platform are ranked by reading-session volume over the
+   * last 30 days. The "competitors" field is populated with the top genres
+   * (the genres on the platform that any new book has to compete with for
+   * reader attention), and the response keeps the same shape consumers expect
+   * (`marketSize`, `competitors`, `differentiators`).
    */
-  private async getCompetitiveAnalysisData(): Promise<any> {
-    // This would integrate with external market research APIs
-    // For now, return placeholder structure
-    return {
-      marketSize: "Growing digital publishing market",
-      competitors: ["Wattpad", "Medium", "Substack"],
-      differentiators: ["Real-time collaboration", "AI-powered analytics", "Multi-format content"]
-    };
+  private async getCompetitiveAnalysisData(): Promise<{
+    marketSize: string;
+    competitors: string[];
+    differentiators: string[];
+    topGenres: Array<{ genre: string; books: number; sessionsLast30d: number; share: number }>;
+    source: 'internal';
+    windowDays: number;
+  }> {
+    const windowDays = 30;
+    try {
+      const since = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
+
+      const [totalBooksRow] = await db
+        .select({ cnt: count() })
+        .from(books);
+      const totalBooks = Number(totalBooksRow?.cnt) || 0;
+
+      const [totalSessionsRow] = await db
+        .select({ cnt: count() })
+        .from(readingSessions)
+        .where(gte(readingSessions.sessionStart, since));
+      const totalSessions = Number(totalSessionsRow?.cnt) || 0;
+
+      const genreRows = await db
+        .select({
+          genre: books.genre,
+          books: count(books.id),
+          sessions: sql<number>`COALESCE(COUNT(${readingSessions.id}) FILTER (WHERE ${readingSessions.sessionStart} >= ${since}), 0)`,
+        })
+        .from(books)
+        .leftJoin(readingSessions, eq(readingSessions.bookId, books.id))
+        .where(sql`${books.genre} IS NOT NULL AND ${books.genre} <> ''`)
+        .groupBy(books.genre)
+        .orderBy(desc(sql`COALESCE(COUNT(${readingSessions.id}) FILTER (WHERE ${readingSessions.sessionStart} >= ${since}), 0)`))
+        .limit(10);
+
+      const topGenres = genreRows.map(row => {
+        const sessionsLast30d = Number(row.sessions) || 0;
+        const bookCount = Number(row.books) || 0;
+        return {
+          genre: row.genre as string,
+          books: bookCount,
+          sessionsLast30d,
+          share: totalSessions > 0 ? Number((sessionsLast30d / totalSessions).toFixed(4)) : 0,
+        };
+      });
+
+      const competitors = topGenres.slice(0, 5).map(g => g.genre);
+
+      const marketSize = totalBooks === 0
+        ? 'No catalog yet — competitive landscape will populate as books are added.'
+        : `${totalBooks.toLocaleString()} catalog titles across ${topGenres.length} active genres (${totalSessions.toLocaleString()} reading sessions in the last ${windowDays} days).`;
+
+      return {
+        marketSize,
+        competitors,
+        differentiators: [
+          'Real-time collaboration',
+          'AI-powered analytics',
+          'Multi-format content',
+        ],
+        topGenres,
+        source: 'internal',
+        windowDays,
+      };
+    } catch (error) {
+      console.error('Error computing internal competitive analysis:', error);
+      return {
+        marketSize: 'Internal competitive analysis temporarily unavailable.',
+        competitors: [],
+        differentiators: [
+          'Real-time collaboration',
+          'AI-powered analytics',
+          'Multi-format content',
+        ],
+        topGenres: [],
+        source: 'internal',
+        windowDays,
+      };
+    }
   }
 }
 

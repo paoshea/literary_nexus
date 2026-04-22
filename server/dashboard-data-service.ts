@@ -2,6 +2,7 @@ import { storage } from './storage';
 import { db } from './db';
 import { users, books, chapters, organizations } from '@shared/schema';
 import { count, sql, eq, gte, lte, and, desc } from 'drizzle-orm';
+import PDFDocument from 'pdfkit';
 
 export interface DashboardDataRequest {
   dataSource: string;
@@ -529,8 +530,125 @@ class DashboardDataService {
   }
 
   /**
-   * Export dashboard data in various formats
+   * Render the collected widget data as a real PDF using PDFKit.
+   * Returns a Buffer containing the full PDF bytes.
    */
+  private async renderDashboardPdf(
+    dashboard: { id: string; name: string; description?: string | null },
+    widgets: Array<{ widgetId: string; widgetTitle: string; widgetType: string; data: any; metadata: any }>,
+  ): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: 50, autoFirstPage: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        // Cover page
+        doc.font('Helvetica-Bold').fontSize(24).fillColor('#1a1a1a')
+          .text(dashboard.name || 'Dashboard Export', { align: 'left' });
+        doc.moveDown(0.5);
+        if (dashboard.description) {
+          doc.font('Helvetica').fontSize(11).fillColor('#444')
+            .text(dashboard.description, { align: 'left' });
+          doc.moveDown(0.5);
+        }
+        doc.font('Helvetica-Oblique').fontSize(10).fillColor('#666')
+          .text(`Exported ${new Date().toLocaleString()}`, { align: 'left' });
+        doc.moveDown(0.5);
+        doc.font('Helvetica').fontSize(10).fillColor('#666')
+          .text(`Dashboard ID: ${dashboard.id}    •    Widgets: ${widgets.length}`, { align: 'left' });
+        doc.moveDown(1);
+        doc.strokeColor('#cccccc').lineWidth(1)
+          .moveTo(doc.x, doc.y).lineTo(doc.page.width - doc.page.margins.right, doc.y).stroke();
+        doc.moveDown(1);
+
+        if (widgets.length === 0) {
+          doc.font('Helvetica-Oblique').fontSize(12).fillColor('#888')
+            .text('This dashboard has no widgets to export.', { align: 'left' });
+        }
+
+        widgets.forEach((widget, idx) => {
+          if (idx > 0) doc.addPage();
+
+          doc.font('Helvetica-Bold').fontSize(16).fillColor('#1a1a1a')
+            .text(widget.widgetTitle || `Widget ${widget.widgetId}`);
+          doc.moveDown(0.25);
+          doc.font('Helvetica').fontSize(10).fillColor('#777')
+            .text(`Type: ${widget.widgetType || 'unknown'}    •    ID: ${widget.widgetId}`);
+          doc.moveDown(0.75);
+
+          const dataRows = this.flattenForPdf(widget.data);
+          if (dataRows.length === 0) {
+            doc.font('Helvetica-Oblique').fontSize(11).fillColor('#888')
+              .text('No data available for this widget.');
+          } else {
+            doc.font('Helvetica-Bold').fontSize(11).fillColor('#1a1a1a').text('Data');
+            doc.moveDown(0.25);
+            doc.font('Helvetica').fontSize(10).fillColor('#222');
+            for (const row of dataRows) {
+              doc.text(`• ${row.key}: ${row.value}`, { indent: 10 });
+            }
+          }
+
+          if (widget.metadata && Object.keys(widget.metadata).length > 0) {
+            doc.moveDown(0.75);
+            doc.font('Helvetica-Bold').fontSize(11).fillColor('#1a1a1a').text('Metadata');
+            doc.moveDown(0.25);
+            doc.font('Helvetica').fontSize(10).fillColor('#222');
+            const metaRows = this.flattenForPdf(widget.metadata);
+            for (const row of metaRows) {
+              doc.text(`• ${row.key}: ${row.value}`, { indent: 10 });
+            }
+          }
+        });
+
+        doc.end();
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  /**
+   * Flatten arbitrary widget data into key/value rows that print well in PDF.
+   * Arrays of primitives are joined; arrays of objects are listed as "[i] field=value".
+   */
+  private flattenForPdf(value: any, prefix = ''): Array<{ key: string; value: string }> {
+    const out: Array<{ key: string; value: string }> = [];
+    if (value === null || value === undefined) return out;
+
+    if (Array.isArray(value)) {
+      if (value.length === 0) {
+        out.push({ key: prefix || 'items', value: '(empty)' });
+        return out;
+      }
+      const allPrimitive = value.every(v => v === null || ['string', 'number', 'boolean'].includes(typeof v));
+      if (allPrimitive) {
+        out.push({ key: prefix || 'items', value: value.join(', ') });
+        return out;
+      }
+      value.slice(0, 50).forEach((item, i) => {
+        const itemPrefix = `${prefix || 'item'}[${i}]`;
+        out.push(...this.flattenForPdf(item, itemPrefix));
+      });
+      if (value.length > 50) out.push({ key: `${prefix || 'items'} (truncated)`, value: `${value.length - 50} more rows omitted` });
+      return out;
+    }
+
+    if (typeof value === 'object') {
+      for (const [k, v] of Object.entries(value)) {
+        const nextKey = prefix ? `${prefix}.${k}` : k;
+        out.push(...this.flattenForPdf(v, nextKey));
+      }
+      return out;
+    }
+
+    out.push({ key: prefix, value: String(value) });
+    return out;
+  }
+
   async exportDashboardData(dashboardId: string, format: 'json' | 'csv' | 'pdf'): Promise<Buffer | string> {
     try {
       // Get dashboard configuration
@@ -575,9 +693,10 @@ class DashboardDataService {
           return this.convertToCSV(exportData);
 
         case 'pdf':
-          // For PDF, we'd use a library like puppeteer or jsPDF
-          // For now, return JSON as placeholder
-          return JSON.stringify(exportData, null, 2);
+          return await this.renderDashboardPdf(
+            { id: dashboard.id, name: dashboard.name, description: (dashboard as any).description },
+            exportData,
+          );
 
         default:
           throw new Error(`Unsupported export format: ${format}`);
