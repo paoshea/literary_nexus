@@ -13437,6 +13437,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/publishing/publisher/organizations/:id/billing', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+      const organizationId = parseInt(req.params.id);
+      if (!Number.isFinite(organizationId)) {
+        return res.status(400).json({ success: false, error: 'Invalid organization id' });
+      }
+      const origin =
+        (req.headers.origin as string | undefined) ||
+        `${req.protocol}://${req.get('host') ?? 'localhost'}`;
+      const returnUrl =
+        typeof req.body?.returnUrl === 'string' && req.body.returnUrl.startsWith('/')
+          ? `${origin}${req.body.returnUrl}`
+          : `${origin}/publisher-org-dashboard`;
+      const result = await publishingService.createPublisherBillingPortalSession({
+        organizationId,
+        userId: user.id,
+        returnUrl,
+      });
+      if (!result.success) {
+        return res.status(result.status ?? 500).json({ success: false, error: result.error });
+      }
+      res.json({ success: true, url: result.url });
+    } catch (error) {
+      console.error('Failed to create publisher billing portal session:', error);
+      res.status(500).json({ success: false, error: 'Failed to open billing portal' });
+    }
+  });
+
   app.get('/api/publishing/publisher/organizations/:id/dashboard', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const user = getAuthenticatedUser(req);

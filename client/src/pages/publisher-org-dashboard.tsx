@@ -9,8 +9,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Building2, Users, BookOpen, DollarSign, FileText, AlertTriangle, Plus } from "lucide-react";
+import { Building2, Users, BookOpen, DollarSign, FileText, AlertTriangle, Plus, CreditCard, Loader2 } from "lucide-react";
 import { ExternalListingsPanel } from "@/components/external-listings-panel";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface PublisherOrg {
   id: number;
@@ -85,8 +88,38 @@ const submissionStatusVariant = (status: string | null): "default" | "secondary"
   }
 };
 
+const BILLING_NEEDS_ATTENTION = new Set(["past_due", "paused", "unpaid", "incomplete", "incomplete_expired"]);
+
 export default function PublisherOrgDashboard() {
   const [selectedOrgId, setSelectedOrgId] = useState<number | null>(null);
+  const { toast } = useToast();
+
+  const billingMutation = useMutation({
+    mutationFn: async (orgId: number) => {
+      const res = await apiRequest("POST", `/api/publishing/publisher/organizations/${orgId}/billing`, {
+        returnUrl: "/publisher-org-dashboard",
+      });
+      return (await res.json()) as { success: boolean; url?: string; error?: string };
+    },
+    onSuccess: (data) => {
+      if (data.success && data.url) {
+        window.location.href = data.url;
+      } else {
+        toast({
+          title: "Couldn't open billing portal",
+          description: data.error ?? "Please try again.",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (err: Error) => {
+      toast({
+        title: "Couldn't open billing portal",
+        description: err.message ?? "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const orgsQuery = useQuery<OrgListResponse>({
     queryKey: ["/api/publishing/publisher/organizations"],
@@ -221,6 +254,34 @@ export default function PublisherOrgDashboard() {
         </div>
       </div>
 
+      {dashboard?.organization && BILLING_NEEDS_ATTENTION.has(dashboard.organization.subscriptionStatus ?? "") && (
+        <Alert variant="destructive" data-testid="billing-attention-banner">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Billing needs attention</AlertTitle>
+          <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Your subscription is{" "}
+              <span className="font-semibold">{dashboard.organization.subscriptionStatus}</span>. Update your card to
+              keep your publisher organization active.
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => billingMutation.mutate(dashboard.organization!.id)}
+              disabled={billingMutation.isPending}
+              data-testid="button-fix-billing"
+            >
+              {billingMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <CreditCard className="h-4 w-4 mr-2" />
+              )}
+              Update payment method
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {dashboard?.organization && (
         <Card data-testid="org-info-card">
           <CardHeader>
@@ -235,9 +296,34 @@ export default function PublisherOrgDashboard() {
                   </CardDescription>
                 </div>
               </div>
-              <Badge variant={dashboard.organization.subscriptionStatus === "active" ? "default" : "secondary"}>
-                {dashboard.organization.subscriptionStatus ?? "unknown"}
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant={
+                    dashboard.organization.subscriptionStatus === "active" ||
+                    dashboard.organization.subscriptionStatus === "trialing"
+                      ? "default"
+                      : BILLING_NEEDS_ATTENTION.has(dashboard.organization.subscriptionStatus ?? "")
+                      ? "destructive"
+                      : "secondary"
+                  }
+                >
+                  {dashboard.organization.subscriptionStatus ?? "unknown"}
+                </Badge>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => billingMutation.mutate(dashboard.organization!.id)}
+                  disabled={billingMutation.isPending}
+                  data-testid="button-manage-billing"
+                >
+                  {billingMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <CreditCard className="h-4 w-4 mr-2" />
+                  )}
+                  Manage billing
+                </Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-3 text-sm">

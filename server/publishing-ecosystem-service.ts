@@ -107,6 +107,77 @@ async function startPublisherSubscription(params: {
 export class PublishingEcosystemService {
   constructor(private storage: DatabaseStorage) {}
 
+  /**
+   * Create a Stripe Billing Portal session so a publisher org owner can
+   * add or update the card backing their monthly subscription. Verifies
+   * the requester actually owns the org, ensures a Stripe customer exists
+   * for them (creating one if needed), and returns the portal URL.
+   */
+  async createPublisherBillingPortalSession(params: {
+    organizationId: number;
+    userId: string;
+    returnUrl: string;
+  }): Promise<{ success: boolean; url?: string; error?: string; status?: number }> {
+    if (!stripeClient) {
+      return { success: false, status: 503, error: 'Billing is not configured on this server.' };
+    }
+
+    const [org] = await db
+      .select()
+      .from(publisherOrganizations)
+      .where(eq(publisherOrganizations.id, params.organizationId))
+      .limit(1);
+    if (!org) {
+      return { success: false, status: 404, error: 'Organization not found.' };
+    }
+    if (org.ownerId !== params.userId) {
+      return { success: false, status: 403, error: 'Only the organization owner can manage billing.' };
+    }
+
+    const [owner] = await db
+      .select({ id: users.id, email: users.email, stripeCustomerId: users.stripeCustomerId })
+      .from(users)
+      .where(eq(users.id, org.ownerId))
+      .limit(1);
+    if (!owner) {
+      return { success: false, status: 404, error: 'Owner account not found.' };
+    }
+
+    let customerId = owner.stripeCustomerId ?? null;
+    if (!customerId) {
+      try {
+        const customer = await stripeClient.customers.create({
+          email: owner.email ?? undefined,
+          metadata: { userId: owner.id, role: 'publisher_owner' },
+        });
+        customerId = customer.id;
+        await db.update(users).set({ stripeCustomerId: customerId }).where(eq(users.id, owner.id));
+      } catch (err: any) {
+        console.error('Failed to create Stripe customer for billing portal:', err?.message ?? err);
+        return { success: false, status: 502, error: 'Could not reach billing provider.' };
+      }
+    }
+
+    try {
+      const session = await stripeClient.billingPortal.sessions.create({
+        customer: customerId,
+        return_url: params.returnUrl,
+      });
+      return { success: true, url: session.url };
+    } catch (err: any) {
+      console.error('Failed to create Stripe billing portal session:', err?.message ?? err);
+      const msg = String(err?.message ?? '');
+      if (msg.includes('No configuration provided') || msg.includes('default configuration has not been created')) {
+        return {
+          success: false,
+          status: 503,
+          error: 'Billing portal is not configured. Please enable the Customer Portal in the Stripe dashboard.',
+        };
+      }
+      return { success: false, status: 502, error: 'Could not open billing portal.' };
+    }
+  }
+
   // =============================================================================
   // TRADITIONAL PUBLISHING SUPPORT
   // =============================================================================
