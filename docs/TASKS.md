@@ -163,6 +163,18 @@ A fresh scan of `server/storage.ts` finds zero `Stub` / `TODO` / `FIXME` / `Not 
 
 This pass added the two missing surfaces — a **Tag Intelligence** card in the author dashboard's tags & organisation grid, and a new **Language & Region** tab on the profile page that links straight to `/language-settings`. The other eight items were already present and rendered.
 
+### Guardrail: automated coverage check
+
+The platform rule "every sidebar item must be a discoverable dashboard card" is now enforced by **`scripts/check-sidebar-coverage.mjs`**. The script:
+
+1. Extracts every `href` from the desktop sidebar configs (`desktop-sidebar.tsx`, `bulletproof-navigation.tsx`).
+2. Extracts every `href` from the dashboard card arrays (`author-dashboard.tsx`, `reader-dashboard.tsx`, `profile.tsx`).
+3. Fails (exit code 1) if any sidebar route has no dashboard card and is not on the in-script `ALLOW_LIST`.
+
+Routes that are intentionally not surfaced as cards (Platform-Owner-only tools, sub-routes whose parent IS on a card, doc viewers, server endpoints, the dashboards themselves) live in `ALLOW_LIST` with a one-line comment explaining why. When you add a new sidebar entry, either add a dashboard card for it or extend `ALLOW_LIST` with a justification.
+
+Run locally / in CI: `node scripts/check-sidebar-coverage.mjs`
+
 ---
 
 ## 5. Internationalisation (i18n) — separate initiative
