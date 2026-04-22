@@ -822,6 +822,16 @@ export const userWritingStats = pgTable("user_writing_stats", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Per-user earned writing rewards (links users to writing_rewards catalog entries)
+export const userWritingRewards = pgTable("user_writing_rewards", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  rewardId: integer("reward_id").notNull().references(() => writingRewards.id),
+  earnedAt: timestamp("earned_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId, table.rewardId),
+]);
+
 // Writing Session Participants for collaborative timers
 export const writingSessionParticipants = pgTable("writing_session_participants", {
   id: serial("id").primaryKey(),

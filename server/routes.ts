@@ -3081,6 +3081,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Writing rewards: returns the catalog merged with the user's earned status,
+  // and persists newly-earned rewards based on the user's stats and sessions.
+  app.get('/api/writing/rewards', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const rewards = await storage.getUserRewards(userId);
+      res.json(rewards);
+    } catch (error) {
+      console.error('Error fetching writing rewards:', error);
+      res.status(500).json({ message: 'Failed to fetch writing rewards' });
+    }
+  });
+
+  // Alias path used by some legacy components
+  app.get('/api/writing-rewards', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const rewards = await storage.getUserRewards(userId);
+      res.json(rewards);
+    } catch (error) {
+      console.error('Error fetching writing rewards:', error);
+      res.status(500).json({ message: 'Failed to fetch writing rewards' });
+    }
+  });
+
   app.post('/api/writing/sessions/sync', isAuthenticated, async (req: any, res) => {
     try {
       const sessions = req.body.sessions || [req.body];

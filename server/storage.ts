@@ -34,7 +34,9 @@ import {
   writingSessionTimers,
   wordCountSnapshots,
   writingRewards,
+  userWritingRewards,
   userWritingStats,
+  writingSessions,
   writingSessionParticipants,
   writingProgressSessions,
   authorNotificationSettings,
@@ -10358,14 +10360,93 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getUserRewards(userId: string): Promise<Array<{
-    id: number;
-    userId: string;
-    rewardType: string;
-    points: number;
-    earnedAt: Date;
-  }>> {
-    return [];
+  async getUserRewards(userId: string): Promise<any[]> {
+    // Load catalog
+    const catalog = await db.select().from(writingRewards).where(eq(writingRewards.isActive, true));
+    if (catalog.length === 0) return [];
+
+    // Load user's writing stats
+    const [stats] = await db
+      .select()
+      .from(userWritingStats)
+      .where(eq(userWritingStats.userId, userId));
+
+    // Load already-earned rewards
+    const earned = await db
+      .select()
+      .from(userWritingRewards)
+      .where(eq(userWritingRewards.userId, userId));
+    const earnedMap = new Map(earned.map((e: any) => [e.rewardId, e.earnedAt]));
+
+    // Aggregate session-level metrics that aren't in userWritingStats
+    const sessionAgg = await db
+      .select({
+        totalSessions: sql<number>`COUNT(*)::int`,
+        maxWords: sql<number>`COALESCE(MAX(${writingSessions.actualWordCount}), 0)::int`,
+        maxDuration: sql<number>`COALESCE(MAX(${writingSessions.durationMinutes}), 0)::int`,
+        sumWords: sql<number>`COALESCE(SUM(${writingSessions.actualWordCount}), 0)::int`,
+        lateNight: sql<number>`COUNT(*) FILTER (WHERE EXTRACT(HOUR FROM ${writingSessions.createdAt}) >= 23 OR EXTRACT(HOUR FROM ${writingSessions.createdAt}) < 4)::int`,
+        earlyMorning: sql<number>`COUNT(*) FILTER (WHERE EXTRACT(HOUR FROM ${writingSessions.createdAt}) >= 5 AND EXTRACT(HOUR FROM ${writingSessions.createdAt}) < 8)::int`,
+        sprintSessions: sql<number>`COUNT(*) FILTER (WHERE ${writingSessions.sessionType} = 'draft' AND ${writingSessions.durationMinutes} <= 30 AND ${writingSessions.status} = 'completed')::int`,
+      })
+      .from(writingSessions)
+      .where(eq(writingSessions.userId, userId));
+    const agg = sessionAgg[0] || { totalSessions: 0, maxWords: 0, maxDuration: 0, sumWords: 0, lateNight: 0, earlyMorning: 0, sprintSessions: 0 };
+
+    const totalWords = stats?.totalWordsWritten ?? agg.sumWords;
+    const longestSession = stats?.longestSession ?? agg.maxDuration;
+    const currentStreak = stats?.currentStreak ?? 0;
+    const totalSessions = stats?.totalSessions ?? agg.totalSessions;
+
+    const evaluate = (criteria: any): boolean => {
+      if (!criteria || typeof criteria !== 'object') return false;
+      if (criteria.sessions_completed !== undefined) return totalSessions >= Number(criteria.sessions_completed);
+      if (criteria.session_duration !== undefined) return longestSession >= Number(criteria.session_duration);
+      if (criteria.streak_days !== undefined) return currentStreak >= Number(criteria.streak_days);
+      if (criteria.words_in_session !== undefined) return agg.maxWords >= Number(criteria.words_in_session);
+      if (criteria.total_words !== undefined) return totalWords >= Number(criteria.total_words);
+      if (criteria.late_night_session === true) return agg.lateNight > 0;
+      if (criteria.early_morning_session === true) return agg.earlyMorning > 0;
+      if (criteria.sprint_sessions !== undefined) return agg.sprintSessions >= Number(criteria.sprint_sessions);
+      if (criteria.words_per_minute !== undefined) {
+        if (longestSession === 0) return false;
+        const wpm = agg.maxWords / longestSession;
+        return wpm >= Number(criteria.words_per_minute);
+      }
+      // collaborative_sessions and any unknown keys: not yet computable
+      return false;
+    };
+
+    // Persist newly-earned rewards
+    const newlyEarned: number[] = [];
+    for (const reward of catalog) {
+      if (earnedMap.has(reward.id)) continue;
+      if (evaluate(reward.criteria)) {
+        newlyEarned.push(reward.id);
+      }
+    }
+    if (newlyEarned.length > 0) {
+      const earnedAt = new Date();
+      await db
+        .insert(userWritingRewards)
+        .values(newlyEarned.map((rewardId) => ({ userId, rewardId, earnedAt })))
+        .onConflictDoNothing();
+      for (const rewardId of newlyEarned) earnedMap.set(rewardId, earnedAt);
+    }
+
+    // Return merged catalog with unlock state
+    return catalog.map((reward: any) => ({
+      id: reward.id,
+      name: reward.name,
+      description: reward.description,
+      type: reward.type,
+      category: reward.category,
+      criteria: reward.criteria,
+      points: reward.pointsValue ?? 0,
+      iconUrl: reward.iconUrl,
+      unlocked: earnedMap.has(reward.id),
+      earnedAt: earnedMap.get(reward.id) ?? null,
+    }));
   }
 
   async recordWritingSession(userId: string, wordCount: number): Promise<{
