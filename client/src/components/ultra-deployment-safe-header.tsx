@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight, Target, Sun, Moon } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { usePublisherAccess } from "@/hooks/usePublisherAccess";
 import { hasAccess, getUserTier, getUpgradeInfo, TIER_NAMES, TIER_COLORS, TIER_ICONS, TIER_MESSAGES } from "@/lib/subscription-utils";
 import { Lock } from "lucide-react";
 import { useEnhancedTheme } from "@/components/enhanced-theme-provider";
@@ -25,6 +26,7 @@ export function UltraDeploymentSafeHeader() {
   const [forceRender, setForceRender] = useState(0);
   const [, setLocation] = useLocation(); // Proper wouter navigation
   const { user } = useAuth();
+  const publisherAccess = usePublisherAccess();
   const { settings, updateSettings } = useEnhancedTheme();
   
   const toggleTheme = () => {
@@ -156,6 +158,7 @@ export function UltraDeploymentSafeHeader() {
       label: "Publishing",
       items: [
         { path: "/enhanced-publisher-dashboard", label: "Publishing Dashboard", desc: "Advanced publisher tools with Overview/Authors/Revenue/Submissions" },
+        { path: "/publisher/dashboard", label: "Live Publisher Dashboard", desc: "Live KPIs, top authors, recent submissions, and revenue trends for your publishing organization" },
         { path: "/organization-dashboard", label: "Organization Management", desc: "Comprehensive organization management - teams, collaborative workflows, enterprise multi-tenant dashboard with white-label branding" },
         { path: "/subscription-management", label: "Billing & Subscription", desc: "Comprehensive billing management - plans, payments, usage, and revenue processing" },
         { path: "/payment-analytics", label: "Payment Analytics", desc: "Advanced revenue insights and optimization" },
@@ -465,8 +468,12 @@ export function UltraDeploymentSafeHeader() {
                   {/* Section Items */}
                   {expandedSections[section.key] && (
                     <div className="ml-4 space-y-1">
-                      {section.items.map((item, itemIndex) => {
-                        const hasAccessToFeature = hasAccess(user as any, item.path);
+                      {section.items
+                        .filter((item) => item.path !== '/publisher/dashboard' || publisherAccess)
+                        .map((item, itemIndex) => {
+                        const hasAccessToFeature = item.path === '/publisher/dashboard'
+                          ? publisherAccess
+                          : hasAccess(user as any, item.path);
                         const upgradeInfo = getUpgradeInfo(item.path);
                         const userTier = getUserTier(user as any);
 

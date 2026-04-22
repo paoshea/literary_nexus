@@ -351,6 +351,8 @@ export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
   '/enhanced-publisher-dashboard': 'publisher',
   '/publisher-organizations': 'publisher',
   '/payment-management': 'publisher',
+  '/publisher/dashboard': 'publisher',
+  '/publisher-live-dashboard': 'publisher',
   '/docs/features/completed/monetization/PUBLISHER.md': 'free',
   
   // 7. Analytics Section (11 items)

@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/useAuth";
+import { usePublisherAccess } from "@/hooks/usePublisherAccess";
 import { hasAccess, isLocked, getUserTier, getUpgradeInfo } from "@/lib/subscription-utils";
 import { Lock, Sun, Moon } from "lucide-react";
 import { useEnhancedTheme } from "@/components/enhanced-theme-provider";
@@ -126,7 +127,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/enhanced-publisher-dashboard", label: "Publishing Dashboard", description: "Advanced publisher tools with Overview/Authors/Revenue/Submissions" },
       { href: "/publisher-org-dashboard", label: "Organization Dashboard", description: "Live roster, submissions, and revenue per publisher org" },
-      { href: "/publisher-live-dashboard", label: "Live Publisher Dashboard", description: "Live KPIs, top authors, and recent submissions powered by getPublisherDashboard()" },
+      { href: "/publisher/dashboard", label: "Live Publisher Dashboard", description: "Live KPIs, top authors, recent submissions, and revenue trends for your publishing organization" },
       { href: "/organization-dashboard", label: "Organization Management", description: "Comprehensive organization management - teams, collaborative workflows, enterprise multi-tenant dashboard with white-label branding" },
       { href: "/subscription-management", label: "Billing & Subscription", description: "Comprehensive billing management - plans, payments, usage, and revenue processing" },
       { href: "/payment-analytics", label: "Payment Analytics", description: "Advanced revenue insights and optimization" },
@@ -240,6 +241,7 @@ export function DesktopSidebar() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [isCollapsed, setIsCollapsed] = useState(false);
   const { user } = useAuth();
+  const publisherAccess = usePublisherAccess();
   const { theme, setTheme } = useEnhancedTheme();
   
   // Check if current theme is a dark mode variant
@@ -347,7 +349,10 @@ export function DesktopSidebar() {
               platformRole: (user as any).platformRole || (user as any).platform_role || undefined
             } as any : null;
             
-            const accessibleItems = section.items?.filter(item => hasAccess(currentUser, item.href)) || [];
+            const accessibleItems = section.items?.filter(item => {
+              if (item.href === '/publisher/dashboard') return publisherAccess;
+              return hasAccess(currentUser, item.href);
+            }) || [];
             const itemCount = accessibleItems.length;
             
             // Hide entire section if no items are accessible (except for direct link sections)
@@ -414,7 +419,9 @@ export function DesktopSidebar() {
                       <div className="ml-9 space-y-1 pt-1 pb-2 border-l border-glass-border-light pl-4">
                       {accessibleItems.map((item) => {
                         const isItemActive = location === item.href;
-                        const itemLocked = isLocked(currentUser, item.href);
+                        const itemLocked = item.href === '/publisher/dashboard'
+                          ? !publisherAccess
+                          : isLocked(currentUser, item.href);
                         const upgradeInfo = getUpgradeInfo(item.href);
                         
                         return (
