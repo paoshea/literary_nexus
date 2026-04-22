@@ -34,9 +34,12 @@ const formatDate = (s: string | null) =>
       })
     : "—";
 
-function useLatestSubmissionsByBook() {
+function useLatestSubmissionsByBook(options?: { publicBookId?: number }) {
+  const isPublic = typeof options?.publicBookId === "number";
   const submissionsQuery = useQuery<SubmissionsResponse>({
-    queryKey: ["/api/self-publishing/distribution-channels/submissions"],
+    queryKey: isPublic
+      ? [`/api/public/books/${options!.publicBookId}/listings`]
+      : ["/api/self-publishing/distribution-channels/submissions"],
   });
 
   const byBook = useMemo(() => {
@@ -67,10 +70,16 @@ interface BookListingBadgesProps {
   className?: string;
   /** Optional empty state text. When omitted, renders nothing if no submissions. */
   emptyText?: string;
+  /**
+   * When true, fetch from the public read-only endpoint that only exposes
+   * live retailer listings (status `submitted` with a listing URL). Use this
+   * on reader-facing pages where the viewer is not the book's owner.
+   */
+  publicMode?: boolean;
 }
 
-export function BookListingBadges({ bookId, className, emptyText }: BookListingBadgesProps) {
-  const { byBook } = useLatestSubmissionsByBook();
+export function BookListingBadges({ bookId, className, emptyText, publicMode }: BookListingBadgesProps) {
+  const { byBook } = useLatestSubmissionsByBook(publicMode ? { publicBookId: bookId } : undefined);
   const rows = byBook.get(bookId);
 
   if (!rows || rows.length === 0) {

@@ -14837,6 +14837,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // List the current user's distribution submissions (optionally filtered by
   // partner or book) so the UI can render listing/status history.
+  // Public-facing variant: any visitor on a book's detail page can see which
+  // retailers currently carry the title (only "submitted" rows with a listing
+  // URL). Pending/failed attempts are intentionally excluded so we never
+  // expose internal publishing state to readers.
+  app.get('/api/public/books/:bookId/listings', async (req, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId, 10);
+      if (!bookId || Number.isNaN(bookId)) {
+        return res.status(400).json({ message: 'Invalid book id' });
+      }
+      const { listPublicListingsForBook } = await import('./distributionPartners');
+      const submissions = await listPublicListingsForBook(bookId);
+      res.json({ submissions });
+    } catch (error) {
+      console.error('Failed to list public book listings:', error);
+      res.status(500).json({ message: 'Failed to list listings' });
+    }
+  });
+
   app.get('/api/self-publishing/distribution-channels/submissions', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;

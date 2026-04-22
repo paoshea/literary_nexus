@@ -5,6 +5,7 @@ import { ArrowLeft, Download, ExternalLink, FileText, FileDown, BookOpen, CheckC
 import { Link } from "wouter";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { BookListingBadges } from "@/components/book-listing-badges";
 
 // Simple Book interface for typing
 interface Book {
@@ -179,6 +180,13 @@ export default function BookViewer() {
                 <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                   Compiled {format.toUpperCase()} Version
                 </p>
+                {bookId && Number.isFinite(Number(bookId)) && (
+                  <BookListingBadges
+                    bookId={Number(bookId)}
+                    publicMode
+                    className="mt-2"
+                  />
+                )}
               </div>
             </div>
             

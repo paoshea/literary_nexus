@@ -934,3 +934,35 @@ export async function listSubmissionsForUser(userId: string, opts: { partner?: D
     .orderBy(desc(bookDistributionSubmissions.createdAt))
     .limit(100);
 }
+
+/**
+ * Public-facing variant: returns the latest live retailer listings for a book
+ * (only `submitted` rows with a listing URL), so reader-facing pages can show
+ * "available on Amazon / D2D" badges without leaking failed/pending attempts.
+ */
+export async function listPublicListingsForBook(bookId: number) {
+  const rows = await db
+    .select({
+      id: bookDistributionSubmissions.id,
+      bookId: bookDistributionSubmissions.bookId,
+      partner: bookDistributionSubmissions.partner,
+      status: bookDistributionSubmissions.status,
+      externalId: bookDistributionSubmissions.externalId,
+      listingUrl: bookDistributionSubmissions.listingUrl,
+      message: bookDistributionSubmissions.message,
+      createdAt: bookDistributionSubmissions.createdAt,
+      updatedAt: bookDistributionSubmissions.updatedAt,
+    })
+    .from(bookDistributionSubmissions)
+    .where(and(
+      eq(bookDistributionSubmissions.bookId, bookId),
+      eq(bookDistributionSubmissions.status, 'submitted'),
+    ))
+    .orderBy(desc(bookDistributionSubmissions.updatedAt));
+  const latestByPartner = new Map<string, typeof rows[number]>();
+  for (const row of rows) {
+    if (!row.listingUrl) continue;
+    if (!latestByPartner.has(row.partner)) latestByPartner.set(row.partner, row);
+  }
+  return Array.from(latestByPartner.values()).sort((a, b) => a.partner.localeCompare(b.partner));
+}
