@@ -272,7 +272,7 @@ export async function publishBookToPartner(opts: {
 export async function buildKdpManualBundle(opts: {
   userId: string;
   bookId: number;
-}): Promise<{ filename: string; stream: NodeJS.ReadableStream; attemptId: number }> {
+}): Promise<{ filename: string; buffer: Buffer; attemptId: number }> {
   const { userId, bookId } = opts;
 
   const [book] = await db.select().from(books).where(eq(books.id, bookId)).limit(1);
