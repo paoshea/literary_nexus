@@ -10151,43 +10151,121 @@ export class DatabaseStorage implements IStorage {
     return achievements;
   }
 
-  // Stub implementations for missing IStorage interface methods
+  // Real implementations using the chapter collaboration columns
   async assignChapterToAuthor(chapterId: number, userId: string, color: string): Promise<Chapter> {
-    const chapter = await this.getChapter(chapterId);
-    if (!chapter) throw new Error('Chapter not found');
-    return this.updateChapter(chapterId, { content: chapter.content });
+    const [updated] = await db
+      .update(chapters)
+      .set({
+        assignedAuthorId: userId,
+        chapterColor: color,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+    if (!updated) throw new Error('Chapter not found');
+    return updated;
   }
 
   async updateChapterColor(chapterId: number, color: string, userId: string): Promise<Chapter> {
-    return this.updateChapter(chapterId, { content: (await this.getChapter(chapterId))?.content || '' });
+    const [updated] = await db
+      .update(chapters)
+      .set({ chapterColor: color, lastEditedBy: userId, updatedAt: new Date() })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+    if (!updated) throw new Error('Chapter not found');
+    return updated;
   }
 
   async startChapterEditing(chapterId: number, userId: string): Promise<Chapter> {
-    return this.updateChapter(chapterId, { content: (await this.getChapter(chapterId))?.content || '' });
+    const [updated] = await db
+      .update(chapters)
+      .set({
+        editingStatus: 'editing',
+        currentEditorId: userId,
+        editingStartedAt: new Date(),
+        lastEditedBy: userId,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+    if (!updated) throw new Error('Chapter not found');
+    return updated;
   }
 
   async endChapterEditing(chapterId: number, userId: string): Promise<Chapter> {
-    return this.updateChapter(chapterId, { content: (await this.getChapter(chapterId))?.content || '' });
+    const [updated] = await db
+      .update(chapters)
+      .set({
+        editingStatus: 'available',
+        currentEditorId: null,
+        editingStartedAt: null,
+        lastEditedBy: userId,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+    if (!updated) throw new Error('Chapter not found');
+    return updated;
   }
 
   async lockChapter(chapterId: number, userId: string, reason?: string): Promise<Chapter> {
-    return this.updateChapter(chapterId, { content: (await this.getChapter(chapterId))?.content || '' });
+    const [updated] = await db
+      .update(chapters)
+      .set({
+        editingStatus: 'locked',
+        lockedBy: userId,
+        lockedAt: new Date(),
+        lockReason: reason || null,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+    if (!updated) throw new Error('Chapter not found');
+    return updated;
   }
 
   async unlockChapter(chapterId: number, userId: string): Promise<Chapter> {
-    return this.updateChapter(chapterId, { content: (await this.getChapter(chapterId))?.content || '' });
+    const [updated] = await db
+      .update(chapters)
+      .set({
+        editingStatus: 'available',
+        lockedBy: null,
+        lockedAt: null,
+        lockReason: null,
+        lastEditedBy: userId,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+    if (!updated) throw new Error('Chapter not found');
+    return updated;
   }
 
   async addCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter> {
     const chapter = await this.getChapter(chapterId);
     if (!chapter) throw new Error('Chapter not found');
-    return chapter;
+    const current = Array.isArray(chapter.collaboratorIds) ? (chapter.collaboratorIds as string[]) : [];
+    if (current.includes(collaboratorId)) return chapter;
+    const [updated] = await db
+      .update(chapters)
+      .set({ collaboratorIds: [...current, collaboratorId], lastEditedBy: userId, updatedAt: new Date() })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+    return updated;
   }
 
   async removeCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter> {
     const chapter = await this.getChapter(chapterId);
     if (!chapter) throw new Error('Chapter not found');
-    return chapter;
+    const current = Array.isArray(chapter.collaboratorIds) ? (chapter.collaboratorIds as string[]) : [];
+    const filtered = current.filter((id) => id !== collaboratorId);
+    const [updated] = await db
+      .update(chapters)
+      .set({ collaboratorIds: filtered, lastEditedBy: userId, updatedAt: new Date() })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+    if (!updated) throw new Error('Chapter not found');
+    return updated;
   }
 
   async getChapterCollaborationHistory(chapterId: number): Promise<any[]> {
