@@ -395,6 +395,111 @@ async function pollKdpBridgeForAsin(statusUrl: string): Promise<{
   );
 }
 
+/**
+ * Verify Amazon KDP credentials against the bridge before persisting them.
+ *
+ * The bridge exposes a lightweight `POST /v1/verify` round-trip that performs
+ * a login (and any 2FA challenge) without enqueuing a real submission. This
+ * lets the connect dialog reject bad passwords / 2FA-blocked accounts
+ * immediately instead of letting authors discover the breakage on their first
+ * publish attempt.
+ *
+ * Returns metadata extracted from the bridge response (display name,
+ * marketplace, royalty plan) which the route can stash on the credential row.
+ */
+export interface AmazonKdpVerificationResult {
+  marketplace: string;
+  royaltyPlan: number;
+  accountDisplayName?: string;
+  verifiedAt: string;
+  bridge: { base: string };
+  raw?: unknown;
+}
+
+export async function verifyAmazonKdpCredentials(args: {
+  kdpEmail: string;
+  kdpPassword: string;
+  marketplace?: string;
+  royaltyPlan?: number;
+}): Promise<AmazonKdpVerificationResult> {
+  const base = (process.env.AMAZON_KDP_API_BASE || "").replace(/\/+$/, "");
+  if (!base) {
+    throw makePartnerError(
+      "Amazon KDP bridge is not configured (set AMAZON_KDP_API_BASE).",
+    );
+  }
+  assertSafeBridgeBase(base);
+
+  const kdpEmail = String(args.kdpEmail || "").trim();
+  const kdpPassword = String(args.kdpPassword || "");
+  if (!kdpEmail || !kdpPassword) {
+    throw makePartnerError(
+      "Amazon KDP email and password are required.",
+      { authFailure: true },
+    );
+  }
+  const marketplace = String(args.marketplace || "US").toUpperCase();
+  const royaltyPlan = Number(args.royaltyPlan || 70);
+
+  const url = `${base}/v1/verify`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { ...bridgeAuthHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: kdpEmail,
+        password: kdpPassword,
+        marketplace,
+        royaltyPlan,
+      }),
+    });
+  } catch (e: any) {
+    throw makePartnerError(`Could not reach Amazon KDP bridge (${e?.message || e})`);
+  }
+
+  const { json, text } = await readPartnerResponse(res);
+
+  if (!res.ok) {
+    const authFailure = res.status === 401 || res.status === 403;
+    const apiMsg = (json && (json.message || json.error)) || text?.slice(0, 500) || res.statusText;
+    throw makePartnerError(
+      `Amazon KDP rejected the login (${res.status}): ${apiMsg}`,
+      { authFailure, partnerStatus: res.status, responseBody: json ?? text },
+    );
+  }
+
+  // Some bridge implementations return `{ ok: false, reason }` with a 200 to
+  // signal an interactive failure (2FA challenge, wrong password). Treat any
+  // explicit failure flag as auth-class.
+  const okFlag = json && (json.ok ?? json.success ?? json.verified);
+  if (okFlag === false) {
+    const apiMsg =
+      json?.message || json?.reason || json?.error ||
+      "Amazon KDP could not verify the supplied credentials.";
+    throw makePartnerError(apiMsg, { authFailure: true, responseBody: json });
+  }
+
+  const accountDisplayName =
+    (json && (json.accountDisplayName || json.displayName || json.name || json.account?.displayName)) ||
+    undefined;
+  const resolvedMarketplace = String(
+    (json && (json.marketplace || json.account?.marketplace)) || marketplace,
+  ).toUpperCase();
+  const resolvedRoyaltyPlan = Number(
+    (json && (json.royaltyPlan || json.account?.royaltyPlan)) || royaltyPlan,
+  );
+
+  return {
+    marketplace: resolvedMarketplace,
+    royaltyPlan: resolvedRoyaltyPlan,
+    accountDisplayName: accountDisplayName ? String(accountDisplayName) : undefined,
+    verifiedAt: new Date().toISOString(),
+    bridge: { base },
+    raw: json ?? text,
+  };
+}
+
 async function publishToAmazonKdp(args: {
   credentials: Record<string, any>;
   epub: { filename: string; buffer: Buffer };

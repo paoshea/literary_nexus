@@ -144,7 +144,11 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
       queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/distribution-channels"] });
     },
     onError: (err: any) => {
-      toast({ title: "Connection failed", description: err?.message || "Could not save credentials", variant: "destructive" });
+      toast({
+        title: "Connection failed",
+        description: extractErrorMessage(err) || "Could not save credentials",
+        variant: "destructive",
+      });
     },
   });
 
@@ -598,6 +602,24 @@ function formatElapsed(ms: number): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}m ${s.toString().padStart(2, "0")}s elapsed`;
+}
+
+// apiRequest throws errors of the shape `"<status>: <body>"`, where the body
+// is the JSON we returned from the server. Pull out the human-readable
+// `message` field so toasts don't show "401: {\"message\":\"...\"}".
+function extractErrorMessage(err: any): string {
+  const raw = err?.message || "";
+  const m = /^\d+:\s*([\s\S]*)$/.exec(raw);
+  const body = m ? m[1] : raw;
+  if (body && body.trim().startsWith("{")) {
+    try {
+      const parsed = JSON.parse(body);
+      return parsed?.message || parsed?.error || body;
+    } catch {
+      return body;
+    }
+  }
+  return body;
 }
 
 function prettyName(partner: string) {

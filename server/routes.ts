@@ -14572,6 +14572,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { db } = await import('./db');
       const { and, eq } = await import('drizzle-orm');
       const { encryptSecret } = await import('./secrets-vault');
+
+      // For Amazon KDP, do a credential check against the bridge before we
+      // persist anything. This catches bad passwords / 2FA blocks immediately
+      // in the connect dialog instead of on the author's first publish. We
+      // only verify when the bridge is actually configured — environments
+      // without a bridge fall back to manual review on publish, so saving the
+      // raw login is still correct (and there's nothing to verify against).
+      let verifiedMetadata: Record<string, any> = {};
+      if (partner === 'amazon_kdp') {
+        const { isAmazonKdpBridgeConfigured, verifyAmazonKdpCredentials } =
+          await import('./distributionPartners');
+        if (isAmazonKdpBridgeConfigured()) {
+          const kdpEmail = String(
+            (credentials as any).kdpEmail || (credentials as any).email || '',
+          ).trim();
+          const kdpPassword = String(
+            (credentials as any).kdpPassword || (credentials as any).password || '',
+          );
+          if (!kdpEmail || !kdpPassword) {
+            return res.status(400).json({
+              message: 'Amazon KDP credentials must include an email and password.',
+            });
+          }
+          try {
+            const verified = await verifyAmazonKdpCredentials({
+              kdpEmail,
+              kdpPassword,
+              marketplace: (credentials as any).marketplace,
+              royaltyPlan: (credentials as any).royaltyPlan,
+            });
+            verifiedMetadata = {
+              verified: true,
+              verifiedAt: verified.verifiedAt,
+              marketplace: verified.marketplace,
+              royaltyPlan: verified.royaltyPlan,
+              accountDisplayName: verified.accountDisplayName ?? null,
+            };
+          } catch (e: any) {
+            const authFailure = !!e?.authFailure;
+            const status = authFailure ? 401 : 502;
+            return res.status(status).json({
+              message: e?.message || 'Amazon KDP rejected the supplied credentials.',
+              authFailure,
+            });
+          }
+        }
+      }
+
       // Encrypt the credentials blob before persisting so the raw API
       // secret never sits in plaintext in the database.
       let encrypted;
@@ -14603,7 +14651,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           partner,
           status: 'active',
           credentials: encrypted,
-          metadata: req.body?.metadata ?? {},
+          metadata: { ...(req.body?.metadata ?? {}), ...verifiedMetadata },
         })
         .returning({ id: distributionPartnerCredentials.id, partner: distributionPartnerCredentials.partner });
       res.json({ success: true, partner: inserted.partner });
