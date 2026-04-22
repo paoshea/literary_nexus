@@ -80,6 +80,7 @@ const ANALYTICS_HUB: NavItem[] = [
 
 const PUBLISHING_REVENUE: NavItem[] = [
   { href: '/enhanced-publisher-dashboard', label: 'Publishing Dashboard', desc: 'Overview, authors, revenue & submissions', Icon: Store, cls: 'from-violet-50 to-violet-100 border-violet-200', icls: 'bg-violet-500', tc: 'text-violet-900', sc: 'text-violet-700' },
+  { href: '/publisher-org-dashboard', label: 'Org Dashboard', desc: 'Live roster, submissions, revenue', Icon: Store, cls: 'from-purple-50 to-purple-100 border-purple-200', icls: 'bg-purple-500', tc: 'text-purple-900', sc: 'text-purple-700' },
   { href: '/self-publishing-marketplace', label: 'Marketplace', desc: 'Publish & sell your books', Icon: Store, cls: 'from-blue-50 to-blue-100 border-blue-200', icls: 'bg-blue-500', tc: 'text-blue-900', sc: 'text-blue-700' },
   { href: '/book-submission', label: 'Book Submission', desc: 'Submit books for publishing', Icon: Upload, cls: 'from-green-50 to-green-100 border-green-200', icls: 'bg-green-500', tc: 'text-green-900', sc: 'text-green-700' },
   { href: '/self-publishing-workflow', label: 'Publishing Workflow', desc: 'Automated process & templates', Icon: Globe, cls: 'from-purple-50 to-purple-100 border-purple-200', icls: 'bg-purple-500', tc: 'text-purple-900', sc: 'text-purple-700' },

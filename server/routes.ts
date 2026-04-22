@@ -13284,6 +13284,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const publishingService = new PublishingEcosystemService(storage);
 
   // Traditional Publisher Organization Management
+  app.get('/api/publishing/publisher/organizations', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+      const { publisherOrganizations: pubOrgsTbl } = await import('@shared/schema');
+      const { db: dbConn } = await import('./db');
+      const { eq: eqOp, desc: descOp } = await import('drizzle-orm');
+      const orgs = await dbConn
+        .select()
+        .from(pubOrgsTbl)
+        .where(eqOp(pubOrgsTbl.ownerId, user.id))
+        .orderBy(descOp(pubOrgsTbl.createdAt));
+      res.json({ success: true, organizations: orgs });
+    } catch (error) {
+      console.error('Failed to list publisher organizations:', error);
+      res.status(500).json({ success: false, error: 'Failed to list publisher organizations' });
+    }
+  });
+
   app.post('/api/publishing/publisher/organizations', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const user = getAuthenticatedUser(req);
