@@ -13282,6 +13282,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Publishing Ecosystem API Routes Integration
   const publishingService = new PublishingEcosystemService(storage);
+  const { EnhancedPublishingService } = await import('./enhanced-publishing-service');
+  const enhancedPublishingService = new EnhancedPublishingService(storage);
 
   // Traditional Publisher Organization Management
   app.get('/api/publishing/publisher/organizations', isAuthenticated, async (req: Request, res: Response) => {
@@ -13320,8 +13322,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/publishing/publisher/organizations/:id/dashboard', isAuthenticated, async (req: Request, res: Response) => {
     try {
+      const user = getAuthenticatedUser(req);
+      if (!user) return res.status(401).json({ success: false, error: 'Unauthorized' });
       const organizationId = parseInt(req.params.id);
-      const result = await publishingService.getPublisherDashboard(organizationId);
+      if (!Number.isFinite(organizationId)) {
+        return res.status(400).json({ success: false, error: 'Invalid organization id' });
+      }
+      const { publisherOrganizations: pubOrgsTbl } = await import('@shared/schema');
+      const { db: dbConn } = await import('./db');
+      const { eq: eqOp } = await import('drizzle-orm');
+      const [org] = await dbConn
+        .select({ ownerId: pubOrgsTbl.ownerId })
+        .from(pubOrgsTbl)
+        .where(eqOp(pubOrgsTbl.id, organizationId))
+        .limit(1);
+      if (!org) {
+        return res.status(404).json({ success: false, error: 'Organization not found' });
+      }
+      if (org.ownerId !== user.id) {
+        return res.status(403).json({ success: false, error: 'Forbidden' });
+      }
+      const result = await enhancedPublishingService.getPublisherDashboard(organizationId);
       res.json(result);
     } catch (error) {
       res.status(500).json({ success: false, error: 'Failed to load publisher dashboard' });
