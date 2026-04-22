@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { User, Settings, Shield, Key, Bell, Palette, ExternalLink } from "lucide-react";
+import { User, Settings, Shield, Key, Bell, Palette, ExternalLink, Globe } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
@@ -104,7 +104,7 @@ export default function Profile() {
         </div>
 
         <Tabs defaultValue="account" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-6">
             <TabsTrigger value="account" className="flex items-center gap-2">
               <User className="w-4 h-4" /><span className="hidden sm:inline">Account</span>
             </TabsTrigger>
@@ -119,6 +119,9 @@ export default function Profile() {
             </TabsTrigger>
             <TabsTrigger value="appearance" className="flex items-center gap-2">
               <Palette className="w-4 h-4" /><span className="hidden sm:inline">Appearance</span>
+            </TabsTrigger>
+            <TabsTrigger value="language" className="flex items-center gap-2">
+              <Globe className="w-4 h-4" /><span className="hidden sm:inline">Language</span>
             </TabsTrigger>
           </TabsList>
 
@@ -263,6 +266,24 @@ export default function Profile() {
                   <p className="text-muted-foreground mb-4">Manage your email and platform notifications</p>
                   <Link href="/author-notification-settings">
                     <Button><Settings className="w-4 h-4 mr-2" />Open Notification Settings<ExternalLink className="w-4 h-4 ml-2" /></Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="language">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Globe className="w-5 h-5" />Language & Region</CardTitle>
+                <CardDescription>Choose your display language and regional preferences</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-8">
+                  <Globe className="w-12 h-12 mx-auto mb-4 text-primary" />
+                  <p className="text-muted-foreground mb-4">Set your preferred language, date format, and region</p>
+                  <Link href="/language-settings">
+                    <Button data-testid="link-language-settings"><Globe className="w-4 h-4 mr-2" />Open Language & Region Settings<ExternalLink className="w-4 h-4 ml-2" /></Button>
                   </Link>
                 </div>
               </CardContent>
