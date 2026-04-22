@@ -1,3 +1,0 @@
-Testing PDF processing functionality
-This is a test document to verify that PDF text extraction is working properly.
-Content should be successfully processed and returned.
