@@ -6917,15 +6917,43 @@ export class DatabaseStorage implements IStorage {
 
   async getUserAchievements(userId: string): Promise<any[]> {
     try {
-      return [
-        {
-          id: 1,
-          name: "First Draft",
-          description: "Complete your first 1000 words",
-          earned: true,
-          earnedAt: new Date().toISOString()
-        }
-      ];
+      const rows = await db
+        .select({
+          id: userAchievements.id,
+          achievementId: userAchievements.achievementId,
+          progress: userAchievements.progress,
+          isCompleted: userAchievements.isCompleted,
+          completedAt: userAchievements.completedAt,
+          name: achievements.name,
+          description: achievements.description,
+          category: achievements.category,
+          type: achievements.type,
+          targetValue: achievements.targetValue,
+          points: achievements.points,
+          badgeIcon: achievements.badgeIcon,
+          badgeColor: achievements.badgeColor,
+          rarity: achievements.rarity,
+        })
+        .from(userAchievements)
+        .innerJoin(achievements, eq(achievements.id, userAchievements.achievementId))
+        .where(eq(userAchievements.userId, userId))
+        .orderBy(desc(userAchievements.completedAt));
+      return rows.map((r: any) => ({
+        id: r.achievementId,
+        userAchievementId: r.id,
+        name: r.name,
+        description: r.description,
+        category: r.category,
+        type: r.type,
+        targetValue: r.targetValue,
+        points: r.points,
+        badgeIcon: r.badgeIcon,
+        badgeColor: r.badgeColor,
+        rarity: r.rarity,
+        progress: r.progress,
+        earned: !!r.isCompleted,
+        earnedAt: r.completedAt,
+      }));
     } catch (error) {
       console.error('Error fetching user achievements:', error);
       return [];
@@ -6934,40 +6962,116 @@ export class DatabaseStorage implements IStorage {
 
   async getUserPoints(userId: string): Promise<any> {
     try {
+      const [row] = await db
+        .select()
+        .from(userPoints)
+        .where(eq(userPoints.userId, userId))
+        .limit(1);
+
+      // Compute "this week" from activity logs (best-effort; falls back to 0)
+      let thisWeek = 0;
+      try {
+        const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+        const weekRows = await db
+          .select({ total: sql<number>`COALESCE(SUM(${activityLogs.value}), 0)` })
+          .from(activityLogs)
+          .where(and(eq(activityLogs.userId, userId), sql`${activityLogs.createdAt} >= ${weekAgo}`));
+        thisWeek = Number(weekRows[0]?.total || 0);
+      } catch {}
+
+      if (!row) {
+        return {
+          total: 0,
+          thisWeek,
+          level: 1,
+          pointsToNextLevel: 100,
+          breakdown: { writing: 0, reading: 0, social: 0, collaboration: 0, streak: 0 },
+        };
+      }
       return {
-        total: 150,
-        thisWeek: 45,
-        level: 3
+        total: row.totalPoints || 0,
+        thisWeek,
+        level: row.currentLevel || 1,
+        pointsToNextLevel: row.pointsToNextLevel || 100,
+        breakdown: {
+          writing: row.writingPoints || 0,
+          reading: row.readingPoints || 0,
+          social: row.socialPoints || 0,
+          collaboration: row.collaborationPoints || 0,
+          streak: row.streakPoints || 0,
+        },
       };
     } catch (error) {
       console.error('Error fetching user points:', error);
-      return { total: 0, thisWeek: 0, level: 1 };
+      return { total: 0, thisWeek: 0, level: 1, pointsToNextLevel: 100, breakdown: { writing: 0, reading: 0, social: 0, collaboration: 0, streak: 0 } };
     }
   }
 
   async getUserStreaks(userId: string): Promise<any> {
     try {
+      const [row] = await db
+        .select()
+        .from(userStreaks)
+        .where(eq(userStreaks.userId, userId))
+        .limit(1);
+      if (!row) {
+        return { writing: 0, reading: 0, login: 0, longest: 0, longestWriting: 0, longestReading: 0, longestLogin: 0 };
+      }
+      const longest = Math.max(
+        row.longestWritingStreak || 0,
+        row.longestReadingStreak || 0,
+        row.longestLoginStreak || 0,
+      );
       return {
-        writing: 5,
-        reading: 3,
-        longest: 12
+        writing: row.writingStreak || 0,
+        reading: row.readingStreak || 0,
+        login: row.loginStreak || 0,
+        longest,
+        longestWriting: row.longestWritingStreak || 0,
+        longestReading: row.longestReadingStreak || 0,
+        longestLogin: row.longestLoginStreak || 0,
+        lastWritingDate: row.lastWritingDate,
+        lastReadingDate: row.lastReadingDate,
+        lastLoginDate: row.lastLoginDate,
+        freezesAvailable: row.freezesAvailable || 0,
       };
     } catch (error) {
       console.error('Error fetching user streaks:', error);
-      return { writing: 0, reading: 0, longest: 0 };
+      return { writing: 0, reading: 0, login: 0, longest: 0 };
     }
   }
 
   async getRecentAchievements(userId: string, limit: number): Promise<any[]> {
     try {
-      return [
-        {
-          id: 1,
-          name: "Word Warrior",
-          description: "Wrote 500 words in one session",
-          earnedAt: new Date().toISOString()
-        }
-      ];
+      const rows = await db
+        .select({
+          id: userAchievements.id,
+          achievementId: userAchievements.achievementId,
+          completedAt: userAchievements.completedAt,
+          name: achievements.name,
+          description: achievements.description,
+          category: achievements.category,
+          points: achievements.points,
+          badgeIcon: achievements.badgeIcon,
+          badgeColor: achievements.badgeColor,
+          rarity: achievements.rarity,
+        })
+        .from(userAchievements)
+        .innerJoin(achievements, eq(achievements.id, userAchievements.achievementId))
+        .where(and(eq(userAchievements.userId, userId), eq(userAchievements.isCompleted, true)))
+        .orderBy(desc(userAchievements.completedAt))
+        .limit(Math.min(Math.max(limit || 5, 1), 50));
+      return rows.map((r: any) => ({
+        id: r.achievementId,
+        name: r.name,
+        description: r.description,
+        category: r.category,
+        points: r.points,
+        badgeIcon: r.badgeIcon,
+        badgeColor: r.badgeColor,
+        rarity: r.rarity,
+        earnedAt: r.completedAt,
+      }));
     } catch (error) {
       console.error('Error fetching recent achievements:', error);
       return [];
