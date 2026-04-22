@@ -16,8 +16,14 @@ import { Link } from "wouter";
 import {
   MessageSquare, Plus, Calendar, Users, Clock,
   ChevronRight, ThumbsUp, CheckCircle, BookOpen,
-  Mic, Star, Send, X
+  Mic, Star, Send, X, Video
 } from "lucide-react";
+
+function meetingUrlFor(session: any): string | null {
+  if (!session?.roomId) return null;
+  // Jitsi Meet provides free, anonymous, password-less rooms — no API key required.
+  return `https://meet.jit.si/${encodeURIComponent(session.roomId)}`;
+}
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; variant: string }> = {
@@ -361,6 +367,29 @@ export default function AuthorQA() {
                 </div>
               </CardHeader>
               <CardContent>
+                {/* Join Meeting */}
+                {(() => {
+                  const meetingUrl = meetingUrlFor(selectedSession);
+                  if (!meetingUrl || selectedSession.status === "ended" || selectedSession.status === "cancelled") return null;
+                  return (
+                    <div className="mb-4 flex items-center justify-between p-3 rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-800">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                          {selectedSession.status === "live" ? "This session is live" : "Meeting room ready"}
+                        </p>
+                        <p className="text-xs text-blue-700 dark:text-blue-300 truncate">
+                          Audio + video room hosted on Jitsi Meet — no account required.
+                        </p>
+                      </div>
+                      <Button asChild size="sm" className="shrink-0">
+                        <a href={meetingUrl} target="_blank" rel="noopener noreferrer">
+                          <Video className="w-4 h-4 mr-1" /> Join Meeting
+                        </a>
+                      </Button>
+                    </div>
+                  );
+                })()}
+
                 {/* Ask a question */}
                 {user && (selectedSession.status === "scheduled" || selectedSession.status === "live") && (
                   <div className="flex gap-2 mb-4">
