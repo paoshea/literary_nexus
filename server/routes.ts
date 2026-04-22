@@ -13445,13 +13445,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!Number.isFinite(organizationId)) {
         return res.status(400).json({ success: false, error: 'Invalid organization id' });
       }
-      const origin =
-        (req.headers.origin as string | undefined) ||
+      const trustedBase =
+        (process.env.BASE_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '') ||
         `${req.protocol}://${req.get('host') ?? 'localhost'}`;
       const returnUrl =
         typeof req.body?.returnUrl === 'string' && req.body.returnUrl.startsWith('/')
-          ? `${origin}${req.body.returnUrl}`
-          : `${origin}/publisher-org-dashboard`;
+          ? `${trustedBase}${req.body.returnUrl}`
+          : `${trustedBase}/publisher-org-dashboard`;
       const result = await publishingService.createPublisherBillingPortalSession({
         organizationId,
         userId: user.id,
