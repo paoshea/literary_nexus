@@ -14596,6 +14596,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Publish a book to a distribution partner. For Draft2Digital this calls the
+  // partner's API; for Amazon KDP it returns a clear error pointing to the
+  // manual-bundle endpoint below (KDP has no public upload API).
+  app.post('/api/books/:bookId/distribution/:partner/publish', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: 'Not authenticated' });
+      const bookId = parseInt(req.params.bookId);
+      if (!Number.isFinite(bookId)) return res.status(400).json({ message: 'Invalid book id' });
+      const partner = String(req.params.partner || '').toLowerCase();
+      const { SUPPORTED_PARTNERS, publishBookToPartner } = await import('./distribution-service');
+      if (!(SUPPORTED_PARTNERS as readonly string[]).includes(partner)) {
+        return res.status(400).json({ message: 'Unsupported partner' });
+      }
+      const result = await publishBookToPartner({ userId, bookId, partner: partner as any });
+      const httpStatus = result.outcome.status === 'succeeded' ? 200 : 400;
+      return res.status(httpStatus).json({
+        attemptId: result.attemptId,
+        status: result.outcome.status,
+        externalId: result.outcome.externalId ?? null,
+        externalUrl: result.outcome.externalUrl ?? null,
+        errorMessage: result.outcome.errorMessage ?? null,
+      });
+    } catch (error: any) {
+      console.error('Distribution publish failed:', error);
+      return res.status(500).json({ message: error?.message || 'Failed to publish to partner' });
+    }
+  });
+
+  // Build a manual-upload bundle (EPUB + metadata.json + README) for partners that
+  // do not offer a public upload API (currently only Amazon KDP).
+  app.get('/api/books/:bookId/distribution/kdp-bundle', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: 'Not authenticated' });
+      const bookId = parseInt(req.params.bookId);
+      if (!Number.isFinite(bookId)) return res.status(400).json({ message: 'Invalid book id' });
+      const { buildKdpManualBundle } = await import('./distribution-service');
+      const { filename, buffer } = await buildKdpManualBundle({ userId, bookId });
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', String(buffer.length));
+      return res.end(buffer);
+    } catch (error: any) {
+      console.error('KDP bundle build failed:', error);
+      return res.status(500).json({ message: error?.message || 'Failed to build KDP bundle' });
+    }
+  });
+
+  // List past distribution attempts (optionally filtered to a single book).
+  app.get('/api/distributions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: 'Not authenticated' });
+      const bookId = req.query.bookId ? parseInt(String(req.query.bookId)) : undefined;
+      const { listDistributions } = await import('./distribution-service');
+      const rows = await listDistributions({ userId, bookId });
+      return res.json({ attempts: rows });
+    } catch (error: any) {
+      console.error('List distributions failed:', error);
+      return res.status(500).json({ message: error?.message || 'Failed to list distributions' });
+    }
+  });
+
   app.get('/api/self-publishing/dashboard', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;

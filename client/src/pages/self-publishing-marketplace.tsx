@@ -124,6 +124,57 @@ export default function SelfPublishingMarketplace() {
     enabled: !!user,
   });
 
+  // Distribution channels — partners + per-book publish history
+  const { data: channelsData } = useQuery<any>({ queryKey: ["/api/self-publishing/distribution-channels"] });
+  const { data: distributionsData, isLoading: distributionsLoading } = useQuery<any>({ queryKey: ["/api/distributions"] });
+  const channels: any[] = channelsData?.channels || [];
+  const distributions: any[] = distributionsData?.attempts || [];
+  const [d2dApiKey, setD2dApiKey] = useState("");
+  const [publishBookSelections, setPublishBookSelections] = useState<Record<string, number | undefined>>({});
+
+  const connectD2dMutation = useMutation({
+    mutationFn: async (apiKey: string) => apiRequest("POST", "/api/self-publishing/distribution-channels/draft2digital/connect", { credentials: { apiKey } }),
+    onSuccess: () => {
+      setD2dApiKey("");
+      toast({ title: "Connected", description: "Draft2Digital is now linked to your account." });
+      queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/distribution-channels"] });
+    },
+    onError: (err: any) => toast({ title: "Connection failed", description: err?.message || "Could not save credentials", variant: "destructive" }),
+  });
+
+  const disconnectPartnerMutation = useMutation({
+    mutationFn: async (partner: string) => apiRequest("DELETE", `/api/self-publishing/distribution-channels/${partner}`),
+    onSuccess: () => {
+      toast({ title: "Disconnected", description: "Partner credentials revoked." });
+      queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/distribution-channels"] });
+    },
+    onError: (err: any) => toast({ title: "Disconnect failed", description: err?.message || "", variant: "destructive" }),
+  });
+
+  const publishToPartnerMutation = useMutation({
+    mutationFn: async (vars: { bookId: number; partner: string }) => {
+      const res = await apiRequest("POST", `/api/books/${vars.bookId}/distribution/${vars.partner}/publish`);
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      const ok = data?.status === "succeeded";
+      toast({
+        title: ok ? "Published" : "Publish attempt logged",
+        description: ok
+          ? `External listing: ${data.externalUrl || data.externalId || "(no URL returned)"}`
+          : (data?.errorMessage || "See history for details"),
+        variant: ok ? "default" : "destructive",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/distributions"] });
+    },
+    onError: (err: any) => toast({ title: "Publish failed", description: err?.message || "", variant: "destructive" }),
+  });
+
+  const downloadKdpBundle = (bookId: number) => {
+    window.location.href = `/api/books/${bookId}/distribution/kdp-bundle`;
+    setTimeout(() => queryClient.invalidateQueries({ queryKey: ["/api/distributions"] }), 1500);
+  };
+
   // Mutations
   const purchaseBookMutation = useMutation({
     mutationFn: async (bookId: number) => {
@@ -637,6 +688,7 @@ export default function SelfPublishingMarketplace() {
             <TabsTrigger value="library" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Library</TabsTrigger>
             <TabsTrigger value="wishlist" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Wishlist</TabsTrigger>
             <TabsTrigger value="analytics" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Analytics</TabsTrigger>
+            <TabsTrigger value="distribution" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Distribution</TabsTrigger>
             {user?.email === 'philip.a.oshea@gmail.com' && (
               <TabsTrigger value="tests" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Tests</TabsTrigger>
             )}
@@ -1089,6 +1141,122 @@ export default function SelfPublishingMarketplace() {
           </Card>
           </TabsContent>
         )}
+
+        <TabsContent value="distribution" className="space-y-6">
+          <div className="px-2 sm:px-0 space-y-6">
+            <div>
+              <h2 className="text-lg sm:text-xl font-semibold">Distribution Channels</h2>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                Connect retail/aggregator partners and push your published books to their catalogues.
+              </p>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Partners</CardTitle>
+                <CardDescription>
+                  Draft2Digital pushes via API. Amazon KDP has no public upload API, so use the manual bundle below.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {channels.map((c: any) => (
+                  <div key={c.partner} className="flex flex-wrap items-center justify-between gap-3 border rounded-md p-3">
+                    <div className="min-w-0">
+                      <div className="font-medium">{c.name}</div>
+                      <div className="text-xs text-gray-600 dark:text-gray-400">{c.description}</div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-xs px-2 py-0.5 rounded ${c.enabled ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'}`}>
+                        {c.enabled ? 'Connected' : 'Not connected'}
+                      </span>
+                      {c.enabled && c.partner !== 'amazon_kdp' && (
+                        <Button size="sm" variant="outline" onClick={() => disconnectPartnerMutation.mutate(c.partner)} disabled={disconnectPartnerMutation.isPending}>
+                          Disconnect
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {!channels.some((c: any) => c.partner === 'draft2digital' && c.enabled) && (
+                  <div className="flex flex-wrap items-end gap-2 pt-2">
+                    <div className="flex-1 min-w-[200px]">
+                      <label className="text-xs font-medium">Draft2Digital API key</label>
+                      <input
+                        type="password"
+                        className="w-full mt-1 px-2 py-1.5 text-sm border rounded-md bg-background"
+                        placeholder="Paste your D2D API key"
+                        value={d2dApiKey}
+                        onChange={(e) => setD2dApiKey(e.target.value)}
+                      />
+                    </div>
+                    <Button size="sm" onClick={() => connectD2dMutation.mutate(d2dApiKey)} disabled={!d2dApiKey || connectD2dMutation.isPending}>
+                      {connectD2dMutation.isPending ? 'Saving…' : 'Connect Draft2Digital'}
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Publish a book</CardTitle>
+                <CardDescription>Pick one of your books and a partner. Each attempt is logged below.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {myBooks.length === 0 ? (
+                  <div className="text-sm text-gray-600 dark:text-gray-400">You don't have any books yet.</div>
+                ) : (
+                  myBooks.map((b: any) => (
+                    <div key={b.id} className="flex flex-wrap items-center gap-2 border rounded-md p-3">
+                      <div className="flex-1 min-w-0 truncate font-medium">{b.title}</div>
+                      <Button size="sm" variant="outline" disabled={publishToPartnerMutation.isPending}
+                        onClick={() => publishToPartnerMutation.mutate({ bookId: b.id, partner: 'draft2digital' })}>
+                        Publish to D2D
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => downloadKdpBundle(b.id)}>
+                        Download KDP bundle
+                      </Button>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Distribution history</CardTitle>
+                <CardDescription>Every publish attempt — succeeded, failed, or manual export.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {distributionsLoading ? (
+                  <div className="text-sm text-gray-600 dark:text-gray-400">Loading…</div>
+                ) : distributions.length === 0 ? (
+                  <div className="text-sm text-gray-600 dark:text-gray-400">No distribution attempts yet.</div>
+                ) : (
+                  <div className="space-y-2">
+                    {distributions.slice().reverse().map((d: any) => (
+                      <div key={d.id} className="flex flex-wrap items-center gap-2 border rounded-md p-2 text-xs">
+                        <span className="font-mono text-[10px] text-gray-500">#{d.id}</span>
+                        <span className="font-medium">Book {d.bookId}</span>
+                        <span className="text-gray-600">{d.partner}</span>
+                        <span className={`px-2 py-0.5 rounded ${d.status === 'succeeded' ? 'bg-green-100 text-green-800' : d.status === 'failed' ? 'bg-red-100 text-red-800' : d.status === 'manual_export' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-700'}`}>
+                          {d.status}
+                        </span>
+                        {d.externalUrl && (
+                          <a className="underline text-blue-600" href={d.externalUrl} target="_blank" rel="noreferrer">Listing</a>
+                        )}
+                        {d.errorMessage && (
+                          <span className="text-red-700 dark:text-red-400 truncate">{d.errorMessage}</span>
+                        )}
+                        <span className="ml-auto text-gray-500">{d.createdAt ? new Date(d.createdAt).toLocaleString() : ''}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
       </Tabs>
       </div>
 

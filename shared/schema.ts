@@ -2168,6 +2168,30 @@ export const distributionPartnerCredentials = pgTable("distribution_partner_cred
 export type DistributionPartnerCredential = typeof distributionPartnerCredentials.$inferSelect;
 export type InsertDistributionPartnerCredential = typeof distributionPartnerCredentials.$inferInsert;
 
+// Per-book publish attempts to a distribution partner. Logs every call so
+// authors can see what was sent and what came back, even if the call failed.
+export const bookDistributions = pgTable("book_distributions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  partner: varchar("partner").notNull(), // 'amazon_kdp' | 'draft2digital'
+  status: varchar("status").notNull().default("pending"), // 'pending' | 'succeeded' | 'failed' | 'manual_export'
+  externalId: varchar("external_id"), // partner-side identifier when available
+  externalUrl: varchar("external_url"), // partner-side listing URL when available
+  errorMessage: text("error_message"),
+  requestPayload: jsonb("request_payload").default({}),
+  responsePayload: jsonb("response_payload").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_bd_user").on(table.userId),
+  index("idx_bd_book").on(table.bookId),
+  index("idx_bd_partner").on(table.partner),
+]);
+
+export type BookDistribution = typeof bookDistributions.$inferSelect;
+export type InsertBookDistribution = typeof bookDistributions.$inferInsert;
+
 // Subscription Analytics table for business intelligence
 export const subscriptionAnalytics = pgTable("subscription_analytics", {
   id: serial("id").primaryKey(),
