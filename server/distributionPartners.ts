@@ -963,7 +963,13 @@ async function runPartnerSubmission(args: {
         metadata,
         signal: controller.signal,
         isCancelled,
-        onStatusUrl: (statusUrl) => setInFlightStatusUrl(submissionId, statusUrl),
+        onStatusUrl: (statusUrl) => {
+          setInFlightStatusUrl(submissionId, statusUrl);
+          // Persist the bridge status URL on the row so a startup sweeper can
+          // resume polling after a server restart instead of leaving the row
+          // hanging in `awaiting_asin` forever.
+          void persistStatusUrl(submissionId, statusUrl);
+        },
         onAwaitingAsin: () => updateSubmissionProgress(submissionId, {
           status: "awaiting_asin",
           message: `Uploaded "${book.title}" to Amazon KDP. Waiting for an ASIN…`,
@@ -1146,6 +1152,264 @@ export async function cancelSubmission(args: {
   }
 
   return updated;
+}
+
+/**
+ * Stash the bridge's `statusUrl` onto the row's `response` jsonb so the boot
+ * sweeper can resume polling after a server restart. Best-effort: if the merge
+ * fails we just log — the in-memory tracker still drives the live request.
+ */
+async function persistStatusUrl(submissionId: number, statusUrl: string): Promise<void> {
+  try {
+    const [row] = await db
+      .select({ response: bookDistributionSubmissions.response })
+      .from(bookDistributionSubmissions)
+      .where(eq(bookDistributionSubmissions.id, submissionId))
+      .limit(1);
+    const merged = { ...((row?.response as any) || {}), statusUrl };
+    await db
+      .update(bookDistributionSubmissions)
+      .set({ response: merged, updatedAt: new Date() })
+      .where(eq(bookDistributionSubmissions.id, submissionId));
+  } catch (e: any) {
+    console.warn(
+      `Failed to persist KDP statusUrl for submission ${submissionId}:`,
+      e?.message ?? e,
+    );
+  }
+}
+
+/**
+ * Resume polling an Amazon KDP submission whose status URL is known. Used by
+ * the boot recovery sweep to pick up rows that were left in `awaiting_asin`
+ * when the server restarted.
+ */
+async function resumeAmazonKdpSubmission(
+  row: BookDistributionSubmission,
+  statusUrl: string,
+): Promise<void> {
+  const submissionId = row.id;
+  const controller = registerInFlight(
+    submissionId,
+    (process.env.AMAZON_KDP_API_BASE || "").replace(/\/+$/, "") || undefined,
+  );
+  setInFlightStatusUrl(submissionId, statusUrl);
+  const isCancelled = () => cancelledSubmissions.has(submissionId);
+
+  let bookTitle = `Book #${row.bookId}`;
+  let authorEmail: string | null = null;
+  try {
+    const [book] = await db
+      .select({ title: books.title })
+      .from(books)
+      .where(eq(books.id, row.bookId))
+      .limit(1);
+    if (book?.title) bookTitle = book.title;
+    const [author] = await db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, row.userId))
+      .limit(1);
+    authorEmail = author?.email ?? null;
+  } catch (e: any) {
+    console.warn(
+      `Recovery: failed to load book/author metadata for submission ${submissionId}:`,
+      e?.message ?? e,
+    );
+  }
+
+  try {
+    const polled = await pollKdpBridgeForAsin(statusUrl, {
+      signal: controller.signal,
+      isCancelled,
+    });
+    if (isCancelled()) return;
+    if (!polled.asin) {
+      throw makePartnerError(
+        "Amazon KDP bridge finished without returning an ASIN.",
+        { responseBody: polled.json },
+      );
+    }
+    const message = `Published to Amazon KDP (ASIN ${polled.asin}).`;
+    const [savedRow] = await db
+      .update(bookDistributionSubmissions)
+      .set({
+        status: "submitted",
+        externalId: String(polled.asin),
+        listingUrl: polled.listingUrl,
+        message,
+        response: (polled.json as any) ?? {},
+        updatedAt: new Date(),
+      })
+      .where(eq(bookDistributionSubmissions.id, submissionId))
+      .returning();
+
+    await notifyAuthorOfPublishResult({
+      authorId: row.userId,
+      authorEmail,
+      bookId: row.bookId,
+      bookTitle,
+      partner: "amazon_kdp",
+      outcome: "success",
+      message,
+      listingUrl: polled.listingUrl ?? null,
+      externalId: String(polled.asin),
+      submissionId: savedRow?.id ?? submissionId,
+    });
+  } catch (e: any) {
+    if (isCancelled()) return;
+    const err = e as PartnerError;
+    await markSubmissionFailed(submissionId, err.message, (err.responseBody as any) ?? {});
+    await notifyAuthorOfPublishResult({
+      authorId: row.userId,
+      authorEmail,
+      bookId: row.bookId,
+      bookTitle,
+      partner: "amazon_kdp",
+      outcome: "failure",
+      message: err.message,
+      submissionId,
+      authFailure: !!err.authFailure,
+    });
+  } finally {
+    clearInFlight(submissionId);
+  }
+}
+
+/**
+ * Mark an orphaned in-flight submission failed with a "server restarted"
+ * message and notify the author through the same channels as any other
+ * failure. Used when the boot sweeper can't resume a row (no status URL,
+ * different partner, or bridge no longer configured).
+ */
+async function failOrphanedSubmission(row: BookDistributionSubmission): Promise<void> {
+  const message =
+    "Server restarted while this submission was in flight. Please retry the publish.";
+  try {
+    await markSubmissionFailed(row.id, message, {
+      ...((row.response as any) || {}),
+      serverRestarted: true,
+      orphanedAt: new Date().toISOString(),
+    });
+  } catch (e: any) {
+    console.error(
+      `Failed to mark orphaned submission ${row.id} failed:`,
+      e?.message ?? e,
+    );
+    return;
+  }
+
+  let bookTitle = `Book #${row.bookId}`;
+  let authorEmail: string | null = null;
+  try {
+    const [book] = await db
+      .select({ title: books.title })
+      .from(books)
+      .where(eq(books.id, row.bookId))
+      .limit(1);
+    if (book?.title) bookTitle = book.title;
+  } catch { /* best-effort */ }
+  try {
+    const [author] = await db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, row.userId))
+      .limit(1);
+    authorEmail = author?.email ?? null;
+  } catch { /* best-effort */ }
+
+  await notifyAuthorOfPublishResult({
+    authorId: row.userId,
+    authorEmail,
+    bookId: row.bookId,
+    bookTitle,
+    partner: row.partner as DistributionPartner,
+    outcome: "failure",
+    message,
+    submissionId: row.id,
+  });
+}
+
+/**
+ * Boot sweep: reconcile any `book_distribution_submissions` rows that were
+ * left in an in-flight state (`uploading`, `awaiting_asin`, `pending`) when
+ * the previous process exited. The in-process background runner doesn't
+ * survive a restart, so without this sweep those rows would sit forever.
+ *
+ * For Amazon KDP rows that recorded a bridge `statusUrl`, we resume polling
+ * the bridge — the bridge is the source of truth for whether the submission
+ * eventually got an ASIN. Anything else (uploads that never reached the
+ * bridge, partners without a resume hook, missing bridge config) is marked
+ * failed with a "server restarted" message and the author is notified.
+ *
+ * Safe to call multiple times; the in-flight controller map is per-process so
+ * the second call is a no-op for anything already being driven in-process.
+ */
+export async function recoverInFlightSubmissions(): Promise<{
+  resumed: number;
+  failed: number;
+}> {
+  let rows: BookDistributionSubmission[];
+  try {
+    rows = await db
+      .select()
+      .from(bookDistributionSubmissions)
+      .where(
+        or(
+          eq(bookDistributionSubmissions.status, "uploading"),
+          eq(bookDistributionSubmissions.status, "awaiting_asin"),
+          eq(bookDistributionSubmissions.status, "pending"),
+        ),
+      );
+  } catch (e: any) {
+    console.error(
+      "Distribution recovery: failed to query in-flight submissions:",
+      e?.message ?? e,
+    );
+    return { resumed: 0, failed: 0 };
+  }
+
+  let resumed = 0;
+  let failed = 0;
+  for (const row of rows) {
+    // Skip rows that this process is already driving (e.g. tests calling the
+    // sweeper after starting a submission in the same process).
+    if (inFlightControllers.has(row.id)) continue;
+
+    const statusUrl = (row.response as any)?.statusUrl as string | undefined;
+    const canResume =
+      row.partner === "amazon_kdp" &&
+      row.status === "awaiting_asin" &&
+      !!statusUrl &&
+      isAmazonKdpBridgeConfigured();
+
+    if (canResume) {
+      void resumeAmazonKdpSubmission(row, statusUrl!).catch((e) => {
+        console.error(
+          `Distribution recovery: resume failed for submission ${row.id}:`,
+          e?.message ?? e,
+        );
+      });
+      resumed++;
+    } else {
+      try {
+        await failOrphanedSubmission(row);
+      } catch (e: any) {
+        console.error(
+          `Distribution recovery: failed to orphan submission ${row.id}:`,
+          e?.message ?? e,
+        );
+      }
+      failed++;
+    }
+  }
+
+  if (rows.length > 0) {
+    console.log(
+      `📦 Distribution recovery: ${resumed} resumed, ${failed} marked failed (server restart sweep).`,
+    );
+  }
+  return { resumed, failed };
 }
 
 export async function listSubmissionsForUser(userId: string, opts: { partner?: DistributionPartner; bookId?: number } = {}) {

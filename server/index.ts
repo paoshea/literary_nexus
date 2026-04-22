@@ -189,6 +189,14 @@ app.use((req, res, next) => {
           .then(r => console.log(`✅ DB indexes: ${r.applied} applied, ${r.failed} failed`))
           .catch(e => console.warn('DB index optimisation warning:', e));
       }).catch(() => {});
+
+      // Reconcile partner submissions left in flight by the previous process.
+      // The background runner is in-process, so without this sweep an
+      // `uploading` / `awaiting_asin` row would sit forever after a restart.
+      import('./distributionPartners').then(({ recoverInFlightSubmissions }) => {
+        recoverInFlightSubmissions().catch(e =>
+          console.warn('Distribution recovery sweep failed:', e?.message ?? e));
+      }).catch(() => {});
     });
     
     // Enhanced listen call with better error handling
