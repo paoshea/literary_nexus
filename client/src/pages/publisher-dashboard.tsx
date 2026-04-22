@@ -14,7 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { apiRequest } from '@/lib/queryClient';
-import { ExternalListingsPanel } from '@/components/external-listings-panel';
+import { ExternalListingsPanel, type DistributionSubmission } from '@/components/external-listings-panel';
 import { BookListingBadges } from '@/components/book-listing-badges';
 import { 
   Users, 
@@ -135,6 +135,8 @@ export default function PublisherDashboard() {
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all');
   const [sortBy, setSortBy] = useState('revenue');
+  const [retailerFilter, setRetailerFilter] = useState<'all' | 'amazon_kdp' | 'draft2digital'>('all');
+  const [listingStatusFilter, setListingStatusFilter] = useState<'all' | 'submitted' | 'failed' | 'pending' | 'not_listed'>('all');
   
   const [inviteForm, setInviteForm] = useState({
     email: '',
@@ -172,6 +174,58 @@ export default function PublisherDashboard() {
   const { data: revenueData } = useQuery<RevenueData[]>({
     queryKey: ['/api/organization/revenue-data'],
   });
+
+  // Fetch distribution submissions to power retailer status filters
+  const { data: submissionsData } = useQuery<{ submissions: DistributionSubmission[] }>({
+    queryKey: ['/api/self-publishing/distribution-channels/submissions'],
+  });
+
+  const latestSubmissionsByBook = useMemo(() => {
+    const all = submissionsData?.submissions ?? [];
+    const latestByKey = new Map<string, DistributionSubmission>();
+    for (const s of all) {
+      const key = `${s.bookId}-${s.partner}`;
+      const prev = latestByKey.get(key);
+      const tNew = new Date(s.updatedAt ?? s.createdAt ?? 0).getTime();
+      const tPrev = prev ? new Date(prev.updatedAt ?? prev.createdAt ?? 0).getTime() : -Infinity;
+      if (!prev || tNew >= tPrev) latestByKey.set(key, s);
+    }
+    const result = new Map<number, Map<string, DistributionSubmission>>();
+    for (const s of latestByKey.values()) {
+      const inner = result.get(s.bookId) ?? new Map<string, DistributionSubmission>();
+      inner.set(s.partner, s);
+      result.set(s.bookId, inner);
+    }
+    return result;
+  }, [submissionsData]);
+
+  const normalizedListingStatus = (status: string): 'submitted' | 'failed' | 'pending' => {
+    if (status === 'submitted') return 'submitted';
+    if (status === 'failed') return 'failed';
+    return 'pending';
+  };
+
+  const filteredBookMetrics = useMemo(() => {
+    if (!bookMetrics) return bookMetrics;
+    if (retailerFilter === 'all' && listingStatusFilter === 'all') return bookMetrics;
+    return bookMetrics.filter((book) => {
+      const partners = latestSubmissionsByBook.get(book.id);
+      if (retailerFilter === 'all') {
+        if (listingStatusFilter === 'all') return true;
+        if (listingStatusFilter === 'not_listed') return !partners || partners.size === 0;
+        if (!partners) return false;
+        for (const sub of partners.values()) {
+          if (normalizedListingStatus(sub.status) === listingStatusFilter) return true;
+        }
+        return false;
+      }
+      const sub = partners?.get(retailerFilter);
+      if (listingStatusFilter === 'not_listed') return !sub;
+      if (!sub) return false;
+      if (listingStatusFilter === 'all') return true;
+      return normalizedListingStatus(sub.status) === listingStatusFilter;
+    });
+  }, [bookMetrics, latestSubmissionsByBook, retailerFilter, listingStatusFilter]);
 
   // NEW: Fetch dual-path publishing ecosystem data
   const { data: publishingAnalytics, isLoading: publishingLoading } = useQuery({
@@ -770,6 +824,61 @@ export default function PublisherDashboard() {
               <CardDescription>Track all published books across your organization</CardDescription>
             </CardHeader>
             <CardContent>
+              <div className="flex flex-col sm:flex-row gap-2 mb-4 items-start sm:items-center">
+                <div className="flex items-center gap-2">
+                  <Filter className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground">Filter by listing</span>
+                </div>
+                <Select
+                  value={retailerFilter}
+                  onValueChange={(v) => setRetailerFilter(v as typeof retailerFilter)}
+                >
+                  <SelectTrigger className="w-44" data-testid="select-retailer-filter">
+                    <SelectValue placeholder="Retailer" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All retailers</SelectItem>
+                    <SelectItem value="amazon_kdp">Amazon KDP</SelectItem>
+                    <SelectItem value="draft2digital">Draft2Digital</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={listingStatusFilter}
+                  onValueChange={(v) => setListingStatusFilter(v as typeof listingStatusFilter)}
+                >
+                  <SelectTrigger className="w-44" data-testid="select-listing-status-filter">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All statuses</SelectItem>
+                    <SelectItem value="submitted">Live</SelectItem>
+                    <SelectItem value="failed">Failed</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="not_listed">
+                      {retailerFilter === 'all' ? 'No submissions yet' : 'Not yet submitted'}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                {(retailerFilter !== 'all' || listingStatusFilter !== 'all') && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setRetailerFilter('all');
+                      setListingStatusFilter('all');
+                    }}
+                    data-testid="button-clear-listing-filters"
+                  >
+                    Clear
+                  </Button>
+                )}
+                <div
+                  className="ml-auto text-sm text-muted-foreground"
+                  data-testid="text-filtered-book-count"
+                >
+                  Showing {filteredBookMetrics?.length ?? 0} of {bookMetrics?.length ?? 0} books
+                </div>
+              </div>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -785,7 +894,18 @@ export default function PublisherDashboard() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {bookMetrics?.map((book) => (
+                  {filteredBookMetrics?.length === 0 && (
+                    <TableRow>
+                      <TableCell
+                        colSpan={9}
+                        className="text-center text-sm text-muted-foreground py-8"
+                        data-testid="text-no-books-match-filter"
+                      >
+                        No books match the selected retailer/status filter.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {filteredBookMetrics?.map((book) => (
                     <TableRow key={book.id}>
                       <TableCell className="font-medium">{book.title}</TableCell>
                       <TableCell>{book.author}</TableCell>
