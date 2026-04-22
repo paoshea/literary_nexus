@@ -253,10 +253,38 @@ export default function AIPersonalities() {
     };
 
     setChatMessages(prev => [...prev, userMessage]);
+    const outgoingMessage = currentMessage.trim();
     setCurrentMessage("");
     setIsTyping(true);
 
-    // Simulate AI response
+    try {
+      const history = chatMessages
+        .filter(m => m.personalityId === selectedPersonality.id)
+        .slice(-8)
+        .map(m => ({ role: m.isUser ? 'user' : 'assistant', content: m.message }));
+
+      const res = await apiRequest("POST", "/api/ai-personalities/chat", {
+        personalityId: selectedPersonality.id,
+        message: outgoingMessage,
+        history,
+      });
+      const data = await res.json();
+      const aiMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        personalityId: selectedPersonality.id,
+        message: data?.message || "I'm here — tell me more.",
+        timestamp: new Date(),
+        isUser: false,
+        type: "text",
+      };
+      setChatMessages(prev => [...prev, aiMessage]);
+      setIsTyping(false);
+      return;
+    } catch (err) {
+      // Fall through to canned response on error
+    }
+
+    // Fallback canned response if API call fails
     setTimeout(() => {
       const responses = {
         "writing-mentor": [

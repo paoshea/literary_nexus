@@ -9558,6 +9558,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Personalities chat — real responses based on personality system prompt
+  app.post('/api/ai-personalities/chat', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req.user as any)?.id;
+      const { personalityId, message, history } = req.body || {};
+      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      if (!personalityId || !message?.trim()) {
+        return res.status(400).json({ message: "personalityId and message are required" });
+      }
+
+      const personalityPrompts: Record<string, string> = {
+        "writing-mentor": "You are a warm, encouraging writing mentor. Offer thoughtful guidance about craft, character, and story structure. Keep responses to 2-4 sentences and ask one curious follow-up question.",
+        "editor-extraordinaire": "You are a precise, detail-oriented editor. Identify specific opportunities to improve clarity, prose, and flow. Be direct but supportive. Keep responses to 2-4 sentences.",
+        "creative-spark": "You are an exuberant creative collaborator. Generate unexpected, imaginative ideas and 'what if' scenarios. Match the user's energy. Keep responses to 2-4 sentences.",
+        "research-guru": "You are a meticulous research assistant. Suggest reliable sources, verify facts, and offer historical or scientific context. Keep responses to 2-4 sentences.",
+        "motivation-coach": "You are an encouraging motivation coach for writers. Validate progress, reframe obstacles, and offer one concrete next step. Keep responses to 2-4 sentences.",
+        "genre-specialist": "You are a genre-savvy advisor who knows tropes, conventions, and current market trends. Help the writer subvert or honor genre expectations. Keep responses to 2-4 sentences.",
+      };
+      const systemPrompt = personalityPrompts[personalityId] || "You are a helpful AI writing collaborator on the BookBridge platform. Keep responses concise and useful.";
+
+      const user = await storage.getUserById(userId);
+      if (!user) return res.status(401).json({ message: "User not found" });
+
+      const safeHistory = Array.isArray(history)
+        ? history.slice(-8).filter((m: any) => m && typeof m.content === 'string' && (m.role === 'user' || m.role === 'assistant'))
+        : [];
+
+      const aiResponse = await aiService.sendChatMessage(
+        user as any,
+        [
+          { role: 'system', content: systemPrompt },
+          ...safeHistory,
+          { role: 'user', content: String(message).slice(0, 4000) },
+        ],
+        'gpt-4o-mini'
+      );
+
+      res.json({ message: aiResponse || "I'm here — could you say a bit more about what you're working on?" });
+    } catch (error: any) {
+      console.error("Error in AI personalities chat:", error?.message || error);
+      res.status(500).json({ message: "Failed to get personality response" });
+    }
+  });
+
   // Enhanced AI endpoints for document analysis
   app.post('/api/ai/analyze-document', isAuthenticated, async (req: Request, res: Response) => {
     try {
