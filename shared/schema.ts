@@ -1244,7 +1244,9 @@ export const publisherOrganizations = pgTable("publisher_organizations", {
   dedicatedSupport: boolean("dedicated_support").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  unique("publisher_organizations_owner_name_unique").on(table.ownerId, table.name),
+]);
 
 // Author-Publisher Relationships
 export const authorPublisherRelationships = pgTable("author_publisher_relationships", {

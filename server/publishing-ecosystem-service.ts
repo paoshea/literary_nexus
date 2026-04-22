@@ -120,23 +120,68 @@ export class PublishingEcosystemService {
     reviewerLimit?: number;
     submissionLimit?: number;
   }) {
+    const trimmedName = data.name.trim();
     try {
+      const existing = await db
+        .select()
+        .from(publisherOrganizations)
+        .where(
+          and(
+            eq(publisherOrganizations.ownerId, data.ownerId),
+            eq(publisherOrganizations.name, trimmedName),
+          ),
+        )
+        .limit(1);
+      if (existing.length > 0) {
+        return {
+          success: false,
+          conflict: true,
+          error: 'You already have a publisher organization with that name.',
+          organization: existing[0],
+        };
+      }
+
       const organizationCode = generatePublisherOrganizationCode();
 
-      const [organization] = await db
-        .insert(publisherOrganizations)
-        .values({
-          name: data.name,
-          tier: data.tier,
-          monthlyFee: String(data.monthlyFee),
-          ownerId: data.ownerId,
-          organizationCode,
-          subscriptionStatus: 'pending',
-          ...(data.authorLimit !== undefined ? { authorLimit: data.authorLimit } : {}),
-          ...(data.reviewerLimit !== undefined ? { reviewerLimit: data.reviewerLimit } : {}),
-          ...(data.submissionLimit !== undefined ? { submissionLimit: data.submissionLimit } : {}),
-        })
-        .returning();
+      let organization;
+      try {
+        const inserted = await db
+          .insert(publisherOrganizations)
+          .values({
+            name: trimmedName,
+            tier: data.tier,
+            monthlyFee: String(data.monthlyFee),
+            ownerId: data.ownerId,
+            organizationCode,
+            subscriptionStatus: 'pending',
+            ...(data.authorLimit !== undefined ? { authorLimit: data.authorLimit } : {}),
+            ...(data.reviewerLimit !== undefined ? { reviewerLimit: data.reviewerLimit } : {}),
+            ...(data.submissionLimit !== undefined ? { submissionLimit: data.submissionLimit } : {}),
+          })
+          .returning();
+        organization = inserted[0];
+      } catch (insertErr: unknown) {
+        const pgErr = insertErr as { code?: string; constraint?: string } | null;
+        if (pgErr?.code === '23505' && String(pgErr?.constraint ?? '').includes('publisher_organizations_owner_name_unique')) {
+          const [dup] = await db
+            .select()
+            .from(publisherOrganizations)
+            .where(
+              and(
+                eq(publisherOrganizations.ownerId, data.ownerId),
+                eq(publisherOrganizations.name, trimmedName),
+              ),
+            )
+            .limit(1);
+          return {
+            success: false,
+            conflict: true,
+            error: 'You already have a publisher organization with that name.',
+            organization: dup,
+          };
+        }
+        throw insertErr;
+      }
 
       let subscriptionWarning: string | undefined;
       let updatedOrg = organization;

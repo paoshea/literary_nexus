@@ -13405,7 +13405,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { z: zod } = await import('zod');
       const createPublisherOrgSchema = zod.object({
-        name: zod.string().min(1),
+        name: zod.string().trim().min(1, 'Organization name is required'),
         tier: zod.enum(['independent', 'professional', 'enterprise']),
         monthlyFee: zod.coerce.number().nonnegative(),
         authorLimit: zod.coerce.number().int().positive().optional(),
@@ -13418,11 +13418,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ success: false, error: 'Invalid request data', details: parsed.error.flatten() });
       }
 
-      const result = await publishingService.createPublisherOrganization({
-        ...parsed.data,
-        ownerId: user.id,
-      });
+      const result: { success: boolean; conflict?: boolean; error?: string; organization?: unknown } =
+        await publishingService.createPublisherOrganization({
+          ...parsed.data,
+          name: parsed.data.name.trim(),
+          ownerId: user.id,
+        });
       if (!result.success) {
+        if (result.conflict) {
+          return res.status(409).json(result);
+        }
         return res.status(500).json(result);
       }
       res.status(201).json(result);
