@@ -114,6 +114,7 @@ const AUTHOR_ACCOUNT: NavItem[] = [
 ];
 import { InspirationalQuote } from "@/components/inspirational-quote";
 import { ExternalListingsPanel } from "@/components/external-listings-panel";
+import { BookListingBadges } from "@/components/book-listing-badges";
 
 export default function AuthorDashboard() {
   const { user } = useAuth();
@@ -584,6 +585,7 @@ export default function AuthorDashboard() {
                             <span>Created {new Date(book.createdAt).toLocaleDateString()}</span>
                             {book.status && <Badge variant="outline" className="text-xs">{book.status}</Badge>}
                           </div>
+                          <BookListingBadges bookId={Number(book.id)} className="mt-2" />
                         </div>
                         <div className="flex items-center space-x-2">
                           <Button variant="ghost" size="sm" asChild>

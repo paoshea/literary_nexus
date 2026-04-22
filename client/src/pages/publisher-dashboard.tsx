@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { apiRequest } from '@/lib/queryClient';
 import { ExternalListingsPanel } from '@/components/external-listings-panel';
+import { BookListingBadges } from '@/components/book-listing-badges';
 import { 
   Users, 
   BookOpen, 
@@ -780,6 +781,7 @@ export default function PublisherDashboard() {
                     <TableHead>Rating</TableHead>
                     <TableHead>Downloads</TableHead>
                     <TableHead>Published</TableHead>
+                    <TableHead>Listings</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -799,6 +801,9 @@ export default function PublisherDashboard() {
                       <TableCell>{(book.downloads || 0).toLocaleString()}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(book.publishedAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell>
+                        <BookListingBadges bookId={book.id} emptyText="—" />
                       </TableCell>
                     </TableRow>
                   ))}
