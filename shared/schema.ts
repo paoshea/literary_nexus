@@ -145,6 +145,8 @@ export const users = pgTable("users", {
   lifetimeMembership: boolean("lifetime_membership").default(false),
   // Notification Settings
   emailNotifications: boolean("email_notifications").default(true),
+  // Mobile + UI preferences (JSONB)
+  preferences: jsonb("preferences").default({}),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

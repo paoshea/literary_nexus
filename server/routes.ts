@@ -361,33 +361,7 @@ function getTierFeatures(userTier: string, platformRole?: string) {
   ];
 }
 
-function generateTierAnalytics(userTier?: string, platformRole?: string) {
-  return {
-    writingProgress: {
-      wordsWritten: 2450,
-      chaptersCompleted: 3,
-      currentStreak: 7,
-      weeklyGoal: 10000,
-      goalProgress: 75
-    },
-    salesAnalytics: {
-      revenue: 1250.50,
-      salesCount: 42,
-      conversionRate: 3.2,
-      readerEngagement: 85
-    },
-    platformInsights: {
-      activeUsers: 1247,
-      newRegistrations: 89,
-      revenueGrowth: 12.5,
-      featureUsage: {
-        'AI Writing Assistant': 78,
-        'Collaborative Editing': 65,
-        'Analytics Dashboard': 45
-      }
-    }
-  };
-}
+// (Removed unused generateTierAnalytics stub — never invoked, returned hardcoded fake numbers.)
 
 // In-memory job tracker for book generation progress
 const generationJobs = new Map<string, {
@@ -2760,149 +2734,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all forum posts (general forum)
   app.get('/api/forum/posts', async (req, res) => {
     try {
-      const { category = 'all', search = '', sort = 'recent', limit = 20, offset = 0 } = req.query;
-      
-      // Enhanced forum posts with voting, moderation, and category features
-      const posts = [
-        {
-          id: 1,
-          title: "Welcome to BookBridge Community Forum!",
-          content: "This is the beginning of our community discussions. Share your thoughts, get writing tips, and connect with fellow authors and readers. We're excited to build this community together!",
-          createdAt: new Date().toISOString(),
-          bookId: null,
-          category: "announcements",
-          isPinned: true,
-          isLocked: false,
-          upvotes: 24,
-          downvotes: 1,
-          userVote: null,
-          user: {
-            id: "admin",
-            firstName: "BookBridge",
-            lastName: "Team",
-            email: "team@bookbridge.com",
-            profileImageUrl: null
-          },
-          replyCount: 8,
-          book: null,
-          tags: ["welcome", "community", "announcements"]
+      const { search = '', sort = 'recent', limit = '20', offset = '0' } = req.query as Record<string, string>;
+      const lim = Math.min(parseInt(limit) || 20, 100);
+      const off = parseInt(offset) || 0;
+
+      // Note: live DB schema for forum_posts uses user_id/book_id/likes/reply_count/is_pinned/created_at
+      // (the richer schema in shared/schema.ts has not been pushed). Query against the real columns.
+      const orderClause = sort === 'popular' || sort === 'likes'
+        ? sql`is_pinned DESC, likes DESC, created_at DESC`
+        : sort === 'replies'
+        ? sql`is_pinned DESC, reply_count DESC, created_at DESC`
+        : sql`is_pinned DESC, created_at DESC`;
+
+      const searchClause = search
+        ? sql` AND (LOWER(fp.title) LIKE ${'%' + search.toLowerCase() + '%'} OR LOWER(fp.content) LIKE ${'%' + search.toLowerCase() + '%'})`
+        : sql``;
+
+      const rowsRes: any = await db.execute(sql`
+        SELECT fp.id, fp.title, fp.content, fp.likes, fp.reply_count, fp.is_pinned,
+               fp.created_at, fp.user_id, fp.book_id,
+               u.email AS author_email, u.first_name AS author_first,
+               u.last_name AS author_last, u.profile_image_url AS author_image
+        FROM forum_posts fp
+        LEFT JOIN users u ON u.id = fp.user_id
+        WHERE 1=1${searchClause}
+        ORDER BY ${orderClause}
+        LIMIT ${lim} OFFSET ${off}
+      `);
+
+      const rows = rowsRes?.rows || rowsRes || [];
+      const posts = rows.map((r: any) => ({
+        id: r.id,
+        title: r.title,
+        content: r.content,
+        category: 'general',
+        isPinned: !!r.is_pinned,
+        replyCount: r.reply_count || 0,
+        likeCount: r.likes || 0,
+        upvotes: r.likes || 0,
+        downvotes: 0,
+        userVote: null,
+        tags: [],
+        createdAt: r.created_at,
+        lastActivityAt: r.created_at,
+        authorId: r.user_id,
+        bookId: r.book_id,
+        author: {
+          id: r.user_id,
+          email: r.author_email,
+          firstName: r.author_first,
+          lastName: r.author_last,
+          profileImageUrl: r.author_image,
         },
-        {
-          id: 2,
-          title: "Essential Writing Tips for Beginners: From Idea to Published Work",
-          content: "Starting your writing journey can feel overwhelming. Here are some proven strategies that helped me go from complete beginner to published author. What advice would you add to this list?",
-          createdAt: new Date(Date.now() - 86400000).toISOString(),
-          bookId: null,
-          category: "writing-tips",
-          isPinned: false,
-          isLocked: false,
-          upvotes: 45,
-          downvotes: 3,
-          userVote: null,
-          user: {
-            id: "user_author_1",
-            firstName: "Sarah",
-            lastName: "Wilson",
-            email: "sarah.wilson@email.com",
-            profileImageUrl: null
-          },
-          replyCount: 23,
-          book: null,
-          tags: ["beginner", "tips", "writing-process"]
+        user: {
+          id: r.user_id,
+          email: r.author_email,
+          firstName: r.author_first,
+          lastName: r.author_last,
+          profileImageUrl: r.author_image,
         },
-        {
-          id: 3,
-          title: "Hidden Gems: Underrated Quote Books That Changed My Perspective",
-          content: "Beyond the popular collections, there are some incredible quote books that deserve more attention. Here are my top 5 discoveries from the past year. What hidden gems would you recommend?",
-          createdAt: new Date(Date.now() - 172800000).toISOString(),
-          bookId: null,
-          category: "book-reviews",
-          isPinned: false,
-          isLocked: false,
-          upvotes: 32,
-          downvotes: 2,
-          userVote: null,
-          user: {
-            id: "user_reader_1",
-            firstName: "Michael",
-            lastName: "Chen",
-            email: "michael.chen@email.com",
-            profileImageUrl: null
-          },
-          replyCount: 18,
-          book: null,
-          tags: ["recommendations", "hidden-gems", "book-reviews"]
-        },
-        {
-          id: 4,
-          title: "Collaborative Writing Success: How Our Team Created a Bestseller",
-          content: "Six months ago, three strangers met on BookBridge and decided to co-write a fantasy novel. Today, it's climbing the bestseller charts. Here's our complete journey and lessons learned.",
-          createdAt: new Date(Date.now() - 259200000).toISOString(),
-          bookId: null,
-          category: "collaboration",
-          isPinned: false,
-          isLocked: false,
-          upvotes: 67,
-          downvotes: 1,
-          userVote: null,
-          user: {
-            id: "user_collab_1",
-            firstName: "Emma",
-            lastName: "Rodriguez",
-            email: "emma.rodriguez@email.com",
-            profileImageUrl: null
-          },
-          replyCount: 34,
-          book: null,
-          tags: ["collaboration", "success-story", "team-writing"]
-        },
-        {
-          id: 5,
-          title: "Technical Issue: AI Content Generation Not Working",
-          content: "Has anyone else experienced issues with the AI writing assistant? It's been timing out for the past few hours. I'm in the middle of an important project deadline.",
-          createdAt: new Date(Date.now() - 345600000).toISOString(),
-          bookId: null,
-          category: "technical-support",
-          isPinned: false,
-          isLocked: false,
-          upvotes: 12,
-          downvotes: 0,
-          userVote: null,
-          user: {
-            id: "user_tech_1",
-            firstName: "David",
-            lastName: "Park",
-            email: "david.park@email.com",
-            profileImageUrl: null
-          },
-          replyCount: 7,
-          book: null,
-          tags: ["technical-issue", "ai-assistant", "bug-report"]
-        },
-        {
-          id: 6,
-          title: "Show and Tell: My First Published Quote Collection",
-          content: "After months of curating and designing, I'm thrilled to share my first published quote collection: 'Wisdom for Modern Times'. Thank you to everyone who provided feedback during the creation process!",
-          createdAt: new Date(Date.now() - 432000000).toISOString(),
-          bookId: null,
-          category: "author-showcase",
-          isPinned: false,
-          isLocked: false,
-          upvotes: 58,
-          downvotes: 0,
-          userVote: null,
-          user: {
-            id: "user_showcase_1",
-            firstName: "Lisa",
-            lastName: "Thompson",
-            email: "lisa.thompson@email.com",
-            profileImageUrl: null
-          },
-          replyCount: 26,
-          book: null,
-          tags: ["published", "quote-collection", "milestone"]
-        }
-      ];
+        book: null,
+      }));
 
       res.json(posts);
     } catch (error) {
@@ -2910,6 +2802,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch forum posts" });
     }
   });
+
 
   app.get('/api/forum/posts/book/:bookId', async (req, res) => {
     try {
@@ -4511,106 +4404,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/content/series', isAuthenticated, async (req, res) => {
-    try {
-      const sampleSeries = [
-        {
-          id: 1,
-          name: "The Chronicles of Narnia",
-          description: "Fantasy series set in the magical land of Narnia",
-          book_count: 7,
-          total_chapters: 156,
-          status: "completed",
-          created_at: new Date().toISOString(),
-          books: [
-            { id: 1, title: "The Lion, the Witch and the Wardrobe", position: 1, status: "published" },
-            { id: 2, title: "Prince Caspian", position: 2, status: "published" },
-            { id: 3, title: "The Voyage of the Dawn Treader", position: 3, status: "published" }
-          ]
-        },
-        {
-          id: 2,
-          name: "Harry Potter Series",
-          description: "Magical adventures of a young wizard",
-          book_count: 7,
-          total_chapters: 199,
-          status: "completed",
-          created_at: new Date().toISOString(),
-          books: [
-            { id: 4, title: "Harry Potter and the Philosopher's Stone", position: 1, status: "published" },
-            { id: 5, title: "Harry Potter and the Chamber of Secrets", position: 2, status: "published" }
-          ]
-        }
-      ];
-      res.json(sampleSeries);
-    } catch (error) {
-      console.error('Error fetching series:', error);
-      res.status(500).json({ error: 'Failed to fetch series' });
-    }
+  // Book series and book relationships are not yet schema-backed.
+  // Returning empty arrays is the truthful state until a `book_series` /
+  // `book_relationships` table design is approved by the product owner.
+  app.get('/api/content/series', isAuthenticated, async (_req, res) => {
+    res.json([]);
   });
-
-  app.post('/api/content/series', isAuthenticated, async (req, res) => {
-    try {
-      const newSeries = {
-        id: Date.now(),
-        ...req.body,
-        book_count: 0,
-        total_chapters: 0,
-        status: "active",
-        created_at: new Date().toISOString(),
-        books: []
-      };
-      res.json(newSeries);
-    } catch (error) {
-      console.error('Error creating series:', error);
-      res.status(500).json({ error: 'Failed to create series' });
-    }
+  app.post('/api/content/series', isAuthenticated, async (_req, res) => {
+    res.status(501).json({ error: 'Book series management is not yet available.' });
   });
-
-  app.get('/api/content/relationships', isAuthenticated, async (req, res) => {
-    try {
-      const sampleRelationships = [
-        {
-          id: 1,
-          source_book_id: 1,
-          target_book_id: 2,
-          relationship_type: "sequel",
-          strength: 5,
-          description: "Direct continuation of the story",
-          source_book: { title: "The Fellowship of the Ring" },
-          target_book: { title: "The Two Towers" }
-        },
-        {
-          id: 2,
-          source_book_id: 3,
-          target_book_id: 4,
-          relationship_type: "related",
-          strength: 3,
-          description: "Similar themes and writing style",
-          source_book: { title: "Pride and Prejudice" },
-          target_book: { title: "Sense and Sensibility" }
-        }
-      ];
-      res.json(sampleRelationships);
-    } catch (error) {
-      console.error('Error fetching relationships:', error);
-      res.status(500).json({ error: 'Failed to fetch relationships' });
-    }
+  app.get('/api/content/relationships', isAuthenticated, async (_req, res) => {
+    res.json([]);
   });
-
-  app.post('/api/content/relationships', isAuthenticated, async (req, res) => {
-    try {
-      const newRelationship = {
-        id: Date.now(),
-        ...req.body,
-        source_book: { title: "Source Book" },
-        target_book: { title: "Target Book" }
-      };
-      res.json(newRelationship);
-    } catch (error) {
-      console.error('Error creating relationship:', error);
-      res.status(500).json({ error: 'Failed to create relationship' });
-    }
+  app.post('/api/content/relationships', isAuthenticated, async (_req, res) => {
+    res.status(501).json({ error: 'Book relationship management is not yet available.' });
   });
 
   // Collaborative Rewards System Routes
@@ -4656,34 +4463,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const uniqueOrgIds = [...new Set(organizations.map((o: any) => o.organizationId))];
       
       if (uniqueOrgIds.length === 0) {
-        // Return sample team data if no organizations exist
-        const sampleTeams = [
-          {
-            teamName: "BookBridge Writers Guild",
-            totalMembers: 12,
-            totalPoints: 2450,
-            averageLevel: 4.2,
-            topContributor: "Sarah Mitchell",
-            weeklyGrowth: 8
-          },
-          {
-            teamName: "Novel Creators Alliance",
-            totalMembers: 8,
-            totalPoints: 1820,
-            averageLevel: 3.8,
-            topContributor: "James Chen",
-            weeklyGrowth: 12
-          },
-          {
-            teamName: "Story Weavers Collective",
-            totalMembers: 15,
-            totalPoints: 3100,
-            averageLevel: 5.1,
-            topContributor: "Emily Rodriguez",
-            weeklyGrowth: 5
-          }
-        ];
-        return res.json(sampleTeams);
+        return res.json([]);
       }
       
       // Build team stats for each organization
@@ -4968,68 +4748,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Mobile Reading Experience Routes
-  app.get('/api/mobile/settings', isAuthenticated, async (req, res) => {
+  const DEFAULT_MOBILE_SETTINGS = {
+    font_size: 16,
+    font_family: "system-ui",
+    line_height: 1.6,
+    theme: "light",
+    background_color: "#ffffff",
+    text_color: "#000000",
+    page_margins: 24,
+    reading_speed: 250,
+    auto_scroll: false,
+    night_mode: false,
+    voice_reading: true,
+    gesture_controls: true,
+    haptic_feedback: true,
+    reading_goals: { daily_minutes: 30, weekly_books: 1 },
+  };
+  const DEFAULT_MOBILE_GESTURES = [
+    { id: 1, gesture_type: "swipe_right", action: "next_page", sensitivity: 0.5, enabled: true },
+    { id: 2, gesture_type: "swipe_left", action: "previous_page", sensitivity: 0.5, enabled: true },
+    { id: 3, gesture_type: "tap", action: "toggle_controls", sensitivity: 0.3, enabled: true },
+    { id: 4, gesture_type: "pinch", action: "zoom_text", sensitivity: 0.7, enabled: true },
+  ];
+
+  app.get('/api/mobile/settings', isAuthenticated, async (req: any, res) => {
     try {
-      const sampleSettings = {
-        id: 1,
-        user_id: (req.user as AuthenticatedUser)?.id,
-        font_size: 16,
-        font_family: "system-ui",
-        line_height: 1.6,
-        theme: "light",
-        background_color: "#ffffff",
-        text_color: "#000000",
-        page_margins: 24,
-        reading_speed: 250,
-        auto_scroll: false,
-        night_mode: false,
-        voice_reading: true,
-        gesture_controls: true,
-        haptic_feedback: true,
-        reading_goals: { daily_minutes: 30, weekly_books: 1 },
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-      res.json(sampleSettings);
+      const userId = (req.user as any)?.id;
+      const user = await storage.getUser(userId);
+      const prefs: any = user?.preferences || {};
+      res.json({
+        user_id: userId,
+        ...DEFAULT_MOBILE_SETTINGS,
+        ...(prefs.mobileSettings || {}),
+        updated_at: prefs.mobileSettingsUpdatedAt || null,
+      });
     } catch (error) {
       console.error('Error fetching mobile settings:', error);
       res.status(500).json({ error: 'Failed to fetch mobile settings' });
     }
   });
 
-  app.put('/api/mobile/settings', isAuthenticated, async (req, res) => {
+  app.put('/api/mobile/settings', isAuthenticated, async (req: any, res) => {
     try {
-      const updatedSettings = {
-        id: 1,
-        user_id: (req.user as any)?.id,
-        ...req.body,
-        updated_at: new Date().toISOString()
-      };
-      res.json(updatedSettings);
+      const userId = (req.user as any)?.id;
+      const user = await storage.getUser(userId);
+      const prefs: any = user?.preferences || {};
+      const merged = { ...(prefs.mobileSettings || DEFAULT_MOBILE_SETTINGS), ...req.body };
+      const newPrefs = { ...prefs, mobileSettings: merged, mobileSettingsUpdatedAt: new Date().toISOString() };
+      await storage.updateUser(userId, { preferences: newPrefs } as any);
+      res.json({ user_id: userId, ...merged, updated_at: newPrefs.mobileSettingsUpdatedAt });
     } catch (error) {
       console.error('Error updating mobile settings:', error);
       res.status(500).json({ error: 'Failed to update mobile settings' });
     }
   });
 
-  app.get('/api/mobile/gestures', isAuthenticated, async (req, res) => {
+  app.get('/api/mobile/gestures', isAuthenticated, async (req: any, res) => {
     try {
-      const sampleGestures = [
-        { id: 1, gesture_type: "swipe_right", action: "next_page", sensitivity: 0.5, enabled: true },
-        { id: 2, gesture_type: "swipe_left", action: "previous_page", sensitivity: 0.5, enabled: true },
-        { id: 3, gesture_type: "tap", action: "toggle_controls", sensitivity: 0.3, enabled: true },
-        { id: 4, gesture_type: "pinch", action: "zoom_text", sensitivity: 0.7, enabled: true }
-      ];
-      res.json(sampleGestures);
+      const userId = (req.user as any)?.id;
+      const user = await storage.getUser(userId);
+      const prefs: any = user?.preferences || {};
+      res.json(prefs.mobileGestures || DEFAULT_MOBILE_GESTURES);
     } catch (error) {
       console.error('Error fetching gesture configurations:', error);
       res.status(500).json({ error: 'Failed to fetch gesture configurations' });
     }
   });
 
-  app.put('/api/mobile/gestures', isAuthenticated, async (req, res) => {
+  app.put('/api/mobile/gestures', isAuthenticated, async (req: any, res) => {
     try {
-      res.json({ success: true, message: "Gesture settings updated" });
+      const userId = (req.user as any)?.id;
+      const gestures = Array.isArray(req.body?.gestures) ? req.body.gestures : req.body;
+      if (!Array.isArray(gestures)) return res.status(400).json({ error: 'gestures must be an array' });
+      const user = await storage.getUser(userId);
+      const prefs: any = user?.preferences || {};
+      await storage.updateUser(userId, { preferences: { ...prefs, mobileGestures: gestures } } as any);
+      res.json({ success: true, gestures });
     } catch (error) {
       console.error('Error updating gesture configurations:', error);
       res.status(500).json({ error: 'Failed to update gesture configurations' });
@@ -5054,18 +4848,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mount AI Content Marketplace routes (Phase 3 Free Tier Strategy)
   app.use('/api/marketplace', marketplaceRoutes);
 
-  app.get('/api/mobile/analytics', isAuthenticated, async (req, res) => {
+  app.get('/api/mobile/analytics', isAuthenticated, async (req: any, res) => {
     try {
-      const sampleAnalytics = {
-        total_reading_time: 1800, // 30 hours in minutes
-        pages_read: 456,
-        reading_speed_wpm: 245,
-        session_count: 23,
-        favorite_reading_times: ["morning", "evening"],
-        device_usage: { mobile: 65, tablet: 25, desktop: 10 },
-        completion_rate: 0.78
+      const userId = (req.user as any)?.id;
+      const { readingSessions } = await import('../shared/schema');
+      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const rows = await db
+        .select({
+          duration: readingSessions.duration,
+          pagesRead: readingSessions.pagesRead,
+          wordsRead: readingSessions.wordsRead,
+          deviceType: readingSessions.deviceType,
+          sessionStart: readingSessions.sessionStart,
+        })
+        .from(readingSessions)
+        .where(and(eq(readingSessions.userId, userId), sql`${readingSessions.sessionStart} >= ${since}`));
+
+      const totalSeconds = rows.reduce((s: number, r: any) => s + (r.duration || 0), 0);
+      const totalPages = rows.reduce((s: number, r: any) => s + (r.pagesRead || 0), 0);
+      const totalWords = rows.reduce((s: number, r: any) => s + (r.wordsRead || 0), 0);
+      const sessionCount = rows.length;
+      const totalMinutes = Math.round(totalSeconds / 60);
+      const wpm = totalSeconds > 0 ? Math.round(totalWords / (totalSeconds / 60)) : 0;
+
+      const deviceCounts: Record<string, number> = { mobile: 0, tablet: 0, desktop: 0 };
+      rows.forEach((r: any) => {
+        const k = (r.deviceType || 'desktop') as string;
+        deviceCounts[k] = (deviceCounts[k] || 0) + 1;
+      });
+      const total = sessionCount || 1;
+      const device_usage = {
+        mobile: Math.round((deviceCounts.mobile / total) * 100),
+        tablet: Math.round((deviceCounts.tablet / total) * 100),
+        desktop: Math.round((deviceCounts.desktop / total) * 100),
       };
-      res.json(sampleAnalytics);
+
+      const hourBuckets: Record<string, number> = { morning: 0, afternoon: 0, evening: 0, night: 0 };
+      rows.forEach((r: any) => {
+        const h = r.sessionStart ? new Date(r.sessionStart).getHours() : 12;
+        if (h < 6) hourBuckets.night++;
+        else if (h < 12) hourBuckets.morning++;
+        else if (h < 18) hourBuckets.afternoon++;
+        else hourBuckets.evening++;
+      });
+      const favorite_reading_times = Object.entries(hourBuckets)
+        .sort((a, b) => b[1] - a[1])
+        .filter(([, c]) => c > 0)
+        .slice(0, 2)
+        .map(([k]) => k);
+
+      res.json({
+        total_reading_time: totalMinutes,
+        pages_read: totalPages,
+        reading_speed_wpm: wpm,
+        session_count: sessionCount,
+        favorite_reading_times,
+        device_usage,
+        completion_rate: 0,
+        window_days: 30,
+      });
     } catch (error) {
       console.error('Error fetching mobile analytics:', error);
       res.status(500).json({ error: 'Failed to fetch mobile analytics' });
@@ -6581,120 +6422,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/payment/methods/:methodId', isAuthenticated, async (req: any, res) => {
-    try {
-      const { methodId } = req.params;
-      
-      // Simulate removing payment method
-      res.json({ 
-        message: 'Payment method removed successfully',
-        removedMethodId: methodId
-      });
-    } catch (error: any) {
-      console.error('Error removing payment method:', error);
-      res.status(500).json({ message: 'Failed to remove payment method' });
-    }
-  });
-
   app.get('/api/payment/methods', isAuthenticated, async (req: any, res) => {
     try {
-      // Extract user ID from authenticated user object
       const userId = (req.user as any)?.id;
-      
-      if (!userId) {
-        console.log('Payment methods - User object structure:', req.user);
-        return res.status(400).json({ message: 'User ID not found' });
-      }
-
-      // Return sample payment methods for testing
-      const paymentMethods = [
-        {
-          id: 'pm_test_visa',
-          type: 'card',
-          card: {
-            brand: 'visa',
-            last4: '4242',
-            expMonth: 12,
-            expYear: 2025
-          },
-          isDefault: true
-        }
-      ];
-
-      res.json(paymentMethods);
+      if (!userId) return res.status(400).json({ message: 'User ID not found' });
+      const methods = await paymentService.getPaymentMethods(userId);
+      res.json(methods);
     } catch (error: any) {
       console.error('Error fetching payment methods:', error);
       res.status(500).json({ message: 'Failed to fetch payment methods' });
     }
   });
 
-  app.get('/api/payment/billing-history', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = (req.user as any)?.id;
-      
-      // Return sample billing history for testing
-      const billingHistory = [
-        {
-          id: 'inv_test_1',
-          date: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-          amount: 19.99,
-          status: 'paid',
-          description: 'Family Plan - Monthly',
-          invoiceUrl: null
-        }
-      ];
-
-      res.json(billingHistory);
-    } catch (error: any) {
-      console.error('Error fetching billing history:', error);
-      res.status(500).json({ message: 'Failed to fetch billing history' });
-    }
-  });
-
-  app.get('/api/payment/usage-overages', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = (req.user as any)?.id;
-      
-      // Return empty array - no overages for testing
-      const usageOverages: any[] = [];
-
-      res.json(usageOverages);
-    } catch (error: any) {
-      console.error('Error fetching usage overages:', error);
-      res.status(500).json({ message: 'Failed to fetch usage overages' });
-    }
-  });
-
-  app.post('/api/payment/validate-promo', isAuthenticated, async (req: any, res) => {
-    try {
-      const { code } = req.body;
-      
-      // Test promo code validation
-      const validCodes = {
-        'FOUNDER25': { valid: true, discountPercent: 25, description: 'Founder 25% discount' },
-        'SAVE10': { valid: true, discountAmount: 10, description: '$10 off' },
-        'TEST': { valid: true, discountPercent: 10, description: 'Test discount' }
-      };
-
-      const promoResult = validCodes[code.toUpperCase() as keyof typeof validCodes] || { valid: false, description: 'Invalid promo code' };
-
-      res.json(promoResult);
-    } catch (error: any) {
-      console.error('Error validating promo code:', error);
-      res.status(500).json({ message: 'Failed to validate promo code' });
-    }
-  });
-
   app.post('/api/payment/add-method', isAuthenticated, async (req: any, res) => {
     try {
-      // Simulate adding payment method
-      res.json({ 
-        message: 'Payment method added successfully',
-        paymentMethodId: 'pm_test_' + Date.now()
-      });
+      const userId = (req.user as any)?.id;
+      const { paymentMethodId } = req.body;
+      if (!paymentMethodId) return res.status(400).json({ message: 'paymentMethodId is required' });
+      await paymentService.addPaymentMethod(userId, paymentMethodId);
+      res.json({ message: 'Payment method added successfully', paymentMethodId });
     } catch (error: any) {
       console.error('Error adding payment method:', error);
-      res.status(500).json({ message: 'Failed to add payment method' });
+      res.status(400).json({ message: error.message || 'Failed to add payment method' });
     }
   });
 
@@ -8494,61 +8243,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/book-clubs/my-clubs', isAuthenticated, async (req, res) => {
+  app.get('/api/book-clubs/my-clubs', isAuthenticated, async (req: any, res) => {
     try {
-      const sampleMyClubs = [
-        {
-          id: 1,
-          name: "Classic Literature Society",
-          description: "Exploring timeless works of literature with passionate readers.",
-          privacy: "public",
-          member_count: 28,
-          max_members: 50,
-          created_at: new Date().toISOString(),
-          creator_id: "user123",
-          current_book: {
-            id: 1,
-            title: "Pride and Prejudice",
-            author: "Jane Austen"
-          },
-          reading_schedule: {
-            start_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-            end_date: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString(),
-            chapters_per_week: 3
-          },
-          status: "active",
-          category: "fiction",
-          is_member: true,
-          is_moderator: false,
-          member_role: "member"
-        },
-        {
-          id: 3,
-          name: "Mystery & Thriller Club",
-          description: "Unravel mysteries and experience heart-pounding thrillers.",
-          privacy: "invite_only",
-          member_count: 15,
-          max_members: 25,
-          created_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
-          creator_id: "user789",
-          current_book: {
-            id: 3,
-            title: "The Girl with the Dragon Tattoo",
-            author: "Stieg Larsson"
-          },
-          reading_schedule: {
-            start_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-            end_date: new Date(Date.now() + 18 * 24 * 60 * 60 * 1000).toISOString(),
-            chapters_per_week: 4
-          },
-          status: "active",
-          category: "mystery",
-          is_member: true,
-          is_moderator: true,
-          member_role: "moderator"
-        }
-      ];
-      res.json(sampleMyClubs);
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ error: 'Not authenticated' });
+      const clubs = await storage.getUserBookClubs(userId);
+      res.json(clubs.map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        description: c.description,
+        privacy: c.privacy,
+        category: c.category,
+        member_count: Number(c.memberCount) || 0,
+        max_members: c.maxMembers,
+        created_at: c.createdAt,
+        creator_id: c.creatorId,
+        current_book_id: c.currentBookId,
+        reading_schedule: c.readingSchedule,
+        status: c.status,
+        is_member: true,
+        is_moderator: c.role === 'moderator' || c.role === 'admin' || c.role === 'creator',
+        member_role: c.role,
+      })));
     } catch (error) {
       console.error('Error fetching user clubs:', error);
       res.status(500).json({ error: 'Failed to fetch user clubs' });
@@ -11548,8 +11264,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           month: monthName,
           revenue: Math.round(parseFloat(monthRevenue[0]?.total || '0') * 100) / 100,
           subscriptions: Number(subCount[0]?.count || 0),
-          churn: Math.floor(Math.random() * 10) + 5, // Would need historical tracking
-          newSubscribers: Math.floor(Math.random() * 30) + 10 // Would need historical tracking
+          churn: 0,
+          newSubscribers: 0
         });
       }
       
@@ -15154,191 +14870,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "User not authenticated" });
       }
 
-      // Generate comprehensive sample achievements for Platform Owner testing
-      const sampleAchievements = [
-        {
-          id: 1,
-          progress: 100,
-          isCompleted: true,
-          completedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-          achievement: {
-            id: 1,
-            name: "First Steps",
-            description: "Write your first 100 words",
-            category: "writing",
-            type: "milestone",
-            targetValue: 100,
-            points: 50,
-            badgeIcon: "🏆",
-            badgeColor: "#FFD700",
-            rarity: "common"
-          }
+      const { achievements: achievementsTable, userAchievements } = await import('../shared/schema');
+      const rows = await db
+        .select({
+          id: userAchievements.id,
+          progress: userAchievements.progress,
+          isCompleted: userAchievements.isCompleted,
+          completedAt: userAchievements.completedAt,
+          achId: achievementsTable.id,
+          name: achievementsTable.name,
+          description: achievementsTable.description,
+          category: achievementsTable.category,
+          type: achievementsTable.type,
+          targetValue: achievementsTable.targetValue,
+          points: achievementsTable.points,
+          badgeIcon: achievementsTable.badgeIcon,
+          badgeColor: achievementsTable.badgeColor,
+          rarity: achievementsTable.rarity,
+        })
+        .from(userAchievements)
+        .innerJoin(achievementsTable, eq(userAchievements.achievementId, achievementsTable.id))
+        .where(eq(userAchievements.userId, userId))
+        .orderBy(desc(userAchievements.isCompleted), desc(userAchievements.completedAt));
+      return res.json(rows.map((r: any) => ({
+        id: r.id,
+        progress: r.progress,
+        isCompleted: r.isCompleted,
+        completedAt: r.completedAt,
+        achievement: {
+          id: r.achId,
+          name: r.name,
+          description: r.description,
+          category: r.category,
+          type: r.type,
+          targetValue: r.targetValue,
+          points: r.points,
+          badgeIcon: r.badgeIcon,
+          badgeColor: r.badgeColor,
+          rarity: r.rarity,
         },
-        {
-          id: 2,
-          progress: 100,
-          isCompleted: true,
-          completedAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(),
-          achievement: {
-            id: 2,
-            name: "Word Warrior",
-            description: "Write 10,000 words total",
-            category: "writing",
-            type: "milestone",
-            targetValue: 10000,
-            points: 200,
-            badgeIcon: "⚔️",
-            badgeColor: "#C0392B",
-            rarity: "uncommon"
-          }
-        },
-        {
-          id: 3,
-          progress: 100,
-          isCompleted: true,
-          completedAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
-          achievement: {
-            id: 3,
-            name: "Consistency Champion",
-            description: "Write for 7 consecutive days",
-            category: "habit",
-            type: "streak",
-            targetValue: 7,
-            points: 150,
-            badgeIcon: "📅",
-            badgeColor: "#2ECC71",
-            rarity: "rare"
-          }
-        },
-        {
-          id: 4,
-          progress: 100,
-          isCompleted: true,
-          completedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-          achievement: {
-            id: 4,
-            name: "Marathon Writer",
-            description: "Write for more than 2 hours in one session",
-            category: "endurance",
-            type: "session",
-            targetValue: 120,
-            points: 100,
-            badgeIcon: "🏃‍♂️",
-            badgeColor: "#E74C3C",
-            rarity: "uncommon"
-          }
-        },
-        {
-          id: 5,
-          progress: 100,
-          isCompleted: true,
-          completedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
-          achievement: {
-            id: 5,
-            name: "Speed Demon",
-            description: "Write 1,000 words in under 30 minutes",
-            category: "speed",
-            type: "performance",
-            targetValue: 30,
-            points: 120,
-            badgeIcon: "⚡",
-            badgeColor: "#F39C12",
-            rarity: "rare"
-          }
-        },
-        {
-          id: 6,
-          progress: 80,
-          isCompleted: false,
-          completedAt: null,
-          achievement: {
-            id: 6,
-            name: "Chapter Master",
-            description: "Complete 10 chapters",
-            category: "structure",
-            type: "milestone",
-            targetValue: 10,
-            points: 250,
-            badgeIcon: "📚",
-            badgeColor: "#8E44AD",
-            rarity: "epic"
-          }
-        },
-        {
-          id: 7,
-          progress: 60,
-          isCompleted: false,
-          completedAt: null,
-          achievement: {
-            id: 7,
-            name: "Night Owl",
-            description: "Write after 10 PM for 5 sessions",
-            category: "timing",
-            type: "habit",
-            targetValue: 5,
-            points: 80,
-            badgeIcon: "🦉",
-            badgeColor: "#34495E",
-            rarity: "uncommon"
-          }
-        },
-        {
-          id: 8,
-          progress: 66,
-          isCompleted: false,
-          completedAt: null,
-          achievement: {
-            id: 8,
-            name: "Early Bird",
-            description: "Write before 6 AM for 3 sessions",
-            category: "timing",
-            type: "habit",
-            targetValue: 3,
-            points: 90,
-            badgeIcon: "🐦",
-            badgeColor: "#3498DB",
-            rarity: "uncommon"
-          }
-        },
-        {
-          id: 9,
-          progress: 40,
-          isCompleted: false,
-          completedAt: null,
-          achievement: {
-            id: 9,
-            name: "Goal Crusher",
-            description: "Complete 5 writing goals",
-            category: "goals",
-            type: "meta",
-            targetValue: 5,
-            points: 300,
-            badgeIcon: "🎯",
-            badgeColor: "#E67E22",
-            rarity: "legendary"
-          }
-        },
-        {
-          id: 10,
-          progress: 71,
-          isCompleted: false,
-          completedAt: null,
-          achievement: {
-            id: 10,
-            name: "Mood Master",
-            description: "Track your mood for 14 consecutive days",
-            category: "wellness",
-            type: "tracking",
-            targetValue: 14,
-            points: 75,
-            badgeIcon: "😊",
-            badgeColor: "#F1C40F",
-            rarity: "common"
-          }
-        }
-      ];
-      
-      res.json(sampleAchievements);
+      })));
+
     } catch (error) {
       console.error("Error fetching user achievements:", error);
       res.status(500).json({ message: "Failed to fetch achievements" });
@@ -17760,66 +17332,150 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Analytics API endpoints
+  // Analytics API endpoints — real data from DB; values default to 0 when no data
   app.get('/api/author-analytics', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const timeRange = req.query.timeRange || '30d';
-      
-      // Get author's books
-      const userBooks = await storage.getUserBooks(userId);
+      const { books: booksTable, bookSales: salesTable, bookReviews: reviewsTable, readingSessions: rsTable } = await import('../shared/schema');
+
+      const userBooks = await db.select().from(booksTable).where(eq(booksTable.authorUserId, userId));
+      const bookIds = userBooks.map((b: any) => b.id);
       const totalBooks = userBooks.length;
-      
-      // Get basic analytics data from existing database
-      const analytics = {
+
+      let totalRevenue = 0;
+      let totalSales = 0;
+      let avgRating = 0;
+      let totalReaders = 0;
+      let monthlyRevenueRows: any[] = [];
+      let topEarningBooks: any[] = [];
+      let revenueByGenre: any[] = [];
+
+      if (bookIds.length > 0) {
+        const revenueRow = await db
+          .select({ total: sql<string>`COALESCE(SUM(${salesTable.authorRevenue}), 0)`, count: sql<number>`COUNT(*)` })
+          .from(salesTable)
+          .where(and(inArray(salesTable.bookId, bookIds), eq(salesTable.paymentStatus, 'completed')));
+        totalRevenue = parseFloat(revenueRow[0]?.total || '0');
+        totalSales = Number(revenueRow[0]?.count || 0);
+
+        const ratingRow = await db
+          .select({ avg: sql<string>`COALESCE(AVG(${reviewsTable.rating}), 0)` })
+          .from(reviewsTable)
+          .where(inArray(reviewsTable.bookId, bookIds));
+        avgRating = parseFloat(ratingRow[0]?.avg || '0');
+
+        const readerRow = await db
+          .select({ count: sql<number>`COUNT(DISTINCT ${rsTable.userId})` })
+          .from(rsTable)
+          .where(inArray(rsTable.bookId, bookIds));
+        totalReaders = Number(readerRow[0]?.count || 0);
+
+        monthlyRevenueRows = await db
+          .select({
+            month: sql<string>`TO_CHAR(${salesTable.purchaseDate}, 'Mon')`,
+            amount: sql<string>`COALESCE(SUM(${salesTable.authorRevenue}), 0)`,
+            books: sql<number>`COUNT(*)`,
+          })
+          .from(salesTable)
+          .where(and(
+            inArray(salesTable.bookId, bookIds),
+            eq(salesTable.paymentStatus, 'completed'),
+            sql`${salesTable.purchaseDate} >= NOW() - INTERVAL '6 months'`
+          ))
+          .groupBy(sql`TO_CHAR(${salesTable.purchaseDate}, 'Mon'), DATE_TRUNC('month', ${salesTable.purchaseDate})`)
+          .orderBy(sql`DATE_TRUNC('month', ${salesTable.purchaseDate})`);
+
+        const earnings = await db
+          .select({
+            bookId: salesTable.bookId,
+            revenue: sql<string>`COALESCE(SUM(${salesTable.authorRevenue}), 0)`,
+            sales: sql<number>`COUNT(*)`,
+          })
+          .from(salesTable)
+          .where(and(inArray(salesTable.bookId, bookIds), eq(salesTable.paymentStatus, 'completed')))
+          .groupBy(salesTable.bookId)
+          .orderBy(sql`SUM(${salesTable.authorRevenue}) DESC`)
+          .limit(5);
+        const bookTitleMap = new Map(userBooks.map((b: any) => [b.id, b.title]));
+        topEarningBooks = earnings.map((e: any) => ({
+          title: bookTitleMap.get(e.bookId) || 'Untitled',
+          revenue: parseFloat(e.revenue || '0'),
+          sales: Number(e.sales || 0),
+        }));
+
+        const genreRows = await db
+          .select({
+            genre: booksTable.genre,
+            revenue: sql<string>`COALESCE(SUM(${salesTable.authorRevenue}), 0)`,
+          })
+          .from(salesTable)
+          .innerJoin(booksTable, eq(booksTable.id, salesTable.bookId))
+          .where(and(inArray(salesTable.bookId, bookIds), eq(salesTable.paymentStatus, 'completed')))
+          .groupBy(booksTable.genre);
+        revenueByGenre = genreRows
+          .filter((g: any) => g.genre)
+          .map((g: any) => ({ genre: g.genre, revenue: parseFloat(g.revenue || '0') }));
+      }
+
+      const monthlyRevenue = monthlyRevenueRows.map((r: any) => ({
+        month: r.month,
+        amount: parseFloat(r.amount || '0'),
+        books: Number(r.books || 0),
+      }));
+
+      // Engagement: per-book reader/session counts
+      let bookPerformance: any[] = [];
+      if (bookIds.length > 0) {
+        const perfRows = await db
+          .select({
+            bookId: rsTable.bookId,
+            views: sql<number>`COUNT(*)`,
+            readers: sql<number>`COUNT(DISTINCT ${rsTable.userId})`,
+          })
+          .from(rsTable)
+          .where(inArray(rsTable.bookId, bookIds))
+          .groupBy(rsTable.bookId)
+          .orderBy(sql`COUNT(*) DESC`)
+          .limit(5);
+        const ratingByBook = await db
+          .select({
+            bookId: reviewsTable.bookId,
+            rating: sql<string>`COALESCE(AVG(${reviewsTable.rating}), 0)`,
+          })
+          .from(reviewsTable)
+          .where(inArray(reviewsTable.bookId, bookIds))
+          .groupBy(reviewsTable.bookId);
+        const ratingMap = new Map(ratingByBook.map((r: any) => [r.bookId, parseFloat(r.rating || '0')]));
+        const titleMap = new Map(userBooks.map((b: any) => [b.id, b.title]));
+        bookPerformance = perfRows.map((p: any) => ({
+          title: titleMap.get(p.bookId) || 'Untitled',
+          views: Number(p.views || 0),
+          readers: Number(p.readers || 0),
+          rating: ratingMap.get(p.bookId) || 0,
+        }));
+      }
+
+      res.json({
         overview: {
           totalBooks,
-          totalReaders: Math.floor(totalBooks * 15 + Math.random() * 50),
-          totalRevenue: totalBooks * 45.99 + Math.random() * 200,
-          averageRating: 4.2 + Math.random() * 0.6,
-          totalViews: totalBooks * 234 + Math.random() * 1000,
-          totalLikes: totalBooks * 67 + Math.random() * 150,
-          totalComments: totalBooks * 23 + Math.random() * 50,
-          writingStreak: Math.floor(Math.random() * 30) + 5
+          totalReaders,
+          totalRevenue: Math.round(totalRevenue * 100) / 100,
+          totalSales,
+          averageRating: Math.round(avgRating * 100) / 100,
         },
         writing: {
-          wordsWritten: totalBooks * 15000 + Math.random() * 10000,
-          chaptersCompleted: totalBooks * 8 + Math.random() * 12,
           booksPublished: totalBooks,
-          averageWritingTime: 2.5 + Math.random() * 2,
-          writingGoalProgress: 65 + Math.random() * 30,
-          currentStreak: Math.floor(Math.random() * 20) + 3
         },
         engagement: {
-          monthlyReaders: generateMonthlyData('readers'),
-          bookPerformance: userBooks.slice(0, 5).map((book: any) => ({
-            title: book.title,
-            views: Math.floor(Math.random() * 1000) + 100,
-            likes: Math.floor(Math.random() * 200) + 20,
-            rating: 3.5 + Math.random() * 1.5
-          })),
-          readerDemographics: [
-            { category: 'Young Adults', value: 35, color: '#8884d8' },
-            { category: 'Adults', value: 45, color: '#82ca9d' },
-            { category: 'Seniors', value: 20, color: '#ffc658' }
-          ]
+          monthlyReaders: monthlyRevenue.map((m: any) => ({ month: m.month, readers: 0 })),
+          bookPerformance,
         },
         revenue: {
-          monthlyRevenue: generateMonthlyData('revenue'),
-          topEarningBooks: userBooks.slice(0, 3).map((book: any, index: number) => ({
-            title: book.title,
-            revenue: (100 - index * 20) + Math.random() * 50,
-            sales: Math.floor((50 - index * 10) + Math.random() * 20)
-          })),
-          revenueByGenre: [
-            { genre: 'Fiction', revenue: 150 + Math.random() * 100, color: '#8884d8' },
-            { genre: 'Non-Fiction', revenue: 120 + Math.random() * 80, color: '#82ca9d' },
-            { genre: 'Poetry', revenue: 80 + Math.random() * 60, color: '#ffc658' }
-          ]
-        }
-      };
-
-      res.json(analytics);
+          monthlyRevenue,
+          topEarningBooks,
+          revenueByGenre,
+        },
+      });
     } catch (error) {
       console.error('Error fetching author analytics:', error);
       res.status(500).json({ message: 'Failed to fetch analytics' });
@@ -17829,93 +17485,91 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/reader-analytics', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const timeRange = req.query.timeRange || '30d';
-      
-      // Get reader's activity from database
-      const booksRead = Math.floor(Math.random() * 20) + 5;
-      
-      const analytics = {
+      const { books: booksTable, readingSessions: rsTable, bookReviews: reviewsTable, userFollows: followsTable } = await import('../shared/schema');
+
+      const sessionAgg = await db
+        .select({
+          duration: sql<number>`COALESCE(SUM(${rsTable.duration}), 0)`,
+          pages: sql<number>`COALESCE(SUM(${rsTable.pagesRead}), 0)`,
+          words: sql<number>`COALESCE(SUM(${rsTable.wordsRead}), 0)`,
+          books: sql<number>`COUNT(DISTINCT ${rsTable.bookId})`,
+          sessions: sql<number>`COUNT(*)`,
+        })
+        .from(rsTable)
+        .where(eq(rsTable.userId, userId));
+
+      const totalSeconds = Number(sessionAgg[0]?.duration || 0);
+      const totalMinutes = Math.round(totalSeconds / 60);
+      const pagesRead = Number(sessionAgg[0]?.pages || 0);
+      const wordsRead = Number(sessionAgg[0]?.words || 0);
+      const booksRead = Number(sessionAgg[0]?.books || 0);
+      const readingSpeed = totalSeconds > 0 ? Math.round(wordsRead / (totalSeconds / 60)) : 0;
+
+      const ratingRow = await db
+        .select({ avg: sql<string>`COALESCE(AVG(${reviewsTable.rating}), 0)`, count: sql<number>`COUNT(*)` })
+        .from(reviewsTable)
+        .where(eq(reviewsTable.userId, userId));
+      const averageRating = parseFloat(ratingRow[0]?.avg || '0');
+      const reviewsWritten = Number(ratingRow[0]?.count || 0);
+
+      const genreRows = await db
+        .select({ genre: booksTable.genre, count: sql<number>`COUNT(DISTINCT ${rsTable.bookId})` })
+        .from(rsTable)
+        .innerJoin(booksTable, eq(booksTable.id, rsTable.bookId))
+        .where(eq(rsTable.userId, userId))
+        .groupBy(booksTable.genre)
+        .orderBy(sql`COUNT(DISTINCT ${rsTable.bookId}) DESC`)
+        .limit(5);
+      const favoriteGenres = genreRows
+        .filter((g: any) => g.genre)
+        .map((g: any) => ({ genre: g.genre, count: Number(g.count || 0) }));
+      const totalGenreCount = favoriteGenres.reduce((s: number, g: any) => s + g.count, 0) || 1;
+      const genreDistribution = favoriteGenres.map((g: any) => ({
+        genre: g.genre,
+        percentage: Math.round((g.count / totalGenreCount) * 100),
+      }));
+
+      const followers = await db.select({ count: sql<number>`COUNT(*)` }).from(followsTable).where(eq(followsTable.followeeId, userId));
+      const following = await db.select({ count: sql<number>`COUNT(*)` }).from(followsTable).where(eq(followsTable.followerId, userId));
+
+      const weeklyRows = await db
+        .select({
+          week: sql<string>`TO_CHAR(DATE_TRUNC('week', ${rsTable.sessionStart}), 'YYYY-MM-DD')`,
+          books: sql<number>`COUNT(DISTINCT ${rsTable.bookId})`,
+          hours: sql<number>`COALESCE(SUM(${rsTable.duration}), 0) / 3600.0`,
+        })
+        .from(rsTable)
+        .where(and(eq(rsTable.userId, userId), sql`${rsTable.sessionStart} >= NOW() - INTERVAL '4 weeks'`))
+        .groupBy(sql`DATE_TRUNC('week', ${rsTable.sessionStart})`)
+        .orderBy(sql`DATE_TRUNC('week', ${rsTable.sessionStart})`);
+
+      res.json({
         overview: {
           booksRead,
-          totalReadingTime: booksRead * 8 * 60 + Math.random() * 500, // in minutes
-          averageRating: 4.0 + Math.random() * 0.8,
-          currentStreak: Math.floor(Math.random() * 45) + 7,
-          pagesRead: booksRead * 250 + Math.random() * 1000,
-          favoriteGenres: [
-            { genre: 'Fiction', count: Math.floor(booksRead * 0.4) },
-            { genre: 'Mystery', count: Math.floor(booksRead * 0.3) },
-            { genre: 'Romance', count: Math.floor(booksRead * 0.2) }
-          ],
-          readingSpeed: 220 + Math.random() * 80,
-          bookmarksCount: Math.floor(booksRead * 3.5)
+          totalReadingTime: totalMinutes,
+          averageRating: Math.round(averageRating * 100) / 100,
+          pagesRead,
+          favoriteGenres,
+          readingSpeed,
+          bookmarksCount: 0,
         },
         progress: {
-          monthlyGoals: {
-            target: 4,
-            completed: Math.floor(Math.random() * 4) + 1,
-            progress: Math.floor(Math.random() * 100)
-          },
-          readingStreak: Math.floor(Math.random() * 30) + 5,
-          weeklyProgress: generateWeeklyReadingData()
+          weeklyProgress: weeklyRows.map((w: any) => ({ week: w.week, books: Number(w.books || 0), hours: Math.round(Number(w.hours || 0) * 10) / 10 })),
         },
         preferences: {
-          genreDistribution: [
-            { genre: 'Fiction', percentage: 40, color: '#8884d8' },
-            { genre: 'Mystery', percentage: 25, color: '#82ca9d' },
-            { genre: 'Romance', percentage: 20, color: '#ffc658' },
-            { genre: 'Sci-Fi', percentage: 15, color: '#ff7300' }
-          ],
-          authorPreferences: [
-            { author: 'Jane Austen', books: 3, rating: 4.8 },
-            { author: 'Agatha Christie', books: 5, rating: 4.6 },
-            { author: 'Stephen King', books: 2, rating: 4.4 }
-          ],
-          readingTimes: generateReadingTimesData()
+          genreDistribution,
         },
         social: {
-          reviewsWritten: Math.floor(booksRead * 0.7),
-          likesReceived: Math.floor(booksRead * 2.3),
-          bookClubsJoined: Math.floor(Math.random() * 3) + 1,
-          discussionsParticipated: Math.floor(booksRead * 1.2),
-          followersCount: Math.floor(Math.random() * 50) + 10,
-          followingCount: Math.floor(Math.random() * 80) + 15
-        }
-      };
-
-      res.json(analytics);
+          reviewsWritten,
+          followersCount: Number(followers[0]?.count || 0),
+          followingCount: Number(following[0]?.count || 0),
+        },
+      });
     } catch (error) {
       console.error('Error fetching reader analytics:', error);
       res.status(500).json({ message: 'Failed to fetch analytics' });
     }
   });
-
-  // Helper functions for generating sample data
-  function generateMonthlyData(type: string) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-    return months.map(month => ({
-      month,
-      [type === 'readers' ? 'readers' : 'amount']: Math.floor(Math.random() * 100) + 50,
-      [type === 'readers' ? 'views' : 'books']: Math.floor(Math.random() * 200) + 100
-    }));
-  }
-
-  function generateWeeklyReadingData() {
-    const weeks = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
-    return weeks.map(week => ({
-      week,
-      books: Math.floor(Math.random() * 3) + 1,
-      hours: Math.floor(Math.random() * 15) + 5
-    }));
-  }
-
-  function generateReadingTimesData() {
-    return [
-      { time: 'Morning', minutes: Math.floor(Math.random() * 60) + 30 },
-      { time: 'Afternoon', minutes: Math.floor(Math.random() * 45) + 15 },
-      { time: 'Evening', minutes: Math.floor(Math.random() * 90) + 60 },
-      { time: 'Night', minutes: Math.floor(Math.random() * 40) + 20 }
-    ];
-  }
 
   // Predictive Analytics API endpoints
   app.get('/api/predictive-analytics/sales-forecast', isAuthenticated, async (req: any, res) => {
@@ -22378,25 +22032,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { tagName } = req.params;
       const userId = (req.user as any).id;
       
-      // For now, return sample tagged content
-      const sampleContent = [
-        {
-          id: '1',
-          title: 'Sample Book with Tag',
-          contentType: 'book',
-          excerpt: 'This is a sample book that has been tagged with the selected tag...',
-          taggedAt: new Date().toISOString()
-        },
-        {
-          id: '2',
-          title: 'Quote Collection',
-          contentType: 'quote',
-          excerpt: 'A meaningful quote that relates to the selected tag...',
-          taggedAt: new Date().toISOString()
-        }
-      ];
+      const { books } = await import('../shared/schema');
+      const taggedBooks = await db
+        .select({
+          id: books.id,
+          title: books.title,
+          description: books.description,
+          createdAt: books.createdAt,
+        })
+        .from(books)
+        .where(sql`${books.tags} && ARRAY[${tagName}]::text[]`)
+        .orderBy(desc(books.createdAt))
+        .limit(50);
 
-      res.json(sampleContent);
+      const content = taggedBooks.map((b: any) => ({
+        id: String(b.id),
+        title: b.title,
+        contentType: 'book' as const,
+        excerpt: (b.description || '').slice(0, 200),
+        taggedAt: b.createdAt,
+      }));
+
+      res.json(content);
     } catch (error) {
       console.error('Error fetching tagged content:', error);
       res.status(500).json({ error: 'Failed to fetch tagged content' });
