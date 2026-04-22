@@ -4501,18 +4501,22 @@ export class DatabaseStorage implements IStorage {
     const lastWritingDate = currentStats?.lastWritingDate;
     const today = new Date();
     const todayStr = today.toDateString();
-    
+
     let newStreak = 1;
-    
+    // Whether the streak count moved forward (or started fresh) on this call.
+    // When the user already wrote earlier today we don't re-fire milestone emails.
+    let streakAdvancedToday = true;
+
     if (lastWritingDate) {
       const lastDateStr = new Date(lastWritingDate).toDateString();
       const yesterday = new Date(today);
       yesterday.setDate(yesterday.getDate() - 1);
       const yesterdayStr = yesterday.toDateString();
-      
+
       if (lastDateStr === todayStr) {
         // Already wrote today, keep existing streak
         newStreak = currentStats?.currentStreak || 1;
+        streakAdvancedToday = false;
       } else if (lastDateStr === yesterdayStr) {
         // Wrote yesterday, increment streak
         newStreak = (currentStats?.currentStreak || 0) + 1;
@@ -4521,15 +4525,63 @@ export class DatabaseStorage implements IStorage {
         newStreak = 1;
       }
     }
-    
+
     await db
       .update(userWritingStats)
-      .set({ 
+      .set({
         currentStreak: newStreak,
         lastWritingDate: today,
-        updatedAt: new Date() 
+        updatedAt: new Date()
       })
       .where(eq(userWritingStats.userId, userId));
+
+    // Fire milestone email when the user crosses a notable streak threshold.
+    if (streakAdvancedToday) {
+      await this.maybeSendStreakMilestoneEmail(userId, newStreak).catch((err) => {
+        console.error('Streak milestone email failed:', err);
+      });
+    }
+  }
+
+  /**
+   * Send a streak-milestone email when `newStreak` matches a configured day count.
+   * Respects the user's notification preferences (`enableMilestones`).
+   */
+  private async maybeSendStreakMilestoneEmail(userId: string, newStreak: number): Promise<void> {
+    const STREAK_MILESTONES: Record<number, string> = {
+      3: 'Three-Day Spark',
+      7: 'One Week Strong',
+      14: 'Two-Week Habit',
+      30: 'Monthly Momentum',
+      60: 'Two Months Steady',
+      100: 'Century Streak',
+      365: 'Year-Long Author',
+    };
+    const label = STREAK_MILESTONES[newStreak];
+    if (!label) return;
+
+    const [user] = await db
+      .select({
+        email: users.email,
+        firstName: users.firstName,
+      })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    if (!user?.email) return;
+
+    // Honour user's notification preference; default to enabled.
+    const [settings] = await db
+      .select({ enableMilestones: userNotificationSettings.enableMilestones })
+      .from(userNotificationSettings)
+      .where(eq(userNotificationSettings.userId, userId))
+      .limit(1);
+    if (settings && settings.enableMilestones === false) return;
+
+    const displayName = (user.firstName?.trim() || user.username?.trim() || 'there');
+    const { emailService } = await import('./email-service');
+    await emailService.sendStreakMilestone(user.email, displayName, newStreak, label);
   }
 
   // OFFLINE WRITING SUPPORT METHODS
