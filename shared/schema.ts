@@ -2176,7 +2176,7 @@ export const distributionPartnerCredentials = pgTable("distribution_partner_cred
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
   partner: varchar("partner").notNull(), // 'amazon_kdp' | 'draft2digital' | future partners
-  status: varchar("status").notNull().default("active"), // 'active' | 'revoked'
+  status: varchar("status").notNull().default("active"), // 'active' | 'needs_reconnect' | 'revoked'
   credentials: jsonb("credentials").notNull(), // opaque per-partner credential blob
   metadata: jsonb("metadata").default({}),
   createdAt: timestamp("created_at").defaultNow(),

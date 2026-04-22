@@ -429,6 +429,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     console.error("Failed to start partner publish digest worker:", e?.message ?? e);
   }
 
+  // Periodic re-verify of saved Amazon KDP credentials so authors learn about
+  // forced password resets / expired sessions / new 2FA challenges before
+  // their next publish attempt instead of on the publish itself.
+  try {
+    const { startKdpCredentialReverifyWorker } = await import(
+      "./kdpCredentialReverifyWorker"
+    );
+    startKdpCredentialReverifyWorker();
+  } catch (e: any) {
+    console.error(
+      "Failed to start KDP credential re-verify worker:",
+      e?.message ?? e,
+    );
+  }
+
   // ===== WEBSOCKET SERVERS (noServer mode for consolidated upgrade handling) =====
   const wss = new WebSocketServer({ noServer: true }); // Q&A and general features
   
@@ -14696,13 +14711,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ message: 'Server is missing encryption configuration; cannot store credentials' });
       }
       // Upsert: revoke prior active rows then insert fresh.
+      const { inArray } = await import('drizzle-orm');
       const existing = await db
         .select()
         .from(distributionPartnerCredentials)
         .where(and(
           eq(distributionPartnerCredentials.userId, userId),
           eq(distributionPartnerCredentials.partner, partner),
-          eq(distributionPartnerCredentials.status, 'active'),
+          inArray(distributionPartnerCredentials.status, ['active', 'needs_reconnect']),
         ));
       for (const row of existing) {
         await db
@@ -14727,6 +14743,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Re-run the bridge verification for the user's saved Amazon KDP credentials.
+  // Used by the "Re-check now" CTA in the distribution channels panel so the
+  // author can confirm a reconnect worked without waiting for the nightly
+  // sweep. Returns the updated channel info.
+  app.post(
+    '/api/self-publishing/distribution-channels/:partner/reverify',
+    isAuthenticated,
+    async (req: any, res) => {
+      try {
+        const userId = (req.user as any)?.id;
+        if (!userId) return res.status(401).json({ message: 'Not authenticated' });
+        const partner = String(req.params.partner || '').toLowerCase();
+        if (partner !== 'amazon_kdp') {
+          return res.status(400).json({
+            message: 'Re-verify is only supported for Amazon KDP credentials.',
+          });
+        }
+        const { reverifyAmazonKdpCredentialForUser } = await import(
+          './kdpCredentialReverifyWorker'
+        );
+        const result = await reverifyAmazonKdpCredentialForUser(userId);
+        if (!result) {
+          return res.status(404).json({
+            message: 'No saved Amazon KDP credentials to re-verify.',
+          });
+        }
+        return res.json({ success: true, result });
+      } catch (error: any) {
+        console.error('KDP credential re-verify error:', error?.message || error);
+        return res
+          .status(500)
+          .json({ message: error?.message || 'Failed to re-verify credentials' });
+      }
+    },
+  );
+
   app.delete('/api/self-publishing/distribution-channels/:partner', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;
@@ -14735,13 +14787,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { distributionPartnerCredentials } = await import('../shared/schema');
       const { db } = await import('./db');
       const { and, eq } = await import('drizzle-orm');
+      const { inArray } = await import('drizzle-orm');
       await db
         .update(distributionPartnerCredentials)
         .set({ status: 'revoked', updatedAt: new Date() })
         .where(and(
           eq(distributionPartnerCredentials.userId, userId),
           eq(distributionPartnerCredentials.partner, partner),
-          eq(distributionPartnerCredentials.status, 'active'),
+          inArray(distributionPartnerCredentials.status, ['active', 'needs_reconnect']),
         ));
       res.json({ success: true });
     } catch (error) {

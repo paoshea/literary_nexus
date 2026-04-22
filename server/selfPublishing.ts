@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { books, users, bookSales, selfPublishingPlans, selfPublishingSubscriptions, distributionPartnerCredentials, chapters } from "../shared/schema";
-import { eq, and, sql, desc, count, asc } from "drizzle-orm";
+import { eq, and, sql, desc, count, asc, inArray } from "drizzle-orm";
 import JSZip from "jszip";
 
 export interface SelfPublishingLimits {
@@ -542,22 +542,50 @@ export class SelfPublishingService {
     setupRequired: boolean;
     revenueShare: number;
     manualSetup?: boolean;
+    needsReconnect?: boolean;
+    reconnectReason?: string | null;
+    lastVerifiedAt?: string | null;
+    accountDisplayName?: string | null;
   }>> {
-    let connectedPartners = new Set<string>();
+    const connectedPartners = new Set<string>();
+    const partnerInfo = new Map<string, {
+      needsReconnect: boolean;
+      reconnectReason: string | null;
+      lastVerifiedAt: string | null;
+      accountDisplayName: string | null;
+    }>();
     if (userId) {
       try {
         const rows = await db
-          .select({ partner: distributionPartnerCredentials.partner })
+          .select({
+            partner: distributionPartnerCredentials.partner,
+            status: distributionPartnerCredentials.status,
+            metadata: distributionPartnerCredentials.metadata,
+          })
           .from(distributionPartnerCredentials)
           .where(and(
             eq(distributionPartnerCredentials.userId, userId),
-            eq(distributionPartnerCredentials.status, 'active'),
+            inArray(distributionPartnerCredentials.status, ['active', 'needs_reconnect']),
           ));
-        connectedPartners = new Set(rows.map((r: { partner: string }) => r.partner));
+        for (const r of rows as Array<{ partner: string; status: string; metadata: any }>) {
+          const meta = r.metadata || {};
+          const existing = partnerInfo.get(r.partner);
+          // Prefer the active row when both exist for the same partner.
+          if (existing && r.status !== 'active') continue;
+          if (r.status === 'active') connectedPartners.add(r.partner);
+          partnerInfo.set(r.partner, {
+            needsReconnect: r.status === 'needs_reconnect',
+            reconnectReason: meta.lastVerificationError ?? null,
+            lastVerifiedAt: meta.lastVerifiedAt ?? meta.verifiedAt ?? null,
+            accountDisplayName: meta.accountDisplayName ?? null,
+          });
+        }
       } catch (err) {
         console.error('Failed to load distribution partner credentials:', err);
       }
     }
+    const kdpInfo = partnerInfo.get('amazon_kdp');
+    const d2dInfo = partnerInfo.get('draft2digital');
 
     return [
       {
@@ -571,13 +599,19 @@ export class SelfPublishingService {
       {
         partner: 'amazon_kdp',
         name: 'Amazon KDP',
-        description: connectedPartners.has('amazon_kdp')
+        description: kdpInfo?.needsReconnect
+          ? `Amazon KDP rejected your saved login on the last check${kdpInfo.reconnectReason ? ` (${kdpInfo.reconnectReason})` : ''}. Reconnect before your next publish.`
+          : connectedPartners.has('amazon_kdp')
           ? 'Connected to Amazon Kindle Direct Publishing using your saved API credentials.'
           : 'Manual setup required: paste your Amazon KDP API key / SP-API credentials to connect. Once connected you can push EPUB uploads from BookBridge.',
         enabled: connectedPartners.has('amazon_kdp'),
-        setupRequired: !connectedPartners.has('amazon_kdp'),
+        setupRequired: !connectedPartners.has('amazon_kdp') && !kdpInfo?.needsReconnect,
         manualSetup: true,
         revenueShare: 0.30,
+        needsReconnect: !!kdpInfo?.needsReconnect,
+        reconnectReason: kdpInfo?.reconnectReason ?? null,
+        lastVerifiedAt: kdpInfo?.lastVerifiedAt ?? null,
+        accountDisplayName: kdpInfo?.accountDisplayName ?? null,
       },
       {
         partner: 'draft2digital',
@@ -589,6 +623,8 @@ export class SelfPublishingService {
         setupRequired: !connectedPartners.has('draft2digital'),
         manualSetup: true,
         revenueShare: 0.10,
+        accountDisplayName: d2dInfo?.accountDisplayName ?? null,
+        lastVerifiedAt: d2dInfo?.lastVerifiedAt ?? null,
       },
     ];
   }

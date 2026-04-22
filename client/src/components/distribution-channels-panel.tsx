@@ -33,6 +33,10 @@ interface DistributionChannel {
   setupRequired: boolean;
   revenueShare: number;
   manualSetup?: boolean;
+  needsReconnect?: boolean;
+  reconnectReason?: string | null;
+  lastVerifiedAt?: string | null;
+  accountDisplayName?: string | null;
 }
 
 type SubmissionStatus =
@@ -147,6 +151,56 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
       toast({
         title: "Connection failed",
         description: extractErrorMessage(err) || "Could not save credentials",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const reverifyMutation = useMutation({
+    mutationFn: async (partner: string) => {
+      const res = await apiRequest(
+        "POST",
+        `/api/self-publishing/distribution-channels/${partner}/reverify`,
+      );
+      return res.json();
+    },
+    onSuccess: (data, partner) => {
+      const outcome = data?.result?.outcome;
+      if (outcome === "ok") {
+        toast({
+          title: `${prettyName(partner)} login is healthy`,
+          description: "Your saved credentials still work — no action needed.",
+        });
+      } else if (outcome === "needs_reconnect") {
+        toast({
+          title: `${prettyName(partner)} needs reconnect`,
+          description:
+            data?.result?.message ||
+            "Amazon rejected the saved login. Use the Reconnect button to update it.",
+          variant: "destructive",
+        });
+      } else if (outcome === "transient_error") {
+        toast({
+          title: "Could not reach Amazon KDP",
+          description:
+            data?.result?.message ||
+            "We could not contact the bridge. Try again in a few minutes.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Re-check skipped",
+          description: data?.result?.message || "No action taken.",
+        });
+      }
+      queryClient.invalidateQueries({
+        queryKey: ["/api/self-publishing/distribution-channels"],
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Re-check failed",
+        description: extractErrorMessage(err) || err?.message || "Try again",
         variant: "destructive",
       });
     },
@@ -294,21 +348,88 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
           {channelsQuery.isLoading && (
             <div className="md:col-span-2 text-sm text-muted-foreground">Loading partners…</div>
           )}
-          {channels.map((c) => (
-            <Card key={c.partner} className="border-border/60">
+          {channels.map((c) => {
+            const lastVerified = c.lastVerifiedAt
+              ? new Date(c.lastVerifiedAt).toLocaleString()
+              : null;
+            const badgeLabel = c.needsReconnect
+              ? "Needs reconnect"
+              : c.enabled
+              ? "Connected"
+              : "Not connected";
+            const badgeVariant: "default" | "outline" | "destructive" = c.needsReconnect
+              ? "destructive"
+              : c.enabled
+              ? "default"
+              : "outline";
+            return (
+            <Card
+              key={c.partner}
+              className={`border-border/60 ${c.needsReconnect ? "border-red-300 dark:border-red-900/60" : ""}`}
+              data-testid={`channel-card-${c.partner}`}
+            >
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <CardTitle className="text-base">{c.name}</CardTitle>
                     <CardDescription className="mt-1">{c.description}</CardDescription>
+                    {c.accountDisplayName ? (
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Signed in as {c.accountDisplayName}
+                      </div>
+                    ) : null}
+                    {lastVerified ? (
+                      <div
+                        className="text-xs text-muted-foreground mt-1"
+                        data-testid={`channel-last-verified-${c.partner}`}
+                      >
+                        Last credential check: {lastVerified}
+                      </div>
+                    ) : null}
                   </div>
-                  <Badge variant={c.enabled ? "default" : "outline"}>
-                    {c.enabled ? "Connected" : "Not connected"}
+                  <Badge
+                    variant={badgeVariant}
+                    data-testid={`channel-status-${c.partner}`}
+                  >
+                    {badgeLabel}
                   </Badge>
                 </div>
               </CardHeader>
               <CardContent className="flex flex-wrap gap-2 pt-2">
-                {c.enabled ? (
+                {c.needsReconnect ? (
+                  <>
+                    <Button
+                      size="sm"
+                      onClick={() => { setConnectPartner(c.partner); setCredInput(""); }}
+                      data-testid={`button-reconnect-${c.partner}`}
+                    >
+                      <Plug className="w-4 h-4 mr-2" />
+                      Reconnect {c.name}
+                    </Button>
+                    {c.partner === "amazon_kdp" ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => reverifyMutation.mutate(c.partner)}
+                        disabled={reverifyMutation.isPending}
+                        data-testid={`button-recheck-${c.partner}`}
+                      >
+                        <RefreshCcw className="w-4 h-4 mr-2" />
+                        Re-check now
+                      </Button>
+                    ) : null}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => disconnectMutation.mutate(c.partner)}
+                      disabled={disconnectMutation.isPending}
+                      data-testid={`button-disconnect-${c.partner}`}
+                    >
+                      <Unplug className="w-4 h-4 mr-2" />
+                      Disconnect
+                    </Button>
+                  </>
+                ) : c.enabled ? (
                   <>
                     <Button
                       size="sm"
@@ -318,6 +439,18 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
                       <Rocket className="w-4 h-4 mr-2" />
                       Publish to {c.name}
                     </Button>
+                    {c.partner === "amazon_kdp" ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => reverifyMutation.mutate(c.partner)}
+                        disabled={reverifyMutation.isPending}
+                        data-testid={`button-recheck-${c.partner}`}
+                      >
+                        <RefreshCcw className="w-4 h-4 mr-2" />
+                        Re-check login
+                      </Button>
+                    ) : null}
                     <Button
                       size="sm"
                       variant="outline"
@@ -341,7 +474,8 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
                 )}
               </CardContent>
             </Card>
-          ))}
+            );
+          })}
         </CardContent>
       </Card>
 

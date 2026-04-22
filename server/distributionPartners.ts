@@ -6,7 +6,7 @@ import {
   bookDistributionSubmissions,
   type BookDistributionSubmission,
 } from "../shared/schema";
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 import { decryptSecret, isEncryptedSecret } from "./secrets-vault";
 import { SelfPublishingService } from "./selfPublishing";
 import { storage } from "./storage";
@@ -983,9 +983,21 @@ async function runPartnerSubmission(args: {
     // overwrite that message or fire a second failure notification.
     if (isCancelled()) return;
     if (err.authFailure) {
+      // Flip the saved row to `needs_reconnect` (not `revoked`) so the panel
+      // surfaces a Reconnect CTA instead of silently dropping the row. The
+      // periodic re-verify worker uses the same status when Amazon rejects
+      // the saved login between publishes.
       await db
         .update(distributionPartnerCredentials)
-        .set({ status: "revoked", updatedAt: new Date() })
+        .set({
+          status: "needs_reconnect",
+          metadata: sql`COALESCE(${distributionPartnerCredentials.metadata}, '{}'::jsonb) || ${JSON.stringify({
+            lastVerifiedAt: new Date().toISOString(),
+            lastVerificationOk: false,
+            lastVerificationError: err.message,
+          })}::jsonb`,
+          updatedAt: new Date(),
+        })
         .where(eq(distributionPartnerCredentials.id, credentialId));
     }
     await markSubmissionFailed(submissionId, err.message, (err.responseBody as any) ?? {});
