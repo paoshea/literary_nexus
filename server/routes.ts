@@ -14753,6 +14753,153 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== Admin: Amazon KDP manual-review queue =====
+  // Authors who push books to KDP without an authorised SP-API bridge see
+  // their submission queued in `book_distribution_submissions` with status
+  // `manual_review`. An admin downloads the EPUB bundle, uploads it at
+  // kdp.amazon.com, then completes the submission with the resulting ASIN.
+  const requirePlatformAdmin = (req: any, res: any, next: any) => {
+    const u = req.user as any;
+    if (!u) return res.status(401).json({ message: 'Not authenticated' });
+    if (!u.isPlatformAdmin && u.platformRole !== 'platform_owner') {
+      return res.status(403).json({ message: 'Admin access required' });
+    }
+    return next();
+  };
+
+  app.get('/api/admin/distribution/queue', isAuthenticated, requirePlatformAdmin, async (_req: any, res) => {
+    try {
+      const { bookDistributionSubmissions, books, users } = await import('@shared/schema');
+      const { db: dbConn } = await import('./db');
+      const { eq: eqOp, desc: descOp, and: andOp } = await import('drizzle-orm');
+      const rows = await dbConn
+        .select({
+          id: bookDistributionSubmissions.id,
+          bookId: bookDistributionSubmissions.bookId,
+          partner: bookDistributionSubmissions.partner,
+          status: bookDistributionSubmissions.status,
+          message: bookDistributionSubmissions.message,
+          createdAt: bookDistributionSubmissions.createdAt,
+          updatedAt: bookDistributionSubmissions.updatedAt,
+          bookTitle: books.title,
+          bookAuthor: books.author,
+          authorEmail: users.email,
+          authorFirst: users.firstName,
+          authorLast: users.lastName,
+        })
+        .from(bookDistributionSubmissions)
+        .leftJoin(books, eqOp(books.id, bookDistributionSubmissions.bookId))
+        .leftJoin(users, eqOp(users.id, bookDistributionSubmissions.userId))
+        .where(andOp(
+          eqOp(bookDistributionSubmissions.partner, 'amazon_kdp'),
+          eqOp(bookDistributionSubmissions.status, 'manual_review'),
+        ))
+        .orderBy(descOp(bookDistributionSubmissions.createdAt))
+        .limit(200);
+      res.json({ submissions: rows });
+    } catch (error) {
+      console.error('Failed to load KDP manual queue:', error);
+      res.status(500).json({ message: 'Failed to load queue' });
+    }
+  });
+
+  app.get('/api/admin/distribution/submissions/:id/bundle', isAuthenticated, requirePlatformAdmin, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (!id || Number.isNaN(id)) return res.status(400).json({ message: 'Invalid id' });
+      const { readManualBundle } = await import('./distributionPartners');
+      const bundle = await readManualBundle(id);
+      if (!bundle) return res.status(404).json({ message: 'Bundle not found' });
+      res.setHeader('Content-Type', 'application/epub+zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${bundle.filename}"`);
+      res.send(bundle.buffer);
+    } catch (error) {
+      console.error('Failed to download manual bundle:', error);
+      res.status(500).json({ message: 'Failed to download bundle' });
+    }
+  });
+
+  app.post('/api/admin/distribution/submissions/:id/complete', isAuthenticated, requirePlatformAdmin, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (!id || Number.isNaN(id)) return res.status(400).json({ message: 'Invalid id' });
+      const externalId = (req.body?.externalId ?? '').toString().trim();
+      const listingUrlInput = (req.body?.listingUrl ?? '').toString().trim();
+      if (!externalId && !listingUrlInput) {
+        return res.status(400).json({ message: 'Provide an ASIN/external id or listing URL' });
+      }
+      const listingUrl = listingUrlInput || (externalId ? `https://www.amazon.com/dp/${externalId}` : undefined);
+      const { bookDistributionSubmissions, books } = await import('@shared/schema');
+      const { db: dbConn } = await import('./db');
+      const { eq: eqOp } = await import('drizzle-orm');
+      const [updated] = await dbConn
+        .update(bookDistributionSubmissions)
+        .set({
+          status: 'submitted',
+          externalId: externalId || null,
+          listingUrl: listingUrl || null,
+          message: `Listed on Amazon KDP${externalId ? ` (ASIN ${externalId})` : ''}.`,
+          updatedAt: new Date(),
+        })
+        .where(eqOp(bookDistributionSubmissions.id, id))
+        .returning();
+      if (!updated) return res.status(404).json({ message: 'Submission not found' });
+      const [bk] = await dbConn.select({ title: books.title }).from(books).where(eqOp(books.id, updated.bookId)).limit(1);
+      try {
+        await storage.createNotification({
+          userId: updated.userId,
+          type: 'kdp_listing_live',
+          title: 'Your book is live on Amazon KDP',
+          message: `"${bk?.title ?? `Book #${updated.bookId}`}" is now listed${externalId ? ` (ASIN ${externalId})` : ''}.`,
+          priority: 'normal',
+          actionUrl: listingUrl,
+          metadata: { submissionId: id, bookId: updated.bookId, externalId, listingUrl },
+        } as any);
+      } catch (e: any) {
+        console.error('Failed to notify author of KDP listing:', e?.message ?? e);
+      }
+      res.json({ success: true, submission: updated });
+    } catch (error) {
+      console.error('Failed to complete KDP submission:', error);
+      res.status(500).json({ message: 'Failed to complete submission' });
+    }
+  });
+
+  app.post('/api/admin/distribution/submissions/:id/fail', isAuthenticated, requirePlatformAdmin, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (!id || Number.isNaN(id)) return res.status(400).json({ message: 'Invalid id' });
+      const reason = (req.body?.reason ?? '').toString().trim() || 'Rejected by admin during manual KDP upload.';
+      const { bookDistributionSubmissions, books } = await import('@shared/schema');
+      const { db: dbConn } = await import('./db');
+      const { eq: eqOp } = await import('drizzle-orm');
+      const [updated] = await dbConn
+        .update(bookDistributionSubmissions)
+        .set({ status: 'failed', message: reason, updatedAt: new Date() })
+        .where(eqOp(bookDistributionSubmissions.id, id))
+        .returning();
+      if (!updated) return res.status(404).json({ message: 'Submission not found' });
+      const [bk] = await dbConn.select({ title: books.title }).from(books).where(eqOp(books.id, updated.bookId)).limit(1);
+      try {
+        await storage.createNotification({
+          userId: updated.userId,
+          type: 'kdp_listing_failed',
+          title: 'Amazon KDP submission could not be completed',
+          message: `"${bk?.title ?? `Book #${updated.bookId}`}" was not listed: ${reason}`,
+          priority: 'high',
+          actionUrl: '/self-publishing-marketplace',
+          metadata: { submissionId: id, bookId: updated.bookId, reason },
+        } as any);
+      } catch (e: any) {
+        console.error('Failed to notify author of KDP failure:', e?.message ?? e);
+      }
+      res.json({ success: true, submission: updated });
+    } catch (error) {
+      console.error('Failed to mark KDP submission failed:', error);
+      res.status(500).json({ message: 'Failed to update submission' });
+    }
+  });
+
   app.get('/api/self-publishing/dashboard', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;

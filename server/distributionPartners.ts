@@ -1,13 +1,71 @@
 import { db } from "./db";
 import {
   books,
+  users,
   distributionPartnerCredentials,
   bookDistributionSubmissions,
   type BookDistributionSubmission,
 } from "../shared/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 import { decryptSecret, isEncryptedSecret } from "./secrets-vault";
 import { SelfPublishingService } from "./selfPublishing";
+import { storage } from "./storage";
+import { promises as fs } from "fs";
+import path from "path";
+
+const MANUAL_BUNDLE_DIR = path.join(process.cwd(), "uploads", "distribution-bundles");
+
+async function persistManualBundle(submissionId: number, epub: { filename: string; buffer: Buffer }): Promise<string> {
+  const dir = path.join(MANUAL_BUNDLE_DIR, String(submissionId));
+  await fs.mkdir(dir, { recursive: true });
+  const filePath = path.join(dir, epub.filename);
+  await fs.writeFile(filePath, epub.buffer);
+  return filePath;
+}
+
+export async function readManualBundle(submissionId: number): Promise<{ filename: string; buffer: Buffer } | null> {
+  const dir = path.join(MANUAL_BUNDLE_DIR, String(submissionId));
+  try {
+    const entries = await fs.readdir(dir);
+    if (entries.length === 0) return null;
+    const filename = entries[0];
+    const buffer = await fs.readFile(path.join(dir, filename));
+    return { filename, buffer };
+  } catch {
+    return null;
+  }
+}
+
+async function notifyAdminsOfManualReview(args: {
+  submissionId: number;
+  bookId: number;
+  bookTitle: string;
+  authorEmail: string | null;
+}) {
+  const admins = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(or(eq(users.platformRole, "platform_owner"), eq(users.isPlatformAdmin, true)));
+  await Promise.all(
+    admins.map((a: { id: string }) =>
+      storage.createNotification({
+        userId: a.id,
+        type: "kdp_manual_review",
+        title: "Amazon KDP submission needs manual upload",
+        message: `"${args.bookTitle}" is queued for manual upload to Amazon KDP. Open the queue to download the bundle and complete the listing.`,
+        priority: "high",
+        actionUrl: "/admin-distribution-queue",
+        metadata: {
+          submissionId: args.submissionId,
+          bookId: args.bookId,
+          authorEmail: args.authorEmail,
+        },
+      } as any).catch((e) => {
+        console.error(`Failed to notify admin ${a.id} about manual review:`, e?.message ?? e);
+      }),
+    ),
+  );
+}
 
 export type DistributionPartner = "amazon_kdp" | "draft2digital";
 
@@ -152,6 +210,10 @@ async function publishToDraft2Digital(args: {
  *     author at their KDP dashboard. This is preferable to silently
  *     pretending to publish.
  */
+export function isAmazonKdpBridgeConfigured(): boolean {
+  return !!(process.env.AMAZON_KDP_API_BASE || "").trim();
+}
+
 async function publishToAmazonKdp(args: {
   credentials: Record<string, any>;
   epub: { filename: string; buffer: Buffer };
@@ -229,8 +291,6 @@ export async function publishBookToPartner(args: {
     throw makePartnerError("You can only publish your own books", { partnerStatus: 403 });
   }
 
-  const { rowId: credentialId, credentials } = await loadActiveCredentials(args.userId, args.partner);
-
   const epub = await SelfPublishingService.generateEpub(args.bookId, args.userId);
   const metadata = {
     title: book.title,
@@ -242,6 +302,40 @@ export async function publishBookToPartner(args: {
     price: book.price ? Number(book.price) : undefined,
     language: "en",
   };
+
+  // Amazon KDP without an authorised bridge: queue for manual review by an
+  // admin instead of failing. Honest, fast, and uses real data — admins
+  // download the bundle, upload at kdp.amazon.com, and complete the
+  // submission with the resulting ASIN.
+  if (args.partner === "amazon_kdp" && !isAmazonKdpBridgeConfigured()) {
+    const [author] = await db.select({ email: users.email }).from(users).where(eq(users.id, args.userId)).limit(1);
+    const [pendingRow] = await db
+      .insert(bookDistributionSubmissions)
+      .values({
+        userId: args.userId,
+        bookId: args.bookId,
+        partner: "amazon_kdp",
+        status: "manual_review",
+        message:
+          "Queued for manual upload to Amazon KDP. An admin will complete the listing and notify you with the ASIN.",
+        response: { metadata },
+      })
+      .returning();
+    try {
+      await persistManualBundle(pendingRow.id, epub);
+    } catch (e: any) {
+      console.error("Failed to persist KDP manual bundle:", e?.message ?? e);
+    }
+    await notifyAdminsOfManualReview({
+      submissionId: pendingRow.id,
+      bookId: args.bookId,
+      bookTitle: book.title,
+      authorEmail: author?.email ?? null,
+    });
+    return pendingRow;
+  }
+
+  const { rowId: credentialId, credentials } = await loadActiveCredentials(args.userId, args.partner);
 
   let result: PartnerPublishResult;
   try {

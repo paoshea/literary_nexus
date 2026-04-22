@@ -29,6 +29,7 @@ import TagExplorer from "@/pages/tag-explorer";
 import PublisherDashboard from "@/pages/publisher-dashboard";
 import EnhancedPublisherDashboard from "@/pages/enhanced-publisher-dashboard";
 import PublisherOrgDashboard from "@/pages/publisher-org-dashboard";
+import AdminDistributionQueue from "@/pages/admin-distribution-queue";
 import BookVerification from "@/pages/book-verification";
 import BookEditor from "@/pages/book-editor";
 import BookViewer from "@/pages/book-viewer";
@@ -273,6 +274,7 @@ function Router() {
         <Route path="/reader-dashboard" component={ReaderDashboard} />
         <Route path="/publisher-dashboard" component={PublisherDashboard} />
         <Route path="/publisher-org-dashboard" component={PublisherOrgDashboard} />
+        <Route path="/admin-distribution-queue" component={AdminDistributionQueue} />
         <Route path="/platform-admin" component={PlatformAdmin} />
         <Route path="/platform-owner-dashboard" component={PlatformOwnerDashboard} />
         <Route path="/verify-book" component={BookVerification} />

@@ -211,7 +211,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/database-monitoring", label: "Database Monitoring", description: "Database health and performance" },
       { href: "/ai-testing-zone", label: "AI Testing Zone", description: "Test AI providers and models" },
       { href: "/content-management", label: "Content Management", description: "Content moderation tools" },
-      { href: "/platform-owner-analytics", label: "Platform Owner Analytics", description: "Advanced analytics with date filtering and CSV export" }
+      { href: "/platform-owner-analytics", label: "Platform Owner Analytics", description: "Advanced analytics with date filtering and CSV export" },
+      { href: "/admin-distribution-queue", label: "KDP Manual Upload Queue", description: "Complete Amazon KDP submissions queued for manual upload" }
     ]
   },
   {
