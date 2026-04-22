@@ -363,7 +363,7 @@ function getTierFeatures(userTier: string, platformRole?: string) {
 
 // (Removed unused generateTierAnalytics stub — never invoked, returned hardcoded fake numbers.)
 
-// In-memory job tracker for book generation progress
+// In-memory job tracker for book generation progress (legacy fast cache; persistence is in `generation_jobs` table)
 const generationJobs = new Map<string, {
   step: string;
   progress: number;
@@ -371,6 +371,50 @@ const generationJobs = new Map<string, {
   result?: any;
   error?: string;
 }>();
+
+// ===== PERSISTENT GENERATION JOBS =====
+// Generic helpers backing /api/generation-jobs and used by AI generators below.
+import { generationJobs as genJobsTable } from "../shared/schema";
+import { randomUUID as _genJobUuid } from "crypto";
+
+type GenJobStatus = 'queued' | 'running' | 'done' | 'failed';
+async function createGenJob(opts: {
+  userId?: string | null;
+  bookId?: number | null;
+  type: string;
+  payload?: any;
+}): Promise<string> {
+  const id = _genJobUuid();
+  await db.insert(genJobsTable).values({
+    id,
+    userId: opts.userId ?? null,
+    bookId: opts.bookId ?? null,
+    type: opts.type,
+    status: 'queued',
+    progress: 0,
+    payload: opts.payload ?? null,
+  });
+  return id;
+}
+async function updateGenJob(id: string, patch: Partial<{
+  status: GenJobStatus; step: string; progress: number; result: any; resultUrl: string; error: string;
+}>): Promise<void> {
+  await db.update(genJobsTable).set({ ...patch, updatedAt: new Date() }).where(eq(genJobsTable.id, id));
+}
+async function getGenJob(id: string) {
+  const [row] = await db.select().from(genJobsTable).where(eq(genJobsTable.id, id)).limit(1);
+  return row || null;
+}
+async function listGenJobs(filter: { userId?: string; bookId?: number; type?: string; status?: GenJobStatus; limit?: number }) {
+  const where: any[] = [];
+  if (filter.userId) where.push(eq(genJobsTable.userId, filter.userId));
+  if (filter.bookId) where.push(eq(genJobsTable.bookId, filter.bookId));
+  if (filter.type) where.push(eq(genJobsTable.type, filter.type));
+  if (filter.status) where.push(eq(genJobsTable.status, filter.status));
+  let q: any = db.select().from(genJobsTable);
+  if (where.length) q = q.where(and(...where));
+  return q.orderBy(desc(genJobsTable.createdAt)).limit(filter.limit ?? 50);
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Create HTTP server
@@ -1059,6 +1103,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/health', (req, res) => {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+  });
+
+  // Real-time platform status used by /service-status page
+  app.get('/api/system/status', async (req, res) => {
+    const checkOne = async (name: string, probe: () => Promise<void>): Promise<{ name: string; status: 'operational' | 'degraded' | 'outage'; responseTimeMs: number; error?: string }> => {
+      const start = Date.now();
+      try {
+        await probe();
+        const ms = Date.now() - start;
+        return { name, status: ms > 1000 ? 'degraded' : 'operational', responseTimeMs: ms };
+      } catch (e: any) {
+        return { name, status: 'outage', responseTimeMs: Date.now() - start, error: e?.message };
+      }
+    };
+
+    const [database, emailServiceCheck, stripeCheck] = await Promise.all([
+      checkOne('Database', async () => { await db.execute(sql`SELECT 1`); }),
+      checkOne('Email Service', async () => {
+        if (!emailService.isConfigured()) throw new Error('Not configured');
+      }),
+      checkOne('Stripe (Payments)', async () => {
+        if (!process.env.STRIPE_SECRET_KEY) throw new Error('Not configured');
+      }),
+    ]);
+
+    const apiGateway = { name: 'API Gateway', status: 'operational' as const, responseTimeMs: 0 };
+    const webApp = { name: 'Web Application', status: 'operational' as const, responseTimeMs: 0 };
+
+    const services = [apiGateway, webApp, database, emailServiceCheck, stripeCheck];
+    const overall = services.every(s => s.status === 'operational') ? 'operational'
+      : services.some(s => s.status === 'outage') ? 'outage' : 'degraded';
+
+    res.json({
+      overall,
+      uptimeSeconds: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString(),
+      services,
+    });
   });
 
   // Email service status endpoint
@@ -9662,10 +9744,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const jobId: string | undefined = req.body.jobId;
       if (jobId) {
         generationJobs.set(jobId, { step: 'Starting generation...', progress: 2, status: 'running' });
+        // Mirror to persistent table so polling survives restarts
+        await db.insert(genJobsTable).values({
+          id: jobId,
+          userId,
+          type: 'ai_book',
+          status: 'running',
+          step: 'Starting generation...',
+          progress: 2,
+          payload: bookRequest,
+        }).onConflictDoUpdate({
+          target: genJobsTable.id,
+          set: { status: 'running', step: 'Starting generation...', progress: 2, updatedAt: new Date() },
+        });
       }
 
       const onProgress = jobId ? (step: string, progress: number) => {
         generationJobs.set(jobId, { step, progress, status: 'running' });
+        updateGenJob(jobId, { status: 'running', step, progress }).catch(() => {});
       } : undefined;
 
       const { aiService } = await import('./ai-service');
@@ -9673,7 +9769,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (jobId) {
         generationJobs.set(jobId, { step: 'Complete!', progress: 100, status: 'complete', result: bookGeneration });
-        // Clean up job after 5 minutes
+        await updateGenJob(jobId, { status: 'done', step: 'Complete!', progress: 100, result: bookGeneration });
+        // Clean up in-memory cache after 5 minutes (DB row persists)
         setTimeout(() => generationJobs.delete(jobId), 300_000);
       }
 
@@ -9684,6 +9781,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const jobId: string | undefined = (req.body as any)?.jobId;
       if (jobId) {
         generationJobs.set(jobId, { step: 'Failed', progress: 0, status: 'error', error: error.message });
+        await updateGenJob(jobId, { status: 'failed', step: 'Failed', error: error.message }).catch(() => {});
       }
       res.status(500).json({ 
         message: error.message || "Failed to generate book"
@@ -9691,14 +9789,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Book generation job status endpoint
-  app.get('/api/ai/generate-book/status/:jobId', isAuthenticated, (req, res) => {
+  // Book generation job status endpoint (legacy path — falls back to persistent table)
+  app.get('/api/ai/generate-book/status/:jobId', isAuthenticated, async (req, res) => {
     const { jobId } = req.params;
-    const job = generationJobs.get(jobId);
-    if (!job) {
-      return res.status(404).json({ message: 'Job not found or expired' });
+    const memJob = generationJobs.get(jobId);
+    if (memJob) return res.json(memJob);
+    const dbJob = await getGenJob(jobId);
+    if (!dbJob) return res.status(404).json({ message: 'Job not found or expired' });
+    // Map persistent shape onto legacy in-memory shape for backward compat
+    res.json({
+      step: dbJob.step,
+      progress: dbJob.progress,
+      status: dbJob.status === 'done' ? 'complete' : dbJob.status === 'failed' ? 'error' : 'running',
+      result: dbJob.result,
+      error: dbJob.error,
+    });
+  });
+
+  // ===== Generic persistent generation jobs API =====
+  // Enqueue a generation job. For AI content jobs the work runs in background and the client polls.
+  app.post('/api/generation-jobs', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) return res.status(401).json({ message: 'User not authenticated' });
+      const { type, bookId, payload } = req.body || {};
+      if (!type) return res.status(400).json({ message: 'type is required' });
+
+      const jobId = await createGenJob({ userId, bookId: bookId ? Number(bookId) : null, type, payload });
+
+      // Background runners by type
+      (async () => {
+        try {
+          await updateGenJob(jobId, { status: 'running', step: 'Starting…', progress: 5 });
+          const user = await storage.getUser(userId);
+          if (!user) throw new Error('User not found');
+
+          if (type === 'ai_content' || type === 'ai_chapter' || type === 'ai_outline' || type === 'ai_summary') {
+            const { aiService } = await import('./ai-service');
+            await updateGenJob(jobId, { step: 'Generating content…', progress: 25 });
+            const result = await aiService.generateContent(user as any, payload || {});
+            await updateGenJob(jobId, { status: 'done', step: 'Complete!', progress: 100, result });
+          } else {
+            // Unknown type — mark as failed with a clear message rather than silently completing
+            throw new Error(`Unsupported generation job type: ${type}`);
+          }
+        } catch (err: any) {
+          console.error(`Generation job ${jobId} failed:`, err);
+          await updateGenJob(jobId, { status: 'failed', step: 'Failed', error: err?.message || 'Unknown error' }).catch(() => {});
+        }
+      })();
+
+      res.json({ jobId });
+    } catch (error: any) {
+      console.error('Error enqueuing generation job:', error);
+      res.status(500).json({ message: error.message || 'Failed to enqueue job' });
     }
-    res.json(job);
+  });
+
+  // Poll a single job
+  app.get('/api/generation-jobs/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      const job = await getGenJob(req.params.id);
+      if (!job) return res.status(404).json({ message: 'Job not found' });
+      if (job.userId && job.userId !== userId) return res.status(403).json({ message: 'Forbidden' });
+      res.json(job);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || 'Failed to load job' });
+    }
+  });
+
+  // List jobs for the current user with optional filters
+  app.get('/api/generation-jobs', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      const { bookId, type, status, limit } = req.query;
+      const jobs = await listGenJobs({
+        userId,
+        bookId: bookId ? Number(bookId) : undefined,
+        type: type as string | undefined,
+        status: status as any,
+        limit: limit ? Number(limit) : 50,
+      });
+      res.json(jobs);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || 'Failed to list jobs' });
+    }
   });
 
   // AI Conversations endpoints

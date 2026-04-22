@@ -2122,6 +2122,31 @@ export const stripeEvents = pgTable("stripe_events", {
 export type StripeEvent = typeof stripeEvents.$inferSelect;
 export type InsertStripeEvent = typeof stripeEvents.$inferInsert;
 
+// Persistent generation jobs (AI content generation, book generation, format export, photo PDF, etc.)
+export const generationJobs = pgTable("generation_jobs", {
+  id: varchar("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
+  bookId: integer("book_id").references(() => books.id),
+  type: varchar("type").notNull(), // 'ai_content' | 'ai_book' | 'ai_chapter' | 'ai_outline' | 'ai_summary' | 'format_export' | 'photo_pdf' | ...
+  status: varchar("status").notNull().default("queued"), // 'queued' | 'running' | 'done' | 'failed'
+  step: varchar("step"),
+  progress: integer("progress").default(0),
+  payload: jsonb("payload"),
+  result: jsonb("result"),
+  resultUrl: varchar("result_url"),
+  error: text("error"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_generation_jobs_user").on(table.userId),
+  index("idx_generation_jobs_book").on(table.bookId),
+  index("idx_generation_jobs_status").on(table.status),
+  index("idx_generation_jobs_type").on(table.type),
+]);
+
+export type GenerationJob = typeof generationJobs.$inferSelect;
+export type InsertGenerationJob = typeof generationJobs.$inferInsert;
+
 // Subscription Analytics table for business intelligence
 export const subscriptionAnalytics = pgTable("subscription_analytics", {
   id: serial("id").primaryKey(),
