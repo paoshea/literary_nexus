@@ -49,6 +49,7 @@ import {
   userWeeklyChallenges,
   bookWishlist,
   bookSales,
+  bookReviews,
   photoBooks,
   photoBookCollaborators,
   aiAssistantFavorites,
@@ -7917,23 +7918,34 @@ export class DatabaseStorage implements IStorage {
         .orderBy(desc(books.createdAt))
         .limit(10);
 
-      // Calculate engagement-based quality score (ratings not yet implemented in schema)
-      // Use completion rate as quality proxy - books that readers finish indicate higher quality
+      // Real average rating across all published book_reviews (1-5 stars).
+      // Falls back to completion-rate proxy only if no reviews exist yet.
       let averageRating = 0;
       try {
-        const [readingStats] = await db
-          .select({ 
-            totalReads: count(),
-            completedReads: sql<number>`SUM(CASE WHEN CAST(${readingProgress.progressPercentage} AS NUMERIC) >= 80 THEN 1 ELSE 0 END)`
+        const [reviewStats] = await db
+          .select({
+            avg: sql<number>`AVG(${bookReviews.rating})`,
+            cnt: count(),
           })
-          .from(readingProgress);
-        const totalReads = Number(readingStats?.totalReads) || 0;
-        const completedReads = Number(readingStats?.completedReads) || 0;
-        // Calculate completion rate as quality signal (higher completion = better quality)
-        if (totalReads > 0) {
-          const completionRate = completedReads / totalReads;
-          // Map completion rate 0-1 to rating 2.0-4.5 (reasonable rating range)
-          averageRating = Math.round((2.0 + completionRate * 2.5) * 10) / 10;
+          .from(bookReviews)
+          .where(eq(bookReviews.status, 'published'));
+        const reviewCount = Number(reviewStats?.cnt) || 0;
+        if (reviewCount > 0) {
+          averageRating = Math.round(Number(reviewStats?.avg || 0) * 10) / 10;
+        } else {
+          // No reviews yet — derive a soft signal from reader completion rate.
+          const [readingStats] = await db
+            .select({
+              totalReads: count(),
+              completedReads: sql<number>`SUM(CASE WHEN CAST(${readingProgress.progressPercentage} AS NUMERIC) >= 80 THEN 1 ELSE 0 END)`,
+            })
+            .from(readingProgress);
+          const totalReads = Number(readingStats?.totalReads) || 0;
+          const completedReads = Number(readingStats?.completedReads) || 0;
+          if (totalReads > 0) {
+            const completionRate = completedReads / totalReads;
+            averageRating = Math.round((2.0 + completionRate * 2.5) * 10) / 10;
+          }
         }
       } catch (ratingError) {
         console.log('Rating calculation not available');

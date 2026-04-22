@@ -8,6 +8,8 @@ import {
   readingSessions,
   userReadingChallenges,
   readingChallenges,
+  userAchievements,
+  achievements,
   type ReadingGoal,
   type ReadingAchievement,
   type UserReadingStats,
@@ -476,11 +478,35 @@ export class ReadingAchievementService {
       pointsEarned: a.pointsValue
     }));
 
-    // All achievements returned by getUserAchievements are earned, so in-progress count
-    // would need to come from a separate tracking mechanism (not yet implemented in schema)
-    // For now, calculate based on total possible achievements minus earned
-    const totalPossibleAchievements = 12; // Base achievement count
-    const inProgressCount = Math.max(0, totalPossibleAchievements - totalEarned);
+    // Real in-progress count: rows in user_achievements for this user that
+    // exist (progress > 0) but aren't yet completed. Plus achievements the
+    // user has never started, surfaced as the gap between defined achievements
+    // and the user's started/completed set.
+    const userIdStr = userId.toString();
+    let inProgressCount = 0;
+    try {
+      const [startedNotDone] = await db
+        .select({ cnt: count() })
+        .from(userAchievements)
+        .where(and(
+          eq(userAchievements.userId, userIdStr),
+          eq(userAchievements.isCompleted, false),
+        ));
+
+      const [definedTotal] = await db.select({ cnt: count() }).from(achievements);
+      const [touchedRows] = await db
+        .select({ cnt: count() })
+        .from(userAchievements)
+        .where(eq(userAchievements.userId, userIdStr));
+
+      const started = Number(startedNotDone?.cnt) || 0;
+      const defined = Number(definedTotal?.cnt) || 0;
+      const touched = Number(touchedRows?.cnt) || 0;
+      const untouched = Math.max(0, defined - touched);
+      inProgressCount = started + untouched;
+    } catch (err) {
+      console.error('Failed to compute in-progress achievement count:', err);
+    }
 
     return {
       totalEarned,
