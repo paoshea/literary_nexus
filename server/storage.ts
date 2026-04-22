@@ -40,6 +40,7 @@ import {
   writingSessionParticipants,
   writingProgressSessions,
   authorNotificationSettings,
+  partnerPublishDigestQueue,
   achievements,
   userAchievements,
   userPoints,
@@ -693,6 +694,32 @@ export interface IStorage {
   getAuthorNotificationSettings(userId: string): Promise<AuthorNotificationSettings | null>;
   createAuthorNotificationSettings(settings: InsertAuthorNotificationSettings): Promise<AuthorNotificationSettings>;
   updateAuthorNotificationSettings(userId: string, updates: Partial<AuthorNotificationSettings>): Promise<AuthorNotificationSettings>;
+  enqueuePartnerPublishDigestItem(item: {
+    userId: string;
+    partner: string;
+    bookId: number;
+    bookTitle: string;
+    outcome: string;
+    message: string;
+    externalId?: string | null;
+    listingUrl?: string | null;
+    submissionId?: number | null;
+    authFailure?: boolean;
+  }): Promise<void>;
+  listPartnerPublishDigestUsers(): Promise<string[]>;
+  takePartnerPublishDigestItems(userId: string): Promise<Array<{
+    id: number;
+    partner: string;
+    bookId: number;
+    bookTitle: string;
+    outcome: string;
+    message: string;
+    externalId: string | null;
+    listingUrl: string | null;
+    submissionId: number | null;
+    authFailure: boolean | null;
+    createdAt: Date | null;
+  }>>;
   getBookAnnotations(userId: string, bookId: number): Promise<any[]>;
   createBookAnnotation(userId: string, data: any): Promise<any>;
   updateBookAnnotation(userId: string, annotationId: number, data: any): Promise<any>;
@@ -6861,6 +6888,64 @@ export class DatabaseStorage implements IStorage {
       console.error('Error updating author notification settings:', error);
       throw error;
     }
+  }
+
+  async enqueuePartnerPublishDigestItem(item: {
+    userId: string;
+    partner: string;
+    bookId: number;
+    bookTitle: string;
+    outcome: string;
+    message: string;
+    externalId?: string | null;
+    listingUrl?: string | null;
+    submissionId?: number | null;
+    authFailure?: boolean;
+  }): Promise<void> {
+    await db.insert(partnerPublishDigestQueue).values({
+      userId: item.userId,
+      partner: item.partner,
+      bookId: item.bookId,
+      bookTitle: item.bookTitle,
+      outcome: item.outcome,
+      message: item.message,
+      externalId: item.externalId ?? null,
+      listingUrl: item.listingUrl ?? null,
+      submissionId: item.submissionId ?? null,
+      authFailure: !!item.authFailure,
+    });
+  }
+
+  async listPartnerPublishDigestUsers(): Promise<string[]> {
+    const rows = await db
+      .selectDistinct({ userId: partnerPublishDigestQueue.userId })
+      .from(partnerPublishDigestQueue);
+    return rows.map((r: any) => r.userId);
+  }
+
+  async takePartnerPublishDigestItems(userId: string) {
+    const rows = await db
+      .select()
+      .from(partnerPublishDigestQueue)
+      .where(eq(partnerPublishDigestQueue.userId, userId));
+    if (rows.length === 0) return [];
+    const ids = rows.map((r: any) => r.id);
+    await db
+      .delete(partnerPublishDigestQueue)
+      .where(inArray(partnerPublishDigestQueue.id, ids));
+    return rows.map((r: any) => ({
+      id: r.id,
+      partner: r.partner,
+      bookId: r.bookId,
+      bookTitle: r.bookTitle,
+      outcome: r.outcome,
+      message: r.message,
+      externalId: r.externalId,
+      listingUrl: r.listingUrl,
+      submissionId: r.submissionId,
+      authFailure: r.authFailure,
+      createdAt: r.createdAt,
+    }));
   }
 
   async updateGoalProgress(goalId: number, userId: string, progress: number): Promise<any> {

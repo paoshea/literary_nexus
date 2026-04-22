@@ -342,6 +342,65 @@ class EmailService {
     });
   }
 
+  async sendPartnerPublishDigest(
+    toEmail: string,
+    items: Array<{
+      bookTitle: string;
+      partnerLabel: string;
+      outcome: 'success' | 'failure' | 'queued' | string;
+      message: string;
+      listingUrl?: string | null;
+      externalId?: string | null;
+      authFailure?: boolean | null;
+    }>
+  ): Promise<boolean> {
+    if (items.length === 0) return false;
+    const success = items.filter(i => i.outcome === 'success').length;
+    const failure = items.filter(i => i.outcome === 'failure').length;
+    const queued  = items.filter(i => i.outcome === 'queued').length;
+    const escape = (s: string) => String(s ?? '').replace(/[<>]/g, '');
+    const rows = items.map(i => {
+      const dot =
+        i.outcome === 'success' ? '#10b981' :
+        i.outcome === 'failure' ? '#B91C1C' : '#F59E0B';
+      const link = i.listingUrl
+        ? `<a href="${escape(i.listingUrl)}" style="color:#1a2332;">view listing</a>`
+        : '';
+      const ext = i.externalId ? ` (${escape(i.externalId)})` : '';
+      return `<tr>
+        <td style="padding:8px 12px;border-bottom:1px solid #eee;">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dot};margin-right:6px;"></span>
+          <strong>${escape(i.bookTitle)}</strong> &mdash; ${escape(i.partnerLabel)} ${ext}
+          <div style="color:#555;font-size:13px;">${escape(i.message)} ${link}</div>
+        </td>
+      </tr>`;
+    }).join('');
+    const action = `${process.env.APP_URL || ''}/self-publishing-marketplace`;
+    const html = `
+      <!DOCTYPE html><html><body style="font-family:Arial,sans-serif;line-height:1.5;color:#333;">
+        <div style="max-width:640px;margin:0 auto;padding:20px;">
+          <div style="background:#1a2332;color:#fff;padding:20px;border-radius:8px;text-align:center;">
+            <h1 style="margin:0;">Daily re-publish digest</h1>
+            <div style="font-size:13px;opacity:.85;margin-top:6px;">
+              ${success} succeeded &middot; ${failure} failed &middot; ${queued} queued
+            </div>
+          </div>
+          <div style="padding:16px 0;">
+            <table style="width:100%;border-collapse:collapse;">${rows}</table>
+            <p style="margin-top:16px;text-align:center;">
+              <a href="${action}" style="display:inline-block;background:#1a2332;color:#fff;padding:10px 22px;text-decoration:none;border-radius:6px;">Open the External Listings panel</a>
+            </p>
+            <p style="font-size:12px;color:#666;">You're receiving this because partner publish notifications are batched into a daily digest. Adjust this in your notification settings.</p>
+          </div>
+        </div>
+      </body></html>`;
+    return this.sendEmail({
+      to: toEmail,
+      subject: `Re-publish digest: ${success} ok, ${failure} failed${queued ? `, ${queued} queued` : ''}`,
+      html,
+    });
+  }
+
   async sendStreakMilestone(
     toEmail: string,
     userName: string,

@@ -420,6 +420,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create HTTP server
   const httpServer = createServer(app);
 
+  // Start the per-author "daily digest" worker for batched partner publish
+  // notifications. Safe to call multiple times (idempotent).
+  try {
+    const { startPartnerPublishDigestWorker } = await import("./partnerPublishDigestWorker");
+    startPartnerPublishDigestWorker();
+  } catch (e: any) {
+    console.error("Failed to start partner publish digest worker:", e?.message ?? e);
+  }
+
   // ===== WEBSOCKET SERVERS (noServer mode for consolidated upgrade handling) =====
   const wss = new WebSocketServer({ noServer: true }); // Q&A and general features
   
@@ -12790,7 +12799,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           includeMotivationalContent: true,
           includeGoalProgress: true,
           includeMilestoneProgress: true,
-          analyticsDetail: "detailed"
+          analyticsDetail: "detailed",
+          partnerPublishSuccessEnabled: true,
+          partnerPublishFailureEnabled: true,
+          partnerPublishDigestEnabled: false,
+          partnerPublishDigestTime: "18:00",
         };
         settings = await storage.createAuthorNotificationSettings(defaultSettings);
       }
@@ -12812,12 +12825,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       delete updates.userId;
       delete updates.createdAt;
       delete updates.updatedAt;
+
+      // Light validation for the new partner-publish fields so bad inputs
+      // don't poison the digest worker (e.g. an unparseable HH:MM).
+      if (updates.partnerPublishDigestTime !== undefined) {
+        const t = String(updates.partnerPublishDigestTime);
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) {
+          return res.status(400).json({ error: 'partnerPublishDigestTime must be HH:MM' });
+        }
+      }
+      for (const k of ['partnerPublishSuccessEnabled', 'partnerPublishFailureEnabled', 'partnerPublishDigestEnabled']) {
+        if (updates[k] !== undefined) updates[k] = !!updates[k];
+      }
       
       const settings = await storage.updateAuthorNotificationSettings(userId, updates);
       res.json(settings);
     } catch (error) {
       console.error('Error updating author notification settings:', error);
       res.status(500).json({ error: 'Failed to update notification settings' });
+    }
+  });
+
+  // Manually flush any queued partner-publish digest items for this author.
+  app.post('/api/author/notification-settings/partner-publish-digest/flush', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { flushPartnerPublishDigestForUser } = await import('./partnerPublishDigestWorker');
+      await flushPartnerPublishDigestForUser(userId);
+      res.json({ ok: true });
+    } catch (error: any) {
+      console.error('Error flushing partner publish digest:', error);
+      res.status(500).json({ error: 'Failed to flush digest' });
     }
   });
 

@@ -39,6 +39,10 @@ interface NotificationSettings {
   includeGoalProgress: boolean;
   includeMilestoneProgress: boolean;
   analyticsDetail: string;
+  partnerPublishSuccessEnabled?: boolean;
+  partnerPublishFailureEnabled?: boolean;
+  partnerPublishDigestEnabled?: boolean;
+  partnerPublishDigestTime?: string;
 }
 
 export default function AuthorNotificationSettings() {
@@ -405,6 +409,78 @@ export default function AuthorNotificationSettings() {
                 <span>Detailed and Comprehensive include AI-powered insights and recommendations</span>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Partner Re-publish Notifications */}
+        <Card data-testid="card-partner-publish">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Bell className="h-5 w-5" />
+              Partner Re-publish Notifications
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Mute or batch the alerts you get when a book is re-published to Amazon KDP, Draft2Digital, or other partners.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Success notices</Label>
+                  <p className="text-xs text-muted-foreground">Tell me when a re-publish succeeds</p>
+                </div>
+                <Switch
+                  data-testid="switch-partner-success"
+                  checked={settings.partnerPublishSuccessEnabled !== false}
+                  onCheckedChange={(checked) => handleSettingChange('partnerPublishSuccessEnabled', checked)}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Failure notices</Label>
+                  <p className="text-xs text-muted-foreground">Tell me when a re-publish fails (recommended)</p>
+                </div>
+                <Switch
+                  data-testid="switch-partner-failure"
+                  checked={settings.partnerPublishFailureEnabled !== false}
+                  onCheckedChange={(checked) => handleSettingChange('partnerPublishFailureEnabled', checked)}
+                />
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Daily digest</Label>
+                  <p className="text-xs text-muted-foreground">Group results into one email and one inbox notice per day</p>
+                </div>
+                <Switch
+                  data-testid="switch-partner-digest"
+                  checked={!!settings.partnerPublishDigestEnabled}
+                  onCheckedChange={(checked) => handleSettingChange('partnerPublishDigestEnabled', checked)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="partnerPublishDigestTime">Digest delivery time (UTC)</Label>
+                <Input
+                  data-testid="input-partner-digest-time"
+                  id="partnerPublishDigestTime"
+                  type="time"
+                  disabled={!settings.partnerPublishDigestEnabled}
+                  value={settings.partnerPublishDigestTime || '18:00'}
+                  onChange={(e) => handleSettingChange('partnerPublishDigestTime', e.target.value)}
+                />
+              </div>
+            </div>
+
+            {settings.partnerPublishDigestEnabled && (
+              <p className="text-xs text-muted-foreground">
+                We'll hold success/failure alerts and send one combined notice at the time above. Anything queued before you turned digest off is delivered immediately on the next tick.
+              </p>
+            )}
           </CardContent>
         </Card>
 

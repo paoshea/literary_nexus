@@ -1195,8 +1195,29 @@ export const authorNotificationSettings = pgTable("author_notification_settings"
   includeMilestoneProgress: boolean("include_milestone_progress").default(true),
   // Analytics depth
   analyticsDetail: varchar("analytics_detail").default("detailed"), // 'basic', 'detailed', 'comprehensive'
+  // Partner re-publish notifications (per-user mute / batching)
+  partnerPublishSuccessEnabled: boolean("partner_publish_success_enabled").default(true),
+  partnerPublishFailureEnabled: boolean("partner_publish_failure_enabled").default(true),
+  partnerPublishDigestEnabled: boolean("partner_publish_digest_enabled").default(false),
+  partnerPublishDigestTime: varchar("partner_publish_digest_time").default("18:00"), // HH:MM, user local-ish; server uses UTC
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Pending partner publish results awaiting a daily digest delivery.
+export const partnerPublishDigestQueue = pgTable("partner_publish_digest_queue", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  partner: varchar("partner").notNull(),
+  bookId: integer("book_id").notNull(),
+  bookTitle: varchar("book_title").notNull(),
+  outcome: varchar("outcome").notNull(), // success | failure | queued
+  message: text("message").notNull(),
+  externalId: varchar("external_id"),
+  listingUrl: varchar("listing_url"),
+  submissionId: integer("submission_id"),
+  authFailure: boolean("auth_failure").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // =============================================================================

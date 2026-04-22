@@ -58,6 +58,42 @@ async function notifyAuthorOfPublishResult(args: {
   submissionId?: number;
   authFailure?: boolean;
 }) {
+  // Honor per-author preferences: muting and daily digest batching.
+  let prefs: any = null;
+  try {
+    prefs = await storage.getAuthorNotificationSettings(args.authorId);
+  } catch (e: any) {
+    console.error(`Failed to load notification prefs for ${args.authorId}:`, e?.message ?? e);
+  }
+  if (prefs) {
+    const muted =
+      (args.outcome === "success" && prefs.partnerPublishSuccessEnabled === false) ||
+      (args.outcome === "failure" && prefs.partnerPublishFailureEnabled === false);
+    if (muted) return;
+    if (prefs.partnerPublishDigestEnabled) {
+      try {
+        await storage.enqueuePartnerPublishDigestItem({
+          userId: args.authorId,
+          partner: args.partner,
+          bookId: args.bookId,
+          bookTitle: args.bookTitle,
+          outcome: args.outcome,
+          message: args.message,
+          externalId: args.externalId ?? null,
+          listingUrl: args.listingUrl ?? null,
+          submissionId: args.submissionId ?? null,
+          authFailure: !!args.authFailure,
+        });
+      } catch (e: any) {
+        console.error(
+          `Failed to enqueue partner publish digest for ${args.authorId}:`,
+          e?.message ?? e,
+        );
+      }
+      return;
+    }
+  }
+
   const label = partnerLabel(args.partner);
   let title: string;
   let body: string;
