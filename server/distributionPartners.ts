@@ -186,6 +186,24 @@ async function notifyAdminsOfManualReview(args: {
   );
 }
 
+// In-memory cache for the public retailer listings shown on book detail pages.
+// Reader traffic on popular titles can fan out the same query repeatedly; a
+// short TTL keeps the page snappy without holding stale partner state for long.
+// Cache is invalidated explicitly whenever a submission row is written so the
+// next reader sees the change without waiting for the TTL to expire.
+const PUBLIC_LISTINGS_TTL_MS = Number(process.env.PUBLIC_LISTINGS_CACHE_TTL_MS || 60_000);
+type PublicListingsEntry = { expiresAt: number; rows: any[] };
+const publicListingsCache = new Map<number, PublicListingsEntry>();
+
+export function invalidatePublicListingsForBook(bookId: number | null | undefined): void {
+  if (bookId == null) return;
+  publicListingsCache.delete(bookId);
+}
+
+export function clearPublicListingsCache(): void {
+  publicListingsCache.clear();
+}
+
 export type DistributionPartner = "amazon_kdp" | "draft2digital";
 
 const SUPPORTED_PARTNERS: DistributionPartner[] = ["amazon_kdp", "draft2digital"];
@@ -760,6 +778,8 @@ export async function startPublishToPartner(args: {
     })
     .returning();
 
+  invalidatePublicListingsForBook(args.bookId);
+
   // Fire-and-forget: the route returns the pending row right away. Errors are
   // captured into the row by `runPartnerSubmission`.
   void runPartnerSubmission({
@@ -839,6 +859,8 @@ async function runManualReviewSubmission(args: {
       response: { metadata },
     })
     .returning();
+
+  invalidatePublicListingsForBook(args.bookId);
   try {
     await persistManualBundle(pendingRow.id, epub);
   } catch (e: any) {
@@ -897,7 +919,7 @@ async function runPartnerSubmission(args: {
   try {
   const [book] = await db.select().from(books).where(eq(books.id, args.bookId)).limit(1);
   if (!book) {
-    await markSubmissionFailed(submissionId, "Book not found", {});
+    await markSubmissionFailed(submissionId, "Book not found", {}, args.bookId);
     return;
   }
   const [authorRow] = await db
@@ -915,7 +937,7 @@ async function runPartnerSubmission(args: {
     credentials = loaded.credentials;
   } catch (e: any) {
     const err = e as PartnerError;
-    await markSubmissionFailed(submissionId, err.message, (err.responseBody as any) ?? {});
+    await markSubmissionFailed(submissionId, err.message, (err.responseBody as any) ?? {}, args.bookId);
     await notifyAuthorOfPublishResult({
       authorId: args.userId,
       authorEmail,
@@ -935,7 +957,7 @@ async function runPartnerSubmission(args: {
     epub = await SelfPublishingService.generateEpub(args.bookId, args.userId);
   } catch (e: any) {
     const msg = e?.message || String(e);
-    await markSubmissionFailed(submissionId, `Could not build EPUB: ${msg}`, {});
+    await markSubmissionFailed(submissionId, `Could not build EPUB: ${msg}`, {}, args.bookId);
     await notifyAuthorOfPublishResult({
       authorId: args.userId,
       authorEmail,
@@ -973,7 +995,7 @@ async function runPartnerSubmission(args: {
         onAwaitingAsin: () => updateSubmissionProgress(submissionId, {
           status: "awaiting_asin",
           message: `Uploaded "${book.title}" to Amazon KDP. Waiting for an ASIN…`,
-        }),
+        }, args.bookId),
       });
     }
   } catch (e: any) {
@@ -1000,7 +1022,7 @@ async function runPartnerSubmission(args: {
         })
         .where(eq(distributionPartnerCredentials.id, credentialId));
     }
-    await markSubmissionFailed(submissionId, err.message, (err.responseBody as any) ?? {});
+    await markSubmissionFailed(submissionId, err.message, (err.responseBody as any) ?? {}, args.bookId);
     await notifyAuthorOfPublishResult({
       authorId: args.userId,
       authorEmail,
@@ -1033,6 +1055,8 @@ async function runPartnerSubmission(args: {
     .where(eq(bookDistributionSubmissions.id, submissionId))
     .returning();
 
+  invalidatePublicListingsForBook(args.bookId);
+
   await notifyAuthorOfPublishResult({
     authorId: args.userId,
     authorEmail,
@@ -1058,6 +1082,7 @@ async function runPartnerSubmission(args: {
 async function updateSubmissionProgress(
   id: number,
   patch: { status: string; message?: string },
+  bookId?: number,
 ): Promise<void> {
   await db
     .update(bookDistributionSubmissions)
@@ -1067,9 +1092,15 @@ async function updateSubmissionProgress(
       updatedAt: new Date(),
     })
     .where(eq(bookDistributionSubmissions.id, id));
+  invalidatePublicListingsForBook(bookId);
 }
 
-async function markSubmissionFailed(id: number, message: string, response: any): Promise<void> {
+async function markSubmissionFailed(
+  id: number,
+  message: string,
+  response: any,
+  bookId?: number,
+): Promise<void> {
   await db
     .update(bookDistributionSubmissions)
     .set({
@@ -1079,6 +1110,7 @@ async function markSubmissionFailed(id: number, message: string, response: any):
       updatedAt: new Date(),
     })
     .where(eq(bookDistributionSubmissions.id, id));
+  invalidatePublicListingsForBook(bookId);
 }
 
 /**
@@ -1154,6 +1186,8 @@ export async function cancelSubmission(args: {
     })
     .where(eq(bookDistributionSubmissions.id, submissionId))
     .returning();
+
+  invalidatePublicListingsForBook(row.bookId);
 
   // 3. Best-effort: tell the bridge to abort. Don't await long network
   //    calls — the local state is already correct.
@@ -1256,6 +1290,8 @@ async function resumeAmazonKdpSubmission(
       .where(eq(bookDistributionSubmissions.id, submissionId))
       .returning();
 
+    invalidatePublicListingsForBook(row.bookId);
+
     await notifyAuthorOfPublishResult({
       authorId: row.userId,
       authorEmail,
@@ -1271,7 +1307,7 @@ async function resumeAmazonKdpSubmission(
   } catch (e: any) {
     if (isCancelled()) return;
     const err = e as PartnerError;
-    await markSubmissionFailed(submissionId, err.message, (err.responseBody as any) ?? {});
+    await markSubmissionFailed(submissionId, err.message, (err.responseBody as any) ?? {}, row.bookId);
     await notifyAuthorOfPublishResult({
       authorId: row.userId,
       authorEmail,
@@ -1302,7 +1338,7 @@ async function failOrphanedSubmission(row: BookDistributionSubmission): Promise<
       ...((row.response as any) || {}),
       serverRestarted: true,
       orphanedAt: new Date().toISOString(),
-    });
+    }, row.bookId);
   } catch (e: any) {
     console.error(
       `Failed to mark orphaned submission ${row.id} failed:`,
@@ -1442,6 +1478,11 @@ export async function listSubmissionsForUser(userId: string, opts: { partner?: D
  * "available on Amazon / D2D" badges without leaking failed/pending attempts.
  */
 export async function listPublicListingsForBook(bookId: number) {
+  const now = Date.now();
+  const cached = publicListingsCache.get(bookId);
+  if (cached && cached.expiresAt > now) {
+    return cached.rows;
+  }
   const rows = await db
     .select({
       id: bookDistributionSubmissions.id,
@@ -1465,5 +1506,7 @@ export async function listPublicListingsForBook(bookId: number) {
     if (!row.listingUrl) continue;
     if (!latestByPartner.has(row.partner)) latestByPartner.set(row.partner, row);
   }
-  return Array.from(latestByPartner.values()).sort((a, b) => a.partner.localeCompare(b.partner));
+  const result = Array.from(latestByPartner.values()).sort((a, b) => a.partner.localeCompare(b.partner));
+  publicListingsCache.set(bookId, { expiresAt: now + PUBLIC_LISTINGS_TTL_MS, rows: result });
+  return result;
 }

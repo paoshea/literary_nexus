@@ -15154,6 +15154,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .where(eqOp(bookDistributionSubmissions.id, id))
         .returning();
       if (!updated) return res.status(404).json({ message: 'Submission not found' });
+      const { invalidatePublicListingsForBook } = await import('./distributionPartners');
+      invalidatePublicListingsForBook(updated.bookId);
       const [bk] = await dbConn.select({ title: books.title }).from(books).where(eqOp(books.id, updated.bookId)).limit(1);
       try {
         await storage.createNotification({
@@ -15189,6 +15191,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .where(eqOp(bookDistributionSubmissions.id, id))
         .returning();
       if (!updated) return res.status(404).json({ message: 'Submission not found' });
+      const { invalidatePublicListingsForBook } = await import('./distributionPartners');
+      invalidatePublicListingsForBook(updated.bookId);
       const [bk] = await dbConn.select({ title: books.title }).from(books).where(eqOp(books.id, updated.bookId)).limit(1);
       try {
         await storage.createNotification({
