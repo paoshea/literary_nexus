@@ -198,20 +198,118 @@ async function publishToDraft2Digital(args: {
 }
 
 /**
- * Push a book to Amazon KDP. There is no public, account-level "upload an
- * EPUB" REST API on KDP — the official integration path is SP-API for
- * sellers and the manual KDP web upload for everyone else. To stay honest:
+ * Push a book to Amazon KDP via an in-house bridge service.
  *
- *   - If `AMAZON_KDP_API_BASE` is set, we POST the EPUB + metadata there
- *     (this lets internal tooling, a partner's private bridge, or tests
- *     exercise the flow).
- *   - Otherwise the call fails with a clear, actionable error explaining
- *     that direct KDP uploads aren't generally available and pointing the
- *     author at their KDP dashboard. This is preferable to silently
- *     pretending to publish.
+ * KDP has no public REST API for uploading manuscripts — SP-API is for
+ * sellers, not publishers, and there is no Amazon-issued OAuth flow for
+ * authors. The chosen integration path is therefore a small bridge
+ * service (deployed separately) that drives the KDP web flow on the
+ * author's behalf. The bridge URL is configured with
+ * `AMAZON_KDP_API_BASE`; an optional `AMAZON_KDP_BRIDGE_API_KEY`
+ * authenticates BookBridge to that bridge.
+ *
+ * Per author the bridge needs:
+ *   - kdpEmail / kdpPassword: the author's KDP login. Stored encrypted in
+ *     `distribution_partner_credentials.credentials` and only sent to the
+ *     bridge over HTTPS.
+ *   - marketplace: e.g. "US" / "UK" / "DE" (defaults to "US").
+ *   - royaltyPlan: 35 or 70 (defaults to 70).
+ *
+ * When the bridge isn't configured we fall back to queue-for-manual-
+ * review (handled in `publishBookToPartner`). This keeps deployments
+ * without a bridge honest instead of silently faking a submission.
  */
 export function isAmazonKdpBridgeConfigured(): boolean {
   return !!(process.env.AMAZON_KDP_API_BASE || "").trim();
+}
+
+const KDP_POLL_INTERVAL_MS = Number(process.env.AMAZON_KDP_POLL_INTERVAL_MS || 3000);
+const KDP_POLL_TIMEOUT_MS = Number(process.env.AMAZON_KDP_POLL_TIMEOUT_MS || 60000);
+
+function pickAsin(json: any): string | undefined {
+  return json?.asin || json?.ASIN || json?.result?.asin || undefined;
+}
+
+function pickListingUrl(json: any, asin?: string): string | undefined {
+  return (
+    json?.listingUrl ||
+    json?.listing_url ||
+    json?.url ||
+    json?.result?.listingUrl ||
+    (asin ? `https://www.amazon.com/dp/${asin}` : undefined)
+  );
+}
+
+function assertSafeBridgeBase(base: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(base);
+  } catch {
+    throw makePartnerError(`AMAZON_KDP_API_BASE is not a valid URL: ${base}`);
+  }
+  const host = parsed.hostname;
+  const isLocal = host === "localhost" || host === "127.0.0.1" || host === "::1" || host.endsWith(".local");
+  if (parsed.protocol !== "https:" && !isLocal) {
+    throw makePartnerError(
+      "AMAZON_KDP_API_BASE must use HTTPS — refusing to send KDP credentials over plaintext.",
+    );
+  }
+}
+
+function resolveBridgeUrl(maybeRelative: string, base: string): string {
+  try {
+    return new URL(maybeRelative, base.endsWith("/") ? base : base + "/").toString();
+  } catch {
+    throw makePartnerError(`Amazon KDP bridge returned an unusable URL: ${maybeRelative}`);
+  }
+}
+
+function bridgeAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const key = (process.env.AMAZON_KDP_BRIDGE_API_KEY || "").trim();
+  if (key) headers["Authorization"] = `Bearer ${key}`;
+  return headers;
+}
+
+async function pollKdpBridgeForAsin(statusUrl: string): Promise<{
+  json: any;
+  asin?: string;
+  listingUrl?: string;
+}> {
+  const deadline = Date.now() + KDP_POLL_TIMEOUT_MS;
+  let lastJson: any = null;
+  while (Date.now() < deadline) {
+    let res: Response;
+    try {
+      res = await fetch(statusUrl, { headers: bridgeAuthHeaders() });
+    } catch (e: any) {
+      throw makePartnerError(`Could not reach Amazon KDP bridge while polling (${e?.message || e})`);
+    }
+    const { json, text } = await readPartnerResponse(res);
+    lastJson = json ?? text;
+    if (!res.ok) {
+      const authFailure = res.status === 401 || res.status === 403;
+      const apiMsg = (json && (json.message || json.error)) || text?.slice(0, 500) || res.statusText;
+      throw makePartnerError(
+        `Amazon KDP bridge returned ${res.status} while polling: ${apiMsg}`,
+        { authFailure, partnerStatus: res.status, responseBody: lastJson },
+      );
+    }
+    const status = String(json?.status || json?.state || "").toLowerCase();
+    if (status === "failed" || status === "error" || status === "rejected") {
+      const apiMsg = json?.message || json?.error || "KDP bridge reported the submission failed";
+      throw makePartnerError(`Amazon KDP rejected the submission: ${apiMsg}`, { responseBody: json });
+    }
+    const asin = pickAsin(json);
+    if (asin || status === "succeeded" || status === "completed" || status === "live") {
+      return { json, asin, listingUrl: pickListingUrl(json, asin) };
+    }
+    await new Promise((r) => setTimeout(r, KDP_POLL_INTERVAL_MS));
+  }
+  throw makePartnerError(
+    "Timed out waiting for the Amazon KDP bridge to assign an ASIN. The submission is still in flight; check the partner submissions panel.",
+    { responseBody: lastJson },
+  );
 }
 
 async function publishToAmazonKdp(args: {
@@ -221,30 +319,46 @@ async function publishToAmazonKdp(args: {
 }): Promise<PartnerPublishResult> {
   const base = (process.env.AMAZON_KDP_API_BASE || "").replace(/\/+$/, "");
   if (!base) {
+    // Should never reach here — `publishBookToPartner` short-circuits to
+    // manual review when the bridge isn't configured. Throw defensively.
     throw makePartnerError(
-      "Amazon KDP does not currently expose a public upload API. Use your KDP dashboard at https://kdp.amazon.com to finish the listing, or set AMAZON_KDP_API_BASE to point at an authorised KDP bridge.",
+      "Amazon KDP bridge is not configured (set AMAZON_KDP_API_BASE).",
     );
   }
+  assertSafeBridgeBase(base);
 
-  const apiKey = args.credentials.apiKey || args.credentials.accessToken || args.credentials.token;
-  if (!apiKey) {
-    throw makePartnerError("Saved Amazon KDP credentials are missing an apiKey/accessToken field.");
+  const creds = args.credentials || {};
+  const kdpEmail = String(creds.kdpEmail || creds.email || "").trim();
+  const kdpPassword = String(creds.kdpPassword || creds.password || "");
+  if (!kdpEmail || !kdpPassword) {
+    throw makePartnerError(
+      "Saved Amazon KDP credentials are missing kdpEmail / kdpPassword. Reconnect the partner with your KDP login.",
+      { authFailure: true },
+    );
   }
+  const marketplace = String(creds.marketplace || "US").toUpperCase();
+  const royaltyPlan = Number(creds.royaltyPlan || 70);
 
-  const url = `${base}/v1/books`;
+  const url = `${base}/v1/submissions`;
   const form = new FormData();
   const blob = new Blob([new Uint8Array(args.epub.buffer)], { type: "application/epub+zip" });
   form.append("epub", blob, args.epub.filename);
   form.append("metadata", JSON.stringify(args.metadata));
+  form.append(
+    "kdp",
+    JSON.stringify({
+      email: kdpEmail,
+      password: kdpPassword,
+      marketplace,
+      royaltyPlan,
+    }),
+  );
 
   let res: Response;
   try {
     res = await fetch(url, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: "application/json",
-      },
+      headers: bridgeAuthHeaders(),
       body: form,
     });
   } catch (e: any) {
@@ -262,15 +376,43 @@ async function publishToAmazonKdp(args: {
     );
   }
 
-  const externalId = json?.asin || json?.id || json?.bookId || undefined;
-  const listingUrl = json?.url || json?.listingUrl ||
-    (json?.asin ? `https://www.amazon.com/dp/${json.asin}` : undefined);
+  // Two response shapes are supported:
+  //   1. Synchronous: { asin, listingUrl, ... }
+  //   2. Asynchronous (202): { submissionId, statusUrl } — we poll until
+  //      the bridge reports the ASIN or fails.
+  let asin = pickAsin(json);
+  let listingUrl = pickListingUrl(json, asin);
+  let finalResponse: any = json ?? text;
+
+  if (!asin) {
+    const submissionId = json?.submissionId || json?.id;
+    const rawStatusUrl: string | undefined = json?.statusUrl || json?.status_url ||
+      (submissionId ? `${base}/v1/submissions/${submissionId}` : undefined);
+    if (!rawStatusUrl) {
+      throw makePartnerError(
+        "Amazon KDP bridge accepted the upload but returned no ASIN or status URL.",
+        { responseBody: json ?? text },
+      );
+    }
+    const statusUrl = resolveBridgeUrl(rawStatusUrl, base);
+    const polled = await pollKdpBridgeForAsin(statusUrl);
+    asin = polled.asin;
+    listingUrl = polled.listingUrl;
+    finalResponse = polled.json;
+  }
+
+  if (!asin) {
+    throw makePartnerError(
+      "Amazon KDP bridge finished without returning an ASIN.",
+      { responseBody: finalResponse },
+    );
+  }
 
   return {
-    externalId: externalId ? String(externalId) : undefined,
+    externalId: String(asin),
     listingUrl,
-    message: json?.message || `Submitted to Amazon KDP${externalId ? ` (id ${externalId})` : ""}.`,
-    response: json ?? text,
+    message: `Published to Amazon KDP (ASIN ${asin}).`,
+    response: finalResponse,
   };
 }
 

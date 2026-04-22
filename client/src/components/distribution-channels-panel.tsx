@@ -63,6 +63,11 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
   const queryClient = useQueryClient();
   const [connectPartner, setConnectPartner] = useState<string | null>(null);
   const [credInput, setCredInput] = useState("");
+  const [kdpEmail, setKdpEmail] = useState("");
+  const [kdpPassword, setKdpPassword] = useState("");
+  const [kdpMarketplace, setKdpMarketplace] = useState("US");
+  const [kdpRoyaltyPlan, setKdpRoyaltyPlan] = useState("70");
+  const [advancedJson, setAdvancedJson] = useState(false);
   const [publishPartner, setPublishPartner] = useState<string | null>(null);
   const [selectedBookId, setSelectedBookId] = useState<string>("");
 
@@ -98,6 +103,11 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
       toast({ title: "Partner connected", description: `${prettyName(vars.partner)} credentials saved.` });
       setConnectPartner(null);
       setCredInput("");
+      setKdpEmail("");
+      setKdpPassword("");
+      setKdpMarketplace("US");
+      setKdpRoyaltyPlan("70");
+      setAdvancedJson(false);
       queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/distribution-channels"] });
     },
     onError: (err: any) => {
@@ -153,18 +163,37 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
   function handleConnectSubmit() {
     if (!connectPartner) return;
     let credentials: Record<string, any> | null = null;
-    const trimmed = credInput.trim();
-    if (!trimmed) {
-      toast({ title: "Missing credentials", description: "Paste your API key or a JSON credentials object.", variant: "destructive" });
-      return;
-    }
-    if (trimmed.startsWith("{")) {
-      try { credentials = JSON.parse(trimmed); } catch {
-        toast({ title: "Invalid JSON", description: "Could not parse the credentials JSON.", variant: "destructive" });
+    if (connectPartner === "amazon_kdp" && !advancedJson) {
+      const email = kdpEmail.trim();
+      if (!email || !kdpPassword) {
+        toast({ title: "Missing KDP login", description: "Enter your Amazon KDP email and password.", variant: "destructive" });
         return;
       }
+      const royalty = Number(kdpRoyaltyPlan);
+      if (royalty !== 35 && royalty !== 70) {
+        toast({ title: "Invalid royalty plan", description: "Pick 35% or 70%.", variant: "destructive" });
+        return;
+      }
+      credentials = {
+        kdpEmail: email,
+        kdpPassword,
+        marketplace: kdpMarketplace,
+        royaltyPlan: royalty,
+      };
     } else {
-      credentials = { apiKey: trimmed };
+      const trimmed = credInput.trim();
+      if (!trimmed) {
+        toast({ title: "Missing credentials", description: "Paste your API key or a JSON credentials object.", variant: "destructive" });
+        return;
+      }
+      if (trimmed.startsWith("{")) {
+        try { credentials = JSON.parse(trimmed); } catch {
+          toast({ title: "Invalid JSON", description: "Could not parse the credentials JSON.", variant: "destructive" });
+          return;
+        }
+      } else {
+        credentials = { apiKey: trimmed };
+      }
     }
     connectMutation.mutate({ partner: connectPartner, credentials: credentials! });
   }
@@ -309,21 +338,101 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
             <DialogTitle>Connect {connectPartner ? prettyName(connectPartner) : ""}</DialogTitle>
             <DialogDescription>
               {connectPartner === "amazon_kdp"
-                ? "Paste your Amazon KDP API key, or a JSON object containing your SP-API credentials. Stored encrypted."
+                ? "BookBridge uses an in-house bridge that drives the Amazon KDP web flow on your behalf. Enter your KDP login and listing preferences — credentials are encrypted at rest and only sent to the bridge over HTTPS."
                 : "Paste your Draft2Digital API key (Account → API in your D2D dashboard), or a JSON credentials object. Stored encrypted."}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="creds-input">API key or JSON</Label>
-            <Textarea
-              id="creds-input"
-              value={credInput}
-              onChange={(e) => setCredInput(e.target.value)}
-              placeholder='paste an API key, or {"apiKey":"...","accessToken":"..."}'
-              rows={4}
-              data-testid="input-credentials"
-            />
-          </div>
+          {connectPartner === "amazon_kdp" && !advancedJson ? (
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="kdp-email">KDP email</Label>
+                <Input
+                  id="kdp-email"
+                  type="email"
+                  autoComplete="off"
+                  value={kdpEmail}
+                  onChange={(e) => setKdpEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  data-testid="input-kdp-email"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="kdp-password">KDP password</Label>
+                <Input
+                  id="kdp-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={kdpPassword}
+                  onChange={(e) => setKdpPassword(e.target.value)}
+                  placeholder="Your Amazon KDP password"
+                  data-testid="input-kdp-password"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Marketplace</Label>
+                  <Select value={kdpMarketplace} onValueChange={setKdpMarketplace}>
+                    <SelectTrigger data-testid="select-kdp-marketplace">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="US">Amazon.com (US)</SelectItem>
+                      <SelectItem value="UK">Amazon.co.uk (UK)</SelectItem>
+                      <SelectItem value="DE">Amazon.de (DE)</SelectItem>
+                      <SelectItem value="FR">Amazon.fr (FR)</SelectItem>
+                      <SelectItem value="CA">Amazon.ca (CA)</SelectItem>
+                      <SelectItem value="AU">Amazon.com.au (AU)</SelectItem>
+                      <SelectItem value="JP">Amazon.co.jp (JP)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Royalty plan</Label>
+                  <Select value={kdpRoyaltyPlan} onValueChange={setKdpRoyaltyPlan}>
+                    <SelectTrigger data-testid="select-kdp-royalty">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="70">70% royalty</SelectItem>
+                      <SelectItem value="35">35% royalty</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="text-xs text-muted-foreground hover:underline"
+                onClick={() => setAdvancedJson(true)}
+                data-testid="button-advanced-json"
+              >
+                Use advanced JSON credentials instead
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="creds-input">
+                {connectPartner === "amazon_kdp" ? "Advanced credentials JSON" : "API key or JSON"}
+              </Label>
+              <Textarea
+                id="creds-input"
+                value={credInput}
+                onChange={(e) => setCredInput(e.target.value)}
+                placeholder='paste an API key, or {"apiKey":"...","accessToken":"..."}'
+                rows={4}
+                data-testid="input-credentials"
+              />
+              {connectPartner === "amazon_kdp" ? (
+                <button
+                  type="button"
+                  className="text-xs text-muted-foreground hover:underline"
+                  onClick={() => setAdvancedJson(false)}
+                  data-testid="button-simple-form"
+                >
+                  Back to the standard KDP form
+                </button>
+              ) : null}
+            </div>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setConnectPartner(null)}>Cancel</Button>
             <Button
