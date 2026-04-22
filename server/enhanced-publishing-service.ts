@@ -1,7 +1,7 @@
 import { DatabaseStorage } from './storage';
 import { z } from 'zod';
 import { db } from './db';
-import { books } from '../shared/schema';
+import { books, publisherOrganizations } from '../shared/schema';
 import { eq, and } from 'drizzle-orm';
 
 // Enhanced Publishing Service for Dual-Path Publishing Ecosystem
@@ -28,13 +28,20 @@ export class EnhancedPublishingService {
   }) {
     try {
       const organizationCode = this.generateOrganizationCode();
-      
-      // Use existing organization creation method with enhanced data
-      const organization = await this.storage.createOrganization({
-        name: data.name,
-        type: 'publisher',
-        ownerId: data.ownerId,
-      } as any);
+
+      const [organization] = await db
+        .insert(publisherOrganizations)
+        .values({
+          name: data.name,
+          tier: data.tier,
+          monthlyFee: String(data.monthlyFee),
+          ownerId: data.ownerId,
+          organizationCode,
+          ...(data.authorLimit !== undefined ? { authorLimit: data.authorLimit } : {}),
+          ...(data.reviewerLimit !== undefined ? { reviewerLimit: data.reviewerLimit } : {}),
+          ...(data.submissionLimit !== undefined ? { submissionLimit: data.submissionLimit } : {}),
+        })
+        .returning();
 
       return { success: true, organization };
     } catch (error) {

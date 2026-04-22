@@ -13309,13 +13309,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const user = getAuthenticatedUser(req);
       if (!user) return res.status(401).json({ success: false, error: 'Unauthorized' });
-      
-      const result = await publishingService.createPublisherOrganization({
-        ...req.body,
-        ownerId: user.id
+
+      const { z: zod } = await import('zod');
+      const createPublisherOrgSchema = zod.object({
+        name: zod.string().min(1),
+        tier: zod.enum(['independent', 'professional', 'enterprise']),
+        monthlyFee: zod.coerce.number().nonnegative(),
+        authorLimit: zod.coerce.number().int().positive().optional(),
+        reviewerLimit: zod.coerce.number().int().positive().optional(),
+        submissionLimit: zod.coerce.number().int().positive().optional(),
       });
-      res.json(result);
+
+      const parsed = createPublisherOrgSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ success: false, error: 'Invalid request data', details: parsed.error.flatten() });
+      }
+
+      const result = await publishingService.createPublisherOrganization({
+        ...parsed.data,
+        ownerId: user.id,
+      });
+      if (!result.success) {
+        return res.status(500).json(result);
+      }
+      res.status(201).json(result);
     } catch (error) {
+      console.error('Failed to create publisher organization:', error);
       res.status(500).json({ success: false, error: 'Failed to create publisher organization' });
     }
   });

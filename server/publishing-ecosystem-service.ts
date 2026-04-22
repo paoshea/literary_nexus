@@ -1,7 +1,12 @@
 import { DatabaseStorage } from './storage';
 import { db } from './db';
-import { books, bookSales } from '@shared/schema';
+import { books, bookSales, publisherOrganizations } from '@shared/schema';
 import { and, eq, or, sql, count } from 'drizzle-orm';
+
+function generatePublisherOrganizationCode(): string {
+  const random = Math.random().toString(36).slice(2, 8).toUpperCase();
+  return `PUB-${Date.now().toString(36).toUpperCase()}-${random}`;
+}
 
 // Simplified Publishing Ecosystem Service for Dual-Path Publishing
 export class PublishingEcosystemService {
@@ -16,19 +21,28 @@ export class PublishingEcosystemService {
     tier: 'independent' | 'professional' | 'enterprise';
     ownerId: string;
     monthlyFee: number;
+    authorLimit?: number;
+    reviewerLimit?: number;
+    submissionLimit?: number;
   }) {
     try {
-      // Create organization using existing infrastructure
-      // NOTE: storage.createOrganization does not accept `ownerId`, so we do not pass it here.
-      // If you need to associate an owner, do it via a separate membership call in your storage layer.
-      const organization = await this.storage.createOrganization({
-        name: data.name,
-        type: 'publisher',
-        slug: data.name.toLowerCase().replace(/\s+/g, '-'),
-        billingEmail: `billing@${data.name.toLowerCase().replace(/\s+/g, '')}.com`,
-      });
+      const organizationCode = generatePublisherOrganizationCode();
 
-      return { success: true, organization, tier: data.tier, monthlyFee: data.monthlyFee };
+      const [organization] = await db
+        .insert(publisherOrganizations)
+        .values({
+          name: data.name,
+          tier: data.tier,
+          monthlyFee: String(data.monthlyFee),
+          ownerId: data.ownerId,
+          organizationCode,
+          ...(data.authorLimit !== undefined ? { authorLimit: data.authorLimit } : {}),
+          ...(data.reviewerLimit !== undefined ? { reviewerLimit: data.reviewerLimit } : {}),
+          ...(data.submissionLimit !== undefined ? { submissionLimit: data.submissionLimit } : {}),
+        })
+        .returning();
+
+      return { success: true, organization };
     } catch (error) {
       console.error('Failed to create publisher organization:', error);
       return { success: false, error: 'Failed to create organization' };
