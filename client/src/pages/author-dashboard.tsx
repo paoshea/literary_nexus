@@ -79,6 +79,7 @@ const ANALYTICS_HUB: NavItem[] = [
 ];
 
 const PUBLISHING_REVENUE: NavItem[] = [
+  { href: '/enhanced-publisher-dashboard', label: 'Publishing Dashboard', desc: 'Overview, authors, revenue & submissions', Icon: Store, cls: 'from-violet-50 to-violet-100 border-violet-200', icls: 'bg-violet-500', tc: 'text-violet-900', sc: 'text-violet-700' },
   { href: '/self-publishing-marketplace', label: 'Marketplace', desc: 'Publish & sell your books', Icon: Store, cls: 'from-blue-50 to-blue-100 border-blue-200', icls: 'bg-blue-500', tc: 'text-blue-900', sc: 'text-blue-700' },
   { href: '/book-submission', label: 'Book Submission', desc: 'Submit books for publishing', Icon: Upload, cls: 'from-green-50 to-green-100 border-green-200', icls: 'bg-green-500', tc: 'text-green-900', sc: 'text-green-700' },
   { href: '/self-publishing-workflow', label: 'Publishing Workflow', desc: 'Automated process & templates', Icon: Globe, cls: 'from-purple-50 to-purple-100 border-purple-200', icls: 'bg-purple-500', tc: 'text-purple-900', sc: 'text-purple-700' },
@@ -97,6 +98,7 @@ const COMMUNITY_HUB: NavItem[] = [
   { href: '/author-qa', label: 'Author Q&A', desc: 'Live Q&A sessions & AMAs', Icon: HelpCircle, cls: 'from-rose-50 to-rose-100 border-rose-200', icls: 'bg-rose-500', tc: 'text-rose-900', sc: 'text-rose-700' },
   { href: '/book-clubs', label: 'Book Clubs', desc: 'Community reading groups', Icon: Users, cls: 'from-sky-50 to-sky-100 border-sky-200', icls: 'bg-sky-500', tc: 'text-sky-900', sc: 'text-sky-700' },
   { href: '/co-reading', label: 'Co-Reading', desc: 'Read together with live chat', Icon: BookOpen, cls: 'from-violet-50 to-violet-100 border-violet-200', icls: 'bg-violet-500', tc: 'text-violet-900', sc: 'text-violet-700' },
+  { href: '/community', label: 'Collaborative Collections', desc: 'Family Book shared collections', Icon: Users, cls: 'from-emerald-50 to-emerald-100 border-emerald-200', icls: 'bg-emerald-500', tc: 'text-emerald-900', sc: 'text-emerald-700' },
 ];
 
 const AUTHOR_ACCOUNT: NavItem[] = [

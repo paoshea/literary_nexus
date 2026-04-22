@@ -56,6 +56,7 @@ const READER_COMMUNITY: RNavItem[] = [
   { href: '/author-qa', label: 'Author Q&A', desc: 'Live Q&A with authors & AMAs', Icon: HelpCircle, cls: 'from-rose-50 to-rose-100 border-rose-200', icls: 'bg-rose-500', tc: 'text-rose-900', sc: 'text-rose-700' },
   { href: '/social-gamification', label: 'Social Gamification', desc: 'Leaderboards, badges & challenges', Icon: Trophy, cls: 'from-purple-50 to-purple-100 border-purple-200', icls: 'bg-purple-500', tc: 'text-purple-900', sc: 'text-purple-700' },
   { href: '/collaboration-hub', label: 'Collaboration Hub', desc: 'Work together on projects', Icon: Layers, cls: 'from-sky-50 to-sky-100 border-sky-200', icls: 'bg-sky-500', tc: 'text-sky-900', sc: 'text-sky-700' },
+  { href: '/family', label: 'Family Plan', desc: 'Manage your family account & members', Icon: Users, cls: 'from-emerald-50 to-emerald-100 border-emerald-200', icls: 'bg-emerald-500', tc: 'text-emerald-900', sc: 'text-emerald-700' },
 ];
 
 const READER_WRITING: RNavItem[] = [
