@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Building2, Users, BookOpen, DollarSign, FileText, AlertTriangle, Plus, ExternalLink, RefreshCw, CheckCircle2, XCircle, Clock } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { Building2, Users, BookOpen, DollarSign, FileText, AlertTriangle, Plus } from "lucide-react";
+import { ExternalListingsPanel } from "@/components/external-listings-panel";
 
 interface PublisherOrg {
   id: number;
@@ -46,22 +45,6 @@ interface SubmissionRow {
   publishedAt: string | null;
   genre: string | null;
   createdAt: string | null;
-}
-
-interface DistributionSubmission {
-  id: number;
-  bookId: number;
-  partner: string;
-  status: string;
-  externalId: string | null;
-  listingUrl: string | null;
-  message: string | null;
-  createdAt: string | null;
-  updatedAt: string | null;
-}
-
-interface SubmissionsResponse {
-  submissions: DistributionSubmission[];
 }
 
 interface DashboardResponse {
@@ -125,67 +108,10 @@ export default function PublisherOrgDashboard() {
   const dashboard = dashboardQuery.data?.dashboard;
   const isLoading = orgsQuery.isLoading || (selectedOrgId != null && dashboardQuery.isLoading);
 
-  const submissionsQuery = useQuery<SubmissionsResponse>({
-    queryKey: ["/api/self-publishing/distribution-channels/submissions"],
-    enabled: selectedOrgId != null,
-  });
-
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const [republishingKey, setRepublishingKey] = useState<string | null>(null);
-
-  const republishMutation = useMutation({
-    mutationFn: async ({ partner, bookId }: { partner: string; bookId: number }) => {
-      return apiRequest("POST", `/api/self-publishing/distribution-channels/${partner}/publish`, { bookId });
-    },
-    onMutate: ({ partner, bookId }) => {
-      setRepublishingKey(`${partner}-${bookId}`);
-    },
-    onSuccess: () => {
-      toast({ title: "Publish attempted", description: "Submission updated — see latest status below." });
-      queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/distribution-channels/submissions"] });
-    },
-    onError: (err: any) => {
-      toast({
-        title: "Publish failed",
-        description: err?.message ?? "Partner rejected the submission.",
-        variant: "destructive",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/distribution-channels/submissions"] });
-    },
-    onSettled: () => setRepublishingKey(null),
-  });
-
   const orgSubmissionBookIds = useMemo(
     () => new Set((dashboard?.recentSubmissions ?? []).map((s) => s.id)),
     [dashboard],
   );
-
-  const externalListings = useMemo(() => {
-    const all = submissionsQuery.data?.submissions ?? [];
-    // Show submissions for books that belong to the currently selected org's submissions list.
-    // If the org has no submissions yet, fall back to showing all of the user's submissions
-    // so newly-pushed books still surface.
-    const filtered = orgSubmissionBookIds.size > 0
-      ? all.filter((s) => orgSubmissionBookIds.has(s.bookId))
-      : all;
-    // Group by bookId then by partner, keeping only the latest submission per (book, partner).
-    const latestByKey = new Map<string, DistributionSubmission>();
-    for (const s of filtered) {
-      const key = `${s.bookId}-${s.partner}`;
-      const existing = latestByKey.get(key);
-      if (!existing || new Date(s.updatedAt ?? s.createdAt ?? 0) > new Date(existing.updatedAt ?? existing.createdAt ?? 0)) {
-        latestByKey.set(key, s);
-      }
-    }
-    const grouped = new Map<number, DistributionSubmission[]>();
-    for (const s of latestByKey.values()) {
-      const list = grouped.get(s.bookId) ?? [];
-      list.push(s);
-      grouped.set(s.bookId, list);
-    }
-    return grouped;
-  }, [submissionsQuery.data, orgSubmissionBookIds]);
 
   const bookTitleById = useMemo(() => {
     const map = new Map<number, string>();
@@ -462,119 +388,19 @@ export default function PublisherOrgDashboard() {
         </CardContent>
       </Card>
 
-      <Card data-testid="external-listings-card">
-        <CardHeader>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <CardTitle>External Listings</CardTitle>
-              <CardDescription>
-                Status of every push to Amazon KDP and Draft2Digital. Click a listing to open it on the partner site, or
-                re-publish to retry a failed attempt.
-              </CardDescription>
-            </div>
-            <Link href="/self-publishing-marketplace">
-              <Button variant="outline" size="sm" data-testid="button-manage-distribution">
-                Manage distribution
-              </Button>
-            </Link>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {submissionsQuery.isLoading ? (
-            <Skeleton className="h-32" />
-          ) : submissionsQuery.isError ? (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Couldn't load distribution submissions</AlertTitle>
-              <AlertDescription>
-                {(submissionsQuery.error as Error)?.message ?? "Please try again."}
-              </AlertDescription>
-            </Alert>
-          ) : externalListings.size === 0 ? (
-            <p className="text-sm text-muted-foreground" data-testid="external-listings-empty">
-              No books have been pushed to an external retailer yet. Connect Amazon KDP or Draft2Digital from the
-              marketplace, then publish a book to see its listing status here.
-            </p>
-          ) : (
-            <div className="space-y-4">
-              {Array.from(externalListings.entries()).map(([bookId, rows]) => (
-                <div key={bookId} className="rounded-md border p-4 space-y-3" data-testid={`external-book-${bookId}`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <Link
-                      href={`/book/${bookId}`}
-                      className="font-medium hover:underline"
-                      data-testid={`external-book-title-${bookId}`}
-                    >
-                      {bookTitleById.get(bookId) ?? `Book #${bookId}`}
-                    </Link>
-                    <span className="text-xs text-muted-foreground">{rows.length} retailer{rows.length === 1 ? "" : "s"}</span>
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {rows.map((row) => {
-                      const key = `${row.partner}-${row.bookId}`;
-                      const StatusIcon =
-                        row.status === "submitted" ? CheckCircle2 :
-                        row.status === "failed" ? XCircle : Clock;
-                      const statusVariant: "default" | "secondary" | "destructive" =
-                        row.status === "submitted" ? "default" :
-                        row.status === "failed" ? "destructive" : "secondary";
-                      return (
-                        <div
-                          key={row.id}
-                          className="flex items-start justify-between gap-2 rounded border p-3 text-sm"
-                          data-testid={`external-row-${row.id}`}
-                        >
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <Badge variant="outline" className="capitalize">
-                                {row.partner.replace(/_/g, " ")}
-                              </Badge>
-                              <Badge variant={statusVariant} className="flex items-center gap-1">
-                                <StatusIcon className="h-3 w-3" />
-                                {row.status}
-                              </Badge>
-                            </div>
-                            {row.message && (
-                              <div className="text-xs text-muted-foreground truncate" title={row.message}>
-                                {row.message}
-                              </div>
-                            )}
-                            <div className="text-xs text-muted-foreground">
-                              Updated {formatDate(row.updatedAt ?? row.createdAt)}
-                            </div>
-                            {row.listingUrl && (
-                              <a
-                                href={row.listingUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                                data-testid={`external-link-${row.id}`}
-                              >
-                                <ExternalLink className="h-3 w-3" />
-                                Open listing
-                              </a>
-                            )}
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={republishMutation.isPending && republishingKey === key}
-                            onClick={() => republishMutation.mutate({ partner: row.partner, bookId: row.bookId })}
-                            data-testid={`button-republish-${row.id}`}
-                          >
-                            <RefreshCw className={`h-3 w-3 mr-1 ${republishMutation.isPending && republishingKey === key ? "animate-spin" : ""}`} />
-                            Re-publish
-                          </Button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <ExternalListingsPanel
+        title="External Listings"
+        description="Status of every push to Amazon KDP and Draft2Digital. Click a listing to open it on the partner site, or re-publish to retry a failed attempt."
+        bookTitleById={bookTitleById}
+        bookIdFilter={orgSubmissionBookIds}
+        headerAction={
+          <Link href="/self-publishing-marketplace">
+            <Button variant="outline" size="sm" data-testid="button-manage-distribution">
+              Manage distribution
+            </Button>
+          </Link>
+        }
+      />
     </div>
   );
 }

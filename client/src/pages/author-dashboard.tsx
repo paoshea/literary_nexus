@@ -113,6 +113,7 @@ const AUTHOR_ACCOUNT: NavItem[] = [
   { href: '/marketplace', label: 'AI Marketplace', desc: 'Browse & sell AI content', Icon: Store, cls: 'from-teal-50 to-teal-100 border-teal-200', icls: 'bg-teal-500', tc: 'text-teal-900', sc: 'text-teal-700' },
 ];
 import { InspirationalQuote } from "@/components/inspirational-quote";
+import { ExternalListingsPanel } from "@/components/external-listings-panel";
 
 export default function AuthorDashboard() {
   const { user } = useAuth();
@@ -645,6 +646,19 @@ export default function AuthorDashboard() {
                 )}
               </CardContent>
             </Card>
+
+            <div className="md:col-span-2">
+              <ExternalListingsPanel
+                title="External listings"
+                description="Status of every push of your books to Amazon KDP and Draft2Digital. Open a listing on the partner site or re-publish to retry a failed attempt."
+                bookTitleById={
+                  new Map(
+                    (Array.isArray(authorBooks) ? (authorBooks as any[]) : [])
+                      .map((b) => [Number(b.id), b.title as string]),
+                  )
+                }
+              />
+            </div>
 
             <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 hover:shadow-md transition-shadow cursor-pointer">
               <Link href="/create-book">

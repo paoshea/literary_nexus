@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { apiRequest } from '@/lib/queryClient';
+import { ExternalListingsPanel } from '@/components/external-listings-panel';
 import { 
   Users, 
   BookOpen, 
@@ -805,6 +806,12 @@ export default function PublisherDashboard() {
               </Table>
             </CardContent>
           </Card>
+
+          <ExternalListingsPanel
+            title="External listings"
+            description="Track every push to Amazon KDP and Draft2Digital. Open a listing to view it on the partner site, or re-publish to retry a failed attempt."
+            bookTitleById={new Map((bookMetrics || []).map((b) => [b.id, b.title]))}
+          />
         </TabsContent>
 
         {/* Analytics Tab */}
