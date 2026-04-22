@@ -21,7 +21,9 @@ import {
   ArrowRight,
   FileText,
   PenTool,
-  Video
+  Video,
+  Trophy,
+  Gift
 } from "lucide-react";
 
 export default function CollaborationHub() {
@@ -260,6 +262,18 @@ export default function CollaborationHub() {
                     <Button className="w-full justify-start" variant="outline">
                       <PenTool className="h-4 w-4 mr-2" />
                       Real-Time Writing
+                    </Button>
+                  </Link>
+                  <Link href="/collaboration-leaderboard">
+                    <Button className="w-full justify-start" variant="outline" data-testid="link-collaboration-leaderboard">
+                      <Trophy className="h-4 w-4 mr-2" />
+                      View Leaderboard
+                    </Button>
+                  </Link>
+                  <Link href="/collaboration-rewards">
+                    <Button className="w-full justify-start" variant="outline" data-testid="link-collaboration-rewards">
+                      <Gift className="h-4 w-4 mr-2" />
+                      Collaboration Rewards
                     </Button>
                   </Link>
                 </CardContent>
