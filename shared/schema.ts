@@ -2200,7 +2200,7 @@ export const bookDistributionSubmissions = pgTable("book_distribution_submission
   userId: varchar("user_id").notNull().references(() => users.id),
   bookId: integer("book_id").notNull().references(() => books.id),
   partner: varchar("partner").notNull(), // 'amazon_kdp' | 'draft2digital'
-  status: varchar("status").notNull(), // 'pending' | 'submitted' | 'failed' | 'manual_review'
+  status: varchar("status").notNull(), // 'uploading' | 'awaiting_asin' | 'submitted' | 'failed' | 'manual_review' | 'pending'
   externalId: varchar("external_id"), // partner-side listing/job id when known
   listingUrl: varchar("listing_url"), // direct link to partner listing when known
   message: text("message"), // success message or error string surfaced to UI

@@ -399,6 +399,7 @@ async function publishToAmazonKdp(args: {
   credentials: Record<string, any>;
   epub: { filename: string; buffer: Buffer };
   metadata: Record<string, any>;
+  onAwaitingAsin?: () => Promise<void> | void;
 }): Promise<PartnerPublishResult> {
   const base = (process.env.AMAZON_KDP_API_BASE || "").replace(/\/+$/, "");
   if (!base) {
@@ -478,6 +479,9 @@ async function publishToAmazonKdp(args: {
       );
     }
     const statusUrl = resolveBridgeUrl(rawStatusUrl, base);
+    if (args.onAwaitingAsin) {
+      try { await args.onAwaitingAsin(); } catch { /* progress hook is best-effort */ }
+    }
     const polled = await pollKdpBridgeForAsin(statusUrl);
     asin = polled.asin;
     listingUrl = polled.listingUrl;
@@ -500,12 +504,15 @@ async function publishToAmazonKdp(args: {
 }
 
 /**
- * Publish a single book to a partner. Persists a `bookDistributionSubmissions`
- * row for every attempt (success or failure), and revokes the credential
- * when the partner returns an auth-class error so the UI shows that the
- * connection is no longer valid.
+ * Start a partner submission. Creates a `bookDistributionSubmissions` row in
+ * an in-flight state and returns it immediately so the UI can show a live
+ * progress entry. The actual upload runs in the background and updates the
+ * row through `uploading` → `awaiting_asin` → `submitted`/`failed`.
+ *
+ * If the user closes the publish dialog they don't lose visibility — the
+ * submissions panel keeps polling the row.
  */
-export async function publishBookToPartner(args: {
+export async function startPublishToPartner(args: {
   userId: string;
   bookId: number;
   partner: DistributionPartner;
@@ -516,15 +523,129 @@ export async function publishBookToPartner(args: {
     throw makePartnerError("You can only publish your own books", { partnerStatus: 403 });
   }
 
+  // Manual-review path stays synchronous — no partner round-trip happens, we
+  // just persist the row and notify admins.
+  if (args.partner === "amazon_kdp" && !isAmazonKdpBridgeConfigured()) {
+    return runManualReviewSubmission(args);
+  }
+
+  const [pendingRow] = await db
+    .insert(bookDistributionSubmissions)
+    .values({
+      userId: args.userId,
+      bookId: args.bookId,
+      partner: args.partner,
+      status: "uploading",
+      message: `Uploading "${book.title}" to ${partnerLabel(args.partner)}…`,
+      response: {},
+    })
+    .returning();
+
+  // Fire-and-forget: the route returns the pending row right away. Errors are
+  // captured into the row by `runPartnerSubmission`.
+  void runPartnerSubmission({
+    submissionId: pendingRow.id,
+    userId: args.userId,
+    bookId: args.bookId,
+    partner: args.partner,
+  }).catch((e) => {
+    console.error(`Background partner submission ${pendingRow.id} crashed:`, e?.message ?? e);
+  });
+
+  return pendingRow;
+}
+
+/**
+ * Back-compat shim used in tests that drive the publish flow synchronously.
+ * Prefer `startPublishToPartner` from new code.
+ */
+export async function publishBookToPartner(args: {
+  userId: string;
+  bookId: number;
+  partner: DistributionPartner;
+}): Promise<BookDistributionSubmission> {
+  const initial = await startPublishToPartner(args);
+  if (initial.status === "manual_review" || initial.status === "submitted" || initial.status === "failed") {
+    return initial;
+  }
+  // Wait for the background runner to settle this row.
+  return waitForSubmissionFinalState(initial.id);
+}
+
+async function waitForSubmissionFinalState(id: number): Promise<BookDistributionSubmission> {
+  const deadline = Date.now() + KDP_POLL_TIMEOUT_MS + 30_000;
+  while (Date.now() < deadline) {
+    const [row] = await db
+      .select()
+      .from(bookDistributionSubmissions)
+      .where(eq(bookDistributionSubmissions.id, id))
+      .limit(1);
+    if (row && row.status !== "uploading" && row.status !== "awaiting_asin") {
+      return row;
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  const [row] = await db
+    .select()
+    .from(bookDistributionSubmissions)
+    .where(eq(bookDistributionSubmissions.id, id))
+    .limit(1);
+  return row;
+}
+
+async function runManualReviewSubmission(args: {
+  userId: string;
+  bookId: number;
+  partner: DistributionPartner;
+}): Promise<BookDistributionSubmission> {
+  const [book] = await db.select().from(books).where(eq(books.id, args.bookId)).limit(1);
   const [authorRow] = await db
     .select({ email: users.email })
     .from(users)
     .where(eq(users.id, args.userId))
     .limit(1);
   const authorEmail = authorRow?.email ?? null;
-
   const epub = await SelfPublishingService.generateEpub(args.bookId, args.userId);
-  const metadata = {
+  const metadata = buildMetadata(book!);
+
+  const [pendingRow] = await db
+    .insert(bookDistributionSubmissions)
+    .values({
+      userId: args.userId,
+      bookId: args.bookId,
+      partner: "amazon_kdp",
+      status: "manual_review",
+      message:
+        "Queued for manual upload to Amazon KDP. An admin will complete the listing and notify you with the ASIN.",
+      response: { metadata },
+    })
+    .returning();
+  try {
+    await persistManualBundle(pendingRow.id, epub);
+  } catch (e: any) {
+    console.error("Failed to persist KDP manual bundle:", e?.message ?? e);
+  }
+  await notifyAdminsOfManualReview({
+    submissionId: pendingRow.id,
+    bookId: args.bookId,
+    bookTitle: book!.title,
+    authorEmail,
+  });
+  await notifyAuthorOfPublishResult({
+    authorId: args.userId,
+    authorEmail,
+    bookId: args.bookId,
+    bookTitle: book!.title,
+    partner: "amazon_kdp",
+    outcome: "queued",
+    message: pendingRow.message ?? "",
+    submissionId: pendingRow.id,
+  });
+  return pendingRow;
+}
+
+function buildMetadata(book: any) {
+  return {
     title: book.title,
     author: book.author,
     description: book.description || "",
@@ -534,47 +655,32 @@ export async function publishBookToPartner(args: {
     price: book.price ? Number(book.price) : undefined,
     language: "en",
   };
+}
 
-  // Amazon KDP without an authorised bridge: queue for manual review by an
-  // admin instead of failing. Honest, fast, and uses real data — admins
-  // download the bundle, upload at kdp.amazon.com, and complete the
-  // submission with the resulting ASIN.
-  if (args.partner === "amazon_kdp" && !isAmazonKdpBridgeConfigured()) {
-    const [pendingRow] = await db
-      .insert(bookDistributionSubmissions)
-      .values({
-        userId: args.userId,
-        bookId: args.bookId,
-        partner: "amazon_kdp",
-        status: "manual_review",
-        message:
-          "Queued for manual upload to Amazon KDP. An admin will complete the listing and notify you with the ASIN.",
-        response: { metadata },
-      })
-      .returning();
-    try {
-      await persistManualBundle(pendingRow.id, epub);
-    } catch (e: any) {
-      console.error("Failed to persist KDP manual bundle:", e?.message ?? e);
-    }
-    await notifyAdminsOfManualReview({
-      submissionId: pendingRow.id,
-      bookId: args.bookId,
-      bookTitle: book.title,
-      authorEmail,
-    });
-    await notifyAuthorOfPublishResult({
-      authorId: args.userId,
-      authorEmail,
-      bookId: args.bookId,
-      bookTitle: book.title,
-      partner: "amazon_kdp",
-      outcome: "queued",
-      message: pendingRow.message ?? "",
-      submissionId: pendingRow.id,
-    });
-    return pendingRow;
+/**
+ * Background runner: builds the EPUB, calls the partner, and updates the
+ * pre-created in-flight row with progress and final state. Revokes the
+ * credential when the partner returns an auth-class error so the UI shows
+ * that the connection is no longer valid.
+ */
+async function runPartnerSubmission(args: {
+  submissionId: number;
+  userId: string;
+  bookId: number;
+  partner: DistributionPartner;
+}): Promise<void> {
+  const submissionId = args.submissionId;
+  const [book] = await db.select().from(books).where(eq(books.id, args.bookId)).limit(1);
+  if (!book) {
+    await markSubmissionFailed(submissionId, "Book not found", {});
+    return;
   }
+  const [authorRow] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, args.userId))
+    .limit(1);
+  const authorEmail = authorRow?.email ?? null;
 
   let credentialId: number;
   let credentials: Record<string, any>;
@@ -584,17 +690,7 @@ export async function publishBookToPartner(args: {
     credentials = loaded.credentials;
   } catch (e: any) {
     const err = e as PartnerError;
-    const [failedRow] = await db
-      .insert(bookDistributionSubmissions)
-      .values({
-        userId: args.userId,
-        bookId: args.bookId,
-        partner: args.partner,
-        status: "failed",
-        message: err.message,
-        response: (err.responseBody as any) ?? {},
-      })
-      .returning();
+    await markSubmissionFailed(submissionId, err.message, (err.responseBody as any) ?? {});
     await notifyAuthorOfPublishResult({
       authorId: args.userId,
       authorEmail,
@@ -603,11 +699,31 @@ export async function publishBookToPartner(args: {
       partner: args.partner,
       outcome: "failure",
       message: err.message,
-      submissionId: failedRow.id,
+      submissionId,
       authFailure: !!err.authFailure,
     });
-    throw Object.assign(err, { submission: failedRow });
+    return;
   }
+
+  let epub: { filename: string; buffer: Buffer };
+  try {
+    epub = await SelfPublishingService.generateEpub(args.bookId, args.userId);
+  } catch (e: any) {
+    const msg = e?.message || String(e);
+    await markSubmissionFailed(submissionId, `Could not build EPUB: ${msg}`, {});
+    await notifyAuthorOfPublishResult({
+      authorId: args.userId,
+      authorEmail,
+      bookId: args.bookId,
+      bookTitle: book.title,
+      partner: args.partner,
+      outcome: "failure",
+      message: msg,
+      submissionId,
+    });
+    return;
+  }
+  const metadata = buildMetadata(book);
 
   let result: PartnerPublishResult;
   try {
@@ -616,28 +732,25 @@ export async function publishBookToPartner(args: {
       if (!apiKey) throw makePartnerError("Saved Draft2Digital credentials are missing an apiKey field.");
       result = await publishToDraft2Digital({ apiKey, epub, metadata });
     } else {
-      result = await publishToAmazonKdp({ credentials, epub, metadata });
+      result = await publishToAmazonKdp({
+        credentials,
+        epub,
+        metadata,
+        onAwaitingAsin: () => updateSubmissionProgress(submissionId, {
+          status: "awaiting_asin",
+          message: `Uploaded "${book.title}" to Amazon KDP. Waiting for an ASIN…`,
+        }),
+      });
     }
   } catch (e: any) {
     const err = e as PartnerError;
     if (err.authFailure) {
-      // Mark the credential row revoked so the UI prompts a re-connect.
       await db
         .update(distributionPartnerCredentials)
         .set({ status: "revoked", updatedAt: new Date() })
         .where(eq(distributionPartnerCredentials.id, credentialId));
     }
-    const [failedRow] = await db
-      .insert(bookDistributionSubmissions)
-      .values({
-        userId: args.userId,
-        bookId: args.bookId,
-        partner: args.partner,
-        status: "failed",
-        message: err.message,
-        response: (err.responseBody as any) ?? {},
-      })
-      .returning();
+    await markSubmissionFailed(submissionId, err.message, (err.responseBody as any) ?? {});
     await notifyAuthorOfPublishResult({
       authorId: args.userId,
       authorEmail,
@@ -646,24 +759,23 @@ export async function publishBookToPartner(args: {
       partner: args.partner,
       outcome: "failure",
       message: err.message,
-      submissionId: failedRow.id,
+      submissionId,
       authFailure: !!err.authFailure,
     });
-    throw Object.assign(err, { submission: failedRow });
+    return;
   }
 
   const [savedRow] = await db
-    .insert(bookDistributionSubmissions)
-    .values({
-      userId: args.userId,
-      bookId: args.bookId,
-      partner: args.partner,
+    .update(bookDistributionSubmissions)
+    .set({
       status: "submitted",
       externalId: result.externalId,
       listingUrl: result.listingUrl,
       message: result.message,
       response: (result.response as any) ?? {},
+      updatedAt: new Date(),
     })
+    .where(eq(bookDistributionSubmissions.id, submissionId))
     .returning();
 
   await notifyAuthorOfPublishResult({
@@ -676,10 +788,34 @@ export async function publishBookToPartner(args: {
     message: result.message,
     listingUrl: result.listingUrl ?? null,
     externalId: result.externalId ?? null,
-    submissionId: savedRow.id,
+    submissionId: savedRow?.id ?? submissionId,
   });
+}
 
-  return savedRow;
+async function updateSubmissionProgress(
+  id: number,
+  patch: { status: string; message?: string },
+): Promise<void> {
+  await db
+    .update(bookDistributionSubmissions)
+    .set({
+      status: patch.status,
+      ...(patch.message ? { message: patch.message } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(bookDistributionSubmissions.id, id));
+}
+
+async function markSubmissionFailed(id: number, message: string, response: any): Promise<void> {
+  await db
+    .update(bookDistributionSubmissions)
+    .set({
+      status: "failed",
+      message,
+      response: response ?? {},
+      updatedAt: new Date(),
+    })
+    .where(eq(bookDistributionSubmissions.id, id));
 }
 
 export async function listSubmissionsForUser(userId: string, opts: { partner?: DistributionPartner; bookId?: number } = {}) {

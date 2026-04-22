@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CheckCircle2, ExternalLink, Loader2, Plug, Rocket, Unplug, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, ExternalLink, Loader2, Plug, RefreshCcw, Rocket, Unplug, UploadCloud, XCircle } from "lucide-react";
 
 interface DistributionChannel {
   partner: string;
@@ -35,16 +35,31 @@ interface DistributionChannel {
   manualSetup?: boolean;
 }
 
+type SubmissionStatus =
+  | "uploading"
+  | "awaiting_asin"
+  | "submitted"
+  | "failed"
+  | "manual_review"
+  | "pending";
+
 interface DistributionSubmission {
   id: number;
   bookId: number;
   partner: string;
-  status: "pending" | "submitted" | "failed";
+  status: SubmissionStatus;
   externalId?: string | null;
   listingUrl?: string | null;
   message?: string | null;
   createdAt: string;
+  updatedAt?: string | null;
 }
+
+const IN_FLIGHT_STATUSES: ReadonlySet<SubmissionStatus> = new Set([
+  "uploading",
+  "awaiting_asin",
+  "pending",
+]);
 
 interface BookOption {
   id: number;
@@ -77,7 +92,25 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
 
   const submissionsQuery = useQuery<{ submissions: DistributionSubmission[] }>({
     queryKey: ["/api/self-publishing/distribution-channels/submissions"],
+    // Poll while any submission is in flight so authors see progress live
+    // without having to keep the publish dialog open.
+    refetchInterval: (query) => {
+      const data = query.state.data as { submissions?: DistributionSubmission[] } | undefined;
+      const subs = data?.submissions || [];
+      return subs.some((s) => IN_FLIGHT_STATUSES.has(s.status)) ? 3000 : false;
+    },
   });
+
+  // Tick once a second so the elapsed-time labels on in-flight rows stay live
+  // even when the polled payload hasn't changed.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const subs = submissionsQuery.data?.submissions || [];
+    const hasInFlight = subs.some((s) => IN_FLIGHT_STATUSES.has(s.status));
+    if (!hasInFlight) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [submissionsQuery.data]);
 
   const authorBooksQuery = useQuery<{ books: BookOption[] }>({
     queryKey: ["/api/self-publishing/distribution-channels/books"],
@@ -139,9 +172,20 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
       return res.json();
     },
     onSuccess: (data, vars) => {
+      const sub = data?.submission as DistributionSubmission | undefined;
+      const queued = sub && IN_FLIGHT_STATUSES.has(sub.status);
+      const manual = sub?.status === "manual_review";
       toast({
-        title: `Published to ${prettyName(vars.partner)}`,
-        description: data?.submission?.message || "Submission accepted.",
+        title: manual
+          ? `Queued for ${prettyName(vars.partner)} review`
+          : queued
+          ? `Sending to ${prettyName(vars.partner)}…`
+          : `Published to ${prettyName(vars.partner)}`,
+        description: manual
+          ? sub?.message || "An admin will finish the upload and notify you when it's live."
+          : queued
+          ? "You can close this dialog — we'll keep working in the background and update the submission below."
+          : sub?.message || "Submission accepted.",
       });
       setPublishPartner(null);
       setSelectedBookId("");
@@ -286,47 +330,77 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
             </div>
           ) : (
             <div className="space-y-3">
-              {submissions.map((s) => (
-                <div
-                  key={s.id}
-                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border border-border/60 p-3"
-                  data-testid={`submission-row-${s.id}`}
-                >
-                  <div className="flex items-start gap-3">
-                    {s.status === "submitted" ? (
-                      <CheckCircle2 className="w-5 h-5 text-green-600 mt-0.5" />
-                    ) : s.status === "failed" ? (
-                      <XCircle className="w-5 h-5 text-red-600 mt-0.5" />
-                    ) : (
-                      <Loader2 className="w-5 h-5 text-muted-foreground mt-0.5 animate-spin" />
-                    )}
-                    <div>
-                      <div className="text-sm font-medium">
-                        {prettyName(s.partner)} · Book #{s.bookId}
-                        {s.externalId ? <span className="ml-2 text-xs text-muted-foreground">id {s.externalId}</span> : null}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {new Date(s.createdAt).toLocaleString()}
-                      </div>
-                      {s.message ? (
-                        <div className={`text-sm mt-1 ${s.status === "failed" ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}>
-                          {s.message}
+              {submissions.map((s) => {
+                const inFlight = IN_FLIGHT_STATUSES.has(s.status);
+                const meta = describeStatus(s.status);
+                const elapsed = inFlight ? formatElapsed(now - new Date(s.createdAt).getTime()) : null;
+                return (
+                  <div
+                    key={s.id}
+                    className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 rounded-lg border border-border/60 p-3"
+                    data-testid={`submission-row-${s.id}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <StatusIcon status={s.status} />
+                      <div>
+                        <div className="text-sm font-medium flex flex-wrap items-center gap-2">
+                          <span>{prettyName(s.partner)} · Book #{s.bookId}</span>
+                          <Badge
+                            variant={meta.variant}
+                            className={meta.className}
+                            data-testid={`submission-status-${s.id}`}
+                          >
+                            {meta.label}
+                          </Badge>
+                          {s.externalId ? (
+                            <span className="text-xs text-muted-foreground">id {s.externalId}</span>
+                          ) : null}
                         </div>
+                        <div className="text-xs text-muted-foreground flex items-center gap-2">
+                          <span>Started {new Date(s.createdAt).toLocaleString()}</span>
+                          {elapsed ? (
+                            <span
+                              className="inline-flex items-center gap-1"
+                              data-testid={`submission-elapsed-${s.id}`}
+                            >
+                              <Clock className="w-3 h-3" /> {elapsed}
+                            </span>
+                          ) : null}
+                        </div>
+                        {s.message ? (
+                          <div className={`text-sm mt-1 ${s.status === "failed" ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}>
+                            {s.message}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {s.status === "failed" ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => publishMutation.mutate({ partner: s.partner, bookId: s.bookId })}
+                          disabled={publishMutation.isPending}
+                          data-testid={`button-retry-${s.id}`}
+                        >
+                          <RefreshCcw className="w-4 h-4 mr-2" />
+                          Retry
+                        </Button>
+                      ) : null}
+                      {s.listingUrl ? (
+                        <a
+                          href={s.listingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center text-sm text-primary hover:underline"
+                        >
+                          View listing <ExternalLink className="w-3.5 h-3.5 ml-1" />
+                        </a>
                       ) : null}
                     </div>
                   </div>
-                  {s.listingUrl ? (
-                    <a
-                      href={s.listingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center text-sm text-primary hover:underline"
-                    >
-                      View listing <ExternalLink className="w-3.5 h-3.5 ml-1" />
-                    </a>
-                  ) : null}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
@@ -452,6 +526,9 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
             <DialogTitle>Publish to {publishPartner ? prettyName(publishPartner) : ""}</DialogTitle>
             <DialogDescription>
               Pick one of your books. We'll generate a fresh EPUB and push it to the partner's catalogue using your saved credentials.
+              {publishPartner === "amazon_kdp"
+                ? " Amazon KDP can take up to a minute to assign an ASIN — once we've started, you can close this dialog and watch progress in the Recent partner submissions list below."
+                : null}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -483,6 +560,44 @@ export function DistributionChannelsPanel({ books: booksProp }: Props) {
       </Dialog>
     </div>
   );
+}
+
+function describeStatus(
+  status: SubmissionStatus,
+): { label: string; variant: "default" | "secondary" | "outline" | "destructive"; className?: string } {
+  switch (status) {
+    case "uploading":
+      return { label: "Uploading", variant: "secondary", className: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200" };
+    case "awaiting_asin":
+      return { label: "Awaiting ASIN", variant: "secondary", className: "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200" };
+    case "pending":
+      return { label: "Pending", variant: "secondary" };
+    case "manual_review":
+      return { label: "Manual review", variant: "outline" };
+    case "submitted":
+      return { label: "Submitted", variant: "default", className: "bg-green-600 text-white hover:bg-green-600" };
+    case "failed":
+      return { label: "Failed", variant: "destructive" };
+    default:
+      return { label: status, variant: "outline" };
+  }
+}
+
+function StatusIcon({ status }: { status: SubmissionStatus }) {
+  if (status === "submitted") return <CheckCircle2 className="w-5 h-5 text-green-600 mt-0.5" />;
+  if (status === "failed") return <XCircle className="w-5 h-5 text-red-600 mt-0.5" />;
+  if (status === "uploading") return <UploadCloud className="w-5 h-5 text-blue-600 mt-0.5 animate-pulse" />;
+  if (status === "awaiting_asin") return <Loader2 className="w-5 h-5 text-amber-600 mt-0.5 animate-spin" />;
+  if (status === "manual_review") return <Clock className="w-5 h-5 text-muted-foreground mt-0.5" />;
+  return <Loader2 className="w-5 h-5 text-muted-foreground mt-0.5 animate-spin" />;
+}
+
+function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  if (total < 60) return `${total}s elapsed`;
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}m ${s.toString().padStart(2, "0")}s elapsed`;
 }
 
 function prettyName(partner: string) {

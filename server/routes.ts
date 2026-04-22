@@ -14708,7 +14708,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = (req.user as any)?.id;
       if (!userId) return res.status(401).json({ message: 'Not authenticated' });
       const partner = String(req.params.partner || '').toLowerCase();
-      const { isSupportedPartner, publishBookToPartner } = await import('./distributionPartners');
+      const { isSupportedPartner, startPublishToPartner } = await import('./distributionPartners');
       if (!isSupportedPartner(partner)) {
         return res.status(400).json({ message: 'Unsupported partner' });
       }
@@ -14716,7 +14716,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!bookId || Number.isNaN(bookId)) {
         return res.status(400).json({ message: 'bookId is required' });
       }
-      const submission = await publishBookToPartner({ userId, bookId, partner });
+      // Returns immediately with the in-flight row; the actual upload runs in
+      // the background and updates the row's status. The UI polls submissions
+      // until it reaches `submitted` / `failed`.
+      const submission = await startPublishToPartner({ userId, bookId, partner });
       res.json({ success: true, submission });
     } catch (error: any) {
       const status = typeof error?.partnerStatus === 'number' && error.partnerStatus < 500
