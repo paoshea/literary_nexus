@@ -196,10 +196,49 @@ const SUBMISSION_RANGES = [
   { value: 13, label: "Last 13 weeks" },
 ] as const;
 
+const DEFAULT_MONTHS_BACK = 6;
+const DEFAULT_WEEKS_BACK = 8;
+
+const trendPrefsStorageKey = (orgId: number) =>
+  `publisher-dashboard:trend-prefs:${orgId}`;
+
+const allowedMonths = new Set<number>(REVENUE_RANGES.map((r) => r.value));
+const allowedWeeks = new Set<number>(SUBMISSION_RANGES.map((r) => r.value));
+
+function readTrendPrefs(orgId: number): { monthsBack: number; weeksBack: number } {
+  if (typeof window === "undefined") {
+    return { monthsBack: DEFAULT_MONTHS_BACK, weeksBack: DEFAULT_WEEKS_BACK };
+  }
+  try {
+    const raw = window.localStorage.getItem(trendPrefsStorageKey(orgId));
+    if (!raw) {
+      return { monthsBack: DEFAULT_MONTHS_BACK, weeksBack: DEFAULT_WEEKS_BACK };
+    }
+    const parsed = JSON.parse(raw) as { monthsBack?: unknown; weeksBack?: unknown };
+    const months = Number(parsed.monthsBack);
+    const weeks = Number(parsed.weeksBack);
+    return {
+      monthsBack: allowedMonths.has(months) ? months : DEFAULT_MONTHS_BACK,
+      weeksBack: allowedWeeks.has(weeks) ? weeks : DEFAULT_WEEKS_BACK,
+    };
+  } catch {
+    return { monthsBack: DEFAULT_MONTHS_BACK, weeksBack: DEFAULT_WEEKS_BACK };
+  }
+}
+
 export default function PublisherLiveDashboard() {
   const [selectedOrgId, setSelectedOrgId] = useState<number | null>(null);
-  const [monthsBack, setMonthsBack] = useState<number>(6);
-  const [weeksBack, setWeeksBack] = useState<number>(8);
+  const [monthsBack, setMonthsBack] = useState<number>(DEFAULT_MONTHS_BACK);
+  const [weeksBack, setWeeksBack] = useState<number>(DEFAULT_WEEKS_BACK);
+  const [prefsOrgId, setPrefsOrgId] = useState<number | null>(null);
+
+  const selectOrganization = (orgId: number) => {
+    const prefs = readTrendPrefs(orgId);
+    setMonthsBack(prefs.monthsBack);
+    setWeeksBack(prefs.weeksBack);
+    setPrefsOrgId(orgId);
+    setSelectedOrgId(orgId);
+  };
 
   const orgsQuery = useQuery<OrganizationsResponse>({
     queryKey: ["/api/publishing/publisher/organizations"],
@@ -209,9 +248,24 @@ export default function PublisherLiveDashboard() {
 
   useEffect(() => {
     if (selectedOrgId == null && organizations.length > 0) {
-      setSelectedOrgId(organizations[0].id);
+      selectOrganization(organizations[0].id);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizations, selectedOrgId]);
+
+  useEffect(() => {
+    if (selectedOrgId == null) return;
+    if (prefsOrgId !== selectedOrgId) return;
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        trendPrefsStorageKey(selectedOrgId),
+        JSON.stringify({ monthsBack, weeksBack }),
+      );
+    } catch {
+      // ignore storage errors (quota, disabled, etc.)
+    }
+  }, [selectedOrgId, prefsOrgId, monthsBack, weeksBack]);
 
   const dashboardQuery = useQuery<DashboardResponse>({
     queryKey: [
@@ -253,7 +307,7 @@ export default function PublisherLiveDashboard() {
           <div className="w-full md:w-72">
             <Select
               value={String(selectedOrgId)}
-              onValueChange={(v) => setSelectedOrgId(Number(v))}
+              onValueChange={(v) => selectOrganization(Number(v))}
             >
               <SelectTrigger data-testid="select-organization">
                 <SelectValue placeholder="Select organization" />
