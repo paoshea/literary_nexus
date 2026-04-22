@@ -3302,6 +3302,96 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // List all of the current user's reading progress entries (with book details)
+  app.get('/api/reading-progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const progress = await storage.getUserReadingProgress(userId);
+      res.json(progress);
+    } catch (error) {
+      console.error("Error fetching user reading progress:", error);
+      res.status(500).json({ message: "Failed to fetch reading progress" });
+    }
+  });
+
+  // Aggregated reading statistics for the current user
+  app.get('/api/reading/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const yearStart = new Date(new Date().getFullYear(), 0, 1);
+      const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+      const [totals] = await db.execute(sql`
+        SELECT
+          COUNT(*) FILTER (WHERE progress_percentage >= 100 AND last_read_at >= ${yearStart}) AS books_read,
+          COUNT(*) FILTER (WHERE progress_percentage >= 100 AND last_read_at >= ${monthStart}) AS monthly_progress,
+          COUNT(*) FILTER (WHERE progress_percentage > 0 AND progress_percentage < 100) AS in_progress,
+          COALESCE(SUM(current_chapter) FILTER (WHERE last_read_at >= ${yearStart}), 0) AS chapters_read
+        FROM reading_progress WHERE user_id = ${userId}
+      `) as any;
+
+      const genreRow = (await db.execute(sql`
+        SELECT b.genre, COUNT(*) AS cnt
+        FROM reading_progress rp
+        JOIN books b ON b.id = rp.book_id
+        WHERE rp.user_id = ${userId} AND rp.progress_percentage >= 100 AND b.genre IS NOT NULL
+        GROUP BY b.genre
+        ORDER BY cnt DESC
+        LIMIT 1
+      `) as any)[0];
+
+      // Streak: consecutive days with any reading_progress update ending today/yesterday
+      const dayRows = (await db.execute(sql`
+        SELECT DISTINCT DATE(last_read_at) AS d
+        FROM reading_progress
+        WHERE user_id = ${userId}
+        ORDER BY d DESC
+        LIMIT 365
+      `) as any) as Array<{ d: string }>;
+
+      const dayMs = 24 * 60 * 60 * 1000;
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      let currentStreak = 0;
+      let longestStreak = 0;
+      let prev: number | null = null;
+      let run = 0;
+      const days = dayRows.map(r => { const dt = new Date(r.d); dt.setHours(0,0,0,0); return dt.getTime(); });
+      for (const t of days) {
+        if (prev === null) { run = 1; }
+        else if (prev - t === dayMs) { run += 1; }
+        else { run = 1; }
+        if (run > longestStreak) longestStreak = run;
+        prev = t;
+      }
+      if (days.length > 0) {
+        const diff = today.getTime() - days[0];
+        if (diff === 0 || diff === dayMs) {
+          // walk forward from index 0 while consecutive
+          currentStreak = 1;
+          for (let i = 1; i < days.length; i++) {
+            if (days[i - 1] - days[i] === dayMs) currentStreak += 1;
+            else break;
+          }
+        }
+      }
+
+      const stats = {
+        booksRead: Number(totals?.books_read ?? 0),
+        chaptersRead: Number(totals?.chapters_read ?? 0),
+        inProgress: Number(totals?.in_progress ?? 0),
+        monthlyProgress: Number(totals?.monthly_progress ?? 0),
+        currentStreak,
+        longestStreak,
+        favoriteGenre: genreRow?.genre ?? null,
+        readingGoal: 24,
+      };
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching reading stats:", error);
+      res.status(500).json({ message: "Failed to fetch reading stats" });
+    }
+  });
+
   app.get('/api/reading-progress/:bookId', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
@@ -15862,10 +15952,123 @@ export async function registerRoutes(app: Express): Promise<Server> {
       `);
       const totalWords = parseInt((totalResult.rows[0] as any)?.total) || 0;
 
-      res.json({ weeklyProgress, monthlyProgress, totalWords });
+      // Last 7 days, day-by-day with words + hours
+      const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const last7Result = await db.execute(sql`
+        SELECT
+          DATE(created_at) AS d,
+          COALESCE(SUM(actual_word_count), 0) AS words,
+          COALESCE(SUM(duration), 0) AS seconds
+        FROM writing_sessions
+        WHERE user_id = ${userId} AND created_at >= NOW() - INTERVAL '7 days'
+        GROUP BY DATE(created_at)
+      `);
+      const dayMap: Record<string, { words: number; seconds: number }> = {};
+      for (const r of last7Result.rows as any[]) {
+        const key = new Date(r.d).toISOString().slice(0, 10);
+        dayMap[key] = { words: parseInt(r.words) || 0, seconds: parseInt(r.seconds) || 0 };
+      }
+      const weeklyData: Array<{ name: string; words: number; time: number }> = [];
+      for (let i = 6; i >= 0; i--) {
+        const dt = new Date();
+        dt.setDate(dt.getDate() - i);
+        const key = dt.toISOString().slice(0, 10);
+        const entry = dayMap[key] || { words: 0, seconds: 0 };
+        weeklyData.push({
+          name: dayLabels[dt.getDay()],
+          words: entry.words,
+          time: Math.round((entry.seconds / 3600) * 10) / 10,
+        });
+      }
+
+      // Books published + per-book performance for current author
+      const booksResult = await db.execute(sql`
+        SELECT b.id, b.title,
+          COALESCE(b.book_views, 0) AS views,
+          COALESCE(b.review_count, 0) AS reviews,
+          COALESCE(b.total_sales, 0) AS sales,
+          COALESCE(b.average_rating, 0) AS rating
+        FROM books b
+        WHERE b.author_user_id = ${userId} AND b.status = 'published'
+        ORDER BY b.published_at DESC NULLS LAST
+        LIMIT 10
+      `).catch(() => ({ rows: [] as any[] }));
+      // Approximate "completion" as average rating × 20 (rating 0-5 → 0-100%) until per-book reading completion is tracked
+      const bookPerformance = (booksResult.rows as any[]).map(b => ({
+        title: b.title,
+        views: parseInt(b.views) || 0,
+        likes: parseInt(b.reviews) || 0,
+        completion: Math.min(100, Math.round((parseFloat(b.rating) || 0) * 20)),
+      }));
+      const booksPublished = bookPerformance.length;
+      const averageViews = booksPublished > 0
+        ? Math.round(bookPerformance.reduce((s, b) => s + b.views, 0) / booksPublished)
+        : 0;
+      const readerEngagement = booksPublished > 0
+        ? Math.round(bookPerformance.reduce((s, b) => s + b.completion, 0) / booksPublished)
+        : 0;
+
+      // Streak / monthly target from user_writing_stats + writing_goals
+      const statsRow = (await db.execute(sql`
+        SELECT current_streak FROM user_writing_stats WHERE user_id = ${userId} LIMIT 1
+      `)).rows[0] as any;
+      const writingStreak = parseInt(statsRow?.current_streak) || 0;
+
+      const goalsResult = await db.execute(sql`
+        SELECT goal_type, target_value FROM writing_goals
+        WHERE user_id = ${userId} AND is_active = true
+      `).catch(() => ({ rows: [] as any[] }));
+      let weeklyGoal = 5000;
+      let monthlyTarget = 20000;
+      for (const g of goalsResult.rows as any[]) {
+        const t = parseInt(g.target_value) || 0;
+        if (g.goal_type === 'weekly_words' && t > 0) weeklyGoal = t;
+        if (g.goal_type === 'monthly_words' && t > 0) monthlyTarget = t;
+      }
+
+      res.json({
+        weeklyProgress,
+        monthlyProgress,
+        totalWords,
+        weeklyData,
+        bookPerformance,
+        booksPublished,
+        averageViews,
+        readerEngagement,
+        writingStreak,
+        weeklyGoal,
+        monthlyTarget,
+      });
     } catch (error) {
       console.error("Error fetching writing analytics:", error);
       res.status(500).json({ message: "Failed to fetch writing analytics" });
+    }
+  });
+
+  // Aggregated writing stats for the current user
+  app.get('/api/writing/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+
+      const statsRow = (await db.execute(sql`
+        SELECT total_sessions, total_writing_time, total_words_written, current_streak, longest_streak, longest_session, level, total_points
+        FROM user_writing_stats WHERE user_id = ${userId} LIMIT 1
+      `)).rows[0] as any;
+
+      res.json({
+        totalSessions: parseInt(statsRow?.total_sessions) || 0,
+        totalWritingTime: parseInt(statsRow?.total_writing_time) || 0,
+        totalWordsWritten: parseInt(statsRow?.total_words_written) || 0,
+        currentStreak: parseInt(statsRow?.current_streak) || 0,
+        longestStreak: parseInt(statsRow?.longest_streak) || 0,
+        longestSession: parseInt(statsRow?.longest_session) || 0,
+        level: parseInt(statsRow?.level) || 1,
+        totalPoints: parseInt(statsRow?.total_points) || 0,
+      });
+    } catch (error) {
+      console.error("Error fetching writing stats:", error);
+      res.status(500).json({ message: "Failed to fetch writing stats" });
     }
   });
 

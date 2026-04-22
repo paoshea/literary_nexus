@@ -8,34 +8,60 @@ import { useAuth } from "@/hooks/useAuth";
 import { format, formatDistanceToNow } from "date-fns";
 import { BookOpen, Clock, Target, TrendingUp, Calendar, Award, Eye } from "lucide-react";
 
-const readingStats = {
-  booksRead: 12,
-  pagesRead: 3240,
-  hoursRead: 48,
-  averagePages: 270,
-  currentStreak: 15,
-  longestStreak: 23,
-  favoriteGenre: "Mystery",
+interface ReadingStatsData {
+  booksRead: number;
+  chaptersRead: number;
+  inProgress: number;
+  monthlyProgress: number;
+  currentStreak: number;
+  longestStreak: number;
+  favoriteGenre: string | null;
+  readingGoal: number;
+}
+
+const defaultStats: ReadingStatsData & { pagesRead: number; hoursRead: number; averagePages: number } = {
+  booksRead: 0,
+  chaptersRead: 0,
+  inProgress: 0,
+  monthlyProgress: 0,
+  currentStreak: 0,
+  longestStreak: 0,
+  favoriteGenre: null,
   readingGoal: 24,
-  monthlyProgress: 2
+  pagesRead: 0,
+  hoursRead: 0,
+  averagePages: 0,
 };
-
-const recentBooks = [
-  { title: "The Silent Patient", author: "Alex Michaelides", progress: 100, rating: 5 },
-  { title: "Project Hail Mary", author: "Andy Weir", progress: 85, rating: null },
-  { title: "The Seven Husbands of Evelyn Hugo", author: "Taylor Jenkins Reid", progress: 100, rating: 4 }
-];
-
-const achievements = [
-  { name: "Bookworm", description: "Read 10 books", earned: true, icon: "📚" },
-  { name: "Speed Reader", description: "Read 50 pages in one day", earned: true, icon: "⚡" },
-  { name: "Consistent Reader", description: "Read for 7 days straight", earned: true, icon: "🔥" },
-  { name: "Genre Explorer", description: "Read 5 different genres", earned: false, icon: "🗺️" }
-];
 
 export default function ReadingStats() {
   const { user } = useAuth();
-  const goalProgress = (readingStats.booksRead / readingStats.readingGoal) * 100;
+
+  const { data: statsData } = useQuery<ReadingStatsData>({
+    queryKey: ["/api/reading/stats"],
+    enabled: !!user,
+  });
+
+  const { data: userAchievements = [] } = useQuery<Array<{ id: number; name: string; description: string; iconUrl?: string | null; unlockedAt?: string | null }>>({
+    queryKey: ["/api/achievements/user"],
+    enabled: !!user,
+  });
+
+  const readingStats = {
+    ...defaultStats,
+    ...(statsData ?? {}),
+    // Approximate "pages read" from chapters (avg 25 pages/chapter) until per-book page counts are tracked
+    pagesRead: (statsData?.chaptersRead ?? 0) * 25,
+  };
+  const goalProgress = readingStats.readingGoal > 0
+    ? (readingStats.booksRead / readingStats.readingGoal) * 100
+    : 0;
+
+  const achievements = userAchievements.map(a => ({
+    name: a.name,
+    description: a.description,
+    earned: !!a.unlockedAt,
+    icon: a.iconUrl || "🏅",
+  }));
 
   // Get user's current reading progress
   interface ReadingProgress {
@@ -170,20 +196,31 @@ export default function ReadingStats() {
                 <CardDescription className="text-sm">Your latest book progress</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3 sm:space-y-4 p-4 sm:p-6 pt-0">
-                {recentBooks.map((book, index) => (
-                  <div key={index} className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs sm:text-sm font-medium truncate">{book.title}</p>
-                        <p className="text-xs text-muted-foreground truncate">{book.author}</p>
+                {readingProgress.length === 0 ? (
+                  <p className="text-xs sm:text-sm text-muted-foreground">No reading activity yet — start a book to see it here.</p>
+                ) : (
+                  readingProgress.slice(0, 5).map((rp, index) => {
+                    const authorName = typeof rp.book.author === 'string'
+                      ? rp.book.author
+                      : (rp.book.author?.firstName || rp.book.author?.lastName)
+                        ? `${rp.book.author?.firstName || ''} ${rp.book.author?.lastName || ''}`.trim()
+                        : 'Unknown author';
+                    return (
+                      <div key={rp.id ?? index} className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs sm:text-sm font-medium truncate">{rp.book.title}</p>
+                            <p className="text-xs text-muted-foreground truncate">{authorName}</p>
+                          </div>
+                          {rp.progressPercentage >= 100 && (
+                            <Badge variant="secondary" className="text-xs flex-shrink-0">Done</Badge>
+                          )}
+                        </div>
+                        <Progress value={rp.progressPercentage} className="w-full h-1.5 sm:h-2" />
                       </div>
-                      {book.rating && (
-                        <Badge variant="secondary" className="text-xs flex-shrink-0">{book.rating}★</Badge>
-                      )}
-                    </div>
-                    <Progress value={book.progress} className="w-full h-1.5 sm:h-2" />
-                  </div>
-                ))}
+                    );
+                  })
+                )}
               </CardContent>
             </Card>
           </div>

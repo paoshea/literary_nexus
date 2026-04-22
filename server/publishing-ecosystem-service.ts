@@ -1,4 +1,7 @@
 import { DatabaseStorage } from './storage';
+import { db } from './db';
+import { books, bookSales } from '@shared/schema';
+import { and, eq, or, sql, count } from 'drizzle-orm';
 
 // Simplified Publishing Ecosystem Service for Dual-Path Publishing
 export class PublishingEcosystemService {
@@ -37,12 +40,51 @@ export class PublishingEcosystemService {
       const organization = await this.storage.getOrganization(organizationId);
       const members = await this.storage.getOrganizationMembers(organizationId);
 
-      // Get publishing metrics using existing analytics
+      // Active projects = books for this org currently in draft / submission / review
+      const activeProjectsResult = await db
+        .select({ count: count() })
+        .from(books)
+        .where(
+          and(
+            eq(books.organizationId, organizationId),
+            or(
+              eq(books.status, 'draft'),
+              eq(books.status, 'ready_for_submission'),
+              eq(books.status, 'submitted'),
+              eq(books.status, 'under_review')
+            )
+          )
+        );
+
+      // Monthly revenue = sum of completed book sales for this org in the current month
+      const monthlyRevenueResult = await db
+        .select({ total: sql<string>`COALESCE(SUM(${bookSales.authorRevenue}), 0)` })
+        .from(bookSales)
+        .where(
+          and(
+            eq(bookSales.organizationId, organizationId),
+            eq(bookSales.paymentStatus, 'completed'),
+            sql`${bookSales.purchaseDate} >= DATE_TRUNC('month', CURRENT_DATE)`
+          )
+        );
+
+      // Submissions this month = books submitted in the last 30 days
+      const submissionsThisMonthResult = await db
+        .select({ count: count() })
+        .from(books)
+        .where(
+          and(
+            eq(books.organizationId, organizationId),
+            or(eq(books.status, 'submitted'), eq(books.status, 'under_review')),
+            sql`${books.submittedAt} >= DATE_TRUNC('month', CURRENT_DATE)`
+          )
+        );
+
       const publishingStats = {
         totalAuthors: members.length,
-        activeProjects: Math.floor(Math.random() * 10) + 1,
-        monthlyRevenue: Math.floor(Math.random() * 10000) + 1000,
-        submissionsThisMonth: Math.floor(Math.random() * 20) + 5,
+        activeProjects: Number(activeProjectsResult[0]?.count ?? 0),
+        monthlyRevenue: Number(monthlyRevenueResult[0]?.total ?? 0),
+        submissionsThisMonth: Number(submissionsThisMonthResult[0]?.count ?? 0),
       };
 
       return {

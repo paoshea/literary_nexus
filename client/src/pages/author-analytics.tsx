@@ -9,32 +9,6 @@ import { PenTool, BookOpen, Users, Eye, Heart, TrendingUp, Clock, Target, Refres
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar } from "recharts";
 import { useState } from "react";
 
-const weeklyData = [
-  { name: 'Mon', words: 450, time: 2.5 },
-  { name: 'Tue', words: 680, time: 3.2 },
-  { name: 'Wed', words: 320, time: 1.8 },
-  { name: 'Thu', words: 890, time: 4.1 },
-  { name: 'Fri', words: 750, time: 3.5 },
-  { name: 'Sat', words: 1200, time: 5.2 },
-  { name: 'Sun', words: 980, time: 4.8 }
-];
-
-const bookPerformance = [
-  { title: "The Silent Mountain", views: 1420, likes: 89, completion: 78 },
-  { title: "Digital Dreams", views: 982, likes: 67, completion: 85 },
-  { title: "Coffee & Code", views: 756, likes: 45, completion: 92 }
-];
-
-const analytics = {
-  totalWords: 15750,
-  booksPublished: 3,
-  averageViews: 1052,
-  readerEngagement: 82,
-  writingStreak: 12,
-  weeklyGoal: 5000,
-  monthlyTarget: 20000
-};
-
 export default function AuthorAnalytics() {
   const [timeRange, setTimeRange] = useState('30d');
   const [period, setPeriod] = useState('daily');
@@ -54,26 +28,37 @@ export default function AuthorAnalytics() {
     refetchStats();
   };
   
-  // Use real data or fallback to defaults
-  const analytics = analyticsData || {
-    totalWords: 68179,
-    booksPublished: 3,
-    averageViews: 1052,
-    readerEngagement: 82,
-    writingStreak: 18,
+  const analytics = {
+    totalWords: 0,
+    booksPublished: 0,
+    averageViews: 0,
+    readerEngagement: 0,
+    writingStreak: 0,
     weeklyGoal: 5000,
-    monthlyTarget: 20000
+    monthlyTarget: 20000,
+    weeklyData: [] as Array<{ name: string; words: number; time: number }>,
+    bookPerformance: [] as Array<{ title: string; views: number; likes: number; completion: number }>,
+    ...(analyticsData || {}),
   };
-  
-  const stats = statsData || {
-    totalSessions: 187,
-    currentStreak: 18,
-    longestStreak: 28,
-    totalWritingTime: 11948
+
+  const stats = {
+    totalSessions: 0,
+    currentStreak: 0,
+    longestStreak: 0,
+    totalWritingTime: 0,
+    ...(statsData || {}),
   };
-  
-  const goalProgress = (analytics.totalWords / analytics.monthlyTarget) * 100;
-  const weeklyProgress = (weeklyData.reduce((sum, day) => sum + day.words, 0) / analytics.weeklyGoal) * 100;
+
+  const weeklyData = analytics.weeklyData;
+  const bookPerformance = analytics.bookPerformance;
+
+  const goalProgress = analytics.monthlyTarget > 0
+    ? (analytics.totalWords / analytics.monthlyTarget) * 100
+    : 0;
+  const weeklyTotal = weeklyData.reduce((sum, day) => sum + day.words, 0);
+  const weeklyProgress = analytics.weeklyGoal > 0
+    ? (weeklyTotal / analytics.weeklyGoal) * 100
+    : 0;
   
   if (analyticsLoading || statsLoading) {
     return (
