@@ -126,6 +126,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/enhanced-publisher-dashboard", label: "Publishing Dashboard", description: "Advanced publisher tools with Overview/Authors/Revenue/Submissions" },
       { href: "/publisher-org-dashboard", label: "Organization Dashboard", description: "Live roster, submissions, and revenue per publisher org" },
+      { href: "/publisher-live-dashboard", label: "Live Publisher Dashboard", description: "Live KPIs, top authors, and recent submissions powered by getPublisherDashboard()" },
       { href: "/organization-dashboard", label: "Organization Management", description: "Comprehensive organization management - teams, collaborative workflows, enterprise multi-tenant dashboard with white-label branding" },
       { href: "/subscription-management", label: "Billing & Subscription", description: "Comprehensive billing management - plans, payments, usage, and revenue processing" },
       { href: "/payment-analytics", label: "Payment Analytics", description: "Advanced revenue insights and optimization" },

@@ -34,6 +34,17 @@ import {
   Inbox,
   Users,
 } from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 interface PublisherOrganization {
   id: number;
@@ -73,6 +84,18 @@ interface PublisherSubmission {
   createdAt: string | null;
 }
 
+interface RevenuePoint {
+  period: string;
+  label: string;
+  revenue: number;
+}
+
+interface SubmissionPoint {
+  period: string;
+  label: string;
+  submissions: number;
+}
+
 interface PublisherDashboardData {
   organization: PublisherOrganization | null;
   totalAuthors: number;
@@ -82,6 +105,8 @@ interface PublisherDashboardData {
   monthlyRevenue: number;
   authors: PublisherAuthor[];
   recentSubmissions: PublisherSubmission[];
+  revenueByMonth?: RevenuePoint[];
+  submissionsByWeek?: SubmissionPoint[];
 }
 
 interface DashboardResponse {
@@ -352,6 +377,78 @@ export default function PublisherLiveDashboard() {
                   icon={Inbox}
                   testId="kpi-active-submissions"
                 />
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2" data-testid="trend-charts">
+                <Card data-testid="card-revenue-trend">
+                  <CardHeader>
+                    <CardTitle>Revenue trend</CardTitle>
+                    <CardDescription>
+                      Monthly succeeded payments to the organization owner over the last 6 months.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {(dashboard.revenueByMonth ?? []).length === 0 ? (
+                      <p className="text-sm text-muted-foreground" data-testid="empty-revenue-trend">
+                        No revenue recorded yet — once payments come in they'll appear here.
+                      </p>
+                    ) : (dashboard.revenueByMonth ?? []).every((p) => p.revenue === 0) ? (
+                      <p className="text-sm text-muted-foreground" data-testid="empty-revenue-trend">
+                        No revenue recorded in the last 6 months.
+                      </p>
+                    ) : (
+                      <ResponsiveContainer width="100%" height={220}>
+                        <AreaChart data={dashboard.revenueByMonth ?? []}>
+                          <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                          <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                          <YAxis
+                            tick={{ fontSize: 12 }}
+                            tickFormatter={(v) => formatCurrency(Number(v))}
+                            width={70}
+                          />
+                          <Tooltip formatter={(v: any) => formatCurrency(Number(v))} />
+                          <Area
+                            type="monotone"
+                            dataKey="revenue"
+                            stroke="#6366f1"
+                            fill="#6366f1"
+                            fillOpacity={0.25}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card data-testid="card-submissions-trend">
+                  <CardHeader>
+                    <CardTitle>Submissions per week</CardTitle>
+                    <CardDescription>
+                      Manuscripts attached to this publisher over the last 8 weeks.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {(dashboard.submissionsByWeek ?? []).length === 0 ? (
+                      <p className="text-sm text-muted-foreground" data-testid="empty-submissions-trend">
+                        No submissions yet — new manuscripts will show up here.
+                      </p>
+                    ) : (dashboard.submissionsByWeek ?? []).every((p) => p.submissions === 0) ? (
+                      <p className="text-sm text-muted-foreground" data-testid="empty-submissions-trend">
+                        No submissions in the last 8 weeks.
+                      </p>
+                    ) : (
+                      <ResponsiveContainer width="100%" height={220}>
+                        <BarChart data={dashboard.submissionsByWeek ?? []}>
+                          <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                          <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                          <YAxis tick={{ fontSize: 12 }} allowDecimals={false} width={40} />
+                          <Tooltip />
+                          <Bar dataKey="submissions" fill="#10b981" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </CardContent>
+                </Card>
               </div>
 
               <Card data-testid="card-authors">

@@ -74,6 +74,10 @@ export class EnhancedPublishingService {
       const authors = await (this.storage as any).getPublisherAuthors(publisherId);
       const submissions = await (this.storage as any).getPublisherSubmissions(publisherId);
       const analytics = await (this.storage as any).getPublisherAnalytics(publisherId);
+      const trends = (await (this.storage as any).getPublisherTrends?.(publisherId)) ?? {
+        revenueByMonth: [],
+        submissionsByWeek: [],
+      };
 
       return {
         success: true,
@@ -86,6 +90,8 @@ export class EnhancedPublishingService {
           monthlyRevenue: analytics.monthlyRevenue || 0,
           authors: authors.slice(0, 10), // Top 10 authors
           recentSubmissions: submissions.slice(0, 5),
+          revenueByMonth: trends.revenueByMonth,
+          submissionsByWeek: trends.submissionsByWeek,
         }
       };
     } catch (error) {

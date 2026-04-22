@@ -12941,6 +12941,113 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  /**
+   * Time-series helper for the publisher dashboard. Returns the last
+   * `monthsBack` months of revenue and the last `weeksBack` weeks of
+   * submission counts so the UI can render trend charts. All numbers are
+   * computed from real DB rows (`payment_history` and `books`).
+   */
+  async getPublisherTrends(
+    publisherId: number,
+    opts: { monthsBack?: number; weeksBack?: number } = {},
+  ): Promise<{
+    revenueByMonth: { period: string; label: string; revenue: number }[];
+    submissionsByWeek: { period: string; label: string; submissions: number }[];
+  }> {
+    const monthsBack = Math.max(1, Math.min(24, opts.monthsBack ?? 6));
+    const weeksBack = Math.max(1, Math.min(26, opts.weeksBack ?? 8));
+    try {
+      const [org] = await db
+        .select({ ownerId: publisherOrganizations.ownerId })
+        .from(publisherOrganizations)
+        .where(eq(publisherOrganizations.id, publisherId))
+        .limit(1);
+
+      // Build empty buckets first so the response is dense (no gaps).
+      const now = new Date();
+      const monthBuckets = new Map<string, { period: string; label: string; revenue: number }>();
+      for (let i = monthsBack - 1; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const period = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        const label = d.toLocaleString("en-US", { month: "short", year: "2-digit" });
+        monthBuckets.set(period, { period, label, revenue: 0 });
+      }
+      const weekBuckets = new Map<string, { period: string; label: string; submissions: number }>();
+      // Anchor weeks to ISO Monday so labels stay stable across the window.
+      const weekAnchor = new Date(now);
+      const dow = (weekAnchor.getDay() + 6) % 7; // 0 = Monday
+      weekAnchor.setDate(weekAnchor.getDate() - dow);
+      weekAnchor.setHours(0, 0, 0, 0);
+      for (let i = weeksBack - 1; i >= 0; i--) {
+        const d = new Date(weekAnchor);
+        d.setDate(d.getDate() - i * 7);
+        const period = `${d.getFullYear()}-W${String(Math.ceil(((d.getTime() - new Date(d.getFullYear(), 0, 1).getTime()) / 86400000 + 1) / 7)).padStart(2, "0")}`;
+        const label = `${d.toLocaleString("en-US", { month: "short" })} ${d.getDate()}`;
+        weekBuckets.set(period, { period, label, submissions: 0 });
+      }
+
+      // Revenue series: monthly totals from the org owner's succeeded payments.
+      const monthsStart = new Date(now.getFullYear(), now.getMonth() - (monthsBack - 1), 1);
+      if (org?.ownerId) {
+        const revRows = await db
+          .select({
+            year: sql<number>`EXTRACT(YEAR FROM ${paymentHistory.createdAt})::int`,
+            month: sql<number>`EXTRACT(MONTH FROM ${paymentHistory.createdAt})::int`,
+            total: sql<number>`COALESCE(SUM(${paymentHistory.amount}), 0)`,
+          })
+          .from(paymentHistory)
+          .where(and(
+            eq(paymentHistory.userId, org.ownerId),
+            eq(paymentHistory.status, "succeeded"),
+            gte(paymentHistory.createdAt, monthsStart),
+          ))
+          .groupBy(
+            sql`EXTRACT(YEAR FROM ${paymentHistory.createdAt})`,
+            sql`EXTRACT(MONTH FROM ${paymentHistory.createdAt})`,
+          );
+        for (const r of revRows) {
+          const period = `${r.year}-${String(r.month).padStart(2, "0")}`;
+          const bucket = monthBuckets.get(period);
+          if (bucket) bucket.revenue = Number(r.total) || 0;
+        }
+      }
+
+      // Submission series: books attached to this org, bucketed by week.
+      const weeksStart = new Date(weekAnchor);
+      weeksStart.setDate(weeksStart.getDate() - (weeksBack - 1) * 7);
+      const subRows = await db
+        .select({
+          submittedAt: books.submittedAt,
+          createdAt: books.createdAt,
+        })
+        .from(books)
+        .where(and(
+          eq(books.organizationId, publisherId),
+          gte(sql<Date>`COALESCE(${books.submittedAt}, ${books.createdAt})`, weeksStart),
+        ));
+      for (const row of subRows) {
+        const ts = row.submittedAt ?? row.createdAt;
+        if (!ts) continue;
+        const d = new Date(ts);
+        const dwo = (d.getDay() + 6) % 7;
+        const monday = new Date(d);
+        monday.setDate(monday.getDate() - dwo);
+        monday.setHours(0, 0, 0, 0);
+        const period = `${monday.getFullYear()}-W${String(Math.ceil(((monday.getTime() - new Date(monday.getFullYear(), 0, 1).getTime()) / 86400000 + 1) / 7)).padStart(2, "0")}`;
+        const bucket = weekBuckets.get(period);
+        if (bucket) bucket.submissions += 1;
+      }
+
+      return {
+        revenueByMonth: Array.from(monthBuckets.values()),
+        submissionsByWeek: Array.from(weekBuckets.values()),
+      };
+    } catch (error) {
+      console.error("Error getting publisher trends:", error);
+      return { revenueByMonth: [], submissionsByWeek: [] };
+    }
+  }
+
   async getPublisherAnalytics(publisherId: number): Promise<{ monthlyRevenue: number; totalBooks: number; activeAuthors: number }> {
     try {
       const [org] = await db
