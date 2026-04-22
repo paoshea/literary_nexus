@@ -35,7 +35,8 @@ import {
   Award,
   Target,
   AlertTriangle,
-  CheckCircle2
+  CheckCircle2,
+  RefreshCw
 } from 'lucide-react';
 import {
   LineChart,
@@ -274,6 +275,52 @@ export default function PublisherDashboard() {
       return normalizedListingStatus(sub.status) === listingStatusFilter;
     });
   }, [bookMetrics, latestSubmissionsByBook, retailerFilter, listingStatusFilter]);
+
+  const [republishingKey, setRepublishingKey] = useState<string | null>(null);
+  const republishMutation = useMutation({
+    mutationFn: async ({ partner, bookId }: { partner: string; bookId: number }) =>
+      apiRequest('POST', `/api/self-publishing/distribution-channels/${partner}/publish`, { bookId }),
+    onMutate: ({ partner, bookId }) => setRepublishingKey(`${partner}-${bookId}`),
+    onSuccess: () => {
+      toast({ title: 'Publish attempted', description: 'Submission updated — see latest status below.' });
+      queryClient.invalidateQueries({ queryKey: ['/api/self-publishing/distribution-channels/submissions'] });
+    },
+    onError: (err: any) => {
+      toast({
+        title: 'Publish failed',
+        description: err?.message ?? 'Partner rejected the submission.',
+        variant: 'destructive',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/self-publishing/distribution-channels/submissions'] });
+    },
+    onSettled: () => setRepublishingKey(null),
+  });
+
+  const resolveRowAction = (bookId: number): { partner: string; label: string; title: string } | null => {
+    const partners = latestSubmissionsByBook.get(bookId);
+    if (retailerFilter !== 'all') {
+      const sub = partners?.get(retailerFilter);
+      const label = !sub
+        ? `Publish to ${retailerFilter === 'amazon_kdp' ? 'Amazon KDP' : 'Draft2Digital'}`
+        : sub.status === 'failed' ? 'Retry' : 'Re-publish';
+      const title = !sub
+        ? 'Start a new submission for this retailer'
+        : sub.status === 'failed' ? 'Retry this failed submission' : 'Re-publish to refresh the listing';
+      return { partner: retailerFilter, label, title };
+    }
+    if (!partners || partners.size === 0) return null;
+    // Prefer a failed submission to retry; otherwise fall back to the most recent one.
+    let target: DistributionSubmission | undefined;
+    for (const sub of partners.values()) {
+      if (normalizedListingStatus(sub.status) === 'failed') {
+        if (!target || new Date(sub.updatedAt ?? sub.createdAt ?? 0) > new Date(target.updatedAt ?? target.createdAt ?? 0)) {
+          target = sub;
+        }
+      }
+    }
+    if (!target) return null;
+    return { partner: target.partner, label: 'Retry', title: 'Retry this failed submission' };
+  };
 
   // NEW: Fetch dual-path publishing ecosystem data
   const { data: publishingAnalytics, isLoading: publishingLoading } = useQuery({
@@ -939,13 +986,14 @@ export default function PublisherDashboard() {
                     <TableHead>Downloads</TableHead>
                     <TableHead>Published</TableHead>
                     <TableHead>Listings</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredBookMetrics?.length === 0 && (
                     <TableRow>
                       <TableCell
-                        colSpan={9}
+                        colSpan={10}
                         className="text-center text-sm text-muted-foreground py-8"
                         data-testid="text-no-books-match-filter"
                       >
@@ -972,6 +1020,41 @@ export default function PublisherDashboard() {
                       </TableCell>
                       <TableCell>
                         <BookListingBadges bookId={book.id} emptyText="—" />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {(() => {
+                          const action = resolveRowAction(book.id);
+                          if (!action) {
+                            return (
+                              <span
+                                className="text-xs text-muted-foreground"
+                                data-testid={`text-no-action-${book.id}`}
+                              >
+                                —
+                              </span>
+                            );
+                          }
+                          const isPending =
+                            republishMutation.isPending &&
+                            republishingKey === `${action.partner}-${book.id}`;
+                          return (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={isPending}
+                              title={action.title}
+                              onClick={() =>
+                                republishMutation.mutate({ partner: action.partner, bookId: book.id })
+                              }
+                              data-testid={`button-row-republish-${book.id}`}
+                            >
+                              <RefreshCw
+                                className={`h-3 w-3 mr-1 ${isPending ? 'animate-spin' : ''}`}
+                              />
+                              {action.label}
+                            </Button>
+                          );
+                        })()}
                       </TableCell>
                     </TableRow>
                   ))}
