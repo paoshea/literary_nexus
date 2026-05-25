@@ -720,6 +720,32 @@ export interface IStorage {
     authFailure: boolean | null;
     createdAt: Date | null;
   }>>;
+  listPartnerPublishDigestItemsForUser(userId: string): Promise<Array<{
+    id: number;
+    partner: string;
+    bookId: number;
+    bookTitle: string;
+    outcome: string;
+    message: string;
+    externalId: string | null;
+    listingUrl: string | null;
+    submissionId: number | null;
+    authFailure: boolean | null;
+    createdAt: Date | null;
+  }>>;
+  takePartnerPublishDigestItem(userId: string, id: number): Promise<{
+    id: number;
+    partner: string;
+    bookId: number;
+    bookTitle: string;
+    outcome: string;
+    message: string;
+    externalId: string | null;
+    listingUrl: string | null;
+    submissionId: number | null;
+    authFailure: boolean | null;
+    createdAt: Date | null;
+  } | null>;
   getBookAnnotations(userId: string, bookId: number): Promise<any[]>;
   createBookAnnotation(userId: string, data: any): Promise<any>;
   updateBookAnnotation(userId: string, annotationId: number, data: any): Promise<any>;
@@ -6946,6 +6972,57 @@ export class DatabaseStorage implements IStorage {
       authFailure: r.authFailure,
       createdAt: r.createdAt,
     }));
+  }
+
+  async listPartnerPublishDigestItemsForUser(userId: string) {
+    const rows = await db
+      .select()
+      .from(partnerPublishDigestQueue)
+      .where(eq(partnerPublishDigestQueue.userId, userId))
+      .orderBy(desc(partnerPublishDigestQueue.createdAt));
+    return rows.map((r: any) => ({
+      id: r.id,
+      partner: r.partner,
+      bookId: r.bookId,
+      bookTitle: r.bookTitle,
+      outcome: r.outcome,
+      message: r.message,
+      externalId: r.externalId,
+      listingUrl: r.listingUrl,
+      submissionId: r.submissionId,
+      authFailure: r.authFailure,
+      createdAt: r.createdAt,
+    }));
+  }
+
+  async takePartnerPublishDigestItem(userId: string, id: number) {
+    const [row] = await db
+      .select()
+      .from(partnerPublishDigestQueue)
+      .where(
+        and(
+          eq(partnerPublishDigestQueue.userId, userId),
+          eq(partnerPublishDigestQueue.id, id),
+        ),
+      )
+      .limit(1);
+    if (!row) return null;
+    await db
+      .delete(partnerPublishDigestQueue)
+      .where(eq(partnerPublishDigestQueue.id, id));
+    return {
+      id: row.id,
+      partner: row.partner,
+      bookId: row.bookId,
+      bookTitle: row.bookTitle,
+      outcome: row.outcome,
+      message: row.message,
+      externalId: row.externalId,
+      listingUrl: row.listingUrl,
+      submissionId: row.submissionId,
+      authFailure: row.authFailure,
+      createdAt: row.createdAt,
+    };
   }
 
   async updateGoalProgress(goalId: number, userId: string, progress: number): Promise<any> {

@@ -12926,6 +12926,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // List currently queued partner-publish digest items for this author so the
+  // settings UI can show a "Pending digest" panel before the next flush.
+  app.get('/api/author/notification-settings/partner-publish-digest', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const items = await storage.listPartnerPublishDigestItemsForUser(userId);
+      res.json({ items });
+    } catch (error: any) {
+      console.error('Error listing partner publish digest items:', error);
+      res.status(500).json({ error: 'Failed to list digest items' });
+    }
+  });
+
+  // Promote a single queued digest item to an instant notification (and email
+  // for failures). Removes the item from the digest queue.
+  app.post('/api/author/notification-settings/partner-publish-digest/promote/:id', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ error: 'Invalid item id' });
+      }
+      const { promotePartnerPublishDigestItem } = await import('./partnerPublishDigestWorker');
+      const promoted = await promotePartnerPublishDigestItem(userId, id);
+      if (!promoted) return res.status(404).json({ error: 'Item not found' });
+      res.json({ ok: true });
+    } catch (error: any) {
+      console.error('Error promoting partner publish digest item:', error);
+      res.status(500).json({ error: 'Failed to promote digest item' });
+    }
+  });
+
   // Test milestone achievements (testing/admin)
   app.post('/api/writing/test-milestone/:userId', isAuthenticated, async (req, res) => {
     try {

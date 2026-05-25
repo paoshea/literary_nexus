@@ -162,3 +162,84 @@ export async function flushPartnerPublishDigestForUser(
 ): Promise<void> {
   await flushUserDigest(userId);
 }
+
+// Pull a single queued item out of the digest and deliver it immediately as
+// a per-item notification (mirrors the non-digest path in distributionPartners).
+// Returns true if an item was promoted, false if no matching item was queued.
+export async function promotePartnerPublishDigestItem(
+  userId: string,
+  id: number,
+): Promise<boolean> {
+  const item = await storage.takePartnerPublishDigestItem(userId, id);
+  if (!item) return false;
+
+  const label = partnerLabel(item.partner);
+  let title: string;
+  let body: string;
+  let priority: "normal" | "high" = "normal";
+  let type: string;
+  if (item.outcome === "success") {
+    type = `${item.partner}_publish_success`;
+    title = `Re-publish to ${label} succeeded`;
+    body = `"${item.bookTitle}" is now live on ${label}${item.externalId ? ` (${item.externalId})` : ""}.`;
+  } else if (item.outcome === "queued") {
+    type = `${item.partner}_publish_queued`;
+    title = `Re-publish to ${label} queued for manual review`;
+    body = `"${item.bookTitle}" was received and is waiting for an admin to complete the upload.`;
+  } else {
+    type = `${item.partner}_publish_failed`;
+    title = `Re-publish to ${label} failed`;
+    body = `"${item.bookTitle}" could not be re-published: ${item.message}`;
+    priority = "high";
+  }
+
+  try {
+    await storage.createNotification({
+      userId,
+      type,
+      title,
+      message: body,
+      priority,
+      actionUrl: item.listingUrl || "/self-publishing-marketplace",
+      metadata: {
+        partner: item.partner,
+        bookId: item.bookId,
+        submissionId: item.submissionId,
+        externalId: item.externalId,
+        listingUrl: item.listingUrl,
+        promotedFromDigest: true,
+      },
+    });
+  } catch (e: any) {
+    console.error(
+      `Failed to promote digest item ${id} for ${userId}:`,
+      e?.message ?? e,
+    );
+  }
+
+  if (item.outcome === "failure") {
+    const [author] = await db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (author?.email) {
+      try {
+        const { emailService } = await import("./email-service");
+        await emailService.sendPartnerPublishFailure(author.email, {
+          bookTitle: item.bookTitle,
+          partnerLabel: label,
+          reason: item.message,
+          authFailure: !!item.authFailure,
+        });
+      } catch (e: any) {
+        console.error(
+          `Failed to email promoted failure notice to ${author.email}:`,
+          e?.message ?? e,
+        );
+      }
+    }
+  }
+
+  return true;
+}

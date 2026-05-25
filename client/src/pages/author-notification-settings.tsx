@@ -9,17 +9,44 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { 
-  Clock, 
-  Calendar, 
-  Bell, 
-  Settings2, 
-  BarChart3, 
+import { apiRequest } from '@/lib/queryClient';
+import {
+  Clock,
+  Calendar,
+  Bell,
+  Settings2,
+  BarChart3,
   Target,
   Award,
   TrendingUp,
-  Save
+  Save,
+  Send,
+  Zap,
+  Inbox,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
 } from 'lucide-react';
+
+interface PendingDigestItem {
+  id: number;
+  partner: string;
+  bookId: number;
+  bookTitle: string;
+  outcome: 'success' | 'failure' | 'queued' | string;
+  message: string;
+  externalId: string | null;
+  listingUrl: string | null;
+  submissionId: number | null;
+  authFailure: boolean | null;
+  createdAt: string | null;
+}
+
+const PARTNER_LABELS: Record<string, string> = {
+  amazon_kdp: 'Amazon KDP',
+  draft2digital: 'Draft2Digital',
+};
+const partnerLabel = (p: string) => PARTNER_LABELS[p] || p;
 
 interface NotificationSettings {
   id?: number;
@@ -96,6 +123,66 @@ export default function AuthorNotificationSettings() {
   const { data: settingsData, isLoading } = useQuery({
     queryKey: ['/api/author/notification-settings'],
     queryFn: () => fetch('/api/author/notification-settings').then(res => res.json())
+  });
+
+  const { data: pendingDigestData, isLoading: isPendingLoading } = useQuery<{ items: PendingDigestItem[] }>({
+    queryKey: ['/api/author/notification-settings/partner-publish-digest'],
+    queryFn: () =>
+      fetch('/api/author/notification-settings/partner-publish-digest').then((res) => res.json()),
+    refetchInterval: 30_000,
+  });
+  const pendingItems: PendingDigestItem[] = pendingDigestData?.items ?? [];
+
+  const flushDigestMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest(
+        'POST',
+        '/api/author/notification-settings/partner-publish-digest/flush',
+      );
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ['/api/author/notification-settings/partner-publish-digest'],
+      });
+      toast({
+        title: 'Digest sent',
+        description: 'Your queued partner publish results were delivered.',
+      });
+    },
+    onError: () => {
+      toast({
+        title: 'Could not send digest',
+        description: 'Something went wrong flushing the digest. Try again in a moment.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const promoteItemMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest(
+        'POST',
+        `/api/author/notification-settings/partner-publish-digest/promote/${id}`,
+      );
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ['/api/author/notification-settings/partner-publish-digest'],
+      });
+      toast({
+        title: 'Promoted to instant alert',
+        description: 'This item was sent as its own notification.',
+      });
+    },
+    onError: () => {
+      toast({
+        title: 'Could not promote item',
+        description: 'Something went wrong promoting this item. Try again in a moment.',
+        variant: 'destructive',
+      });
+    },
   });
 
   const updateSettingsMutation = useMutation({
@@ -571,6 +658,103 @@ export default function AuthorNotificationSettings() {
                 We'll hold success/failure alerts and send one combined notice at the time above, in your selected time zone. Anything queued before you turned digest off is delivered immediately on the next tick.
               </p>
             )}
+
+            <Separator />
+
+            <div className="space-y-3" data-testid="panel-pending-digest">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium flex items-center gap-2">
+                    <Inbox className="h-4 w-4" />
+                    Pending digest
+                    <Badge variant="secondary" data-testid="badge-pending-count">
+                      {pendingItems.length}
+                    </Badge>
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Partner publish results waiting for your next scheduled digest. Send the whole batch now, or promote a single item to an instant alert.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="button-flush-digest"
+                  disabled={pendingItems.length === 0 || flushDigestMutation.isPending}
+                  onClick={() => flushDigestMutation.mutate()}
+                >
+                  <Send className="h-4 w-4 mr-2" />
+                  {flushDigestMutation.isPending ? 'Sending…' : 'Send now'}
+                </Button>
+              </div>
+
+              {isPendingLoading ? (
+                <div className="space-y-2">
+                  {[...Array(2)].map((_, i) => (
+                    <div
+                      key={i}
+                      className="h-16 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : pendingItems.length === 0 ? (
+                <p className="text-sm text-muted-foreground italic">
+                  Nothing is queued right now.
+                </p>
+              ) : (
+                <ul className="space-y-2" data-testid="list-pending-digest">
+                  {pendingItems.map((item) => {
+                    const isPromoting =
+                      promoteItemMutation.isPending &&
+                      promoteItemMutation.variables === item.id;
+                    const outcomeIcon =
+                      item.outcome === 'success' ? (
+                        <CheckCircle2 className="h-4 w-4 text-green-600" />
+                      ) : item.outcome === 'failure' ? (
+                        <XCircle className="h-4 w-4 text-red-600" />
+                      ) : (
+                        <AlertCircle className="h-4 w-4 text-amber-600" />
+                      );
+                    return (
+                      <li
+                        key={item.id}
+                        data-testid={`pending-item-${item.id}`}
+                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-md border bg-card p-3"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2 text-sm font-medium">
+                            {outcomeIcon}
+                            <span className="truncate">{item.bookTitle}</span>
+                            <Badge variant="outline" className="text-xs">
+                              {partnerLabel(item.partner)}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground line-clamp-2">
+                            {item.message}
+                          </p>
+                          {item.createdAt && (
+                            <p className="text-[11px] text-muted-foreground">
+                              Queued {new Date(item.createdAt).toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          data-testid={`button-promote-${item.id}`}
+                          disabled={isPromoting || promoteItemMutation.isPending}
+                          onClick={() => promoteItemMutation.mutate(item.id)}
+                        >
+                          <Zap className="h-4 w-4 mr-2" />
+                          {isPromoting ? 'Promoting…' : 'Promote to instant alert'}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           </CardContent>
         </Card>
 
