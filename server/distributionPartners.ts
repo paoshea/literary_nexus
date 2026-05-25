@@ -1197,6 +1197,45 @@ export async function cancelSubmission(args: {
     });
   }
 
+  // 4. Confirm the cancellation in the author's notification feed. This is
+  //    a normal-priority notification (not a failure) so it does not trigger
+  //    the partner-failure email path.
+  try {
+    let bookTitle = `Book #${row.bookId}`;
+    try {
+      const [book] = await db
+        .select({ title: books.title })
+        .from(books)
+        .where(eq(books.id, row.bookId))
+        .limit(1);
+      if (book?.title) bookTitle = book.title;
+    } catch (e: any) {
+      console.warn(
+        `Failed to look up book title for cancelled submission ${submissionId}:`,
+        e?.message ?? e,
+      );
+    }
+    const label = partnerLabel(row.partner);
+    await storage.createNotification({
+      userId,
+      type: `${row.partner}_publish_cancelled`,
+      title: `You cancelled the ${label} submission`,
+      message: `You cancelled the ${label} submission for "${bookTitle}".`,
+      priority: "normal",
+      actionUrl: "/self-publishing-marketplace",
+      metadata: {
+        partner: row.partner,
+        bookId: row.bookId,
+        submissionId,
+      },
+    } as any);
+  } catch (e: any) {
+    console.error(
+      `Failed to notify author ${userId} of cancelled submission ${submissionId}:`,
+      e?.message ?? e,
+    );
+  }
+
   return updated;
 }
 
