@@ -1199,7 +1199,8 @@ export const authorNotificationSettings = pgTable("author_notification_settings"
   partnerPublishSuccessEnabled: boolean("partner_publish_success_enabled").default(true),
   partnerPublishFailureEnabled: boolean("partner_publish_failure_enabled").default(true),
   partnerPublishDigestEnabled: boolean("partner_publish_digest_enabled").default(false),
-  partnerPublishDigestTime: varchar("partner_publish_digest_time").default("18:00"), // HH:MM, user local-ish; server uses UTC
+  partnerPublishDigestTime: varchar("partner_publish_digest_time").default("18:00"), // HH:MM in the author's local timezone (see partnerPublishDigestTimezone)
+  partnerPublishDigestTimezone: varchar("partner_publish_digest_timezone").default("UTC"), // IANA timezone id, e.g. "America/New_York"
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

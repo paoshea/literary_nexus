@@ -2,6 +2,9 @@ import { db } from "./db";
 import { users } from "../shared/schema";
 import { eq } from "drizzle-orm";
 import { storage } from "./storage";
+import { partsInZone, isValidTimezone } from "./partnerPublishDigestTimezone";
+
+export { partsInZone, isValidTimezone } from "./partnerPublishDigestTimezone";
 
 const PARTNER_LABELS: Record<string, string> = {
   amazon_kdp: "Amazon KDP",
@@ -14,16 +17,6 @@ const CHECK_INTERVAL_MS = Number(
 );
 
 const lastFlushedKey = new Map<string, string>();
-
-function nowHHMM(d: Date = new Date()): string {
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mm = String(d.getUTCMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
-}
-
-function dayKey(d: Date = new Date()): string {
-  return d.toISOString().slice(0, 10);
-}
 
 async function flushUserDigest(userId: string): Promise<void> {
   const settings = await storage.getAuthorNotificationSettings(userId);
@@ -113,8 +106,7 @@ async function tick(): Promise<void> {
   try {
     const userIds = await storage.listPartnerPublishDigestUsers();
     if (userIds.length === 0) return;
-    const targetTime = nowHHMM();
-    const today = dayKey();
+    const now = new Date();
 
     // Pull settings for all queued users in one batch where possible.
     const settingsByUser = new Map<string, any>();
@@ -130,15 +122,20 @@ async function tick(): Promise<void> {
     for (const uid of userIds) {
       const s = settingsByUser.get(uid);
       // No settings or digest disabled → drain anyway so we don't keep stale items.
-      const target = s?.partnerPublishDigestTime || "18:00";
       if (!s || !s.partnerPublishDigestEnabled) {
         await flushUserDigest(uid);
         continue;
       }
+      const target = s.partnerPublishDigestTime || "18:00";
+      const rawZone = s.partnerPublishDigestTimezone || "UTC";
+      const zone = isValidTimezone(rawZone) ? rawZone : "UTC";
+      const { hhmm: targetTime, day: today } = partsInZone(now, zone);
       if (target !== targetTime) continue;
+      // Key by user+zone+local-day so a zone change doesn't accidentally skip a flush.
+      const key = `${zone}|${today}`;
       const last = lastFlushedKey.get(uid);
-      if (last === today) continue;
-      lastFlushedKey.set(uid, today);
+      if (last === key) continue;
+      lastFlushedKey.set(uid, key);
       await flushUserDigest(uid);
     }
   } catch (e: any) {

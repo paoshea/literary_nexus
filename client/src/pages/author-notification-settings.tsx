@@ -43,6 +43,49 @@ interface NotificationSettings {
   partnerPublishFailureEnabled?: boolean;
   partnerPublishDigestEnabled?: boolean;
   partnerPublishDigestTime?: string;
+  partnerPublishDigestTimezone?: string;
+}
+
+interface IntlWithSupportedValues {
+  supportedValuesOf?: (key: 'timeZone') => string[];
+}
+
+function listTimezones(): string[] {
+  const intl: IntlWithSupportedValues = Intl;
+  if (typeof intl.supportedValuesOf === 'function') {
+    try {
+      return intl.supportedValuesOf('timeZone');
+    } catch {
+      // fall through
+    }
+  }
+  // Minimal fallback list for older runtimes; the input is also free-text.
+  return [
+    'UTC',
+    'America/Los_Angeles',
+    'America/Denver',
+    'America/Chicago',
+    'America/New_York',
+    'America/Sao_Paulo',
+    'Europe/London',
+    'Europe/Paris',
+    'Europe/Berlin',
+    'Africa/Johannesburg',
+    'Asia/Dubai',
+    'Asia/Kolkata',
+    'Asia/Singapore',
+    'Asia/Tokyo',
+    'Australia/Sydney',
+    'Pacific/Auckland',
+  ];
+}
+
+function browserTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
 }
 
 export default function AuthorNotificationSettings() {
@@ -80,7 +123,15 @@ export default function AuthorNotificationSettings() {
 
   useEffect(() => {
     if (settingsData) {
-      setSettings(settingsData);
+      // Only fill in the browser zone when the field is genuinely unset.
+      // A persisted "UTC" choice must remain UTC across reloads.
+      const tz = settingsData.partnerPublishDigestTimezone;
+      const next: NotificationSettings = {
+        ...settingsData,
+        partnerPublishDigestTimezone:
+          typeof tz === 'string' && tz.length > 0 ? tz : browserTimezone(),
+      };
+      setSettings(next);
     }
   }, [settingsData]);
 
@@ -464,7 +515,9 @@ export default function AuthorNotificationSettings() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="partnerPublishDigestTime">Digest delivery time (UTC)</Label>
+                <Label htmlFor="partnerPublishDigestTime">
+                  Digest delivery time ({settings.partnerPublishDigestTimezone || browserTimezone()})
+                </Label>
                 <Input
                   data-testid="input-partner-digest-time"
                   id="partnerPublishDigestTime"
@@ -476,9 +529,46 @@ export default function AuthorNotificationSettings() {
               </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="partnerPublishDigestTimezone">Time zone</Label>
+                <Select
+                  value={settings.partnerPublishDigestTimezone || browserTimezone()}
+                  onValueChange={(value) => handleSettingChange('partnerPublishDigestTimezone', value)}
+                  disabled={!settings.partnerPublishDigestEnabled}
+                >
+                  <SelectTrigger
+                    id="partnerPublishDigestTimezone"
+                    data-testid="select-partner-digest-timezone"
+                    className="w-full"
+                  >
+                    <SelectValue placeholder="Select a time zone" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {(() => {
+                      const zones = listTimezones();
+                      const current = settings.partnerPublishDigestTimezone;
+                      // Defensive: if the saved zone isn't in the list (e.g.
+                      // older runtime without supportedValuesOf), show it
+                      // anyway so the Select stays in sync with state.
+                      const all = current && !zones.includes(current)
+                        ? [current, ...zones]
+                        : zones;
+                      return all.map((tz) => (
+                        <SelectItem key={tz} value={tz}>{tz}</SelectItem>
+                      ));
+                    })()}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Detected from your browser: {browserTimezone()}
+                </p>
+              </div>
+            </div>
+
             {settings.partnerPublishDigestEnabled && (
               <p className="text-xs text-muted-foreground">
-                We'll hold success/failure alerts and send one combined notice at the time above. Anything queued before you turned digest off is delivered immediately on the next tick.
+                We'll hold success/failure alerts and send one combined notice at the time above, in your selected time zone. Anything queued before you turned digest off is delivered immediately on the next tick.
               </p>
             )}
           </CardContent>

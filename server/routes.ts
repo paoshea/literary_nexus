@@ -12859,6 +12859,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           partnerPublishFailureEnabled: true,
           partnerPublishDigestEnabled: false,
           partnerPublishDigestTime: "18:00",
+          // Intentionally leave partnerPublishDigestTimezone unset so the
+          // settings UI fills it in from the author's browser on first
+          // visit, instead of pinning new accounts to UTC.
         };
         settings = await storage.createAuthorNotificationSettings(defaultSettings);
       }
@@ -12888,6 +12891,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) {
           return res.status(400).json({ error: 'partnerPublishDigestTime must be HH:MM' });
         }
+      }
+      if (updates.partnerPublishDigestTimezone !== undefined) {
+        const tz = String(updates.partnerPublishDigestTimezone);
+        try {
+          new Intl.DateTimeFormat('en-US', { timeZone: tz });
+        } catch {
+          return res.status(400).json({ error: 'partnerPublishDigestTimezone must be a valid IANA time zone' });
+        }
+        updates.partnerPublishDigestTimezone = tz;
       }
       for (const k of ['partnerPublishSuccessEnabled', 'partnerPublishFailureEnabled', 'partnerPublishDigestEnabled']) {
         if (updates[k] !== undefined) updates[k] = !!updates[k];
