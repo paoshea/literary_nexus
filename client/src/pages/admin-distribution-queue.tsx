@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
-import { AlertTriangle, CheckCircle2, Download, Inbox, ShieldAlert, XCircle } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, Download, Inbox, ShieldAlert, XCircle } from "lucide-react";
 
 interface QueueRow {
   id: number;
@@ -42,6 +42,7 @@ export default function AdminDistributionQueue() {
   const queryClient = useQueryClient();
   const [completing, setCompleting] = useState<QueueRow | null>(null);
   const [failing, setFailing] = useState<QueueRow | null>(null);
+  const [cancelling, setCancelling] = useState<QueueRow | null>(null);
   const [externalId, setExternalId] = useState("");
   const [listingUrl, setListingUrl] = useState("");
   const [reason, setReason] = useState("");
@@ -80,6 +81,19 @@ export default function AdminDistributionQueue() {
     },
     onError: (e: any) =>
       toast({ title: "Could not update", description: e?.message ?? "Try again.", variant: "destructive" }),
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: async ({ id }: { id: number }) =>
+      apiRequest("POST", `/api/admin/distribution/submissions/${id}/cancel`, {}),
+    onSuccess: () => {
+      toast({ title: "Submission cancelled", description: "Author notified." });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/distribution/queue"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/distribution-channels/submissions"] });
+      setCancelling(null);
+    },
+    onError: (e: any) =>
+      toast({ title: "Could not cancel", description: e?.message ?? "Try again.", variant: "destructive" }),
   });
 
   if (!isAdmin) {
@@ -206,6 +220,15 @@ export default function AdminDistributionQueue() {
                         <XCircle className="h-4 w-4 mr-1" />
                         Reject
                       </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCancelling(row)}
+                        data-testid={`button-cancel-${row.id}`}
+                      >
+                        <Ban className="h-4 w-4 mr-1" />
+                        Cancel for author
+                      </Button>
                     </div>
                   </div>
                 );
@@ -259,6 +282,39 @@ export default function AdminDistributionQueue() {
               data-testid="button-confirm-complete"
             >
               {completeMutation.isPending ? "Saving…" : "Confirm"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!cancelling} onOpenChange={(open) => !open && setCancelling(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel this submission on the author's behalf?</DialogTitle>
+            <DialogDescription>
+              The row will be marked failed with "Cancelled by admin." and the author will get a high-priority
+              notification telling them BookBridge support cancelled it. Use this when a manual upload can't proceed or
+              the KDP bridge is stuck and the author can't cancel it themselves.
+            </DialogDescription>
+          </DialogHeader>
+          {cancelling && (
+            <div className="text-sm text-muted-foreground">
+              <div><span className="font-medium text-foreground">{cancelling.bookTitle ?? `Book #${cancelling.bookId}`}</span></div>
+              <div>Status: {cancelling.status.replace(/_/g, " ")}</div>
+              <div>Author: {cancelling.authorEmail ?? "—"}</div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setCancelling(null)}>
+              Keep submission
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={cancelMutation.isPending}
+              onClick={() => cancelling && cancelMutation.mutate({ id: cancelling.id })}
+              data-testid="button-confirm-cancel"
+            >
+              {cancelMutation.isPending ? "Cancelling…" : "Cancel submission"}
             </Button>
           </DialogFooter>
         </DialogContent>

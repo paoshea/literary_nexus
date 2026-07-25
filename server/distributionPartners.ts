@@ -1149,18 +1149,25 @@ async function tellBridgeToAbort(statusUrl: string): Promise<void> {
 export async function cancelSubmission(args: {
   submissionId: number;
   userId: string;
+  cancelledByAdmin?: boolean;
 }): Promise<BookDistributionSubmission> {
-  const { submissionId, userId } = args;
+  const { submissionId, userId, cancelledByAdmin = false } = args;
   const [row] = await db
     .select()
     .from(bookDistributionSubmissions)
     .where(eq(bookDistributionSubmissions.id, submissionId))
     .limit(1);
   if (!row) throw makePartnerError("Submission not found", { partnerStatus: 404 });
-  if (row.userId !== userId) {
+  if (!cancelledByAdmin && row.userId !== userId) {
     throw makePartnerError("You can only cancel your own submissions", { partnerStatus: 403 });
   }
-  const inFlight = row.status === "uploading" || row.status === "awaiting_asin" || row.status === "pending";
+  // Admins can also cancel `manual_review` rows sitting in the KDP upload
+  // queue; authors only see in-flight rows in their own UI.
+  const inFlight =
+    row.status === "uploading" ||
+    row.status === "awaiting_asin" ||
+    row.status === "pending" ||
+    (cancelledByAdmin && row.status === "manual_review");
   if (!inFlight) {
     throw makePartnerError(
       `Submission is already ${row.status} and cannot be cancelled.`,
@@ -1175,13 +1182,22 @@ export async function cancelSubmission(args: {
   try { entry?.controller.abort(); } catch { /* abort is best-effort */ }
 
   // 2. Update the row so the UI reflects the cancellation immediately.
-  const cancelMessage = "Cancelled by author.";
+  const cancelMessage = cancelledByAdmin ? "Cancelled by admin." : "Cancelled by author.";
+  const cancelMeta: Record<string, unknown> = {
+    cancelledAt: new Date().toISOString(),
+  };
+  if (cancelledByAdmin) {
+    cancelMeta.cancelledByAdmin = true;
+    cancelMeta.cancelledByAdminId = userId;
+  } else {
+    cancelMeta.cancelledByAuthor = true;
+  }
   const [updated] = await db
     .update(bookDistributionSubmissions)
     .set({
       status: "failed",
       message: cancelMessage,
-      response: { ...(row.response as any || {}), cancelledByAuthor: true, cancelledAt: new Date().toISOString() },
+      response: { ...(row.response as any || {}), ...cancelMeta },
       updatedAt: new Date(),
     })
     .where(eq(bookDistributionSubmissions.id, submissionId))
@@ -1217,21 +1233,26 @@ export async function cancelSubmission(args: {
     }
     const label = partnerLabel(row.partner);
     await storage.createNotification({
-      userId,
+      userId: row.userId,
       type: `${row.partner}_publish_cancelled`,
-      title: `You cancelled the ${label} submission`,
-      message: `You cancelled the ${label} submission for "${bookTitle}".`,
-      priority: "normal",
+      title: cancelledByAdmin
+        ? `BookBridge support cancelled your ${label} submission`
+        : `You cancelled the ${label} submission`,
+      message: cancelledByAdmin
+        ? `A BookBridge admin cancelled the ${label} submission for "${bookTitle}". Contact support if you weren't expecting this.`
+        : `You cancelled the ${label} submission for "${bookTitle}".`,
+      priority: cancelledByAdmin ? "high" : "normal",
       actionUrl: "/self-publishing-marketplace",
       metadata: {
         partner: row.partner,
         bookId: row.bookId,
         submissionId,
+        cancelledByAdmin: cancelledByAdmin || undefined,
       },
     } as any);
   } catch (e: any) {
     console.error(
-      `Failed to notify author ${userId} of cancelled submission ${submissionId}:`,
+      `Failed to notify author ${row.userId} of cancelled submission ${submissionId}:`,
       e?.message ?? e,
     );
   }

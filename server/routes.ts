@@ -15125,7 +15125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { bookDistributionSubmissions, books, users } = await import('@shared/schema');
       const { db: dbConn } = await import('./db');
-      const { eq: eqOp, desc: descOp, and: andOp } = await import('drizzle-orm');
+      const { eq: eqOp, desc: descOp, and: andOp, inArray: inArrayOp } = await import('drizzle-orm');
       const rows = await dbConn
         .select({
           id: bookDistributionSubmissions.id,
@@ -15146,7 +15146,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .leftJoin(users, eqOp(users.id, bookDistributionSubmissions.userId))
         .where(andOp(
           eqOp(bookDistributionSubmissions.partner, 'amazon_kdp'),
-          eqOp(bookDistributionSubmissions.status, 'manual_review'),
+          inArrayOp(bookDistributionSubmissions.status, [
+            'manual_review',
+            'pending',
+            'uploading',
+            'awaiting_asin',
+          ]),
         ))
         .orderBy(descOp(bookDistributionSubmissions.createdAt))
         .limit(200);
@@ -15218,6 +15223,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Failed to complete KDP submission:', error);
       res.status(500).json({ message: 'Failed to complete submission' });
+    }
+  });
+
+  // Admin override of the author cancel endpoint. Lets support unblock authors
+  // whose KDP submission is stuck (manual_review queue or a hung bridge poll)
+  // without making them sign in. Attribution is recorded on the row's response
+  // jsonb and surfaced in the API payload for audit.
+  app.post('/api/admin/distribution/submissions/:id/cancel', isAuthenticated, requirePlatformAdmin, async (req: any, res) => {
+    try {
+      const submissionId = parseInt(req.params.id, 10);
+      if (!submissionId || Number.isNaN(submissionId)) {
+        return res.status(400).json({ message: 'Invalid submission id' });
+      }
+      const adminId = (req.user as any)?.id;
+      const { cancelSubmission } = await import('./distributionPartners');
+      const submission = await cancelSubmission({
+        submissionId,
+        userId: adminId,
+        cancelledByAdmin: true,
+      });
+      res.json({
+        success: true,
+        submission,
+        cancelledByAdminId: adminId,
+      });
+    } catch (error: any) {
+      const status = typeof error?.partnerStatus === 'number' ? error.partnerStatus : 500;
+      console.error('Admin cancel submission error:', error?.message || error);
+      res.status(status).json({
+        success: false,
+        message: error?.message || 'Failed to cancel submission',
+      });
     }
   });
 
