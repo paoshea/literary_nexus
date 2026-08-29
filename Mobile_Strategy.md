@@ -14,13 +14,15 @@ BookBridge should use an **iOS-first, internal-TestFlight validation strategy**,
 
 The first native deliverable should be a time-boxed reader prototype on a physical iPhone. It must prove the hardest, most product-defining behavior: one real paginated chapter, precise text selection, persisted multi-color highlighting, restart recovery, server synchronization, offline recovery, and VoiceOver.
 
-The first public application should then remain a focused companion: reading/offline, notifications, account access, and a compact continue-reading/progress/streak home. Quote capture is the leading evidence-gated differentiator. Photo capture, native messaging, broad gamification, and role-specific tools belong later unless their stated gates and scope trade-offs are accepted.
+The first public application should then remain a focused companion: reading/offline, notifications, account access, and a compact continue-reading/progress/streak home. Manual quote entry is P0-eligible; camera/OCR is the evidence-gated differentiator. Photo capture, native messaging, broad gamification, and role-specific tools belong later unless their stated gates and scope trade-offs are accepted.
 
-The architecture decision follows that evidence:
+The architecture decision follows that evidence without requiring two implementations up front:
 
-1. Use **Expo/React Native** if it meets the reader-quality gate without fragile workarounds.
-2. Use a **React Native shell with a native Swift reader module** if shared cross-platform product surfaces work well but the reader needs native control.
-3. Use **SwiftUI for the iOS product** if native reader quality is materially better and the business accepts a separate Kotlin implementation or delayed Android release.
+1. Test **Expo/React Native first** against absolute reader-quality gates.
+2. Use Expo/React Native if it passes without fragile or disproportionate work; no SwiftUI baseline is required merely to confirm that result.
+3. Build a **SwiftUI diagnostic slice** only if Expo fails, passes ambiguously, or needs a native benchmark to distinguish a framework limit from the inherent difficulty of the reader.
+4. Test a **React Native shell with a native Swift reader module** only if the shell remains attractive but the reader needs native control.
+5. Use **SwiftUI for the iOS product** only if its conditional evidence is materially better and the business accepts a separate Kotlin implementation or delayed Android release.
 
 The reader prototype and stack-independent backend work should run **in parallel**. Internal TestFlight removes Apple enrollment and initial public App Review from the prototype critical path; it does not remove API, authentication, storage, privacy, moderation, external-beta, or public-release obligations.
 
@@ -45,6 +47,7 @@ This document answers four strategic questions:
 - [Evaluation of the mobile strategy assessment](attached_assets/Pasted--Evaluation-of-the-Mobile-Strategy-Assessment-Two-docum_1787973654746.txt)
 - [TestFlight-first sequencing assessment](attached_assets/Pasted-That-changes-the-sequencing-meaningfully-OQ-9-was-the-o_1787973713790.txt)
 - [Phone-first companion-app assessment](attached_assets/Pasted-A-useful-filter-here-don-t-ask-what-does-the-platform-h_1787974312332.txt)
+- [Architecture-gate and operating-model review](attached_assets/Pasted-Much-stronger-than-the-two-documents-it-replaces-The-ev_1787974947367.txt)
 
 ### Authority rule
 
@@ -122,6 +125,22 @@ The first question is not “How quickly can an agent generate Swift or React Na
 
 > Can a native BookBridge reader create enough quality, reliability, and distribution advantage to justify its continuing product and maintenance cost?
 
+### 3.4 PWA lifecycle position
+
+**Status: Recommended until an owner decision changes it.**
+
+The PWA remains the supported web product, the route for desk-oriented workflows, and the fallback if native validation fails. Shipping a native application does not by itself deprecate or freeze the PWA.
+
+At the public-native-release gate, record one of three positions:
+
+| Position | Consequence |
+|---|---|
+| Continue investment | Mobile web and native both receive planned improvements; staffing and regression coverage include both clients |
+| Maintenance mode | The PWA receives security, compatibility, critical-defect, and required web-workflow support, while reader innovation moves primarily to native |
+| Deprecation plan | Allowed only after migration, accessibility, institutional/browser, acquisition, and web-only workflow impacts are measured and an end-of-support plan is approved |
+
+Until that decision, estimates must include the continuing cost of two client surfaces. Shared backend contracts do not remove separate release, accessibility, device/browser, analytics, support, and regression work.
+
 ## 4. Strategic principles
 
 1. **Test the reader, not the dashboard.** Conventional forms and lists do not answer the architecture question.
@@ -178,24 +197,19 @@ Features that are merely possible on a phone—but clearer, safer, or more produ
 
 Discovery should be limited to what is necessary to find, open, and retain reading material. It should not become a second broad mobile-web navigation system.
 
-### 5.4 Evidence-gated v1 differentiator — quote capture
+### 5.4 Quote capture — split the low-risk and evidence-gated work
 
-**Status: Recommended candidate; not P0 until its proof gate passes.**
+**Manual quote entry status: Recommended as P0-eligible through OQ-7.**
 
-Quote capture is strongly aligned with the phone-advantage filter: a reader sees a line in a physical book and can capture it before the moment is lost. The proposed flow is:
+Manual quote entry is a small, phone-appropriate flow if the existing quote/reflection destination and API contract are confirmed. It should support editable quote text, book/author/page metadata, tags, optional reflection, explicit save/cancel, offline draft persistence, deterministic synchronization, and accessible form behavior. It does not need camera or OCR evidence to be considered for P0.
 
-1. Open quote capture from the native home, reader, widget, or system action.
-2. Type or photograph the quote.
-3. Run on-device OCR where viable; if remote OCR is proposed, disclose transmission and retention before capture.
-4. Show editable recognized text and require confirmation rather than silently saving uncertain OCR.
-5. Add source metadata such as book, author, page/location, tags, and optional reflection.
-6. Save into the approved BookBridge quote/reflection destination and update streak behavior only when the product rule permits it.
+**Camera/OCR status: Decision gate; v1.1 unless the proof passes before scope lock.**
 
-The existing Quick Quotes, Quote Books, Family Book, reflection, and streak concepts make this promising, but the current routes, storage contracts, permissions, and data ownership must be verified rather than inferred from roadmap labels.
+Camera-assisted capture is the differentiating extension: a reader photographs a line in a physical book, reviews editable recognized text, and saves only after confirmation. On-device OCR is preferred where viable; any remote OCR must disclose transmission and retention before capture.
 
-Quote capture becomes P0 only if a physical-device proof demonstrates:
+Camera/OCR becomes P0 only if a physical-device proof demonstrates:
 
-- Fast capture from camera and manual entry.
+- Fast camera capture while preserving manual entry as an independent path.
 - Acceptable OCR on representative print, lighting, angle, language, and accessibility cases.
 - Manual correction, cancellation, and duplicate prevention.
 - Clear camera/photo permission timing and a usable denial/recovery path.
@@ -204,7 +218,7 @@ Quote capture becomes P0 only if a physical-device proof demonstrates:
 - VoiceOver labels, focus, capture guidance, and correction flow.
 - A confirmed API/storage contract and destination inside BookBridge.
 
-If this gate fails, quote capture moves to v1.1 without delaying the four must-have jobs.
+If this gate fails, only camera/OCR moves to v1.1. Manual quote entry remains eligible and neither path may delay the four must-have jobs.
 
 ### 5.5 v1.1 candidates
 
@@ -270,19 +284,9 @@ If this gate passes before scope lock, product may consider voice for P0 only by
 
 ### 5.8 Explicitly web-first or web-only
 
-The following are desk-oriented and should not be native first-release goals:
+The authoritative implementation scope §4.5 owns the detailed deferred-feature list. This strategy adds one boundary: desk-oriented creation, production, analytics, administration, billing, and unrelated productivity workflows do not become native first-release goals merely because a route exists.
 
-- Manuscript and long-form chapter editing.
-- Book compilation, production, and complex file export.
-- AI book generation and advanced creator tools.
-- Full analytics, custom reporting, and data export.
-- Marketplace creator operations.
-- Publisher organization and member administration.
-- Platform-owner and VIP administration.
-- Complex billing, payouts, tax, and destructive settings.
-- CV Builder and other unrelated productivity tools.
-
-Where valuable, the native app may show a concise status or notification and open a validated authenticated web route. A deep link does not justify recreating the workflow natively.
+Where valuable, the native app may show a concise status or notification and open a validated authenticated web route. A deep link does not justify recreating the workflow natively. Lasting additions or removals must be recorded in the implementation scope rather than duplicated here.
 
 ### 5.9 Role boundary
 
@@ -354,24 +358,26 @@ These recommendations refine the strategy; they do not silently amend the author
 
 ### 6.4 Decision scorecard
 
-Score each candidate from 1 (unacceptable) to 5 (excellent) using the same prototype fixture.
+The architecture gate is absolute. Score the reader-specific criteria from 1 (unacceptable) to 5 (excellent) using the same fixture, and require every hard gate to pass.
 
 | Criterion | Weight | Hard gate |
 |---|---:|---|
-| Pagination stability and reflow | 15% | No lost position or broken layout |
-| Text-selection precision | 15% | Reliable across representative content |
-| Multi-color annotation fidelity | 15% | Correct range, color, persistence, and recovery |
-| VoiceOver and Dynamic Type | 15% | No critical accessibility blocker |
-| Offline/reconnect correctness | 10% | No silent data loss |
-| Sync/conflict behavior | 10% | Deterministic and observable |
-| Crash/performance characteristics | 5% | No prototype-stopping issue |
-| Delivery speed after prototype | 5% | Credible team plan |
-| Long-term maintainability | 5% | Ownership and upgrade path identified |
-| iOS/Android lifecycle cost | 5% | Cost is explicit and accepted |
+| Pagination stability and reflow | 25% | No lost position or broken layout |
+| Text-selection precision | 25% | Reliable across representative content |
+| Multi-color annotation fidelity | 25% | Correct range, color, persistence, and recovery |
+| VoiceOver and Dynamic Type | 25% | No critical accessibility blocker |
 
-**Rule:** A weighted total cannot compensate for failing a hard gate.
+**Rule:** A weighted total cannot compensate for failing a hard gate. If Expo passes all four gates cleanly, it is acceptable without a relative SwiftUI score.
 
-The core reader score remains the architecture gate. Optional native differentiators are assessed separately so an attractive camera, widget, or audio demo cannot compensate for weak reading, offline behavior, synchronization, or accessibility.
+After a candidate passes, record delivery speed, maintainability, required expertise, and iOS/Android lifecycle cost as decision factors rather than pretending they measure reader quality.
+
+Offline/reconnect, sync/conflict, and crash/performance remain mandatory sanity checks, but they are not architecture-score weights:
+
+- The disposable fixture proves that the candidate can persist state, tolerate lifecycle changes, and expose observable failures.
+- Real correctness is validated later against the approved API, token, entitlement, versioning, and conflict contracts from backend Phase 0.
+- No candidate may proceed with silent data loss or a prototype-stopping crash, but a controlled-fixture sync score must not decide between TypeScript and Swift.
+
+Optional native differentiators are assessed separately so an attractive camera, widget, or audio demo cannot compensate for weak reading or accessibility.
 
 | Secondary capability | Evidence to collect | Architecture question |
 |---|---|---|
@@ -404,16 +410,17 @@ After the reader hard gate, run only the secondary capability proofs needed for 
 
 These secondary fixtures inform feature inclusion and architecture cost; they do not replace the shared reader fixture.
 
-### 7.2 Time-boxed comparison
+### 7.2 Sequential, time-boxed experiment
 
-**Recommended:** Build two disposable vertical slices, not two application foundations:
+**Recommended:** Build the Expo/React Native disposable slice first and judge it against the absolute gates—not against a prebuilt SwiftUI baseline.
 
-- **SwiftUI slice:** establishes the attainable native iOS quality baseline.
-- **Expo/React Native slice:** establishes whether the cross-platform option reaches that baseline without fragile or disproportionate work.
+**Initial Expo time box:** 3–5 engineering days. Stop when one of these outcomes is clear:
 
-The product owner's Apple experience and AI-assisted development can make the SwiftUI baseline inexpensive enough to be informative. Neither slice should accumulate production navigation, generalized design systems, or broad feature work before the gate.
+- **Clean pass:** every reader hard gate passes without fragile or disproportionate work. Accept Expo for the evidenced iOS scope.
+- **Ambiguous pass:** the gates technically pass, but quality, accessibility, or workaround cost is uncertain. Build the minimum SwiftUI diagnostic needed to resolve that uncertainty.
+- **Failure:** one or more gates fail. Build a SwiftUI diagnostic slice only when it will distinguish a React Native/framework constraint from an inherently difficult reader problem.
 
-**Indicative time box:** 5–10 engineering days total, potentially shorter if work is parallel. This is a planning range, not a commitment.
+The conditional SwiftUI work receives a separate 2–5 day time box and must target the failed or ambiguous evidence. It must not grow into the de facto application through familiarity or sunk cost. Neither candidate accumulates production navigation, a generalized design system, or broad feature work before the decision.
 
 ### 7.3 Conditional hybrid-boundary gate
 
@@ -430,15 +437,17 @@ That spike must embed the native Swift reader inside the React Native host and p
 
 The hybrid option remains **unproven and unavailable for production selection** until this boundary gate passes. If same-window Android remains the target, an equivalent Android reader boundary and fixture must also pass before hybrid is accepted as the dual-platform architecture.
 
-The hybrid gate adds work beyond the 5–10 day initial iOS comparison; estimate it after the first two slices reveal the actual boundary required.
+The hybrid gate adds work beyond the initial Expo test and any conditional SwiftUI diagnostic; estimate it only after the evidence reveals the actual boundary required.
 
 ### 7.4 Decision outcomes
 
 | Evidence | Decision |
 |---|---|
-| Expo passes every iOS hard gate and is close to the SwiftUI baseline | Accept Expo/React Native for iOS; require the mirrored Android gate before claiming a dual-platform result or committing a same-window Android release. |
+| Expo passes every iOS hard gate cleanly | Accept Expo/React Native for iOS without building SwiftUI; require the mirrored Android gate before claiming a dual-platform result or committing a same-window Android release. |
+| Expo passes ambiguously | Build only the SwiftUI diagnostic needed to decide whether native control materially improves the uncertain criterion. |
+| Expo fails and SwiftUI fails the same criterion | Treat the reader problem—not Expo alone—as unproven; iterate the fixture or pause native investment. |
 | Expo shell is sound, but reader gates require native control | Run the conditional hybrid-boundary gate; choose hybrid only if that gate passes on every platform included in the committed release window. |
-| SwiftUI is materially better and iOS-first is commercially accepted | Choose SwiftUI for iOS; explicitly replan Android and total lifecycle cost without treating the iOS result as Android evidence. |
+| Conditional SwiftUI evidence is materially better and iOS-first is commercially accepted | Choose SwiftUI for iOS; explicitly replan Android and total lifecycle cost without treating the iOS result as Android evidence. |
 | Neither prototype demonstrates dependable reader value | Pause native investment; strengthen the PWA and reassess the business case. |
 
 No production scaffold should be treated as committed architecture until the decision record is accepted for the specific platform or platforms supported by its evidence.
@@ -450,11 +459,11 @@ The implementation scope currently presents Phase 0 followed by foundation and r
 | Phase | Indicative timing | Primary owner | Work | Exit gate |
 |---|---:|---|---|---|
 | S0. Access and decision setup | 1–2 days | Product + Apple account owner + Engineering | Verify signing/app ownership; define fixture; decide OQ-1 direction; open OQ-6/OQ-7/OQ-10 decisions; confirm Android-account plan | Prototype can be signed; acceptance test and owners are recorded |
-| S1A. Reader architecture experiment | 5–10 engineering days for initial iOS comparison; conditional gates additional | iOS/React Native engineering + Accessibility | Build SwiftUI and Expo slices; run the hybrid-boundary gate if needed; mirror on Android if same-window Android is proposed; collect scorecard evidence | Platform-specific architecture decision record accepted |
+| S1A. Reader architecture experiment | 3–5 engineering days for Expo first; conditional SwiftUI/hybrid gates additional | Mobile engineering + Accessibility | Test Expo against absolute gates; build only the diagnostic SwiftUI or hybrid slice the result requires; mirror on Android if same-window Android is proposed | Platform-specific architecture decision record accepted |
 | S1B. Backend Phase 0 | 2–4 weeks, parallel | Backend + Security | API v1, OpenAPI subset, token design, storage, sync contract, monitoring, and contract tests | Mobile-safe contracts approved |
-| S1C. Optional differentiator proofs | Time-box after reader gate | Mobile + Product + Privacy/Accessibility | Prove quote capture; assess widget/Shortcuts; verify voice only if real audio is available | Each idea is classified P0, v1.1, v2, or rejected |
+| S1C. Optional differentiator proofs | Time-box after reader gate | Mobile + Product + Privacy/Accessibility | Confirm manual quote entry contract; prove camera/OCR separately; assess widget/Shortcuts; verify voice only if real audio is available | Each idea is classified P0, v1.1, v2, or rejected |
 | S2. Production foundation | 1–2 weeks after stack gate | Mobile + Backend | Selected project scaffold, CI, environments, minimal navigation, secure auth, telemetry, and local data boundary | Signed internal build with real auth and API contract |
-| S3. Reader-first internal beta | 3–4 weeks | Mobile + Backend + QA | Four must-have jobs; quote capture only if its gate passes; privacy controls; no native DM/author/publisher scope | Internal TestFlight exit criteria met |
+| S3. Reader-first internal beta | 3–4 weeks | Mobile + Backend + QA | Four must-have jobs; manual quote entry if accepted; camera/OCR only if its gate passes; privacy controls; no native DM/author/publisher scope | Internal TestFlight exit criteria met |
 | S4. Controlled external beta | 2–3 weeks minimum | Product + QA + Privacy + Trust/Safety | Approved engagement subset, external testers, Beta App Review readiness, support and incident operations | External-beta evidence and public-release decision |
 | S5. Public-release hardening | Schedule after evidence | Cross-functional | Store metadata, compliance evidence, full device matrix, rollout/rollback, final defects | Implementation scope §17 definition of done |
 
@@ -467,7 +476,8 @@ S1A and S1B begin together. S2 cannot begin until both the architecture gate and
 | Reading and offline | `/api/v1`, native token contract, content/download entitlement, sync semantics | Prototype may use controlled fixtures; production implementation remains blocked |
 | Progress, bookmarks, and annotations | Stable identifiers, idempotent writes, conflict/version rules, account cleanup | No production beta because silent loss or cross-account exposure is unacceptable |
 | Native push and inbox | Device-installation records, APNs credentials, preferences, deep-link authorization | Use in-app/web notifications until ready |
-| Quote capture | Verified quote destination/API, OCR/correction proof, camera/privacy rules, offline draft sync | Move to v1.1 |
+| Manual quote entry | Verified quote destination/API, accessible editing, offline draft sync | Exclude until the contract exists; camera evidence is not required |
+| Camera/OCR quote capture | Manual-entry destination plus OCR/correction proof and camera/privacy rules | Move camera/OCR only to v1.1 |
 | Photo Story Book capture | Persistent asset storage, authorized upload pipeline, safe metadata/retention/deletion | Remains v1.1 and blocked |
 | Direct-message reply | Reporting, blocking, moderation tooling, abuse controls, incident owner | Notification and web deep link only |
 | Widget | Stable continuity snapshot, shared-data boundary, lock-screen privacy, account cleanup | Defer extension without affecting core v1 |
@@ -493,41 +503,14 @@ The reader architecture experiment may use controlled internal identities and a 
 
 ## 10. TestFlight strategy
 
-### 10.1 Development and direct-device testing
+| Stage | Purpose | Gate |
+|---|---|---|
+| Simulator and signed direct-device builds | Fast debugging of the reader fixture | Use before TestFlight; do not substitute simulator evidence for physical-device gates |
+| Internal TestFlight | Architecture validation, installation/upgrade, telemetry, and controlled QA | Verify company signing control, no production secrets, controlled accounts/data, crash/support ownership, and documented prototype limits |
+| External TestFlight | Usability, reliability, retention, and support evidence outside the App Store Connect team | Check current Beta App Review requirements; complete OQ-1 and OQ-6; provide account/privacy controls; complete OQ-10 before interactive UGC |
+| Public App Store | Durable product distribution | Meet the implementation scope’s security, privacy, accessibility, store, support, and definition-of-done requirements |
 
-Use simulator and signed physical-device builds for rapid debugging before every TestFlight upload. TestFlight should validate distribution, installation, upgrade, telemetry, and real-device behavior; it should not replace the fastest development loop.
-
-### 10.2 Internal TestFlight
-
-**Purpose:** Architecture validation and controlled team QA.
-
-Entry criteria:
-
-- Company ownership and signing responsibilities are verified.
-- The build contains no production secrets.
-- Test data and account use are explicitly controlled.
-- Crash collection and support ownership are active.
-- Prototype limitations are documented for testers.
-
-Internal TestFlight can precede full public-launch compliance, but privacy, security, and data-handling duties still apply to any real accounts or content.
-
-### 10.3 External TestFlight
-
-**Purpose:** Validate usability, reliability, retention signals, and support operations with people outside the App Store Connect team.
-
-Before external testing:
-
-- Check current Beta App Review and App Store Connect requirements directly.
-- Complete OQ-1 and required account-linking behavior.
-- Provide account deletion/access routes appropriate to collected data.
-- Complete OQ-6 for any downloadable controlled content.
-- Complete OQ-10 before enabling messaging or other interactive UGC.
-- Provide accurate privacy disclosures for included SDKs and data flows.
-- Establish reporting, blocking, support, and incident response for enabled social features.
-
-### 10.4 Public App Store distribution
-
-Public distribution remains governed by the implementation scope’s store, security, privacy, accessibility, and definition-of-done requirements. TestFlight success is necessary evidence, not approval by proxy.
+Internal TestFlight may precede full public-launch preparation, but privacy, security, and data-handling duties still apply to real accounts or content. External and public release require accurate SDK/data-flow disclosures and operational reporting, blocking, support, and incident response for every enabled social feature. TestFlight success is evidence, not approval by proxy.
 
 ## 11. TestFlight exit criteria
 
@@ -571,7 +554,15 @@ An iPhone/TestFlight experiment cannot approve an Android production architectur
 
 ## 13. Ownership and decision records
 
-| Area | Accountable owner | Required evidence |
+**Planning baseline:** BookBridge is currently treated as a lean, owner-led effort unless named staffing says otherwise. The roles below are accountable functions, not an assumption that ten different employees exist. One person may hold product, engineering, release, and account-operations roles, but each role must still be named so an unfilled function is visible.
+
+Some gates require capability or independence beyond the implementer:
+
+- Accessibility, security, privacy/legal, and commercial decisions require competent review; this may be a specialist advisor or contractor rather than a full-time role.
+- QA execution may be owner-led, but release evidence must be reproducible rather than self-attested from memory.
+- **Moderation and incident response require a named operational owner who can receive reports and act on them. Writing the messaging code does not satisfy this gate. If that owner and process do not exist, messaging remains disabled for external beta and public release.**
+
+| Area | Accountable function | Required evidence |
 |---|---|---|
 | Native business case | Product owner | Distribution/credibility hypothesis and reader-value target |
 | Apple assets and signing | Apple Account Holder/operations owner | Organization, roles, recovery, identifiers, and release access |
@@ -584,14 +575,14 @@ An iPhone/TestFlight experiment cannot approve an Android production architectur
 | External beta/public release | Product + privacy/legal + release owner | Current store requirements and implementation scope gates |
 | Android path | Product + engineering | Selected position, account ownership, staffing, and review date |
 
-Every architecture or scope decision should use the decision-record template in the implementation scope Appendix A.
+Before S0 closes, the decision record must show which functions are covered by the same person, which have an independent reviewer, and which are unfilled. Every architecture or scope decision should use the template in the implementation scope Appendix A.
 
 ## 14. Principal risks and mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
 | Dashboard-first prototype falsely validates the stack | Production reader failure after sunk cost | Prototype the real reader hard parts before scaffolding broad UI |
-| Swift is selected because it is familiar, without Android cost | Delayed or duplicated Android product | Require explicit Android position and lifecycle estimate at the gate |
+| A two-slice comparison measures builder familiarity | Swift is favored through fluency or sunk cost rather than need | Test Expo first against absolute gates; build SwiftUI only to resolve failed or ambiguous evidence |
 | Expo is selected for code sharing despite reader defects | Weak core product and accessibility | Hard gates cannot be offset by schedule or weighted score |
 | Hybrid is assumed to be “best of both” without integration cost | Complex boundary and specialist dependency | Prototype the native boundary and define ownership before commitment |
 | Internal TestFlight becomes indefinite | Continuous beta without launch or validated learning | Dated gate, exit criteria, and explicit go/iterate/pause decision |
@@ -599,24 +590,28 @@ Every architecture or scope decision should use the decision-record template in 
 | DMs/UGC enter beta before moderation | Safety, legal, and review exposure | Keep excluded internally or complete OQ-10 and required controls |
 | Apple access is personal rather than company-resilient | Signing/release continuity risk | Verify legal entity, roles, recovery, and organizational control |
 | Android is silently abandoned | Roadmap contradiction and later rewrite | Record Android position during S0 |
+| A role table implies expertise that is not staffed | Gates become paperwork rather than risk control | Record stacked, independently reviewed, and unfilled functions honestly |
+| Native ships without a PWA lifecycle decision | Two-client cost grows invisibly or web users are stranded | Choose investment, maintenance, or deprecation explicitly at the public-release gate |
 | Roadmap valuation claims drive scope | Overspend without demand evidence | Use prototype, acquisition, and partner evidence for investment gates |
 
 ## 15. Immediate next actions
 
 1. **Accept or amend this strategy** and name the product and architecture decision owners.
-2. **Verify Apple organizational control** and record the partially resolved OQ-9 details without exposing credentials.
+2. **Verify Apple organizational control** and record the open OQ-9 items alongside the confirmed Apple access without exposing credentials.
 3. **Choose the Android position** and, if retained, begin Google Play Console verification.
 4. **Resolve OQ-1 direction** before production auth or real beta accounts.
-5. **Prepare the shared reader fixture and scorecard** with one representative chapter and annotation edge cases.
-6. **Time-box SwiftUI and Expo vertical slices** against the same acceptance test.
-7. **Start Phase 0 backend readiness in parallel**, because it is required for every architecture outcome.
-8. **Decide OQ-6 and OQ-7** using the four-job v1 boundary, quote-capture gate, and explicit web-only list.
-9. **Prototype quote capture only after the reader gate** and classify it P0 or v1.1 from physical-device evidence.
-10. **Verify current voice/TTS end to end** before giving it mobile priority; keep it v2 if real audio, rights, storage, background playback, and position sync are not proven.
-11. **Estimate widget and Shortcuts/Siri extension work** against the selected architecture after continuity contracts stabilize.
-12. **Keep native direct-message reply disabled** until OQ-10 and its reporting/blocking/incident dependencies are decided.
-13. **Record the architecture gate outcome** and only then begin the selected production scaffold.
-14. **Set a dated internal-TestFlight exit decision** and external-beta entry checklist.
+5. **Record the real operating model**—stacked roles, independent reviewers, and unfilled functions—and keep external messaging closed if moderation has no owner.
+6. **Prepare the Expo reader fixture and absolute gate** with one representative chapter and annotation edge cases.
+7. **Time-box the Expo slice first**; authorize SwiftUI only for a failed or ambiguous criterion.
+8. **Start Phase 0 backend readiness in parallel**, because it is required for every architecture outcome.
+9. **Decide OQ-6 and OQ-7** using the four-job v1 boundary, manual-quote option, camera/OCR gate, and authoritative web-only scope.
+10. **Confirm the manual quote contract separately** and classify camera/OCR from physical-device evidence.
+11. **Verify current voice/TTS end to end** before giving it mobile priority; keep it v2 if real audio, rights, storage, background playback, and position sync are not proven.
+12. **Estimate widget and Shortcuts/Siri extension work** against the selected architecture after continuity contracts stabilize.
+13. **Keep native direct-message reply disabled** until OQ-10 and its reporting/blocking/incident dependencies are decided.
+14. **Record the architecture gate outcome** and only then begin the selected production scaffold.
+15. **Record the PWA investment, maintenance, or deprecation position** before public native release.
+16. **Set a dated internal-TestFlight exit decision** and external-beta entry checklist.
 
 ## 16. Reconciliation with older documents
 
@@ -645,17 +640,19 @@ From `ESTIMATE.md` and `PLATFORM_SCOPE.md`:
 
 1. Internal TestFlight reader validation moves before the production foundation.
 2. The reader architecture experiment runs concurrently with backend Phase 0.
-3. Expo changes from the default production recommendation to a candidate at an evidence gate.
-4. SwiftUI becomes an explicit candidate because Apple access and owner expertise lower the cost of establishing a native quality baseline.
+3. Expo changes from the default production recommendation to the first candidate tested against absolute gates.
+4. SwiftUI becomes a conditional diagnostic candidate, not a required parallel baseline.
 5. The hybrid native-reader path becomes a first-class outcome rather than a brief escape hatch.
 6. OQ-9 becomes partially resolved for Apple access, while ownership verification and Google Play remain open.
 7. The phone-advantage filter replaces route parity as the native inclusion rule.
 8. Public v1 narrows to reading/offline, notifications, account, and compact continuity.
-9. Quote capture becomes the leading evidence-gated native differentiator.
+9. Manual quote entry becomes independently P0-eligible; camera/OCR remains the evidence-gated differentiator.
 10. Direct-message reply, broad gamification, and role-specific author/publisher tools move out of the recommended first public release.
 11. Photo Story Book capture becomes a v1.1 candidate gated on persistent asset storage.
 12. Voice/TTS remains v2 unless an end-to-end capability gate justifies a deliberate P0 scope trade.
 13. Widgets and Shortcuts/Siri are assessed as real native-extension work after core contracts stabilize.
+14. The PWA remains supported until an explicit investment, maintenance, or deprecation decision is accepted.
+15. Ownership tables describe accountable functions rather than assumed headcount; missing moderation ownership blocks external messaging.
 
 ### 16.3 Amendments to make after strategy acceptance
 
@@ -664,15 +661,17 @@ Do not silently change the older planning documents. After the relevant decision
 - Update the mobile implementation scope §3.2 with the architecture decision record.
 - Update §13 with the confirmed TestFlight and account-ownership sequence.
 - Update §14.2 so the architecture experiment and backend Phase 0 are visibly parallel.
+- Update §14.4 with the accepted lean operating model, stacked roles, specialist review needs, and actual staffing.
 - Update §15 OQ-9 with the verified Apple status and Android account decision.
 - Update §16 to distinguish permission to begin the architecture experiment from readiness for production feature development.
-- Update §4 so the accepted first-public-release boundary reflects the four must-have jobs, quote-capture decision, direct-message deferral, reduced gamification, and OQ-7 outcome.
+- Update §4 so the accepted first-public-release boundary reflects the four must-have jobs, separate manual-quote and camera/OCR decisions, direct-message deferral, reduced gamification, and OQ-7 outcome.
 - Update §5 navigation after the accepted scope so it does not imply broad community, author, or publisher parity.
 - Update §§7–8 and §10 with the approved quote, push, offline-draft, and capture contracts.
 - Add Photo Story Book capture to the v1.1 plan only after persistent asset storage is complete.
 - Add voice/background audio only after its validation record proves a production-capable service and accepted rights model.
 - Record widget and Shortcuts/Siri extension requirements in the selected stack plan.
 - Update `UP_NEXT.md` §5.6 so “React Native” is no longer presented as decided before the gate.
+- Record the accepted PWA lifecycle position and dual-client maintenance allowance in the roadmap.
 - Update estimates only after scope, stack, staffing, and Android timing are decided.
 
 ## 17. Strategy acceptance checklist
@@ -682,16 +681,19 @@ This strategy is accepted when the accountable owner records:
 - [ ] Native is being pursued for stated distribution, credibility, and/or reader-quality hypotheses.
 - [ ] Internal TestFlight is the first iOS evidence channel.
 - [ ] Expo, SwiftUI, and hybrid remain candidates until the reader gate.
-- [ ] The prototype acceptance test and time box are approved.
+- [ ] The Expo-first absolute gate and conditional SwiftUI/hybrid triggers are approved.
 - [ ] The phone-advantage filter is accepted as the native scope rule.
 - [ ] The four-job first-public-release boundary is accepted or amended through OQ-7.
-- [ ] Quote capture is classified as evidence-gated P0 or v1.1.
+- [ ] Manual quote entry is classified separately from evidence-gated camera/OCR.
 - [ ] Photo capture, direct-message reply, broad gamification, and role-specific tools are deferred as stated or traded explicitly.
 - [ ] Voice/TTS remains v2 unless its end-to-end validation gate passes.
 - [ ] Widget and Shortcuts/Siri work is estimated as native extension work, not assumed free.
 - [ ] Backend Phase 0 proceeds in parallel and remains stack-independent.
 - [ ] The Apple ownership verification owner is named.
 - [ ] The Android position and review date are recorded.
+- [ ] Stacked roles, independent reviewers, and unfilled functions are recorded honestly.
+- [ ] Messaging remains disabled for external users unless moderation and incident ownership exist.
+- [ ] The PWA investment, maintenance, or deprecation decision has an owner and public-release date.
 - [ ] OQ-1, OQ-6, OQ-7, OQ-9, and OQ-10 owners are named.
 - [ ] Internal-TestFlight exit criteria and target decision date are recorded.
 - [ ] The older documents will be amended only after accepted decisions.
@@ -702,6 +704,6 @@ This strategy is accepted when the accountable owner records:
 
 Existing Apple Developer and App Store Connect access changes BookBridge’s **sequence**, not yet its **architecture**.
 
-The correct next move is to exploit that access for early physical-iPhone evidence while avoiding premature commitment. A real reader prototype should establish whether Expo is sufficient, a native reader boundary is necessary, or SwiftUI quality justifies an iOS-first native product and a separately funded Android path.
+The correct next move is to exploit that access for early physical-iPhone evidence while avoiding premature commitment. An Expo reader prototype should be tested first against absolute gates. SwiftUI or a native reader boundary should be built only when the Expo evidence is failed or ambiguous enough to justify the diagnostic cost.
 
 This approach gets BookBridge onto TestFlight earlier, tests the product’s hardest technical claim first, and preserves the backend, compliance, and cross-platform decisions that still determine whether the application can progress from an internal build to a durable public product.
