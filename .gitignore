@@ -13,10 +13,6 @@ dev-temp/
 scripts/
 
 # Document files that might be uploaded
-*.md
-!MOBILE_IMPLEMENTATION_SCOPE.md
-!mobile-implementation-scope-doc.md
-!docs/planning/features/MOBILE_IMPLEMENTATION_SCOPE.md
 *.docx
 *.pdf
 *.txt
