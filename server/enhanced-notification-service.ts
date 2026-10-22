@@ -18,6 +18,7 @@ import {
   type InsertWritingGoal
 } from '../shared/schema';
 import { eq, and, gte, lte, lt, desc, sum, count, sql } from 'drizzle-orm';
+import { getAppBaseUrl } from './config/app-url';
 
 interface NotificationTrigger {
   userId: string;
@@ -760,7 +761,7 @@ class EnhancedNotificationService {
             totalRevenue: totalMonthlyRevenue,
             nextMilestone: milestones.find(m => m > milestone) || 25000,
             achievement: this.getRevenueMilestoneAchievement(milestone),
-            baseUrl: process.env.BASE_URL || 'https://bookbridge.app'
+            baseUrl: getAppBaseUrl()
           }
         });
       }
@@ -801,7 +802,7 @@ class EnhancedNotificationService {
             firstName: user.firstName || 'Author',
             saleAmount: sales.revenue || 0,
             booksSold: sales.salesCount || 0,
-            baseUrl: process.env.BASE_URL || 'https://bookbridge.app'
+            baseUrl: getAppBaseUrl()
           }
         });
       }
@@ -814,7 +815,7 @@ class EnhancedNotificationService {
             booksSold: sales.salesCount || 0,
             dailyRevenue: sales.revenue || 0,
             milestone: `${sales.salesCount} books`,
-            baseUrl: process.env.BASE_URL || 'https://bookbridge.app'
+            baseUrl: getAppBaseUrl()
           }
         });
       }
@@ -859,7 +860,7 @@ class EnhancedNotificationService {
           booksSold: stats.totalBooksSold || 0,
           activeSalesDays: stats.activeDays || 0,
           weeklyInsights: await this.generateWeeklySalesInsights(userId, stats),
-          baseUrl: process.env.BASE_URL || 'https://bookbridge.app'
+          baseUrl: getAppBaseUrl()
         }
       });
     }

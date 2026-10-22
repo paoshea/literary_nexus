@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto';
 import Stripe from 'stripe';
 import { organizationService } from '../services/organizationService';
 import { enterpriseBillingService } from '../services/enterpriseBillingService';
+import { getStripeWebhookPayload } from '../stripe-webhook-payload';
 import { apiKeyService } from '../api-key-service';
 import { 
   resolveTenant, 
@@ -738,14 +739,14 @@ router.post('/billing/webhook', async (req: Request, res: Response) => {
     if (WEBHOOK_SECRET) {
       // PRODUCTION: Strict signature verification - fail closed on any error
       try {
-        event = stripe.webhooks.constructEvent(req.body, sig, WEBHOOK_SECRET);
+        event = stripe.webhooks.constructEvent(getStripeWebhookPayload(req), sig, WEBHOOK_SECRET);
         console.log(`[SECURITY][${requestId}] Webhook signature verified successfully for event ${event.type} from ${clientIP}`);
       } catch (verificationError: any) {
         // SECURITY CRITICAL: Log all signature verification failures for monitoring
         console.error(`[SECURITY ALERT][${requestId}] Webhook signature verification FAILED from ${clientIP}:`, {
           error: verificationError.message,
           signature: sig.substring(0, 20) + '...',
-          body_length: req.body?.length || 0,
+          body_length: (req as any).rawBody?.length || 0,
           user_agent: req.headers['user-agent'],
           timestamp: new Date().toISOString()
         });

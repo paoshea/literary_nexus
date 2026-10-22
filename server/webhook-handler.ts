@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import Stripe from "stripe";
 import { subscriptionService } from "./subscription-service";
+import { getStripeWebhookPayload } from "./stripe-webhook-payload";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error("STRIPE_SECRET_KEY environment variable is required");
@@ -21,7 +22,7 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
   try {
     // Verify webhook signature
     event = stripe.webhooks.constructEvent(
-      req.body,
+      getStripeWebhookPayload(req),
       sig,
       process.env.STRIPE_WEBHOOK_SECRET!
     );

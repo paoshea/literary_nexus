@@ -1,0 +1,1 @@
+- [Custom domain, URLs & Stripe webhooks](custom-domain-and-webhooks.md) — canonical domain, APP_URL link rule, raw-body webhook rule, unsigned/shadowed webhook hazards.

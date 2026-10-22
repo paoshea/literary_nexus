@@ -308,6 +308,7 @@ import {
   type InsertReadingSessionParticipant,
   userFollows,
 } from "../shared/schema";
+import { buildAppUrl } from './config/app-url';
 import {
   friendships,
   friendActivities,
@@ -5086,7 +5087,7 @@ export class DatabaseStorage implements IStorage {
               ${message ? `<p style="background-color: #f5f5f5; padding: 15px; border-radius: 5px; font-style: italic;">${message}</p>` : ''}
               <p>BookBridge is a platform for authors, publishers, and readers to connect and create amazing literary content.</p>
               <p>
-                <a href="${process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : 'https://bookbridge.app'}/login" 
+                <a href="${buildAppUrl('/auth/login')}" 
                    style="display: inline-block; background-color: #D4A574; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px;">
                   Get Started
                 </a>

@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { User } from "@shared/schema";
+import { isExternalBrowser as detectExternalBrowser } from "@/lib/runtime-env";
 
 export function useAuth() {
   // Detect external browser to prevent infinite loop issues
-  const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
-                           !window.location.hostname.includes('replit.dev') &&
-                           !window.location.hostname.includes('replit.io');
+  const isExternalBrowser = detectExternalBrowser();
 
   const { data, isLoading, error } = useQuery<User>({
     queryKey: ["/api/auth/user"],
