@@ -363,83 +363,8 @@ export class EnterpriseBillingService {
     return result;
   }
 
-  /**
-   * Handle Stripe webhooks for organizations
-   */
-  async handleWebhook(event: Stripe.Event): Promise<void> {
-    try {
-      switch (event.type) {
-        case 'customer.subscription.updated':
-        case 'customer.subscription.deleted':
-        case 'invoice.payment_succeeded':
-        case 'invoice.payment_failed':
-          await this.handleSubscriptionEvent(event);
-          break;
-        
-        default:
-          console.log(`Unhandled event type: ${event.type}`);
-      }
-    } catch (error) {
-      console.error('Error handling webhook:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Handle subscription-related webhook events
-   */
-  private async handleSubscriptionEvent(event: Stripe.Event): Promise<void> {
-    const subscription = event.data.object as Stripe.Subscription;
-    const organizationId = subscription.metadata?.organizationId;
-
-    if (!organizationId) {
-      console.warn('No organizationId in subscription metadata');
-      return;
-    }
-
-    const organization = await organizationService.getOrganization(parseInt(organizationId));
-    if (!organization) {
-      console.warn(`Organization ${organizationId} not found`);
-      return;
-    }
-
-    switch (event.type) {
-      case 'customer.subscription.updated':
-        await db.update(organizations)
-          .set({
-            subscriptionStatus: subscription.status,
-          })
-          .where(eq(organizations.id, parseInt(organizationId)));
-        break;
-
-      case 'customer.subscription.deleted':
-        await db.update(organizations)
-          .set({
-            subscriptionStatus: 'canceled',
-            subscriptionTier: 'starter',
-          })
-          .where(eq(organizations.id, parseInt(organizationId)));
-        break;
-
-      case 'invoice.payment_succeeded':
-        // Update subscription status and extend billing period
-        await db.update(organizations)
-          .set({
-            subscriptionStatus: 'active',
-          })
-          .where(eq(organizations.id, parseInt(organizationId)));
-        break;
-
-      case 'invoice.payment_failed':
-        // Mark subscription as past due
-        await db.update(organizations)
-          .set({
-            subscriptionStatus: 'past_due',
-          })
-          .where(eq(organizations.id, parseInt(organizationId)));
-        break;
-    }
-  }
+  // Stripe webhook handling for organizations lives in
+  // server/stripe/org-billing-webhook.ts (transactional, authoritative state).
 
   /**
    * Check if organization meets usage limits

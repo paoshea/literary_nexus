@@ -26,29 +26,12 @@ const { getStripeWebhookPayload, MissingRawBodyError } = await import('../server
 const { createSubscriptionTierWebhookHandler } = await import('../server/stripe/subscription-tier-webhook.ts');
 const { createStripeWebhookHandler, endpointSecretFrom, isValidWebhookSecret } = await import('../server/stripe/webhook-pipeline.ts');
 
-/**
- * In-memory ledger with the same semantics as the stripe_events-backed one
- * (namespaced per endpoint, ordering by event.created, insert-if-absent).
- */
-function memoryLedger({ failRecord = false } = {}) {
-  const rows = new Map();
-  return {
-    rows,
-    async hasProcessed(endpoint, eventId) { return rows.has(`${endpoint}:${eventId}`); },
-    async hasNewerSubscriptionEvent(endpoint, subscriptionId, createdAt) {
-      for (const [key, r] of rows) {
-        if (key.startsWith(`${endpoint}:`) && r.subscriptionId === subscriptionId
-          && r.eventType.startsWith('customer.subscription.') && r.occurredAt > createdAt) return true;
-      }
-      return false;
-    },
-    async record({ endpoint, event, subscriptionId, status }) {
-      if (failRecord) throw new Error('ledger unavailable');
-      const key = `${endpoint}:${event.id}`;
-      if (!rows.has(key)) rows.set(key, { eventType: event.type, subscriptionId, status, occurredAt: new Date(event.created * 1000) });
-    },
-  };
-}
+const { loadPriceConfig } = await import('../server/stripe/price-config.ts');
+const fakes = await import('./helpers/stripe-fakes.mjs');
+const { memoryLedger, fakeTierStore, fakeStripe, PRICES } = fakes;
+const priceConfig = loadPriceConfig(PRICES);
+const AUTHOR = PRICES.STRIPE_PRICE_AUTHOR_MONTHLY;
+const PUBLISHER = PRICES.STRIPE_PRICE_PUBLISHER_MONTHLY;
 
 const OLD_HOST = 'literary-nexus-PhilO1.replit.app';
 const NEW_HOST = 'bookbridge.milagro-nexus.com';
@@ -320,7 +303,7 @@ describe('Stripe webhook raw-body signature verification', () => {
         object: 'subscription',
         customer: 'cus_123',
         status: 'active',
-        items: { data: [{ price: { id: 'price_author_monthly' } }] },
+        items: { data: [{ price: { id: AUTHOR } }] },
         ...overrides,
       },
     },
@@ -351,24 +334,16 @@ describe('Stripe webhook raw-body signature verification', () => {
     return app;
   }
 
-  function fakeStorage() {
-    const tiers = new Map();
-    const calls = [];
-    return {
-      tiers,
-      calls,
-      async getUserByStripeCustomerId(customerId) {
-        return customerId === 'cus_123' ? { id: 'user_1' } : undefined;
-      },
-      async updateUserSubscription(userId, tier) {
-        calls.push([userId, tier]);
-        tiers.set(userId, tier);
-      },
-    };
+  // Stripe-side current state (authoritative) + one linked free user.
+  function setup({ status = 'active', price = AUTHOR, secret = SECRET } = {}) {
+    const stripeFake = fakeStripe({ sub_123: fakes.subscription({ status, price }) });
+    const store = fakeTierStore([{ id: 'user_1', stripeCustomerId: 'cus_123', stripeSubscriptionId: 'sub_123' }]);
+    const ledger = memoryLedger();
+    const handler = createSubscriptionTierWebhookHandler({
+      stripe: stripeFake, getWebhookSecret: () => secret, ledger, store, getPriceConfig: () => priceConfig,
+    });
+    return { stripeFake, store, ledger, handler };
   }
-
-  const tierFromPrice = (id) =>
-    ({ price_author_monthly: 'author', price_publisher_monthly: 'publisher' })[id] || 'free';
 
   const post = (base, path, body, headers = {}) =>
     fetch(`${base}${path}`, {
@@ -399,66 +374,50 @@ describe('Stripe webhook raw-body signature verification', () => {
   });
 
   test('valid signature is accepted and the tier update is applied', async () => {
-    const storage = fakeStorage();
-    const handler = createSubscriptionTierWebhookHandler({
-      stripe, getWebhookSecret: () => SECRET, ledger: memoryLedger(), storage, getTierFromPriceId: tierFromPrice,
-    });
+    const { store, handler } = setup();
     const payload = JSON.stringify(subscriptionEvent(), null, 2);
     await withServer(makeApp({ handler }), async (base) => {
       const r = await post(base, '/api/stripe-webhook', payload, { 'Stripe-Signature': sign(payload) });
       assert.equal(r.status, 200);
       assert.deepEqual(await r.json(), { received: true });
     });
-    assert.deepEqual(storage.calls, [['user_1', 'author']]);
+    assert.deepEqual(store.writes, [['user_1', { subscriptionTier: 'author' }]]);
   });
 
-  test('signature failures return 400 and never touch storage', async () => {
-    const storage = fakeStorage();
-    const handler = createSubscriptionTierWebhookHandler({
-      stripe, getWebhookSecret: () => SECRET, ledger: memoryLedger(), storage, getTierFromPriceId: tierFromPrice,
-    });
+  test('signature failures return 400 and never touch storage or Stripe', async () => {
+    const { store, handler, stripeFake } = setup();
     const payload = JSON.stringify(subscriptionEvent());
-    const tampered = JSON.stringify(subscriptionEvent({ status: 'active', items: { data: [{ price: { id: 'price_publisher_monthly' } }] } }));
+    const tampered = JSON.stringify(subscriptionEvent({ items: { data: [{ price: { id: PUBLISHER } }] } }));
 
     await withServer(makeApp({ handler }), async (base) => {
-      // wrong secret
       let r = await post(base, '/api/stripe-webhook', payload, { 'Stripe-Signature': sign(payload, 'whsec_wrong') });
       assert.equal(r.status, 400);
-      // body tampered after signing
       r = await post(base, '/api/stripe-webhook', tampered, { 'Stripe-Signature': sign(payload) });
       assert.equal(r.status, 400);
-      // missing signature header
       r = await post(base, '/api/stripe-webhook', payload);
       assert.equal(r.status, 400);
-      // garbage signature header
       r = await post(base, '/api/stripe-webhook', payload, { 'Stripe-Signature': 't=1,v1=deadbeef' });
       assert.equal(r.status, 400);
-      // empty body (nothing to capture)
       r = await fetch(`${base}/api/stripe-webhook`, { method: 'POST', headers: { 'Stripe-Signature': sign('') } });
       assert.equal(r.status, 400);
     });
-    assert.deepEqual(storage.calls, []);
+    assert.deepEqual(store.writes, []);
+    assert.deepEqual(stripeFake.calls, []);
   });
 
   test('missing webhook secret configuration fails closed with 500', async () => {
-    const storage = fakeStorage();
-    const handler = createSubscriptionTierWebhookHandler({
-      stripe, getWebhookSecret: () => undefined, ledger: memoryLedger(), storage, getTierFromPriceId: tierFromPrice,
-    });
+    const { store, handler } = setup({ secret: null });
     const payload = JSON.stringify(subscriptionEvent());
     await withServer(makeApp({ handler }), async (base) => {
       const r = await post(base, '/api/stripe-webhook', payload, { 'Stripe-Signature': sign(payload) });
       assert.equal(r.status, 500);
       assert.equal((await r.json()).code, 'SECRET_NOT_CONFIGURED');
     });
-    assert.deepEqual(storage.calls, []);
+    assert.deepEqual(store.writes, []);
   });
 
-  test('duplicate delivery of the same event is accepted and converges on the same state', async () => {
-    const storage = fakeStorage();
-    const handler = createSubscriptionTierWebhookHandler({
-      stripe, getWebhookSecret: () => SECRET, ledger: memoryLedger(), storage, getTierFromPriceId: tierFromPrice,
-    });
+  test('duplicate delivery of the same event is accepted and applied once', async () => {
+    const { store, handler } = setup();
     const payload = JSON.stringify(subscriptionEvent());
     const header = sign(payload);
     await withServer(makeApp({ handler }), async (base) => {
@@ -467,22 +426,20 @@ describe('Stripe webhook raw-body signature verification', () => {
       assert.equal(a.status, 200);
       assert.equal(b.status, 200);
     });
-    assert.equal(storage.tiers.get('user_1'), 'author');
-    // durable idempotency: the second delivery does not re-run side effects
-    assert.deepEqual(storage.calls, [['user_1', 'author']]);
+    assert.equal(store.tier('user_1'), 'author');
+    assert.equal(store.writes.length, 1);
   });
 
-  test('cancelled subscription downgrades to free', async () => {
-    const storage = fakeStorage();
-    const handler = createSubscriptionTierWebhookHandler({
-      stripe, getWebhookSecret: () => SECRET, ledger: memoryLedger(), storage, getTierFromPriceId: tierFromPrice,
-    });
-    const payload = JSON.stringify({ ...subscriptionEvent({ status: 'canceled' }), type: 'customer.subscription.deleted' });
+  test('cancelled subscription revokes the tier it granted', async () => {
+    const { store, handler, stripeFake } = setup();
+    const grant = JSON.stringify(subscriptionEvent());
+    const cancel = JSON.stringify({ ...subscriptionEvent({ status: 'canceled' }), id: 'evt_test_2', type: 'customer.subscription.deleted' });
     await withServer(makeApp({ handler }), async (base) => {
-      const r = await post(base, '/api/stripe-webhook', payload, { 'Stripe-Signature': sign(payload) });
-      assert.equal(r.status, 200);
+      assert.equal((await post(base, '/api/stripe-webhook', grant, { 'Stripe-Signature': sign(grant) })).status, 200);
+      stripeFake.subs.get('sub_123').status = 'canceled';
+      assert.equal((await post(base, '/api/stripe-webhook', cancel, { 'Stripe-Signature': sign(cancel) })).status, 200);
     });
-    assert.deepEqual(storage.calls, [['user_1', 'free']]);
+    assert.deepEqual(store.writes.map(([, p]) => p.subscriptionTier), ['author', 'free']);
   });
 
   test('raw body is captured only for Stripe webhook paths; JSON parsing still works', async () => {
@@ -502,31 +459,14 @@ describe('Stripe webhook raw-body signature verification', () => {
 });
 
 // ---------------------------------------------------------------------------
-describe('Stripe webhook pipeline: idempotency, ordering, failure handling', () => {
+describe('Stripe webhook pipeline: verification, idempotency, failure handling', () => {
   const SECRET = 'whsec_test_pipeline';
   const stripe = new Stripe('sk_test_offline_dummy_key');
   const sign = (payload, opts = {}) =>
     stripe.webhooks.generateTestHeaderString({ payload, secret: opts.secret ?? SECRET, timestamp: opts.timestamp });
 
-  const subEvent = ({ id, created, status = 'active', price = 'price_author_monthly', type = 'customer.subscription.updated' }) =>
-    JSON.stringify({
-      id, object: 'event', type, created,
-      data: { object: { id: 'sub_123', object: 'subscription', customer: 'cus_123', status, items: { data: [{ price: { id: price } }] } } },
-    });
-
-  function fakeStorage({ failTimes = 0 } = {}) {
-    const calls = [];
-    let failures = failTimes;
-    return {
-      calls,
-      async getUserByStripeCustomerId(c) { return c === 'cus_123' ? { id: 'user_1' } : undefined; },
-      async updateUserSubscription(userId, tier) {
-        if (failures > 0) { failures--; throw new Error('db down'); }
-        calls.push([userId, tier]);
-      },
-    };
-  }
-  const tierFromPrice = (id) => ({ price_author_monthly: 'author', price_publisher_monthly: 'publisher' })[id] || 'free';
+  const subEvent = ({ id, created, type = 'customer.subscription.updated' }) =>
+    JSON.stringify({ id, object: 'event', type, created, data: { object: { id: 'sub_123', object: 'subscription', customer: 'cus_123' } } });
 
   function appWith(handler, path = '/api/stripe-webhook') {
     const app = express();
@@ -540,8 +480,15 @@ describe('Stripe webhook pipeline: idempotency, ordering, failure handling', () 
       headers: { 'Content-Type': 'application/json', ...(header ? { 'Stripe-Signature': header } : {}) },
       body: payload,
     });
-  const tierHandler = (storage, ledger, secret = SECRET) =>
-    createSubscriptionTierWebhookHandler({ stripe, getWebhookSecret: () => secret, ledger, storage, getTierFromPriceId: tierFromPrice });
+  function setup({ secret = SECRET, sub = fakes.subscription() } = {}) {
+    const stripeFake = fakeStripe({ sub_123: sub });
+    const store = fakeTierStore([{ id: 'user_1', stripeCustomerId: 'cus_123', stripeSubscriptionId: 'sub_123' }]);
+    const ledger = memoryLedger();
+    const handler = createSubscriptionTierWebhookHandler({
+      stripe: stripeFake, getWebhookSecret: () => secret, ledger, store, getPriceConfig: () => priceConfig,
+    });
+    return { stripeFake, store, ledger, handler };
+  }
 
   const now = Math.floor(Date.now() / 1000);
 
@@ -551,124 +498,106 @@ describe('Stripe webhook pipeline: idempotency, ordering, failure handling', () 
   });
 
   test('malformed secret fails closed (500) and runs no side effects', async () => {
-    const storage = fakeStorage();
+    const { store, handler } = setup({ secret: 'not_a_webhook_secret' });
     const payload = subEvent({ id: 'evt_a', created: now });
-    await withServer(appWith(tierHandler(storage, memoryLedger(), 'not_a_webhook_secret')), async (base) => {
+    await withServer(appWith(handler), async (base) => {
       const r = await deliver(base, payload, sign(payload, { secret: 'not_a_webhook_secret' }));
       assert.equal(r.status, 500);
     });
-    assert.deepEqual(storage.calls, []);
+    assert.deepEqual(store.writes, []);
   });
 
   test('replayed delivery outside the 5-minute tolerance is rejected', async () => {
-    const storage = fakeStorage();
-    const ledger = memoryLedger();
+    const { store, ledger, handler } = setup();
     const payload = subEvent({ id: 'evt_old', created: now - 3600 });
-    await withServer(appWith(tierHandler(storage, ledger)), async (base) => {
+    await withServer(appWith(handler), async (base) => {
       const r = await deliver(base, payload, sign(payload, { timestamp: now - 3600 }));
       assert.equal(r.status, 400);
       assert.equal((await r.json()).code, 'SIGNATURE_INVALID');
     });
-    assert.deepEqual(storage.calls, []);
+    assert.deepEqual(store.writes, []);
     assert.equal(ledger.rows.size, 0);
   });
 
   test('duplicate delivery (same event id, fresh signature) is acknowledged without re-applying', async () => {
-    const storage = fakeStorage();
-    const ledger = memoryLedger();
+    const { store, ledger, handler, stripeFake } = setup();
     const payload = subEvent({ id: 'evt_dup', created: now });
-    await withServer(appWith(tierHandler(storage, ledger)), async (base) => {
+    await withServer(appWith(handler), async (base) => {
       const a = await deliver(base, payload, sign(payload));
       const b = await deliver(base, payload, sign(payload));
       assert.equal(a.status, 200);
       assert.equal(b.status, 200);
       assert.equal((await b.json()).duplicate, true);
     });
-    assert.deepEqual(storage.calls, [['user_1', 'author']]);
+    assert.equal(store.writes.length, 1);
     assert.equal(ledger.rows.size, 1);
+    assert.equal(stripeFake.calls.length, 1, 'completed duplicates do not even read Stripe');
   });
 
-  test('out-of-order: an older event cannot overwrite a newer subscription state', async () => {
-    const storage = fakeStorage();
-    const ledger = memoryLedger();
-    const newer = subEvent({ id: 'evt_new', created: now, status: 'active', price: 'price_publisher_monthly' });
-    const older = subEvent({ id: 'evt_older', created: now - 120, status: 'canceled', type: 'customer.subscription.deleted' });
-    await withServer(appWith(tierHandler(storage, ledger)), async (base) => {
-      assert.equal((await deliver(base, newer, sign(newer))).status, 200);
-      const r = await deliver(base, older, sign(older));
-      assert.equal(r.status, 200);
-      assert.equal((await r.json()).stale, true);
-    });
-    assert.deepEqual(storage.calls, [['user_1', 'publisher']]);
-    assert.equal(ledger.rows.get('tier-sync:evt_older').status, 'stale_skipped');
-  });
-
-  test('in-order events are all applied', async () => {
-    const storage = fakeStorage();
-    const ledger = memoryLedger();
-    const first = subEvent({ id: 'evt_1', created: now - 60, status: 'active' });
-    const second = subEvent({ id: 'evt_2', created: now, status: 'canceled', type: 'customer.subscription.deleted' });
-    await withServer(appWith(tierHandler(storage, ledger)), async (base) => {
-      assert.equal((await deliver(base, first, sign(first))).status, 200);
-      assert.equal((await deliver(base, second, sign(second))).status, 200);
-    });
-    assert.deepEqual(storage.calls, [['user_1', 'author'], ['user_1', 'free']]);
-  });
-
-  test('unknown and non-entitlement event types never change entitlements', async () => {
-    const storage = fakeStorage();
-    const ledger = memoryLedger();
-    await withServer(appWith(tierHandler(storage, ledger)), async (base) => {
+  test('unknown and non-entitlement event types never change entitlements or call Stripe', async () => {
+    const { store, ledger, handler, stripeFake } = setup();
+    await withServer(appWith(handler), async (base) => {
       for (const [i, type] of ['customer.created', 'invoice.payment_failed', 'charge.refunded', 'totally.unknown.event', 'customer.subscription.created'].entries()) {
         const payload = JSON.stringify({ id: `evt_u${i}`, object: 'event', type, created: now, data: { object: { id: 'sub_123', customer: 'cus_123', status: 'active' } } });
         assert.equal((await deliver(base, payload, sign(payload))).status, 200, type);
       }
     });
-    assert.deepEqual(storage.calls, []);
+    assert.deepEqual(store.writes, []);
+    assert.deepEqual(stripeFake.calls, []);
     assert.equal(ledger.rows.size, 5);
+    for (const row of ledger.rows.values()) assert.equal(row.status, 'acknowledged');
   });
 
-  test('active subscription without a price is not guessed: 500, not recorded', async () => {
-    const storage = fakeStorage();
-    const ledger = memoryLedger();
-    const payload = JSON.stringify({ id: 'evt_np', object: 'event', type: 'customer.subscription.updated', created: now,
-      data: { object: { id: 'sub_123', customer: 'cus_123', status: 'active', items: { data: [] } } } });
-    await withServer(appWith(tierHandler(storage, ledger)), async (base) => {
+  test('active subscription without a price is not guessed: 500, nothing recorded', async () => {
+    const { store, ledger, handler } = setup({ sub: fakes.subscription({ price: null }) });
+    const payload = subEvent({ id: 'evt_np', created: now });
+    await withServer(appWith(handler), async (base) => {
       assert.equal((await deliver(base, payload, sign(payload))).status, 500);
     });
-    assert.deepEqual(storage.calls, []);
+    assert.deepEqual(store.writes, []);
     assert.equal(ledger.rows.size, 0);
   });
 
-  test('failed processing is not acknowledged and is retried successfully', async () => {
-    const storage = fakeStorage({ failTimes: 1 });
-    const ledger = memoryLedger();
+  test('failed side effect rolls back and the retry is processed', async () => {
+    const { store, ledger, handler } = setup();
+    store.failures.update = 1;
     const payload = subEvent({ id: 'evt_retry', created: now });
-    await withServer(appWith(tierHandler(storage, ledger)), async (base) => {
+    await withServer(appWith(handler), async (base) => {
       const first = await deliver(base, payload, sign(payload));
       assert.equal(first.status, 500);
       assert.equal(ledger.rows.size, 0, 'failed event must not be recorded as processed');
+      assert.equal(ledger.states.size, 0);
       const retry = await deliver(base, payload, sign(payload));
       assert.equal(retry.status, 200);
     });
-    assert.deepEqual(storage.calls, [['user_1', 'author']]);
+    assert.deepEqual(store.writes, [['user_1', { subscriptionTier: 'author' }]]);
     assert.equal(ledger.rows.size, 1);
   });
 
-  test('ledger write failure is not acknowledged (Stripe will retry)', async () => {
-    const storage = fakeStorage();
+  test('ledger completion failure rolls back the entitlement change (Stripe will retry)', async () => {
+    const { store, ledger, handler } = setup();
+    ledger.failures.complete = 1;
     const payload = subEvent({ id: 'evt_lf', created: now });
-    await withServer(appWith(tierHandler(storage, memoryLedger({ failRecord: true }))), async (base) => {
+    await withServer(appWith(handler), async (base) => {
       assert.equal((await deliver(base, payload, sign(payload))).status, 500);
+      assert.equal(store.tier('user_1'), 'free', 'entitlement write rolled back with the ledger');
+      assert.equal(ledger.rows.size, 0);
+      assert.equal((await deliver(base, payload, sign(payload))).status, 200);
     });
+    assert.equal(store.tier('user_1'), 'author');
   });
 
   test('ledger is namespaced per endpoint: the same event is processed once by each endpoint', async () => {
     const ledger = memoryLedger();
+    const stripeFake = fakeStripe({ sub_123: fakes.subscription() });
     const seen = [];
     const mk = (endpoint) => createStripeWebhookHandler({
-      endpoint, stripe, getWebhookSecret: () => SECRET, ledger,
-      process: async (e) => { seen.push(`${endpoint}:${e.id}`); },
+      endpoint, stripe: stripeFake, getWebhookSecret: () => SECRET, ledger,
+      subscription: {
+        idFor: (e) => e.data.object.id,
+        fetch: (id) => stripeFake.subscriptions.retrieve(id),
+        apply: async ({ event }) => { seen.push(`${endpoint}:${event.id}`); },
+      },
     });
     const app = express();
     installBodyParsers(app);
@@ -697,6 +626,13 @@ describe('Stripe webhook pipeline: idempotency, ordering, failure handling', () 
       assert.equal(r.status, 200);
       assert.deepEqual(await r.json(), { received: true });
     });
+  });
+
+  test('subscription effects without a ledger are refused at construction', () => {
+    assert.throws(() => createStripeWebhookHandler({
+      endpoint: 'x', stripe, getWebhookSecret: () => SECRET,
+      subscription: { idFor: () => null, fetch: async () => ({}), apply: async () => {} },
+    }), /require a ledger/);
   });
 
   test('endpoint-specific secret overrides the shared secret', () => {
@@ -753,7 +689,7 @@ describe('Stripe webhook route registration (static inventory of server source)'
     }
     const org = src['server/routes/organizationRoutes.ts'];
     const i = org.indexOf("router.post('/billing/webhook'");
-    assert.match(org.slice(i, i + 120), /createStripeWebhookHandler\(/);
+    assert.match(org.slice(i, i + 120), /create(Stripe|OrgBilling)WebhookHandler\(/);
     assert.doesNotMatch(code(org), /event\s*=\s*req\.body/);
   });
 

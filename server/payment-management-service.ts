@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { storage } from './storage';
 import { buildAppUrl } from './config/app-url';
+import { assertCheckoutPrice } from './stripe/price-config';
 // Email service integration
 const sendEmail = async (options: { to: string; subject: string; html: string }) => {
   // Using existing email infrastructure
@@ -76,6 +77,8 @@ export class PaymentManagementService {
     if (!plan) throw new Error('Subscription plan not found');
 
     const stripePriceId = billingCycle === 'yearly' ? plan.stripePriceIdYearly : plan.stripePriceIdMonthly;
+    // Only prices the webhook can map back to a tier may be sold.
+    assertCheckoutPrice(stripePriceId);
 
     // Create or get Stripe customer
     let stripeCustomerId = user.stripeCustomerId;
@@ -134,6 +137,7 @@ export class PaymentManagementService {
     if (!newPlan) throw new Error('New subscription plan not found');
 
     const newStripePriceId = billingCycle === 'yearly' ? newPlan.stripePriceIdYearly : newPlan.stripePriceIdMonthly;
+    assertCheckoutPrice(newStripePriceId);
 
     // Update Stripe subscription
     const stripeSubscription = await stripe.subscriptions.retrieve(userSubscription.stripeSubscriptionId);
@@ -176,6 +180,7 @@ export class PaymentManagementService {
     if (!newPlan) throw new Error('New subscription plan not found');
 
     const newStripePriceId = billingCycle === 'yearly' ? newPlan.stripePriceIdYearly : newPlan.stripePriceIdMonthly;
+    assertCheckoutPrice(newStripePriceId);
 
     // Schedule downgrade at period end to avoid refunds
     await stripe.subscriptions.update(userSubscription.stripeSubscriptionId, {

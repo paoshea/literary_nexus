@@ -1,1 +1,1 @@
-- [Custom domain, URLs & Stripe webhooks](custom-domain-and-webhooks.md) — canonical domain, APP_URL link rule, shared Stripe webhook pipeline rule, dormant-handler decision, sk_ in webhook secret.
+- [Custom domain, URLs & Stripe webhooks](custom-domain-and-webhooks.md) — APP_URL link rule, transactional webhook pipeline, Stripe tier-ownership rule, price mapping, sk_ in webhook secret.

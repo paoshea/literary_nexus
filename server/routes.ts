@@ -165,15 +165,38 @@ import { tierSpecificNotificationService } from "./tier-specific-notification-se
 import { emailBroadcastService } from "./email-broadcast-service";
 import QRCode from "qrcode";
 import { getStripeWebhookPayload } from "./stripe-webhook-payload";
-import { createSubscriptionTierWebhookHandler } from "./stripe/subscription-tier-webhook";
+import { createSubscriptionTierWebhookHandler, createDbTierStore, createTierSync, isProtectedUser } from "./stripe/subscription-tier-webhook";
 import { createStripeWebhookHandler, endpointSecretFrom } from "./stripe/webhook-pipeline";
 import { createDbWebhookLedger } from "./stripe/webhook-ledger";
+import { assertCheckoutPrice, describePriceConfig, getCheckoutPriceId, isPaidTier, loadPriceConfig, normalizeBillingCycle, PriceConfigError } from "./stripe/price-config";
 import { buildAppUrl, getRequestBaseUrl } from "./config/app-url";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+// Plan prices: validated (logged, never fatal) so a missing price disables
+// only checkout for that plan, not the rest of the app.
+{
+  const priceConfig = loadPriceConfig();
+  const summary = describePriceConfig(priceConfig);
+  if (priceConfig.errors.length) console.error(`[stripe-prices] ${summary}`);
+  else console.log(`[stripe-prices] ${summary}`);
+}
+
+// Applies a subscription that checkout just created/changed/cancelled to the
+// user's tier with the same rules, lock and ordering as /api/stripe-webhook.
+const tierSync = createTierSync({ ledger: createDbWebhookLedger(db), store: createDbTierStore() });
+
+function priceErrorResponse(res: any, err: unknown): boolean {
+  if (err instanceof PriceConfigError) {
+    const status = err.code === 'PRICE_NOT_CONFIGURED' || err.code === 'UNKNOWN_PRICE' ? 503 : 400;
+    res.status(status).json({ error: { message: err.message, code: err.code }, message: err.message, code: err.code });
+    return true;
+  }
+  return false;
+}
 
 // Configure multer for file uploads
 const storage_config = multer.diskStorage({
@@ -5943,11 +5966,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id || req.user.id;
-      const { tier, priceId } = req.body;
+      const { tier, billingCycle } = req.body;
+      // The price is always derived server-side from the shared STRIPE_PRICE_*
+      // mapping; a client-supplied priceId is ignored so a tier can never be
+      // bought with another tier's price.
+      let priceId: string;
+      try {
+        priceId = getCheckoutPriceId(tier, billingCycle);
+      } catch (err) {
+        if (priceErrorResponse(res, err)) return;
+        throw err;
+      }
       
       const user = await storage.getUserById(userId);
       if (!user) {
         return res.status(404).json({ message: 'User not found' });
+      }
+      if (isProtectedUser(user as any)) {
+        return res.status(409).json({ message: 'This account has a lifetime, founding or manually managed plan; changes are handled by support.' });
       }
 
       // Check if user already has a subscription
@@ -5980,7 +6016,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         });
         customerId = customer.id;
-        await storage.updateUserSubscription(userId, tier, customerId);
+        // Link only. The tier is granted by the webhook once Stripe reports
+        // the subscription active (payment is still incomplete here).
+        await storage.updateUser(userId, { stripeCustomerId: customerId });
       }
 
       // Create subscription
@@ -5992,10 +6030,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         payment_behavior: 'default_incomplete',
         payment_settings: { save_default_payment_method: 'on_subscription' },
         expand: ['latest_invoice.payment_intent'],
+        metadata: { userId },
       });
 
-      // Update user with subscription info
-      await storage.updateUserSubscription(userId, tier, customerId, subscription.id);
+      // Link the subscription to the user; no tier change before payment.
+      await storage.updateUser(userId, { stripeCustomerId: customerId, stripeSubscriptionId: subscription.id });
 
       const invoice = subscription.latest_invoice;
       const clientSecret = typeof invoice === 'object' && invoice && 'payment_intent' in invoice && 
@@ -6023,8 +6062,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'No active subscription found' });
       }
 
-      await stripe.subscriptions.cancel(user.stripeSubscriptionId);
-      await storage.updateUserSubscription(userId, 'free');
+      // Revoke only what this subscription granted (manual, founding and
+      // lifetime entitlements are preserved), using the shared tier rules.
+      const snapshotAt = await tierSync.now();
+      const canceled = await stripe.subscriptions.cancel(user.stripeSubscriptionId);
+      await tierSync.applySnapshot(canceled, snapshotAt);
 
       res.json({ message: 'Subscription cancelled successfully' });
     } catch (error: unknown) {
@@ -6651,6 +6693,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!plan) {
         return res.status(404).json({ success: false, error: 'Plan not found' });
       }
+      // Only prices the webhook can map back to a tier may be sold.
+      try {
+        assertCheckoutPrice(plan.stripePriceIdMonthly);
+      } catch (err) {
+        if (err instanceof PriceConfigError) {
+          return res.status(503).json({ success: false, error: err.message, code: err.code });
+        }
+        throw err;
+      }
 
       // Create or get customer
       let customerId = user?.stripeCustomerId;
@@ -6666,7 +6717,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create subscription  
       const stripeSubscription = await stripe.subscriptions.create({
         customer: customerId,
-        items: [{ price: plan.stripePriceIdMonthly || 'price_default_monthly' }],
+        items: [{ price: plan.stripePriceIdMonthly as string }],
         payment_settings: { save_default_payment_method: 'on_subscription' }
       });
 
@@ -6775,24 +6826,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stripe webhook for subscription updates (signature-verified on raw body)
+  // Tier mapping comes from STRIPE_PRICE_* (server/stripe/price-config.ts),
+  // the same configuration checkout uses.
   app.post('/api/stripe-webhook', createSubscriptionTierWebhookHandler({
     stripe,
     getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_TIER_SYNC'),
     ledger: createDbWebhookLedger(db),
-    storage,
-    getTierFromPriceId,
+    store: createDbTierStore(),
   }));
-
-  // Helper function to map price IDs to tiers
-  function getTierFromPriceId(priceId: string): string {
-    const priceMapping: Record<string, string> = {
-      'price_reader_monthly': 'reader',
-      'price_author_monthly': 'author', 
-      'price_self_publisher_monthly': 'self_publisher',
-      'price_publisher_monthly': 'publisher',
-    };
-    return priceMapping[priceId] || 'free';
-  }
 
   // Publishing API Endpoints for Testing
   app.get('/api/publishing/marketplace', isAuthenticated, async (req: any, res) => {
@@ -11474,42 +11515,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({ proration });
       }
 
-      // Perform the upgrade
+      // Perform the upgrade. Price comes from the shared mapping (no fallback);
+      // the tier is applied from Stripe's returned subscription through the
+      // same rules as the webhook, never set directly.
+      let priceId: string;
+      try {
+        priceId = getStripePriceId(targetTier, billingCycle);
+      } catch (err) {
+        if (priceErrorResponse(res, err)) return;
+        throw err;
+      }
+      if (isProtectedUser(user as any)) {
+        return res.status(409).json({ error: 'This account has a lifetime, founding or manually managed plan; upgrades are handled by support.' });
+      }
+
+      const snapshotAt = await tierSync.now();
+      let subscription: Stripe.Subscription;
       if (user.stripeSubscriptionId) {
         // Update existing Stripe subscription
         const stripeSubscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
-        await stripe.subscriptions.update(user.stripeSubscriptionId, {
+        subscription = await stripe.subscriptions.update(user.stripeSubscriptionId, {
           items: [{
             id: stripeSubscription.items.data[0].id,
-            price: getStripePriceId(targetTier, billingCycle),
+            price: priceId,
           }],
           proration_behavior: 'create_prorations',
         });
-        
-        await storage.updateUserSubscription(userId, targetTier);
       } else {
-        // Create new subscription
-        const customer = await stripe.customers.create({
-          email: user.email || undefined,
-          name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || 'Unknown',
-        });
+        // Create new subscription (reusing the user's Stripe customer if any)
+        let customerId = user.stripeCustomerId;
+        if (!customerId) {
+          const customer = await stripe.customers.create({
+            email: user.email || undefined,
+            name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || 'Unknown',
+            metadata: { userId },
+          });
+          customerId = customer.id;
+        }
 
-        const subscription = await stripe.subscriptions.create({
-          customer: customer.id,
-          items: [{ price: getStripePriceId(targetTier, billingCycle) }],
+        subscription = await stripe.subscriptions.create({
+          customer: customerId,
+          items: [{ price: priceId }],
           expand: ['latest_invoice.payment_intent'],
+          metadata: { userId },
         });
 
         await storage.updateUser(userId, {
-          stripeCustomerId: customer.id,
+          stripeCustomerId: customerId,
           stripeSubscriptionId: subscription.id,
-          subscriptionTier: targetTier
+        });
+      }
+
+      const sync = await tierSync.applySnapshot(subscription, snapshotAt);
+      if (subscription.status !== 'active') {
+        return res.status(402).json({
+          error: 'Payment is required before the upgrade takes effect',
+          status: subscription.status,
+          subscriptionId: subscription.id,
         });
       }
 
       res.json({ 
         success: true, 
         message: `Successfully upgraded to ${targetTier}`,
+        entitlement: sync.stale ? 'pending' : sync.decision?.reason,
         proration 
       });
     } catch (error: any) {
@@ -11583,25 +11652,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Checkout price for a tier/cycle from the shared STRIPE_PRICE_* mapping.
+  // Throws PriceConfigError for unknown tiers or unconfigured prices; there
+  // is no placeholder or default-tier fallback.
   function getStripePriceId(tier: string, cycle: string): string {
-    // Stripe price IDs - configured via environment variables or defaults
-    // Set these environment variables with your actual Stripe price IDs:
-    // STRIPE_PRICE_READER_MONTHLY, STRIPE_PRICE_READER_YEARLY, etc.
-    const priceIds: { [key: string]: string } = {
-      'reader': cycle === 'yearly' 
-        ? (process.env.STRIPE_PRICE_READER_YEARLY || 'price_reader_yearly')
-        : (process.env.STRIPE_PRICE_READER_MONTHLY || 'price_reader_monthly'),
-      'author': cycle === 'yearly'
-        ? (process.env.STRIPE_PRICE_AUTHOR_YEARLY || 'price_author_yearly')
-        : (process.env.STRIPE_PRICE_AUTHOR_MONTHLY || 'price_author_monthly'),
-      'self_publisher': cycle === 'yearly'
-        ? (process.env.STRIPE_PRICE_SELF_PUBLISHER_YEARLY || 'price_self_publisher_yearly')
-        : (process.env.STRIPE_PRICE_SELF_PUBLISHER_MONTHLY || 'price_self_publisher_monthly'),
-      'publisher': cycle === 'yearly'
-        ? (process.env.STRIPE_PRICE_PUBLISHER_YEARLY || 'price_publisher_yearly')
-        : (process.env.STRIPE_PRICE_PUBLISHER_MONTHLY || 'price_publisher_monthly'),
-    };
-    return priceIds[tier] || (process.env.STRIPE_PRICE_READER_MONTHLY || 'price_reader_monthly');
+    return getCheckoutPriceId(tier, cycle);
   }
 
   // Payment Analytics Routes
@@ -12123,6 +12178,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!stripePriceId) {
         return res.status(400).json({ message: "Stripe price ID not configured for this plan" });
+      }
+      // Only prices the webhook can map back to a tier may be sold.
+      try {
+        assertCheckoutPrice(stripePriceId);
+      } catch (err) {
+        if (priceErrorResponse(res, err)) return;
+        throw err;
       }
 
       // Create or get Stripe customer

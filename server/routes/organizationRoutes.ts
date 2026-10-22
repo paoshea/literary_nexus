@@ -4,7 +4,8 @@ import { randomBytes } from 'crypto';
 import Stripe from 'stripe';
 import { organizationService } from '../services/organizationService';
 import { enterpriseBillingService } from '../services/enterpriseBillingService';
-import { createStripeWebhookHandler, endpointSecretFrom } from '../stripe/webhook-pipeline';
+import { endpointSecretFrom } from '../stripe/webhook-pipeline';
+import { createOrgBillingWebhookHandler, createDbOrgStore } from '../stripe/org-billing-webhook';
 import { createDbWebhookLedger } from '../stripe/webhook-ledger';
 import { db } from '../db';
 import { apiKeyService } from '../api-key-service';
@@ -719,17 +720,13 @@ router.get('/billing/usage', isAuthenticated, requireTenantAccess, async (req: R
 // SECURITY: Insecure API key routes removed - use /api-keys endpoints with secure hashed storage
 
 // SECURITY: Organization billing webhook. Signature is always verified
-// against the raw body (no unverified development bypass), with durable
-// per-event idempotency and out-of-order protection via the shared pipeline.
-router.post('/billing/webhook', createStripeWebhookHandler({
-  endpoint: 'org-billing',
+// against the raw body, then processed transactionally from Stripe's
+// current subscription state (see server/stripe/org-billing-webhook.ts).
+router.post('/billing/webhook', createOrgBillingWebhookHandler({
   stripe,
   getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_ORG_BILLING'),
   ledger: createDbWebhookLedger(db),
-  process: async (event) => {
-    await enterpriseBillingService.handleWebhook(event);
-  },
-  responseExtras: (event) => ({ eventId: event.id, eventType: event.type }),
+  store: createDbOrgStore(),
 }));
 
 export default router;
