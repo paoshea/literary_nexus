@@ -1,6 +1,6 @@
 ---
 name: Custom domain, public URLs and Stripe webhooks
-description: Rules for building absolute links, trusted hosts/CORS, and Stripe webhook signature handling; known webhook-route hazards.
+description: Rules for building absolute links, trusted hosts/CORS, and Stripe webhook signature/idempotency handling; known webhook hazards and secret findings.
 ---
 
 Canonical domain (user-stated, 2026-10-22): https://bookbridge.milagro-nexus.com. Hosting stays on Replit (autoscale); GitHub is source only; DNS is managed at Netlify.
@@ -11,11 +11,14 @@ Rule: any link that leaves the app (email, notification, tracking pixel, persist
 
 Rule: APP_URL must only be set to the custom domain in production after DNS + TLS are verified; unset falls back to the first REPLIT_DOMAINS entry.
 
-Rule: Stripe constructEvent must receive the captured raw body, not req.body. The global express.json parser runs first; raw bytes are captured only for paths listed in the webhook-payload module — add new webhook paths there.
+Rule: every Stripe webhook route must go through the shared webhook pipeline (raw-body verification, fail-closed whsec_ secret check, per-endpoint ledger in stripe_events for idempotency + out-of-order skip, non-2xx on any failure). Add new webhook paths to the raw-body path list too.
+**Why:** routes previously verified against parsed JSON (always failed), one route accepted unsigned events that changed subscription data, and an unsigned router handler shadowed the signed one.
+**How to apply:** side effects must be idempotent "set state" writes because a ledger-write failure triggers a Stripe retry after effects ran.
 
-Known hazards (left unchanged, need owner decision):
-- /api/subscription/webhook: an unsigned no-op router handler mounted earlier shadows the signature-verified handler (and a third duplicate).
-- /api/stripe/webhook accepts UNSIGNED events and updates subscription status — security risk.
-- Which endpoint Stripe Dashboard actually targets is unverified; a status endpoint advertises /api/stripe-webhook.
+Decision (user, Phase 1B): do not activate previously dormant entitlement logic without separate proof + approval. The /api/subscription/webhook revenue-ledger handler is kept unmounted; that path is verified acknowledge-only.
+
+Finding (2026-10-22): the development STRIPE_WEBHOOK_SECRET holds a Stripe API secret key (sk_...), not a whsec_ signing secret, so webhook verification could never succeed in dev. Production value unverified. Endpoint-specific overrides exist (STRIPE_WEBHOOK_SECRET_TIER_SYNC / _ORG_BILLING / _SUBSCRIPTION / _LEGACY).
+
+Unverified: which endpoint(s) the Stripe Dashboard targets; whether production has the stripe_events table.
 
 Client: "external browser" detection uses the shared host list; the custom domain must behave like *.replit.app. Keep the shared host list in sync if domains change.

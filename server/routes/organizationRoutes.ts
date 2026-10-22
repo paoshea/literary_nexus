@@ -4,7 +4,9 @@ import { randomBytes } from 'crypto';
 import Stripe from 'stripe';
 import { organizationService } from '../services/organizationService';
 import { enterpriseBillingService } from '../services/enterpriseBillingService';
-import { getStripeWebhookPayload } from '../stripe-webhook-payload';
+import { createStripeWebhookHandler, endpointSecretFrom } from '../stripe/webhook-pipeline';
+import { createDbWebhookLedger } from '../stripe/webhook-ledger';
+import { db } from '../db';
 import { apiKeyService } from '../api-key-service';
 import { 
   resolveTenant, 
@@ -29,15 +31,15 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('STRIPE_SECRET_KEY environment variable is required for organization billing');
 }
 
-// SECURITY: Strict webhook secret validation with development fallback
+// SECURITY: Webhook secret validation. Production refuses to boot without it
+// (unchanged); development boots but the billing webhook rejects every
+// request (fail closed) until a secret is configured.
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
 const IS_DEVELOPMENT = process.env.NODE_ENV === 'development';
 
 if (!WEBHOOK_SECRET) {
   if (IS_DEVELOPMENT) {
-    console.warn('🚨 SECURITY WARNING: STRIPE_WEBHOOK_SECRET not set in development mode.');
-    console.warn('🚨 Webhook signature verification will be DISABLED in development.');
-    console.warn('🚨 This is insecure and MUST be set in production!');
+    console.warn('🚨 STRIPE_WEBHOOK_SECRET not set: /api/organizations/billing/webhook will reject all requests.');
   } else {
     throw new Error('STRIPE_WEBHOOK_SECRET environment variable is REQUIRED in production for webhook security');
   }
@@ -716,96 +718,18 @@ router.get('/billing/usage', isAuthenticated, requireTenantAccess, async (req: R
 
 // SECURITY: Insecure API key routes removed - use /api-keys endpoints with secure hashed storage
 
-// SECURITY: Strict Stripe webhook handler for organizations with signature verification
-router.post('/billing/webhook', async (req: Request, res: Response) => {
-  const requestId = randomBytes(8).toString('hex');
-  const clientIP = req.ip || req.connection.remoteAddress || 'unknown';
-  
-  try {
-    // SECURITY: Extract and validate webhook signature
-    const sig = req.headers['stripe-signature'] as string;
-    
-    if (!sig) {
-      console.error(`[SECURITY][${requestId}] Webhook signature missing from ${clientIP}`);
-      return res.status(400).json({ 
-        error: 'Missing stripe signature header',
-        code: 'SIGNATURE_MISSING' 
-      });
-    }
-
-    // SECURITY: Strict signature verification in production, warning in development
-    let event: Stripe.Event;
-    
-    if (WEBHOOK_SECRET) {
-      // PRODUCTION: Strict signature verification - fail closed on any error
-      try {
-        event = stripe.webhooks.constructEvent(getStripeWebhookPayload(req), sig, WEBHOOK_SECRET);
-        console.log(`[SECURITY][${requestId}] Webhook signature verified successfully for event ${event.type} from ${clientIP}`);
-      } catch (verificationError: any) {
-        // SECURITY CRITICAL: Log all signature verification failures for monitoring
-        console.error(`[SECURITY ALERT][${requestId}] Webhook signature verification FAILED from ${clientIP}:`, {
-          error: verificationError.message,
-          signature: sig.substring(0, 20) + '...',
-          body_length: (req as any).rawBody?.length || 0,
-          user_agent: req.headers['user-agent'],
-          timestamp: new Date().toISOString()
-        });
-        
-        return res.status(400).json({ 
-          error: 'Webhook signature verification failed',
-          code: 'SIGNATURE_INVALID',
-          message: 'This webhook request could not be verified as authentic'
-        });
-      }
-    } else {
-      // DEVELOPMENT ONLY: Accept webhook but log security warning
-      console.warn(`[SECURITY WARNING][${requestId}] Processing UNVERIFIED webhook from ${clientIP} (development mode)`);
-      console.warn(`[SECURITY WARNING][${requestId}] THIS IS INSECURE - Set STRIPE_WEBHOOK_SECRET in production!`);
-      
-      event = req.body as Stripe.Event;
-      
-      // Basic structure validation even without signature verification
-      if (!event.id || !event.type || !event.data) {
-        console.error(`[SECURITY][${requestId}] Invalid webhook event structure from ${clientIP}`);
-        return res.status(400).json({ 
-          error: 'Invalid webhook event structure',
-          code: 'EVENT_INVALID' 
-        });
-      }
-    }
-
-    // SECURITY: Log successful webhook processing attempt
-    console.log(`[SECURITY][${requestId}] Processing authenticated webhook event:`, {
-      eventId: event.id,
-      eventType: event.type,
-      clientIP,
-      timestamp: new Date().toISOString()
-    });
-    
-    // Process the verified webhook event
+// SECURITY: Organization billing webhook. Signature is always verified
+// against the raw body (no unverified development bypass), with durable
+// per-event idempotency and out-of-order protection via the shared pipeline.
+router.post('/billing/webhook', createStripeWebhookHandler({
+  endpoint: 'org-billing',
+  stripe,
+  getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_ORG_BILLING'),
+  ledger: createDbWebhookLedger(db),
+  process: async (event) => {
     await enterpriseBillingService.handleWebhook(event);
-    
-    console.log(`[SECURITY][${requestId}] Webhook processed successfully for event ${event.type}`);
-    res.status(200).json({ 
-      received: true, 
-      eventId: event.id,
-      eventType: event.type 
-    });
-    
-  } catch (processingError: any) {
-    // SECURITY: Log processing errors (but don't expose internals)
-    console.error(`[SECURITY][${requestId}] Webhook processing error from ${clientIP}:`, {
-      error: processingError.message,
-      stack: processingError.stack,
-      timestamp: new Date().toISOString()
-    });
-    
-    res.status(500).json({ 
-      error: 'Webhook processing failed',
-      code: 'PROCESSING_ERROR',
-      requestId  // Include request ID for support tracking
-    });
-  }
-});
+  },
+  responseExtras: (event) => ({ eventId: event.id, eventType: event.type }),
+}));
 
 export default router;

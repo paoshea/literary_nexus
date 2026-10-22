@@ -1,10 +1,10 @@
-import type { Request, Response } from "express";
 import type Stripe from "stripe";
-import { getStripeWebhookPayload } from "../stripe-webhook-payload";
+import { createStripeWebhookHandler, type StripeWebhookLedger } from "./webhook-pipeline";
 
 export interface SubscriptionTierWebhookDeps {
   stripe: Pick<Stripe, "webhooks">;
   getWebhookSecret: () => string | undefined;
+  ledger: StripeWebhookLedger;
   storage: {
     getUserByStripeCustomerId(customerId: string): Promise<{ id: string } | undefined | null>;
     updateUserSubscription(userId: string, tier: string): Promise<unknown>;
@@ -12,64 +12,46 @@ export interface SubscriptionTierWebhookDeps {
   getTierFromPriceId(priceId: string): string;
 }
 
+export const SUBSCRIPTION_TIER_ENDPOINT = "tier-sync";
+
 /**
  * POST /api/stripe-webhook — keeps a user's tier in sync with their Stripe
- * subscription. Behaviour is unchanged from the original inline handler;
- * the only fix is that the signature is now verified against the raw
- * request bytes instead of the JSON-parsed body.
+ * subscription. The tier mapping is unchanged from the original inline
+ * handler (active → tier for the first price, anything else → free).
  *
- * Idempotency: processing sets the tier from the subscription's current
- * state, so a duplicate delivery of the same event converges on the same
- * result.
+ * Hardening (via the shared pipeline): raw-body signature verification,
+ * fail-closed secret check, durable per-event idempotency, out-of-order
+ * protection per subscription, and failures are never acknowledged.
+ * Event types other than customer.subscription.updated/deleted are
+ * recorded and acknowledged without changing entitlements.
  */
 export function createSubscriptionTierWebhookHandler(deps: SubscriptionTierWebhookDeps) {
-  return async (req: Request, res: Response) => {
-    const sig = req.headers["stripe-signature"];
-    let event: Stripe.Event;
-
-    try {
-      event = deps.stripe.webhooks.constructEvent(
-        getStripeWebhookPayload(req),
-        sig as string,
-        deps.getWebhookSecret() as string,
-      );
-    } catch (err: any) {
-      console.error("Webhook signature verification failed:", err.message);
-      return res.status(400).send(`Webhook Error: ${err.message}`);
-    }
-
-    try {
-      switch (event.type) {
-        case "customer.subscription.updated":
-        case "customer.subscription.deleted": {
-          const subscription = event.data.object as Stripe.Subscription;
-          const customerId =
-            typeof subscription.customer === "string"
-              ? subscription.customer
-              : subscription.customer.id;
-
-          const user = await deps.storage.getUserByStripeCustomerId(customerId);
-          if (user) {
-            const newTier =
-              subscription.status === "active"
-                ? deps.getTierFromPriceId(subscription.items.data[0].price.id)
-                : "free";
-            await deps.storage.updateUserSubscription(user.id, newTier);
-          }
-          break;
-        }
-
-        case "invoice.payment_succeeded":
-          break;
-
-        case "invoice.payment_failed":
-          break;
+  return createStripeWebhookHandler({
+    endpoint: SUBSCRIPTION_TIER_ENDPOINT,
+    stripe: deps.stripe,
+    getWebhookSecret: deps.getWebhookSecret,
+    ledger: deps.ledger,
+    async process(event) {
+      if (event.type !== "customer.subscription.updated" && event.type !== "customer.subscription.deleted") {
+        return;
       }
+      const subscription = event.data.object as Stripe.Subscription;
+      const customerId =
+        typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id;
+      if (!customerId) return { status: subscription.status };
 
-      res.json({ received: true });
-    } catch (error) {
-      console.error("Webhook processing error:", error);
-      res.status(500).json({ error: "Webhook processing failed" });
-    }
-  };
+      const user = await deps.storage.getUserByStripeCustomerId(customerId);
+      if (!user) return { customerId, status: subscription.status };
+
+      let newTier = "free";
+      if (subscription.status === "active") {
+        const priceId = subscription.items?.data?.[0]?.price?.id;
+        // Never guess an entitlement; fail so Stripe retries and it surfaces in logs.
+        if (!priceId) throw new Error(`active subscription ${subscription.id} has no price`);
+        newTier = deps.getTierFromPriceId(priceId);
+      }
+      await deps.storage.updateUserSubscription(user.id, newTier);
+      return { customerId, userId: user.id, status: subscription.status };
+    },
+  });
 }

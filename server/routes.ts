@@ -166,6 +166,8 @@ import { emailBroadcastService } from "./email-broadcast-service";
 import QRCode from "qrcode";
 import { getStripeWebhookPayload } from "./stripe-webhook-payload";
 import { createSubscriptionTierWebhookHandler } from "./stripe/subscription-tier-webhook";
+import { createStripeWebhookHandler, endpointSecretFrom } from "./stripe/webhook-pipeline";
+import { createDbWebhookLedger } from "./stripe/webhook-ledger";
 import { buildAppUrl, getRequestBaseUrl } from "./config/app-url";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -6435,7 +6437,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/subscription/webhook', async (req, res) => {
+  // POST /api/subscription/webhook — signature-verified, acknowledge-only.
+  // Before this change the path was served by an UNSIGNED no-op handler in
+  // routes/subscription-routes.ts (mounted first), which shadowed the ledger
+  // handler below and a third duplicate. Observable behaviour (200, no state
+  // change) is preserved for genuine Stripe deliveries; unsigned requests are
+  // now rejected.
+  app.post('/api/subscription/webhook', createStripeWebhookHandler({
+    endpoint: 'subscription-ack',
+    stripe,
+    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_SUBSCRIPTION'),
+    responseExtras: () => ({ success: true }),
+  }));
+
+  // DORMANT — NOT MOUNTED. This revenue-ledger handler (stripe_events,
+  // payment_history, publisher_organizations.subscriptionStatus) has never
+  // run in this app because it was shadowed. It must not be activated until
+  // it is moved onto the shared webhook pipeline (idempotency, ordering, no
+  // swallowed write errors) and approved. Kept for reference only.
+  const dormantSubscriptionLedgerWebhook = async (req: any, res: any) => {
     try {
       const sig = req.headers['stripe-signature'];
       const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -6615,7 +6635,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Webhook error:', error);
       res.status(400).json({ success: false, error: 'Webhook processing failed' });
     }
-  });
+  };
+  void dormantSubscriptionLedgerWebhook;
 
   app.post('/api/stripe/create-subscription', isAuthenticated, async (req: Request, res: Response) => {
     try {
@@ -6756,7 +6777,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Stripe webhook for subscription updates (signature-verified on raw body)
   app.post('/api/stripe-webhook', createSubscriptionTierWebhookHandler({
     stripe,
-    getWebhookSecret: () => process.env.STRIPE_WEBHOOK_SECRET,
+    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_TIER_SYNC'),
+    ledger: createDbWebhookLedger(db),
     storage,
     getTierFromPriceId,
   }));
@@ -11333,15 +11355,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/subscription/webhook', async (req, res) => {
-    try {
-      const success = await subscriptionBackend.handleStripeWebhook(req.body);
-      res.json({ received: success });
-    } catch (error) {
-      console.error("Error handling Stripe webhook:", error);
-      res.status(400).json({ message: "Webhook processing failed" });
-    }
-  });
+  // (A third, unsigned /api/subscription/webhook registration was removed
+  // here; that path is registered once, signature-verified, above.)
 
   // Demo session management
   app.post('/api/demo/start', async (req, res) => {
@@ -12193,62 +12208,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/stripe/webhook', async (req, res) => {
-    const sig = req.headers['stripe-signature'];
-    let event;
-
-    try {
-      // In production, you should set STRIPE_WEBHOOK_SECRET
-      event = req.body;
-      
-      // Handle the event
-      switch (event.type) {
-        case 'invoice.payment_succeeded':
-          const invoice = event.data.object;
-          const subscriptionId = invoice.subscription;
-          
-          if (subscriptionId) {
-            // Update subscription status to active
-            const userSubscription = await storage.getUserSubscriptionByStripeId(subscriptionId);
-            if (userSubscription) {
-              await storage.updateUserSubscription(userSubscription.id.toString(), 'active');
-            }
-          }
-          break;
-
-        case 'invoice.payment_failed':
-          const failedInvoice = event.data.object;
-          const failedSubscriptionId = failedInvoice.subscription;
-          
-          if (failedSubscriptionId) {
-            // Update subscription status to past_due
-            const userSubscription = await storage.getUserSubscriptionByStripeId(failedSubscriptionId);
-            if (userSubscription) {
-              await storage.updateUserSubscription(userSubscription.id.toString(), 'past_due');
-            }
-          }
-          break;
-
-        case 'customer.subscription.deleted':
-          const deletedSubscription = event.data.object;
-          
-          // Update subscription status to canceled
-          const userSubscription = await storage.getUserSubscriptionByStripeId(deletedSubscription.id);
-          if (userSubscription) {
-            await storage.updateUserSubscription(userSubscription.id.toString(), 'canceled');
-          }
-          break;
-
-        default:
-          console.log(`Unhandled event type ${event.type}`);
-      }
-
-      res.json({ received: true });
-    } catch (err: any) {
-      console.error('Webhook error:', err.message);
-      res.status(400).send(`Webhook Error: ${err.message}`);
-    }
-  });
+  // POST /api/stripe/webhook — signature-verified, acknowledge-only.
+  // SECURITY: this route previously trusted req.body without any signature
+  // check and wrote subscription "statuses" ('active', 'past_due',
+  // 'canceled') into users.subscriptionTier, keyed by a user_subscriptions
+  // row id instead of a user id. Those writes were both forgeable and
+  // incorrect, so they are removed rather than put behind verification.
+  // Entitlement sync for users is handled by /api/stripe-webhook.
+  app.post('/api/stripe/webhook', createStripeWebhookHandler({
+    endpoint: 'legacy-ack',
+    stripe,
+    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_LEGACY'),
+  }));
 
   // ===============================
   // Reading Motivation Dashboard Routes

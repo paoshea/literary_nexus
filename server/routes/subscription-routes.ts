@@ -195,36 +195,9 @@ subscriptionRoutes.post('/cancel-subscription', isAuthenticated, async (req, res
   }
 });
 
-// Webhook endpoint (no authentication required, but should validate webhook signature in production)
-subscriptionRoutes.post('/webhook', async (req: Request, res: Response) => {
-  try {
-    const event = req.body as any;
-
-    // In production, validate the webhook signature here
-    console.log('Received webhook event:', event.type);
-
-    // Handle different event types
-    switch (event.type) {
-      case 'customer.subscription.created':
-      case 'customer.subscription.updated':
-        console.log('Subscription event:', event.type, event.data?.object?.id);
-        break;
-      case 'customer.subscription.deleted':
-        console.log('Subscription canceled:', event.data?.object?.id);
-        break;
-      case 'invoice.payment_succeeded':
-        console.log('Payment succeeded:', event.data?.object?.id);
-        break;
-      default:
-        console.log(`Unhandled event type: ${event.type}`);
-    }
-
-    res.json({ success: true, received: true });
-  } catch (error) {
-    console.error('Webhook error:', error);
-    res.status(400).json({ success: false, error: 'Webhook processing failed' });
-  }
-});
+// Stripe webhooks are NOT handled by this router. POST /api/subscription/webhook
+// is registered once, signature-verified, in server/routes.ts. (An unsigned
+// handler here used to shadow it.)
 
 // Development and testing endpoints
 if (process.env.NODE_ENV === 'development') {
