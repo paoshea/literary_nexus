@@ -216,7 +216,20 @@ export async function setupAuth(app: Express) {
     }
   });
 
+  // Replit Auth only has strategies for hosts listed in REPLIT_DOMAINS (a
+  // linked custom domain appears there after the next publish). For any other
+  // host, send the user to sign in on the primary domain instead of failing
+  // with "Unknown authentication strategy".
+  const strategyHosts = new Set(domains.map((d) => d.trim().toLowerCase()));
+  if (process.env.NODE_ENV === 'development') strategyHosts.add('localhost');
+  const redirectToPrimaryHost = (req: any, res: any) => {
+    const primary = domains[0].trim();
+    const path = req.path === "/api/callback" ? "/api/login" : req.path;
+    return res.redirect(`https://${primary}${path}`);
+  };
+
   app.get("/api/login", (req, res, next) => {
+    if (!strategyHosts.has(req.hostname.toLowerCase())) return redirectToPrimaryHost(req, res);
     passport.authenticate(`replitauth:${req.hostname}`, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
@@ -224,6 +237,7 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/callback", (req, res, next) => {
+    if (!strategyHosts.has(req.hostname.toLowerCase())) return redirectToPrimaryHost(req, res);
     passport.authenticate(`replitauth:${req.hostname}`, {
       successReturnToOrRedirect: "/",
       failureRedirect: "/api/login",
