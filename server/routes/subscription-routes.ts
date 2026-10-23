@@ -5,6 +5,11 @@ import { isAuthenticated, isAuthenticatedWithBypass } from '../replitAuth';
 import { generalRateLimit } from '../rate-limiter';
 import type { Request, Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/auth';
+import Stripe from 'stripe';
+import { createStripeWebhookHandler, endpointSecretFrom } from '../stripe/webhook-pipeline';
+
+// Only used for webhook signature verification (no API calls are made).
+const stripeForWebhooks = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
 export const subscriptionRoutes = Router();
 
@@ -196,34 +201,16 @@ subscriptionRoutes.post('/cancel-subscription', isAuthenticated, async (req, res
 });
 
 // Webhook endpoint (no authentication required, but should validate webhook signature in production)
-subscriptionRoutes.post('/webhook', async (req: Request, res: Response) => {
-  try {
-    const event = req.body as any;
-
-    // In production, validate the webhook signature here
-    console.log('Received webhook event:', event.type);
-
-    // Handle different event types
-    switch (event.type) {
-      case 'customer.subscription.created':
-      case 'customer.subscription.updated':
-        console.log('Subscription event:', event.type, event.data?.object?.id);
-        break;
-      case 'customer.subscription.deleted':
-        console.log('Subscription canceled:', event.data?.object?.id);
-        break;
-      case 'invoice.payment_succeeded':
-        console.log('Payment succeeded:', event.data?.object?.id);
-        break;
-      default:
-        console.log(`Unhandled event type: ${event.type}`);
-    }
-
-    res.json({ success: true, received: true });
-  } catch (error) {
-    console.error('Webhook error:', error);
-    res.status(400).json({ success: false, error: 'Webhook processing failed' });
+// Verified, acknowledge-only (no side effects). Previously accepted unsigned JSON.
+subscriptionRoutes.post('/webhook', (req, res, next) => {
+  if (!stripeForWebhooks) {
+    return res.status(500).json({ error: 'Webhook endpoint not configured' });
   }
+  return createStripeWebhookHandler({
+    endpoint: 'subscription',
+    stripe: stripeForWebhooks,
+    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_SUBSCRIPTION'),
+  })(req, res, next);
 });
 
 // Development and testing endpoints

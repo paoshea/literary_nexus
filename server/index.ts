@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { corsAllowlist } from "./middleware/cors";
+import { installBodyParsers } from "./body-parsers";
 
 const app = express();
 
@@ -14,12 +15,9 @@ app.use((req, res, next) => {
   next();
 });
 
-// Enhanced JSON parsing with better error handling
-app.use(express.json({ 
-  limit: '10mb',
-  type: ['application/json', 'text/plain']
-}));
-app.use(express.urlencoded({ extended: false, limit: '10mb' }));
+// JSON / urlencoded parsing. Also keeps the raw bytes for Stripe webhook
+// paths so their signatures can be verified.
+installBodyParsers(app);
 
 // Credentialed CORS restricted to trusted origins (APP_URL, Replit domains,
 // configured custom domains, CORS_ALLOWED_ORIGINS, localhost in development).

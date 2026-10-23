@@ -158,6 +158,7 @@ function getCategoryColor(category: string): string {
 }
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
+import { createStripeWebhookHandler, endpointSecretFrom } from "./stripe/webhook-pipeline";
 import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike, inArray } from "drizzle-orm";
 import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes, userPoints, stripeEvents, bookReviews, publisherOrganizations, authorPublisherRelationships } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
@@ -5976,7 +5977,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         });
         customerId = customer.id;
-        await storage.updateUserSubscription(userId, tier, customerId);
+        // Record the customer only. The tier is NOT granted here: no payment
+        // has been taken, and the tier comes from the client request.
+        await storage.updateUser(userId, { stripeCustomerId: customerId });
       }
 
       // Create subscription
@@ -5990,8 +5993,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         expand: ['latest_invoice.payment_intent'],
       });
 
-      // Update user with subscription info
-      await storage.updateUserSubscription(userId, tier, customerId, subscription.id);
+      // Record the (still incomplete, unpaid) subscription without changing the
+      // user's tier; entitlement changes must come from verified payment state.
+      await storage.updateUser(userId, { stripeCustomerId: customerId, stripeSubscriptionId: subscription.id });
 
       const invoice = subscription.latest_invoice;
       const clientSecret = typeof invoice === 'object' && invoice && 'payment_intent' in invoice && 
@@ -6433,187 +6437,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/subscription/webhook', async (req, res) => {
-    try {
-      const sig = req.headers['stripe-signature'];
-      const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
-      if (!sig || !endpointSecret) {
-        return res.status(400).json({ success: false, error: 'Missing webhook signature or secret' });
-      }
-
-      const event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
-
-      // Helper to look up our internal user id by Stripe customer id
-      const findUserIdByCustomer = async (customerId: string | null | undefined): Promise<string | null> => {
-        if (!customerId) return null;
-        try {
-          const found = await storage.getUserByStripeCustomerId?.(customerId);
-          return found?.id || null;
-        } catch {
-          return null;
-        }
-      };
-
-      // Persist a record of every event to stripe_events for audit + analytics
-      const persistEvent = async (overrides: Partial<{
-        customerId: string | null;
-        userId: string | null;
-        subscriptionId: string | null;
-        amountCents: number | null;
-        currency: string | null;
-        status: string | null;
-      }> = {}) => {
-        try {
-          await db.insert(stripeEvents).values({
-            stripeEventId: event.id,
-            eventType: event.type,
-            customerId: overrides.customerId ?? null,
-            userId: overrides.userId ?? null,
-            subscriptionId: overrides.subscriptionId ?? null,
-            amountCents: overrides.amountCents ?? null,
-            currency: overrides.currency ?? null,
-            status: overrides.status ?? null,
-            payload: event.data.object as any,
-            occurredAt: new Date(event.created * 1000),
-          }).onConflictDoNothing();
-        } catch (err) {
-          console.error('Failed to persist stripe event:', err);
-        }
-      };
-
-      // Helper to update publisher_organizations.subscriptionStatus from sub events
-      const updatePublisherOrgFromSubscription = async (
-        subscription: Stripe.Subscription,
-      ): Promise<void> => {
-        try {
-          const metaPubId = subscription.metadata?.publisherOrganizationId;
-          const targetStatus = subscription.status;
-          if (metaPubId) {
-            const id = parseInt(metaPubId, 10);
-            if (Number.isFinite(id)) {
-              await db
-                .update(publisherOrganizations)
-                .set({ subscriptionStatus: targetStatus, updatedAt: new Date() })
-                .where(eq(publisherOrganizations.id, id));
-              return;
-            }
-          }
-          await db
-            .update(publisherOrganizations)
-            .set({ subscriptionStatus: targetStatus, updatedAt: new Date() })
-            .where(eq(publisherOrganizations.stripeSubscriptionId, subscription.id));
-        } catch (err) {
-          console.error('Failed to sync publisher org from subscription event:', err);
-        }
-      };
-
-      switch (event.type) {
-        case 'customer.subscription.created':
-        case 'customer.subscription.updated':
-        case 'customer.subscription.deleted': {
-          const subscription = event.data.object as Stripe.Subscription;
-          const customerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id;
-          const userId = await findUserIdByCustomer(customerId);
-          await persistEvent({
-            customerId: customerId || null,
-            userId,
-            subscriptionId: subscription.id,
-            status: subscription.status,
-          });
-          await updatePublisherOrgFromSubscription(subscription);
-          break;
-        }
-        case 'invoice.paid':
-        case 'invoice.payment_succeeded': {
-          const invoice = event.data.object as Stripe.Invoice;
-          const customerId = typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
-          const userId = await findUserIdByCustomer(customerId);
-          const amountCents = invoice.amount_paid ?? invoice.amount_due ?? 0;
-          const currency = invoice.currency || 'usd';
-          const invoiceSubscription = (invoice as any).subscription;
-          const subscriptionId = typeof invoiceSubscription === 'string' ? invoiceSubscription : invoiceSubscription?.id || null;
-
-          await persistEvent({
-            customerId: customerId || null,
-            userId,
-            subscriptionId,
-            amountCents,
-            currency,
-            status: 'succeeded',
-          });
-
-          // Write to payment_history so the analytics dashboard picks it up immediately
-          if (userId && amountCents > 0) {
-            try {
-              await db.insert(paymentHistory).values({
-                userId,
-                stripeInvoiceId: invoice.id,
-                stripePaymentIntentId: typeof (invoice as any).payment_intent === 'string'
-                  ? (invoice as any).payment_intent
-                  : (invoice as any).payment_intent?.id,
-                amount: (amountCents / 100).toFixed(2),
-                currency,
-                status: 'succeeded',
-                paymentMethod: 'card',
-                metadata: { source: 'stripe_webhook', eventId: event.id, invoiceId: invoice.id },
-              }).onConflictDoNothing();
-            } catch (err) {
-              console.error('Failed to insert payment_history record:', err);
-            }
-          }
-          break;
-        }
-        case 'invoice.payment_failed': {
-          const invoice = event.data.object as Stripe.Invoice;
-          const customerId = typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
-          const userId = await findUserIdByCustomer(customerId);
-          await persistEvent({
-            customerId: customerId || null,
-            userId,
-            amountCents: invoice.amount_due ?? 0,
-            currency: invoice.currency || 'usd',
-            status: 'failed',
-          });
-          // If this invoice belongs to a publisher subscription, mark the org past_due
-          try {
-            const invoiceSub = (invoice as any).subscription;
-            const subId = typeof invoiceSub === 'string' ? invoiceSub : invoiceSub?.id || null;
-            if (subId) {
-              await db
-                .update(publisherOrganizations)
-                .set({ subscriptionStatus: 'past_due', updatedAt: new Date() })
-                .where(eq(publisherOrganizations.stripeSubscriptionId, subId));
-            }
-          } catch (err) {
-            console.error('Failed to mark publisher org past_due from invoice failure:', err);
-          }
-          break;
-        }
-        case 'charge.succeeded':
-        case 'charge.refunded': {
-          const charge = event.data.object as Stripe.Charge;
-          const customerId = typeof charge.customer === 'string' ? charge.customer : charge.customer?.id;
-          const userId = await findUserIdByCustomer(customerId);
-          await persistEvent({
-            customerId: customerId || null,
-            userId,
-            amountCents: charge.amount,
-            currency: charge.currency,
-            status: charge.status,
-          });
-          break;
-        }
-        default:
-          await persistEvent();
-      }
-
-      res.json({ success: true, received: true });
-    } catch (error) {
-      console.error('Webhook error:', error);
-      res.status(400).json({ success: false, error: 'Webhook processing failed' });
-    }
-  });
+  // /api/subscription/webhook is served by subscriptionRoutes (registered earlier).
 
   app.post('/api/stripe/create-subscription', isAuthenticated, async (req: Request, res: Response) => {
     try {
@@ -6752,60 +6576,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stripe webhook for subscription updates
-  app.post('/api/stripe-webhook', async (req, res) => {
-    const sig = req.headers['stripe-signature'];
-    let event;
+  // Verified, acknowledge-only. The old handler could never verify (it was
+  // given the parsed body) and mapped tiers from placeholder price IDs, so it
+  // must not start applying events now that the raw body is captured.
+  app.post('/api/stripe-webhook', createStripeWebhookHandler({
+    endpoint: 'tier-sync',
+    stripe,
+    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_TIER_SYNC'),
+  }));
 
-    try {
-      event = stripe.webhooks.constructEvent(req.body, sig!, process.env.STRIPE_WEBHOOK_SECRET!);
-    } catch (err: any) {
-      console.error('Webhook signature verification failed:', err.message);
-      return res.status(400).send(`Webhook Error: ${err.message}`);
-    }
-
-    try {
-      switch (event.type) {
-        case 'customer.subscription.updated':
-        case 'customer.subscription.deleted':
-          const subscription = event.data.object;
-          const customerId = typeof subscription.customer === 'string' ? 
-            subscription.customer : subscription.customer.id;
-          
-          // Find user by customer ID
-          const user = await storage.getUserByStripeCustomerId(customerId);
-          if (user) {
-            const newTier = subscription.status === 'active' ? 
-              getTierFromPriceId(subscription.items.data[0].price.id) : 'free';
-            await storage.updateUserSubscription(user.id, newTier);
-          }
-          break;
-        
-        case 'invoice.payment_succeeded':
-          // Handle successful payment
-          break;
-        
-        case 'invoice.payment_failed':
-          // Handle failed payment
-          break;
-      }
-
-      res.json({ received: true });
-    } catch (error) {
-      console.error('Webhook processing error:', error);
-      res.status(500).json({ error: 'Webhook processing failed' });
-    }
-  });
-
-  // Helper function to map price IDs to tiers
-  function getTierFromPriceId(priceId: string): string {
-    const priceMapping: Record<string, string> = {
-      'price_reader_monthly': 'reader',
-      'price_author_monthly': 'author', 
-      'price_self_publisher_monthly': 'self_publisher',
-      'price_publisher_monthly': 'publisher',
-    };
-    return priceMapping[priceId] || 'free';
-  }
 
   // Publishing API Endpoints for Testing
   app.get('/api/publishing/marketplace', isAuthenticated, async (req: any, res) => {
@@ -11368,15 +11147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/subscription/webhook', async (req, res) => {
-    try {
-      const success = await subscriptionBackend.handleStripeWebhook(req.body);
-      res.json({ received: success });
-    } catch (error) {
-      console.error("Error handling Stripe webhook:", error);
-      res.status(400).json({ message: "Webhook processing failed" });
-    }
-  });
+  // /api/subscription/webhook is served by subscriptionRoutes (registered earlier).
 
   // Demo session management
   app.post('/api/demo/start', async (req, res) => {
@@ -12228,62 +11999,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/stripe/webhook', async (req, res) => {
-    const sig = req.headers['stripe-signature'];
-    let event;
-
-    try {
-      // In production, you should set STRIPE_WEBHOOK_SECRET
-      event = req.body;
-      
-      // Handle the event
-      switch (event.type) {
-        case 'invoice.payment_succeeded':
-          const invoice = event.data.object;
-          const subscriptionId = invoice.subscription;
-          
-          if (subscriptionId) {
-            // Update subscription status to active
-            const userSubscription = await storage.getUserSubscriptionByStripeId(subscriptionId);
-            if (userSubscription) {
-              await storage.updateUserSubscription(userSubscription.id.toString(), 'active');
-            }
-          }
-          break;
-
-        case 'invoice.payment_failed':
-          const failedInvoice = event.data.object;
-          const failedSubscriptionId = failedInvoice.subscription;
-          
-          if (failedSubscriptionId) {
-            // Update subscription status to past_due
-            const userSubscription = await storage.getUserSubscriptionByStripeId(failedSubscriptionId);
-            if (userSubscription) {
-              await storage.updateUserSubscription(userSubscription.id.toString(), 'past_due');
-            }
-          }
-          break;
-
-        case 'customer.subscription.deleted':
-          const deletedSubscription = event.data.object;
-          
-          // Update subscription status to canceled
-          const userSubscription = await storage.getUserSubscriptionByStripeId(deletedSubscription.id);
-          if (userSubscription) {
-            await storage.updateUserSubscription(userSubscription.id.toString(), 'canceled');
-          }
-          break;
-
-        default:
-          console.log(`Unhandled event type ${event.type}`);
-      }
-
-      res.json({ received: true });
-    } catch (err: any) {
-      console.error('Webhook error:', err.message);
-      res.status(400).send(`Webhook Error: ${err.message}`);
-    }
-  });
+  // Verified, acknowledge-only (no entitlement side effects). Previously this
+  // accepted unsigned JSON and changed subscription tiers.
+  app.post('/api/stripe/webhook', createStripeWebhookHandler({
+    endpoint: 'legacy',
+    stripe,
+    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_LEGACY'),
+  }));
 
   // ===============================
   // Reading Motivation Dashboard Routes
