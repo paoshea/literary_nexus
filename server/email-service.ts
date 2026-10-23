@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { buildAppUrl } from './config/app-url';
 
 interface EmailConfig {
   service: string;
@@ -293,7 +294,7 @@ class EmailService {
             <p style="font-size:14px;color:#888;text-transform:uppercase;letter-spacing:2px;margin:0;">${userName}, you earned</p>
             <h2 style="font-family:Georgia,serif;color:#1a2332;margin:8px 0;">${achievementName}</h2>
             <p style="color:#666;font-size:15px;">${achievementDescription}</p>
-            <p style="margin-top:32px;"><a href="${process.env.APP_URL || ''}/achievements" style="background:#1a2332;color:#fff;padding:12px 28px;text-decoration:none;border-radius:6px;">View All Achievements</a></p>
+            <p style="margin-top:32px;"><a href="${buildAppUrl('/achievements')}" style="background:#1a2332;color:#fff;padding:12px 28px;text-decoration:none;border-radius:6px;">View All Achievements</a></p>
           </div>
         </div>
       </body></html>`;
@@ -313,7 +314,7 @@ class EmailService {
     const safeReason = (args.reason || 'Unknown error').replace(/[<>]/g, '');
     const safeTitle = (args.bookTitle || 'your book').replace(/[<>]/g, '');
     const safePartner = (args.partnerLabel || 'the distribution partner').replace(/[<>]/g, '');
-    const action = args.actionUrl || `${process.env.APP_URL || ''}/self-publishing-marketplace`;
+    const action = args.actionUrl || buildAppUrl('/self-publishing-marketplace');
     const credLine = args.authFailure
       ? `<p style="background:#FEF3C7;border-left:4px solid #F59E0B;padding:10px 14px;color:#7C2D12;">Your saved ${safePartner} credentials look invalid — reconnect the partner before retrying.</p>`
       : '';
@@ -375,7 +376,7 @@ class EmailService {
         </td>
       </tr>`;
     }).join('');
-    const action = `${process.env.APP_URL || ''}/self-publishing-marketplace`;
+    const action = buildAppUrl('/self-publishing-marketplace');
     const html = `
       <!DOCTYPE html><html><body style="font-family:Arial,sans-serif;line-height:1.5;color:#333;">
         <div style="max-width:640px;margin:0 auto;padding:20px;">
@@ -418,7 +419,7 @@ class EmailService {
             <p>Hi ${userName},</p>
             <p style="font-size:18px;">You've hit the <strong>${milestoneLabel}</strong> milestone — that's ${streakDays} days in a row.</p>
             <p style="color:#666;">Keep the streak alive and unlock bigger rewards.</p>
-            <p style="margin-top:24px;"><a href="${process.env.APP_URL || ''}/dashboard" style="background:#EF4444;color:#fff;padding:12px 28px;text-decoration:none;border-radius:6px;">Open BookBridge</a></p>
+            <p style="margin-top:24px;"><a href="${buildAppUrl('/dashboard')}" style="background:#EF4444;color:#fff;padding:12px 28px;text-decoration:none;border-radius:6px;">Open BookBridge</a></p>
           </div>
         </div>
       </body></html>`;

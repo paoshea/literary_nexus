@@ -17,6 +17,7 @@ import {
   ShareInteraction,
   InsertShareInteraction
 } from '../shared/social-schema';
+import { buildAppUrl } from './config/app-url';
 
 export interface FriendSearchResult {
   id: string;
@@ -497,7 +498,7 @@ export class SocialGamificationService {
     };
 
     const params = new URLSearchParams({
-      url: `https://bookbridge.app/share/${shareData.id}`,
+      url: buildAppUrl(`/share/${encodeURIComponent(String(shareData.id))}`),
       text: shareData.title,
       description: shareData.description
     });

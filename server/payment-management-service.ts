@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { storage } from './storage';
+import { buildAppUrl } from './config/app-url';
 // Email service integration
 const sendEmail = async (options: { to: string; subject: string; html: string }) => {
   // Using existing email infrastructure
@@ -236,7 +237,7 @@ export class PaymentManagementService {
           <h2>Subscription Cancelled</h2>
           <p>Your subscription has been cancelled and will end on ${userSubscription.currentPeriodEnd?.toLocaleDateString()}.</p>
           <p>You'll continue to have access until then. We're sad to see you go!</p>
-          <p><a href="${process.env.FRONTEND_URL}/subscribe">Reactivate your subscription</a></p>
+          <p><a href="${buildAppUrl('/subscribe')}">Reactivate your subscription</a></p>
         `
       });
     }

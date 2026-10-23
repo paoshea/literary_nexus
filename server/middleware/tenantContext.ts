@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { organizationService } from '../services/organizationService';
 import type { Organization, User, AuthenticatedUser } from '../../shared/schema';
+import { isTrustedHost } from '../config/app-url';
 
 export interface TenantRequest extends Request {
   tenant?: Organization;
@@ -25,8 +26,12 @@ export async function resolveTenant(req: Request, res: Response, next: NextFunct
     let organization: Organization | null = null;
 
     // Method 1: Custom domain resolution
+    // BookBridge's own hostnames (canonical APP_URL, Replit domains, the
+    // configured custom domain) are never an organization's domain or slug;
+    // otherwise e.g. "bookbridge.milagro-nexus.com" would resolve the org
+    // whose slug is "bookbridge" for every visitor.
     const host = req.get('host');
-    if (host && !host.includes('localhost') && !host.includes('127.0.0.1')) {
+    if (host && !host.includes('localhost') && !host.includes('127.0.0.1') && !isTrustedHost(host)) {
       // Check if this is a custom domain
       organization = await organizationService.getOrganizationByDomain(host);
       

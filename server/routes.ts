@@ -164,6 +164,7 @@ import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
 import QRCode from "qrcode";
+import { buildAppUrl, getRequestBaseUrl } from "./config/app-url";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -1067,7 +1068,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.createPasswordResetToken(user.id, email, resetToken, expiresAt);
 
       // Send email with reset link
-      const resetUrl = `${req.protocol}://${req.get('host')}/reset-password?token=${resetToken}`;
+      const resetUrl = buildAppUrl(`/reset-password?token=${encodeURIComponent(resetToken)}`);
       await emailService.sendPasswordResetEmail(email, resetUrl);
 
       res.json({ message: "If an account with that email exists, we've sent a password reset link." });
@@ -7419,7 +7420,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate share token and URLs
       const shareToken = `qb_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      const shareUrl = `${req.protocol}://${req.get('host')}/shared/quote-book/${shareToken}`;
+      const shareUrl = buildAppUrl(`/shared/quote-book/${encodeURIComponent(shareToken)}`);
       
       // Generate QR code as a base64 data URL using the qrcode library
       const qrCodeUrl = await QRCode.toDataURL(shareUrl, {
@@ -13489,9 +13490,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!Number.isFinite(organizationId)) {
         return res.status(400).json({ success: false, error: 'Invalid organization id' });
       }
-      const trustedBase =
-        (process.env.BASE_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '') ||
-        `${req.protocol}://${req.get('host') ?? 'localhost'}`;
+      // Return to the host the user is signed in on (session cookies are
+      // host-only), provided it is trusted; otherwise the canonical APP_URL.
+      const trustedBase = getRequestBaseUrl(req);
       const returnUrl =
         typeof req.body?.returnUrl === 'string' && req.body.returnUrl.startsWith('/')
           ? `${trustedBase}${req.body.returnUrl}`
@@ -20269,7 +20270,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         earnedAt: new Date()
       });
 
-      const referralLink = `${req.protocol}://${req.hostname}/signup?ref=${referralCode.code}`;
+      const referralLink = buildAppUrl(`/signup?ref=${encodeURIComponent(referralCode.code)}`);
       const inviterName = (user.firstName && user.lastName)
         ? `${user.firstName} ${user.lastName}`
         : ((user as any).username || user.email || 'A BookBridge member');
@@ -20451,7 +20452,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tier: totalPoints >= 5000 ? 'platinum' : totalPoints >= 1000 ? 'gold' : 'bronze'
         },
         referralCode: referralCode?.code || null,
-        shareUrl: referralCode ? `${req.protocol}://${req.hostname}/signup?ref=${referralCode.code}` : null,
+        shareUrl: referralCode ? buildAppUrl(`/signup?ref=${encodeURIComponent(referralCode.code)}`) : null,
         stats: {
           totalPoints,
           totalReferrals: referralCode?.currentUses || 0,

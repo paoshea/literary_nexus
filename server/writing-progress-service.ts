@@ -17,6 +17,7 @@ import {
 import { eq, and, gte, lte, desc, sum, count, avg, sql } from 'drizzle-orm';
 import { enhancedNotificationService } from './enhanced-notification-service';
 import { emailService } from './email-service';
+import { buildAppUrl } from './config/app-url';
 
 interface WritingProgressData {
   wordsWritten: number;
@@ -713,7 +714,7 @@ class WritingProgressService {
             
             <p>Keep up the fantastic work! Your stories matter, and your commitment to writing them consistently is what separates dreamers from published authors.</p>
             
-            <a href="https://bookbridge.app/writing-dashboard" class="cta">Continue Writing</a>
+            <a href="${buildAppUrl('/writing-dashboard')}" class="cta">Continue Writing</a>
             
             <p style="margin-top: 30px; font-size: 14px; color: #666;">
                 Keep writing, keep growing!<br>
@@ -786,7 +787,7 @@ class WritingProgressService {
             
             <p>Your consistency is building something remarkable. Every day you write, you're one step closer to completing your book and sharing your unique voice with the world.</p>
             
-            <a href="https://bookbridge.app/writing-dashboard" class="cta">Continue Writing</a>
+            <a href="${buildAppUrl('/writing-dashboard')}" class="cta">Continue Writing</a>
             
             <p style="margin-top: 30px; font-size: 14px; color: #666;">
                 Tomorrow is another opportunity to create!<br>
@@ -865,7 +866,7 @@ class WritingProgressService {
             
             <p>Remember: every professional writer started exactly where you are now. Your consistency and dedication are the foundation of your future success.</p>
             
-            <a href="https://bookbridge.app/writing-dashboard" class="cta">Plan Next Week</a>
+            <a href="${buildAppUrl('/writing-dashboard')}" class="cta">Plan Next Week</a>
             
             <p style="margin-top: 30px; font-size: 14px; color: #666;">
                 Keep building your writing legacy!<br>

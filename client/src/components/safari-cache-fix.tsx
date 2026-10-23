@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { isExternalBrowser as detectExternalBrowser } from "@/lib/runtime-env";
 
 /**
  * Safari Cache Fix Component
@@ -10,9 +11,7 @@ export function SafariCacheFix() {
 
   useEffect(() => {
     const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-    const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
-                             !window.location.hostname.includes('replit.dev') &&
-                             !window.location.hostname.includes('replit.io');
+    const isExternalBrowser = detectExternalBrowser();
     
     // Skip Safari fixes in external browsers to prevent infinite loops
     if (!isSafari || isExternalBrowser) return;

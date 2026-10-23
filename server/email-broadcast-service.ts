@@ -2,6 +2,7 @@ import { db } from "./db";
 import { users } from "../shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { emailService } from "./email-service";
+import { buildAppUrl } from './config/app-url';
 
 export interface BroadcastRequest {
   subject: string;
@@ -242,7 +243,7 @@ export class EmailBroadcastService {
         <div class="message">${content}</div>
         
         <div style="text-align: center;">
-            <a href="${process.env.FRONTEND_URL || 'https://bookbridge.replit.app'}" class="cta-button">
+            <a href="${buildAppUrl('/')}" class="cta-button">
                 Visit BookBridge Platform
             </a>
         </div>

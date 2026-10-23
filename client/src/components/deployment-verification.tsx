@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
+import { isExternalBrowser as detectExternalBrowser } from "@/lib/runtime-env";
 
 /**
  * Deployment Verification Component
@@ -15,9 +16,7 @@ export function DeploymentVerification() {
   const { isAuthenticated, isLoading, user } = useAuth();
   
   // Detect external browser and disable aggressive verification
-  const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
-                           !window.location.hostname.includes('replit.dev') &&
-                           !window.location.hostname.includes('replit.io');
+  const isExternalBrowser = detectExternalBrowser();
 
   // Skip health check in external browsers to prevent loops
   const { data: healthCheck } = useQuery({
