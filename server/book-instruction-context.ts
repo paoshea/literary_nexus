@@ -1,9 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 export interface BookWritingContext {
-  bookId: number;
-  title: string;
-  instructions: string;
+  readonly bookId: number;
+  readonly title: string;
+  readonly instructions: string;
+  readonly updatedAt?: string | null;
 }
 
 // Per-request context prevents cross-user/project leakage, including concurrent

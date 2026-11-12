@@ -63,3 +63,45 @@ test("original brief and saved instructions reach title, outline and each chapte
     assert.match(calls[2].messages[1].content, /A river journey/);
   } finally { generation.getUserAIClient = original; }
 });
+
+test("disabled/no-project contexts send no instructions to OpenAI, Anthropic or DeepSeek", async () => {
+  const captures = [];
+  openai.chat.completions.create = async body => {
+    captures.push(body);
+    return { choices: [{ message: { content: "{}" } }], usage: { total_tokens: 1, prompt_tokens: 1, completion_tokens: 0 } };
+  };
+  anthropic.messages.create = async body => {
+    captures.push(body);
+    return { content: [{ type: "text", text: "{}" }], usage: { input_tokens: 1, output_tokens: 0 } };
+  };
+  const oldOpenAI = writing.openaiClient, oldAnthropic = writing.anthropicClient;
+  const originalClient = generation.getUserAIClient;
+  try {
+    writing.openaiClient = openai; writing.anthropicClient = anthropic;
+    async function check() {
+      await writing.callOpenAI(messages, "test");
+      await writing.callAnthropic(messages, "test");
+      for (const provider of ["openai", "deepseek", "anthropic"]) {
+        const client = provider === "anthropic" ? anthropic : openai;
+        await generation.makeAICall(client, provider, "test", messages);
+        generation.getUserAIClient = async () => ({ client, provider, model: "test" });
+        await generation.generateContent({}, {
+          draftText: "Write a sentence", expansionType: "detailed",
+          styleOptions: { tone: "creative" }, targetLength: "short",
+          // These client fields must not be used as saved project preferences.
+          instructions: "UNSAVED_DRAFT_SECRET", enabled: true,
+          bookInstructions: "UNSAVED_DRAFT_SECRET",
+        });
+      }
+    }
+    await check(); // no selected project
+    await bookWritingContext.run({ ...context, instructions: "" }, check); // disabled snapshot
+    assert.ok(captures.length >= 16);
+    for (const payload of captures) {
+      assert.doesNotMatch(JSON.stringify(payload), /KEEP_THE_NARRATOR|UNSAVED_DRAFT_SECRET|Author-selected instructions/);
+    }
+  } finally {
+    writing.openaiClient = oldOpenAI; writing.anthropicClient = oldAnthropic;
+    generation.getUserAIClient = originalClient;
+  }
+});

@@ -809,7 +809,7 @@ class AIService {
     messages = applyBookInstructions(messages);
     const startTime = Date.now();
     
-    if (provider === 'openai' && client instanceof OpenAI) {
+    if ((provider === 'openai' || provider === 'deepseek') && client instanceof OpenAI) {
       // For OpenAI with JSON format, ensure "json" is mentioned in the prompt
       if (useJsonFormat && messages.length > 0) {
         const lastMessage = messages[messages.length - 1];
@@ -949,10 +949,11 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
         const response = await anthropicClient.messages.create({
           model: model,
           max_tokens: this.calculateMaxTokensForLength(request.targetLength),
+          system: systemPrompt,
           messages: [
             {
               role: "user",
-              content: `${systemPrompt}\n\nUser request: ${request.draftText}\n\nExpansion type: ${request.expansionType}\nTarget length: ${request.targetLength}`
+              content: `User request: ${request.draftText}\n\nExpansion type: ${request.expansionType}\nTarget length: ${request.targetLength}`
             }
           ]
         });
@@ -1010,7 +1011,7 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
         messages: [
           {
             role: "system",
-            content: "You are a content quality analyzer. Analyze text quality and provide scores (1-10) for readability, coherence, and engagement. Respond with JSON: { \"readability\": 8.5, \"coherence\": 9.0, \"engagement\": 7.5, \"overall\": 8.3, \"suggestions\": [{\"type\": \"improvement\", \"text\": \"suggestion\", \"reasoning\": \"why\"}] }"
+            content: withBookInstructions("You are a content quality analyzer. Analyze text quality and provide scores (1-10) for readability, coherence, and engagement. Respond with JSON: { \"readability\": 8.5, \"coherence\": 9.0, \"engagement\": 7.5, \"overall\": 8.3, \"suggestions\": [{\"type\": \"improvement\", \"text\": \"suggestion\", \"reasoning\": \"why\"}] }")
           },
           {
             role: "user",

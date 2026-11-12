@@ -60,10 +60,18 @@ export function registerBookInstructions(app: Express, authenticated: RequestHan
     if (req.method !== "POST" || !(
       req.path.startsWith("/api/ai/") || req.path === "/api/ai-chat" ||
       req.path === "/api/ai-personalities/chat" ||
+      req.path === "/api/generation-jobs" ||
+      /^\/api\/books\/\d+\/ai-metadata$/.test(req.path) ||
       /^\/api\/chapters\/\d+\/ai-suggestions$/.test(req.path)
     )) return next();
     try {
       let bookId = req.body?.bookId;
+      const bookMatch = req.path.match(/^\/api\/books\/(\d+)\/ai-metadata$/);
+      if (bookMatch) {
+        if (bookId != null && Number(bookId) !== Number(bookMatch[1]))
+          return res.status(400).json({ message: "Conflicting book IDs" });
+        bookId = Number(bookMatch[1]);
+      }
       const chapterMatch = req.path.match(/^\/api\/chapters\/(\d+)\/ai-suggestions$/);
       const conversationMatch = req.path.match(/^\/api\/ai\/conversations\/(\d+)\/messages$/);
       if (bookId == null && !chapterMatch && !conversationMatch) return next();
@@ -94,10 +102,14 @@ export function registerBookInstructions(app: Express, authenticated: RequestHan
       const book = await ownedBook(parsed.data, userId);
       if (!book) return res.status(403).json({ message: "You can only use instructions for your own book projects." });
       const [saved] = await db.select().from(bookInstructions).where(eq(bookInstructions.bookId, book.id));
-      bookWritingContext.run({
+      // Snapshot once per request/job. Edits/disable apply to the next request,
+      // not halfway through a manuscript. Detached async work inherits this
+      // immutable snapshot; a restarted process cannot resume it.
+      bookWritingContext.run(Object.freeze({
         bookId: book.id, title: book.title,
         instructions: saved?.enabled ? saved.instructions : "",
-      }, next);
+        updatedAt: saved?.updatedAt?.toISOString() ?? null,
+      }), next);
     } catch (error) { next(error); }
   });
 }
