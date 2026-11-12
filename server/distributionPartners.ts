@@ -362,6 +362,13 @@ export function isAmazonKdpBridgeConfigured(): boolean {
 
 const KDP_POLL_INTERVAL_MS = Number(process.env.AMAZON_KDP_POLL_INTERVAL_MS || 3000);
 const KDP_POLL_TIMEOUT_MS = Number(process.env.AMAZON_KDP_POLL_TIMEOUT_MS || 60000);
+const DEFAULT_DISTRIBUTION_RECOVERY_INTERVAL_MS = 5 * 60 * 1000;
+const DEFAULT_DISTRIBUTION_RECOVERY_STALE_TIMEOUT_MS = 15 * 60 * 1000;
+
+function readPositiveDurationEnv(name: string, fallback: number): number {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
 
 /**
  * Tracks in-flight partner submissions so authors can cancel a stuck row.
@@ -1287,8 +1294,7 @@ async function persistStatusUrl(submissionId: number, statusUrl: string): Promis
 
 /**
  * Resume polling an Amazon KDP submission whose status URL is known. Used by
- * the boot recovery sweep to pick up rows that were left in `awaiting_asin`
- * when the server restarted.
+ * recovery sweeps to pick up rows that were left in `awaiting_asin`.
  */
 async function resumeAmazonKdpSubmission(
   row: BookDistributionSubmission,
@@ -1385,18 +1391,22 @@ async function resumeAmazonKdpSubmission(
 }
 
 /**
- * Mark an orphaned in-flight submission failed with a "server restarted"
- * message and notify the author through the same channels as any other
- * failure. Used when the boot sweeper can't resume a row (no status URL,
- * different partner, or bridge no longer configured).
+ * Mark an orphaned in-flight submission failed and notify the author through
+ * the same channels as any other failure. Used when a recovery sweep can't
+ * resume a row (no status URL, different partner, or bridge no longer
+ * configured).
  */
-async function failOrphanedSubmission(row: BookDistributionSubmission): Promise<void> {
-  const message =
-    "Server restarted while this submission was in flight. Please retry the publish.";
+async function failOrphanedSubmission(
+  row: BookDistributionSubmission,
+  reason: "server_restart" | "timeout" = "server_restart",
+): Promise<void> {
+  const message = reason === "timeout"
+    ? "This submission has been stuck in progress too long to recover. Please retry the publish."
+    : "Server restarted while this submission was in flight. Please retry the publish.";
   try {
     await markSubmissionFailed(row.id, message, {
       ...((row.response as any) || {}),
-      serverRestarted: true,
+      ...(reason === "server_restart" ? { serverRestarted: true } : { recoveryTimedOut: true }),
       orphanedAt: new Date().toISOString(),
     }, row.bookId);
   } catch (e: any) {
@@ -1439,21 +1449,38 @@ async function failOrphanedSubmission(row: BookDistributionSubmission): Promise<
 }
 
 /**
- * Boot sweep: reconcile any `book_distribution_submissions` rows that were
- * left in an in-flight state (`uploading`, `awaiting_asin`, `pending`) when
- * the previous process exited. The in-process background runner doesn't
- * survive a restart, so without this sweep those rows would sit forever.
+ * Reconcile any `book_distribution_submissions` rows that are in an in-flight
+ * state (`uploading`, `awaiting_asin`, `pending`). The in-process background
+ * runner doesn't survive a restart, and a later periodic sweep also catches
+ * rows stranded without a process restart.
  *
  * For Amazon KDP rows that recorded a bridge `statusUrl`, we resume polling
  * the bridge — the bridge is the source of truth for whether the submission
  * eventually got an ASIN. Anything else (uploads that never reached the
  * bridge, partners without a resume hook, missing bridge config) is marked
- * failed with a "server restarted" message and the author is notified.
+ * failed with a recovery-specific message and the author is notified.
  *
- * Safe to call multiple times; the in-flight controller map is per-process so
- * the second call is a no-op for anything already being driven in-process.
+ * With no options this preserves the boot behavior and examines every
+ * in-flight row. Periodic callers can provide `staleAfterMs` to leave newly
+ * created rows alone while another process or runner still has time to finish.
+ * The in-flight controller map is per-process, so rows already being driven by
+ * this process are always skipped.
  */
 export async function recoverInFlightSubmissions(): Promise<{
+  resumed: number;
+  failed: number;
+}>;
+export async function recoverInFlightSubmissions(options: {
+  staleAfterMs?: number;
+  reason?: "server_restart" | "timeout";
+}): Promise<{
+  resumed: number;
+  failed: number;
+}>;
+export async function recoverInFlightSubmissions(options: {
+  staleAfterMs?: number;
+  reason?: "server_restart" | "timeout";
+} = {}): Promise<{
   resumed: number;
   failed: number;
 }> {
@@ -1484,6 +1511,14 @@ export async function recoverInFlightSubmissions(): Promise<{
     // sweeper after starting a submission in the same process).
     if (inFlightControllers.has(row.id)) continue;
 
+    if (options.staleAfterMs !== undefined) {
+      const lastActivity = row.updatedAt ?? row.createdAt;
+      const lastActivityMs = lastActivity ? new Date(lastActivity).getTime() : Number.NaN;
+      if (Number.isFinite(lastActivityMs) && Date.now() - lastActivityMs < options.staleAfterMs) {
+        continue;
+      }
+    }
+
     const statusUrl = (row.response as any)?.statusUrl as string | undefined;
     const canResume =
       row.partner === "amazon_kdp" &&
@@ -1501,7 +1536,7 @@ export async function recoverInFlightSubmissions(): Promise<{
       resumed++;
     } else {
       try {
-        await failOrphanedSubmission(row);
+        await failOrphanedSubmission(row, options.reason);
       } catch (e: any) {
         console.error(
           `Distribution recovery: failed to orphan submission ${row.id}:`,
@@ -1512,12 +1547,76 @@ export async function recoverInFlightSubmissions(): Promise<{
     }
   }
 
-  if (rows.length > 0) {
+  if (resumed + failed > 0) {
+    const sweepLabel = options.reason === "timeout"
+      ? "periodic stale sweep"
+      : "server restart sweep";
     console.log(
-      `📦 Distribution recovery: ${resumed} resumed, ${failed} marked failed (server restart sweep).`,
+      `📦 Distribution recovery: ${resumed} resumed, ${failed} marked failed (${sweepLabel}).`,
     );
   }
   return { resumed, failed };
+}
+
+let recoveryWorkerStarted = false;
+let recoveryWorkerTimer: ReturnType<typeof setInterval> | null = null;
+let recoverySweepInProgress = false;
+
+/**
+ * Start periodic reconciliation for submissions that have been in flight
+ * longer than the configured stale timeout. The boot sweep is still invoked
+ * separately by server/index.ts so startup recovery remains immediate.
+ *
+ * `DISTRIBUTION_RECOVERY_INTERVAL_MS` controls the cadence (default five
+ * minutes), while `DISTRIBUTION_RECOVERY_STALE_TIMEOUT_MS` controls how long
+ * a row must be unchanged before the periodic sweep handles it (default
+ * fifteen minutes). The timer is idempotent and does not keep a process alive
+ * during shutdown.
+ */
+export function startDistributionRecoveryWorker(): void {
+  if (recoveryWorkerStarted) return;
+  recoveryWorkerStarted = true;
+
+  const intervalMs = readPositiveDurationEnv(
+    "DISTRIBUTION_RECOVERY_INTERVAL_MS",
+    DEFAULT_DISTRIBUTION_RECOVERY_INTERVAL_MS,
+  );
+  const staleAfterMs = readPositiveDurationEnv(
+    "DISTRIBUTION_RECOVERY_STALE_TIMEOUT_MS",
+    DEFAULT_DISTRIBUTION_RECOVERY_STALE_TIMEOUT_MS,
+  );
+
+  recoveryWorkerTimer = setInterval(() => {
+    if (recoverySweepInProgress) {
+      console.warn("Distribution recovery sweep still running; skipping overlapping tick.");
+      return;
+    }
+
+    recoverySweepInProgress = true;
+    void recoverInFlightSubmissions({
+      staleAfterMs,
+      reason: "timeout",
+    })
+      .catch((e) =>
+        console.warn("Distribution periodic recovery sweep failed:", e?.message ?? e),
+      )
+      .finally(() => {
+        recoverySweepInProgress = false;
+      });
+  }, intervalMs);
+  recoveryWorkerTimer.unref?.();
+
+  console.log(
+    `Distribution recovery worker started (every ${intervalMs}ms; stale after ${staleAfterMs}ms).`,
+  );
+}
+
+export function stopDistributionRecoveryWorker(): void {
+  if (recoveryWorkerTimer) {
+    clearInterval(recoveryWorkerTimer);
+    recoveryWorkerTimer = null;
+  }
+  recoveryWorkerStarted = false;
 }
 
 export async function listSubmissionsForUser(userId: string, opts: { partner?: DistributionPartner; bookId?: number } = {}) {

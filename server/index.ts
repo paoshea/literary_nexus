@@ -183,9 +183,16 @@ app.use((req, res, next) => {
       // Reconcile partner submissions left in flight by the previous process.
       // The background runner is in-process, so without this sweep an
       // `uploading` / `awaiting_asin` row would sit forever after a restart.
-      import('./distributionPartners').then(({ recoverInFlightSubmissions }) => {
-        recoverInFlightSubmissions().catch(e =>
-          console.warn('Distribution recovery sweep failed:', e?.message ?? e));
+      import('./distributionPartners').then(({
+        recoverInFlightSubmissions,
+        startDistributionRecoveryWorker,
+      }) => {
+        recoverInFlightSubmissions()
+          .catch(e =>
+            console.warn('Distribution recovery sweep failed:', e?.message ?? e))
+          .finally(() => {
+            startDistributionRecoveryWorker();
+          });
       }).catch(() => {});
     });
     
