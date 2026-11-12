@@ -14,3 +14,17 @@ mtime_ms = 1794536761057
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/24050b98-129e-4361-84d8-e4b7a9a7f6c8/ca75f1f1-19ab-44c5-88f6-f35100712afc"
 storage_version_token = "1794537489166163"
 content_type = "text/csv"
+
+[[outputs]]
+id = "Wub2pcAHQNlH29lYDgL_-"
+uri = "file://docs/book-instructions-review.md"
+type = "text"
+title = "Book Instructions — pre-merge review"
+description = "Provider-call inventory, prompt policy, snapshot behavior, security tests, migration and rollback, and real-generation evidence."
+logical_id = "dfe18b2f-bc9f-4024-86bc-c66f4c92db08"
+content_hash = "sha256:227f64ceeddf7c5dafdb2bf8bede07bdd5b157d0c806fda75eb76cdbeec6f1d3"
+size = 16248
+mtime_ms = 1794526663048
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/dfe18b2f-bc9f-4024-86bc-c66f4c92db08/d5788785-5fa4-40d4-bfc8-23d03441b1f1"
+storage_version_token = "1794526798100387"
+content_type = "text/markdown"
