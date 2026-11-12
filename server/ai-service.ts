@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
 import { type User } from "../shared/schema";
 import { storage } from "./storage";
+import { applyBookInstructions, withBookInstructions } from "./book-instruction-context";
 
 // AI Message Types
 export interface AIMessage {
@@ -713,7 +714,7 @@ class AIService {
         },
         {
           role: "user", 
-          content: `Create a detailed ${request.chapterCount}-chapter outline for "${titleData.title}"`
+          content: `Create a detailed ${request.chapterCount}-chapter outline for "${titleData.title}".\nOriginal brief: ${request.prompt}\nSetting: ${request.settingDetails || ''}\nCharacters: ${request.characterNotes || ''}\nThemes: ${request.thematicElements || ''}`
         }
       ], 1000, true);
 
@@ -732,7 +733,7 @@ class AIService {
           },
           {
             role: "user",
-            content: `Write Chapter ${i + 1}: "${chapter.title}"`
+            content: `Write Chapter ${i + 1}: "${chapter.title}".\nOriginal brief: ${request.prompt}\nSetting: ${request.settingDetails || ''}\nCharacters: ${request.characterNotes || ''}\nThemes: ${request.thematicElements || ''}\nOutline: ${JSON.stringify(outline)}\nChapter plan: ${JSON.stringify(chapter)}`
           }
         ], Math.min(4000, request.wordsPerChapter * 2), false);
 
@@ -805,6 +806,7 @@ class AIService {
     maxTokens: number = 1000,
     useJsonFormat: boolean = false
   ): Promise<AICallResponse> {
+    messages = applyBookInstructions(messages);
     const startTime = Date.now();
     
     if (provider === 'openai' && client instanceof OpenAI) {
@@ -890,7 +892,7 @@ class AIService {
       const response = await anthropicClient.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 1000,
-        system: "You are a grammar and style checker. Analyze text and provide corrections, suggestions, and scores in JSON format.",
+        system: withBookInstructions("You are a grammar and style checker. Analyze text and provide corrections, suggestions, and scores in JSON format."),
         messages: [
           { 
             role: "user", 
@@ -938,7 +940,7 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
   async generateContent(user: User, request: ContentGenerationRequest): Promise<ContentGenerationResponse> {
     const startTime = Date.now();
     try {
-      const systemPrompt = this.buildContentSystemPrompt(request);
+      const systemPrompt = withBookInstructions(this.buildContentSystemPrompt(request));
       
       const { client: aiClient, provider, model } = await this.getUserAIClient(user);
       

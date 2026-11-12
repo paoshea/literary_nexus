@@ -1,4 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
+import { BookProjectWorkspace } from "@/components/book-project-workspace";
+import { ProjectContentGeneration } from "@/components/content-generation";
+import { ProjectWritingAssistance } from "@/components/writing-assistance";
+import { ProjectDocumentAnalysis } from "@/components/document-analysis";
+import { ProjectAiChat } from "@/components/ai-chat";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -73,6 +78,10 @@ interface ActivePersonaData {
 }
 
 export default function AIWritingAssistant() {
+  return <BookProjectWorkspace>{(bookId, projectPicker) => <ProjectAIWritingAssistant bookId={bookId} projectPicker={projectPicker} />}</BookProjectWorkspace>;
+}
+
+function ProjectAIWritingAssistant({ bookId, projectPicker }: { bookId?: number; projectPicker: ReactNode }) {
   const { toast } = useToast();
   
   // Core state
@@ -230,6 +239,7 @@ export default function AIWritingAssistant() {
       const personaContext = buildPersonaContext();
       const enhancedRequest = {
         ...request,
+        bookId,
         personaContext: personaContext || undefined
       };
       const response = await apiRequest("POST", "/api/ai/context-ai", enhancedRequest);
@@ -260,7 +270,7 @@ export default function AIWritingAssistant() {
       genre: string;
       targetAudience: string;
     }) => {
-      const response = await apiRequest("POST", "/api/ai/style-analysis", request);
+      const response = await apiRequest("POST", "/api/ai/style-analysis", { ...request, bookId });
       return await response.json();
     },
     onSuccess: () => {
@@ -277,7 +287,7 @@ export default function AIWritingAssistant() {
       text: string;
       checkLevel: string;
     }) => {
-      const response = await apiRequest("POST", "/api/ai/grammar-check", request);
+      const response = await apiRequest("POST", "/api/ai/grammar-check", { ...request, bookId });
       return await response.json();
     },
     onSuccess: () => {
@@ -294,7 +304,7 @@ export default function AIWritingAssistant() {
       text: string;
       analysisType: string;
     }) => {
-      const response = await apiRequest("POST", "/api/ai/structure-analysis", request);
+      const response = await apiRequest("POST", "/api/ai/structure-analysis", { ...request, bookId });
       return await response.json();
     },
     onSuccess: () => {
@@ -311,7 +321,7 @@ export default function AIWritingAssistant() {
       text: string;
       enhancementType: string;
     }) => {
-      const response = await apiRequest("POST", "/api/ai/enhancement", request);
+      const response = await apiRequest("POST", "/api/ai/enhancement", { ...request, bookId });
       return await response.json();
     },
     onSuccess: () => {
@@ -329,7 +339,7 @@ export default function AIWritingAssistant() {
       collaborationType: string;
       context: string;
     }) => {
-      const response = await apiRequest("POST", "/api/ai/collaboration", request);
+      const response = await apiRequest("POST", "/api/ai/collaboration", { ...request, bookId });
       return await response.json();
     },
     onSuccess: () => {
@@ -412,6 +422,7 @@ export default function AIWritingAssistant() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
       <div className="max-w-6xl mx-auto space-y-6">
+        {projectPicker}
         {/* Header */}
         <div className="text-center space-y-2">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">AI Writing Assistant</h1>
@@ -635,7 +646,7 @@ export default function AIWritingAssistant() {
 
         {/* AI Analysis Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-7">
+          <TabsList className="flex w-full justify-start overflow-x-auto">
             <TabsTrigger value="favorites" className="flex items-center gap-2">
               <Star className="h-4 w-4" />
               Favorites
@@ -1314,6 +1325,25 @@ export default function AIWritingAssistant() {
 
 
         </Tabs>
+
+        <section aria-labelledby="drafting-tools-title" className="space-y-4">
+          <div>
+            <h2 id="drafting-tools-title" className="text-xl font-semibold">Drafting and conversation</h2>
+            <p className="text-sm text-muted-foreground">These collaborators use the writing project selected above.</p>
+          </div>
+          <Tabs defaultValue="content" className="space-y-4">
+            <TabsList className="flex w-full justify-start overflow-x-auto">
+              <TabsTrigger value="content">Content generation</TabsTrigger>
+              <TabsTrigger value="assistance">Writing assistance</TabsTrigger>
+              <TabsTrigger value="document">Document analysis</TabsTrigger>
+              <TabsTrigger value="chat">AI chat</TabsTrigger>
+            </TabsList>
+            <TabsContent value="content"><ProjectContentGeneration bookId={bookId} /></TabsContent>
+            <TabsContent value="assistance"><ProjectWritingAssistance bookId={bookId} /></TabsContent>
+            <TabsContent value="document"><ProjectDocumentAnalysis bookId={bookId} /></TabsContent>
+            <TabsContent value="chat"><ProjectAiChat bookId={bookId} /></TabsContent>
+          </Tabs>
+        </section>
 
         {/* Save Favorite Dialog */}
         <Dialog open={saveFavoriteDialog} onOpenChange={setSaveFavoriteDialog}>

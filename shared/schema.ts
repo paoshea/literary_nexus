@@ -232,6 +232,14 @@ export const books = pgTable("books", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Opt-in, private author instructions; independent from manuscript content.
+export const bookInstructions = pgTable("book_instructions", {
+  bookId: integer("book_id").primaryKey().references(() => books.id, { onDelete: "cascade" }),
+  enabled: boolean("enabled").notNull().default(false),
+  instructions: text("instructions").notNull().default(""),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Book sales tracking
 export const bookSales = pgTable("book_sales", {
   id: serial("id").primaryKey(),

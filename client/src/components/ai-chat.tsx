@@ -1,4 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
+import { BookProjectWorkspace } from "@/components/book-project-workspace";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,7 @@ interface ChatMessage {
   tokensUsed?: number;
   cost?: number;
   responseTime?: number;
+  metadata?: { responseTime?: number };
 }
 
 interface AiProvider {
@@ -42,6 +45,10 @@ interface AiChatProps {
 }
 
 export default function AiChat({ personality }: AiChatProps) {
+  return <BookProjectWorkspace>{(bookId, projectPicker) => <ProjectAiChat personality={personality} bookId={bookId} projectPicker={projectPicker} />}</BookProjectWorkspace>;
+}
+
+export function ProjectAiChat({ personality, bookId, projectPicker }: AiChatProps & { bookId?: number; projectPicker?: ReactNode }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -59,33 +66,25 @@ export default function AiChat({ personality }: AiChatProps) {
   const triggerConfetti = useConfettiOnMilestone();
 
   // Fetch available AI providers
-  const { data: providers, isLoading: providersLoading } = useQuery({
+  const { data: providers, isLoading: providersLoading, isError: providersError, refetch: refetchProviders } = useQuery({
     queryKey: ["/api/ai/providers"],
     enabled: !!user,
   });
 
   // Fetch conversation messages
-  const { data: messages, isLoading: messagesLoading } = useQuery({
+  const { data: messages, isLoading: messagesLoading, isError: messagesError, refetch: refetchMessages } = useQuery<ChatMessage[]>({
     queryKey: [`/api/ai/messages/${conversationId}`],
     enabled: !!conversationId,
   });
 
-  // Fetch conversation stats
-  const { data: stats } = useQuery<ConversationStats>({
-    queryKey: ["/api/ai/stats", conversationId],
-    enabled: !!conversationId,
-  });
-
-  // Create new conversation
-  const createConversationMutation = useMutation({
-    mutationFn: async (data: { title: string; provider: string; model: string }) => {
-      return apiRequest("POST", "/api/ai/conversations", data);
-    },
-    onSuccess: (data: any) => {
-      setConversationId(data.id);
-      queryClient.invalidateQueries({ queryKey: ["/api/ai/conversations"] });
-    },
-  });
+  // There is no /api/ai/stats route. Derive this session's figures from its saved messages.
+  const assistantMessages = messages?.filter(item => item.role === "assistant") ?? [];
+  const stats: ConversationStats | undefined = messages?.length ? {
+    totalMessages: messages.length,
+    totalTokens: messages.reduce((sum, item) => sum + Number(item.tokensUsed || 0), 0),
+    totalCost: messages.reduce((sum, item) => sum + Number(item.cost || 0), 0),
+    averageResponseTime: assistantMessages.reduce((sum, item) => sum + Number(item.metadata?.responseTime ?? item.responseTime ?? 0), 0) / Math.max(assistantMessages.length, 1),
+  } : undefined;
 
   // Send message mutation
   const sendMessageMutation = useMutation({
@@ -99,23 +98,26 @@ export default function AiChat({ personality }: AiChatProps) {
             title: data.message.slice(0, 50) + "...",
             provider: selectedProvider,
             model: selectedModel,
-            conversationType: "general"
+            conversationType: "general",
+            bookId
           });
           const conversation = await conversationResponse.json();
           console.log("New conversation created:", conversation.id);
           setConversationId(conversation.id);
           const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversation.id}/messages`, {
             ...data,
-            personality
+            personality,
+            bookId
           });
-          return await messageResponse.json();
+          return { reply: await messageResponse.json(), conversationId: conversation.id };
         }
         console.log("Sending to existing conversation:", conversationId);
         const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversationId}/messages`, {
           ...data,
-          personality
+          personality,
+          bookId
         });
-        return await messageResponse.json();
+        return { reply: await messageResponse.json(), conversationId };
       } catch (error) {
         console.error("AI chat error:", error);
         throw error;
@@ -123,8 +125,8 @@ export default function AiChat({ personality }: AiChatProps) {
     },
     onSuccess: (data) => {
       setMessage("");
-      queryClient.invalidateQueries({ queryKey: [`/api/ai/messages/${conversationId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ai/stats", conversationId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/ai/messages/${data.conversationId}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ai/conversations"] });
       scrollToBottom();
       
       // Trigger visual effects on successful message
@@ -132,7 +134,7 @@ export default function AiChat({ personality }: AiChatProps) {
       setTimeout(() => setShowSparkles(false), 2000);
       
       // Check for milestones and trigger confetti
-      if (data && (data.responseTime < 2000 || data.tokensUsed > 500)) {
+      if (data.reply && (data.reply.metadata?.responseTime < 2000 || data.reply.tokensUsed > 500)) {
         setConfettiActive(true);
         setTimeout(() => setConfettiActive(false), 3000);
         triggerConfetti.triggerConfetti();
@@ -200,16 +202,29 @@ export default function AiChat({ personality }: AiChatProps) {
 
   if (providersLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      <div className="space-y-4">
+        {projectPicker}
+        <div role="status" aria-label="Loading AI providers" className="space-y-3">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </div>
       </div>
     );
+  }
+
+  if (providersError) {
+    return <div className="space-y-4">{projectPicker}<Card><CardContent className="pt-6 space-y-3">
+      <p role="alert">Could not load AI providers.</p>
+      <Button variant="outline" onClick={() => refetchProviders()}>Retry</Button>
+    </CardContent></Card></div>;
   }
 
   const configuredProviders = (providers as any)?.filter((p: AiProvider) => p.isConfigured) || [];
 
   if (configuredProviders.length === 0) {
     return (
+      <div className="space-y-4">
+      {projectPicker}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -229,11 +244,13 @@ export default function AiChat({ personality }: AiChatProps) {
           </Button>
         </CardContent>
       </Card>
+      </div>
     );
   }
 
   return (
     <div className="space-y-3 md:space-y-4">
+      {projectPicker}
       {/* AI Provider Selection */}
       <Card>
         <CardHeader className="pb-2 md:pb-3">
@@ -311,8 +328,16 @@ export default function AiChat({ personality }: AiChatProps) {
               <div className="flex items-center justify-center h-full">
                 <div className="animate-spin w-6 h-6 border-4 border-primary border-t-transparent rounded-full" />
               </div>
+            ) : messagesError ? (
+              <div role="alert" className="space-y-2">
+                <p>Could not load this conversation.</p>
+                <Button variant="outline" onClick={() => refetchMessages()}>Retry</Button>
+              </div>
             ) : (
               <div className="space-y-3 md:space-y-4">
+                {!messages?.length && <p className="text-sm text-muted-foreground">
+                  Start a fresh conversation. Only the selected project's saved instructions will be used.
+                </p>}
                 {(messages as any)?.map((msg: ChatMessage) => (
                   <div
                     key={msg.id}

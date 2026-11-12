@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { User } from "../shared/schema";
 import { storage } from "./storage";
 import { UsageLimitService } from "./usageLimits";
+import { applyBookInstructions } from "./book-instruction-context";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 // the newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025
@@ -354,6 +355,7 @@ export class AiService {
    * OpenAI API call
    */
   private async callOpenAI(messages: ChatMessage[], model: string): Promise<AiResponse> {
+    messages = applyBookInstructions(messages);
     if (!this.openaiClient) {
       throw new Error('OpenAI client not initialized');
     }
@@ -383,6 +385,7 @@ export class AiService {
    * Anthropic API call
    */
   private async callAnthropic(messages: ChatMessage[], model: string): Promise<AiResponse> {
+    messages = applyBookInstructions(messages);
     if (!this.anthropicClient) {
       throw new Error('Anthropic client not initialized');
     }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { BookInstructionSettings } from "@/components/book-instruction-settings";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useParams, Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -551,6 +552,8 @@ export default function BookEditor() {
             </div>
           </div>
         </div>
+
+        {bookId && <BookInstructionSettings bookId={Number(bookId)} />}
 
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6 lg:gap-8">
           {/* Chapter List */}

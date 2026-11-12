@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { db } from './db';
 import { aiPersonalities, personalityConversations, personalityLearningData, users } from '@shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
+import { withBookInstructions } from "./book-instruction-context";
 
 /*
 <important_code_snippet_instructions>
@@ -255,7 +256,7 @@ export class AIPersonalitiesEngine {
       }
       
       // Build personality prompt
-      const personalityPrompt = this.buildPersonalityPrompt(personality);
+      const personalityPrompt = withBookInstructions(this.buildPersonalityPrompt(personality));
       
       // Build conversation context
       const conversationHistory = context.previousMessages
