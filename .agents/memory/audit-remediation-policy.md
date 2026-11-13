@@ -1,0 +1,40 @@
+---
+name: Audit remediation policies
+description: User-approved Family Book access, contact email and seed-removal safeguards
+---
+
+Family Book: only founding members can see and add quotes. Any stored founding
+author, reader or member flag, or lifetime membership, qualifies. Anonymous and
+non-founding users receive 404 on reads and 403 on writes. Every new signup
+currently gets founding status; this intentionally includes all current signups.
+
+**Why:** the user specified this access policy after the audit. It does not grant
+contributors ownership or permission to replace/delete other people's quotes.
+
+**How to apply:** use one policy across book lists, direct access, exports,
+contributions and real-time delivery. Do not infer founding status from a
+membership number, title, client flag or platform-admin status alone.
+
+Contact policy: use hello@milagro-nexus.com wherever the app displays/uses a
+contact email, including contact, privacy, terms, email footers and Reply-To.
+Keep the existing Gmail transport. Use it as Reply-To, not From, unless Gmail
+is verified to send as that address; tell the user when it is not configured.
+
+**Why:** the user explicitly chose this business address and sending constraint.
+
+**How to apply:** address changes are a separate later batch, not authorization work.
+
+Seed removal requires separate approval. Scope: the 163 identified fake accounts,
+fake community posts and expired challenges. Keep a few clearly labeled example
+books and propose one real current challenge with valid dates. Before deletion,
+inspect seed ownership/authorship and links to real users, especially Family Book
+quotes, comments/reactions on the owner's books and photo stories.
+Preserve all Family Book quotes and real users' content by retaining or reassigning,
+never cascading their deletion.
+
+**Why:** the user explicitly required preservation and approval before cleanup.
+
+**How to apply:** first produce exact per-table delete/keep/reassign counts and
+export everything slated for deletion to App Storage under
+`user-uploads/production/backups/seed-removal/`. A dry-run/export is not deletion
+approval. This is a later batch; do not bundle cleanup into authorization changes.

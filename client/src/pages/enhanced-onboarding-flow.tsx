@@ -218,7 +218,7 @@ export default function EnhancedOnboardingFlow() {
 
   const setupRoleMutation = useMutation({
     mutationFn: (data: { role: string; tier: string; isAuthor?: boolean; platformRole?: string }) =>
-      apiRequest("POST", "/api/user/setup-role", data),
+      apiRequest("POST", "/api/user/setup-role", { isAuthor: data.isAuthor === true }),
     onSuccess: () => {
       toast({
         title: "Welcome to BookBridge!",

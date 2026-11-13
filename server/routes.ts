@@ -78,6 +78,7 @@ import { SelfPublishingService } from "./selfPublishing";
 import { aiService } from "./aiService";
 import { emailService } from "./email-service";
 import { platformAdminGuard, securedRegistration } from "./security/route-policy";
+import { contentAuthorization, canReadBook, isFoundingUser, isFamilyBook as isFamilyStory, familyAppendPatch, sessionUserId, hasProtectedFields } from "./security/content-authorization";
 import { exportService } from "./export-service";
 import { achievementService } from "./achievement-service";
 import { readingAchievementService } from "./reading-achievement-service";
@@ -620,6 +621,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
   app = securedRegistration(app, isAuthenticated, platformAdminGuard(isAuthenticated, id => storage.getUser(id)));
+  app.use(contentAuthorization(storage));
 
   // Organization management routes (multi-tenant architecture)
   const organizationRoutes = (await import('./routes/organizationRoutes')).default;
@@ -1662,7 +1664,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User role setup - updated to handle both OAuth and email/password auth
-  app.post('/api/user/setup-role', async (req: Request, res: Response) => {
+  app.post('/api/user/setup-role', isAuthenticated, async (req: Request, res: Response) => {
     try {
       // Handle both OAuth and email/password sessions
       const authUser = getAuthenticatedUser(req);
@@ -1671,12 +1673,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const userId = authUser.id;
 
-      const { role, tier, isAuthor, platformRole } = req.body;
+      if (hasProtectedFields(req.body, ["platformRole", "isPlatformAdmin", "tier", "subscriptionTier",
+        "isFoundingAuthor", "isFoundingReader", "isFoundingMember", "lifetimeMembership"])) {
+        return res.status(403).json({ message: "Account privileges cannot be self-assigned" });
+      }
+      const { isAuthor } = req.body;
 
       const updatedUser = await storage.updateUserRole(userId, {
-        isAuthor: isAuthor || false,
-        platformRole: platformRole || 'user',
-        subscriptionTier: tier || 'free'
+        isAuthor: isAuthor === true,
       });
 
       res.json({ success: true, user: updatedUser });
@@ -1792,7 +1796,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/books', async (req, res) => {
     try {
       const books = await storage.getAllBooks();
-      res.json(books);
+      const id = sessionUserId(req);
+      const user = id ? await storage.getUser(id) : undefined;
+      const allowed = await Promise.all(books.map(book => canReadBook(book, user, storage)));
+      res.json(books.filter((_book, i) => allowed[i]));
     } catch (error) {
       console.error("Error fetching books:", error);
       res.status(500).json({ message: "Failed to fetch books" });
@@ -1885,7 +1892,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const books = await storage.searchBooks(query);
-      res.json(books);
+      const id = sessionUserId(req);
+      const user = id ? await storage.getUser(id) : undefined;
+      const allowed = await Promise.all(books.map(book => canReadBook(book, user, storage)));
+      res.json(books.filter((_book, i) => allowed[i]));
     } catch (error) {
       console.error("Error searching books:", error);
       res.status(500).json({ message: "Failed to search books" });
@@ -1953,7 +1963,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const bookId = parseInt(req.params.bookId);
       const chapters = await storage.getBookChapters(bookId);
-      res.json(chapters);
+      res.json(res.locals.contentOwner ? chapters : chapters.filter(chapter => chapter.isPublished));
     } catch (error) {
       console.error("Error fetching chapters:", error);
       res.status(500).json({ message: "Failed to fetch chapters" });
@@ -5410,7 +5420,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { bookId } = req.params;
       const { quoteText, author, source, theme, reflection } = req.body;
       
-      console.log('🚀 Direct quote addition:', { bookId, userId, quoteText: quoteText?.substring(0, 50) });
+      // Quote content is private; do not log it.
       
       // Get the current book
       const bookResponse = await fetch(`http://localhost:${process.env.PORT || 3000}/api/photo-stories/${bookId}`, {
@@ -5605,7 +5615,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'Story not found' });
       }
       
-      const isFamilyBook = existingStory.id === 12 || existingStory.title === "Family Book of Favorite Quotes";
+      const isFamilyBook = isFamilyStory(existingStory);
+      const verifiedUser = await storage.getUser(userId);
+      if (isFamilyBook && !isFoundingUser(verifiedUser)) {
+        return res.status(403).json({ message: 'Founding membership required' });
+      }
+      if (existingStory.userId !== userId) {
+        if (!isFamilyBook) return res.status(403).json({ message: 'Not authorized to edit this story' });
+        let patch;
+        try { patch = familyAppendPatch(existingStory, req.body, verifiedUser!); }
+        catch (error) { return res.status(403).json({ message: (error as Error).message }); }
+        const updated = await storage.updatePhotoStoryIfUnchanged(storyId, existingStory.storyData, patch);
+        if (!updated) return res.status(409).json({ message: 'Quotes changed; reload before adding. Your draft has not been saved.' });
+        return res.json(updated);
+      }
+      if (hasProtectedFields(req.body, ["id", "userId", "user_id", "createdAt"]) ||
+          (isFamilyBook && Object.keys(req.body).some(key => key !== "storyData"))) {
+        return res.status(403).json({ message: 'Protected story fields cannot be changed' });
+      }
       
       // Process automatic tag creation and usage tracking for new quotes
       if (req.body.storyData?.quotes) {
@@ -5648,7 +5675,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      const isFoundingMember = isFoundingUser(user);
       
       if (isFamilyBook && isFoundingMember) {
         // Founding member can edit collaborative book
@@ -5771,8 +5798,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // For founding members, also include collaborative books they've contributed to
-      const user = await storage.getUser(userId) || await storage.getUserByEmail(req.user?.email);
-      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      const user = await storage.getUser(userId);
+      const isFoundingMember = isFoundingUser(user);
+      if (!isFoundingMember) stories = (stories || []).filter((story: any) => !isFamilyStory(story));
       
       if (isFoundingMember) {
         const familyBook = await storage.getPhotoStory(12);
@@ -5835,7 +5863,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const stories = await storage.getUserPhotoStories(userId);
       const emptyQuoteBooks = stories.filter((story: any) => 
-        story.template === 'quote_book' && (!story.storyData?.quotes || story.storyData.quotes.length === 0)
+        !isFamilyStory(story) && story.template === 'quote_book' && (!story.storyData?.quotes || story.storyData.quotes.length === 0)
       );
       
       let deletedCount = 0;
@@ -7410,10 +7438,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check if user is a founding member
       const user = await storage.getUser(userId);
-      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.lifetimeMembership);
+      const isFoundingMember = isFoundingUser(user);
       
       // Special access for Family Book of Favorite Quotes - allow founding members
-      const isFamilyBook = story.id === 12 || story.title === "Family Book of Favorite Quotes";
+      const isFamilyBook = isFamilyStory(story);
       
       // Permission check with founding member exception for Family Book
       const storyData = story.storyData || {};
@@ -8840,7 +8868,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUser(userId);
       
       // Check if user is a founding member for access to collaborative content
-      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      const isFoundingMember = isFoundingUser(user);
       
       if (!isFoundingMember) {
         return res.json({
@@ -8910,7 +8938,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUser(userId);
       
       // Check if user is a founding member
-      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      const isFoundingMember = isFoundingUser(user);
       
       if (!isFoundingMember) {
         return res.json([]);
@@ -8951,7 +8979,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUser(userId);
       
       // Check if user is a founding member
-      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      const isFoundingMember = isFoundingUser(user);
       
       if (!isFoundingMember) {
         return res.json([]);
@@ -21883,7 +21911,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Import quote streak service
       const { quoteStreakService } = await import('./quote-streak-service');
       
-      console.log('Quick Quote request:', { userId, quoteText: quoteText?.substring(0, 50) + '...', author });
+      // Never log private quote text.
       
       // Validate required fields
       if (!quoteText || !author) {
@@ -21898,7 +21926,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check if user is a founding member for Family Book access
       const user = await storage.getUserById(userId);
-      const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
+      const isFoundingMember = isFoundingUser(user);
+      if (isFamilyStory(targetBook) && !isFoundingMember) targetBook = undefined;
       
       // Handle target book ID if provided
       if (targetBookId) {
@@ -21907,11 +21936,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (specifiedBook) {
             // Verify user has access to this book
             const isOwnBook = specifiedBook.userId === userId;
-            const isFamilyBookForFoundingMember = isFoundingMember && 
-              specifiedBook.id === 12 && 
-              specifiedBook.title === 'Family Book of Favorite Quotes';
+            const isFamilyBookForFoundingMember = isFoundingMember && isFamilyStory(specifiedBook);
             
-            if (isOwnBook || isFamilyBookForFoundingMember) {
+            if ((isOwnBook && !isFamilyStory(specifiedBook)) || isFamilyBookForFoundingMember) {
               targetBook = specifiedBook;
               console.log(`📚 Using specified book ID ${targetBookId}: ${specifiedBook.title}`);
             } else {
@@ -21931,7 +21958,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           const familyBook = await storage.getPhotoStory(12);
           
-          if (familyBook && familyBook.title === 'Family Book of Favorite Quotes') {
+          if (isFamilyStory(familyBook)) {
             targetBook = familyBook;
             console.log('🌟 Founding member adding quote to Family Book');
           } else {
@@ -22016,10 +22043,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         quotes: updatedQuotes
       };
       
-      await storage.updatePhotoStory(targetBook.id, {
+      const saved = await storage.updatePhotoStoryIfUnchanged(targetBook.id, targetBook.storyData, {
         storyData: updatedStoryData,
         updatedAt: new Date()
       });
+      if (!saved) return res.status(409).json({ error: 'Quotes changed; reload before adding. Your draft has not been saved.' });
       
       console.log(`✅ Quick Quote added to book ${targetBook.id}, total quotes: ${updatedQuotes.length}`);
       

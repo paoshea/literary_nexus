@@ -1,6 +1,8 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import type { Server } from 'http';
 import { storage } from './storage';
+import { socketSessionUser } from './security/socket-session';
+import { isFoundingUser, canReadBook } from './security/content-authorization';
 
 export interface RealTimeClient {
   ws: WebSocket;
@@ -54,9 +56,11 @@ export class RealTimeManager {
     this.wss = new WebSocketServer({ 
       server, 
       path: '/realtime-ws',
-      verifyClient: (info: { origin: string; secure: boolean; req: any }) => {
-        // Basic verification - can be enhanced with JWT validation
-        return true;
+      verifyClient: (info: { origin: string; secure: boolean; req: any }, done) => {
+        socketSessionUser(info.req).then(user => {
+          info.req.verifiedUserId = user?.id ?? user?.claims?.sub;
+          done(!!info.req.verifiedUserId, 401, 'Unauthorized');
+        }).catch(() => done(false, 401, 'Unauthorized'));
       }
     });
     
@@ -71,7 +75,12 @@ export class RealTimeManager {
       ws.on('message', async (data) => {
         try {
           const message: RealTimeMessage = JSON.parse(data.toString());
-          await this.handleMessage(ws, message);
+          if (message.type === 'authenticate') {
+            // Override both identity and role supplied by the client.
+            await this.authenticateUser(ws, { userId: (req as any).verifiedUserId });
+          } else {
+            await this.handleMessage(ws, message);
+          }
         } catch (error) {
           console.error('Error processing WebSocket message:', error);
           this.sendError(ws, 'Invalid message format');
@@ -99,7 +108,7 @@ export class RealTimeManager {
         
       case 'subscribe':
         if (data && typeof data === 'object' && 'channel' in data) {
-          this.subscribeToChannel(ws, String(data.channel));
+          await this.subscribeToChannel(ws, String(data.channel));
         }
         break;
         
@@ -148,9 +157,9 @@ export class RealTimeManager {
 
   private async authenticateUser(ws: WebSocket, data: any) {
     try {
-      const { userId, userRole } = data;
+      const { userId } = data;
       
-      // In a real implementation, verify the user session/token here
+      // The connection handler supplies the HTTP-session-verified ID.
       const user = await storage.getUser(userId);
       if (!user) {
         this.sendError(ws, 'Authentication failed');
@@ -160,7 +169,7 @@ export class RealTimeManager {
       const client: RealTimeClient = {
         ws,
         userId,
-        userRole: userRole || user.platformRole || 'user',
+        userRole: user.platformRole || 'user',
         subscribedChannels: new Set(),
         lastActivity: new Date()
       };
@@ -182,9 +191,13 @@ export class RealTimeManager {
     }
   }
 
-  private subscribeToChannel(ws: WebSocket, channelName: string) {
+  private async subscribeToChannel(ws: WebSocket, channelName: string) {
     const client = this.findClientByWs(ws);
     if (!client) return;
+    if (!await this.canAccessDocumentChannel(channelName, client.userId)) {
+      this.sendError(ws, 'Channel access denied');
+      return;
+    }
 
     client.subscribedChannels.add(channelName);
     
@@ -202,6 +215,19 @@ export class RealTimeManager {
     });
 
     console.log(`User ${client.userId} subscribed to channel: ${channelName}`);
+  }
+
+  private async canAccessDocumentChannel(channel: string, userId: string): Promise<boolean> {
+    const user = await storage.getUser(userId);
+    if (channel === 'family_book') return isFoundingUser(user);
+    const match = channel.match(/^(quote_book|photo_book|book)_(\d+)$/);
+    if (!match) return channel === `user_${userId}`;
+    const id = Number(match[2]);
+    if (match[1] === 'book') return canReadBook(await storage.getBook(id), user, storage);
+    const story = await storage.getPhotoStory(id);
+    if (id === 12) return isFoundingUser(user);
+    return !!story && (story.userId === userId ||
+      (story.storyData?.collaborators ?? []).some((c: any) => c.id === userId));
   }
 
   private unsubscribeFromChannel(ws: WebSocket, channelName: string) {
@@ -226,6 +252,21 @@ export class RealTimeManager {
 
     const { documentId, documentType } = data;
     const sessionId = `${documentType}_${documentId}`;
+    if (!await this.canAccessDocumentChannel(sessionId, client.userId)) {
+      this.sendError(ws, 'Document access denied');
+      return;
+    }
+    // Public readers may subscribe, but may not send collaborative document edits.
+    // Family Book changes must go through the append-only HTTP authorization path.
+    const document = documentType === 'book' ? await storage.getBook(Number(documentId)) :
+      await storage.getPhotoStory(Number(documentId));
+    if ((documentType !== 'book' && Number(documentId) === 12) ||
+        (documentType === 'book' ? document?.authorUserId !== client.userId :
+          document?.userId !== client.userId &&
+          !(document?.storyData?.collaborators ?? []).some((c: any) => c.id === client.userId))) {
+      this.sendError(ws, 'Document editing access denied');
+      return;
+    }
 
     let session = this.sessions.get(sessionId);
     if (!session) {

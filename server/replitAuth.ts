@@ -7,6 +7,7 @@ import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
+import { setSocketSessionMiddleware } from "./security/socket-session";
 
 if (!process.env.REPLIT_DOMAINS) {
   throw new Error("Environment variable REPLIT_DOMAINS not provided");
@@ -100,9 +101,9 @@ async function upsertUser(
 
 export async function setupAuth(app: Express) {
   app.set("trust proxy", 1);
-  app.use(getSession());
-  app.use(passport.initialize());
-  app.use(passport.session());
+  const sessionMiddleware = [getSession(), passport.initialize(), passport.session()];
+  sessionMiddleware.forEach(handler => app.use(handler));
+  setSocketSessionMiddleware(sessionMiddleware);
 
   const config = await getOidcConfig();
 
