@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { writingMoods, writingMoodScore } from "@shared/feature-contracts";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -61,23 +63,24 @@ export default function WritingMoodTracking() {
   // Fetch today's mood entry
   const { data: todayEntry } = useQuery({
     queryKey: ['/api/writing/mood-entries', selectedDate],
+    queryFn: async () => (await apiRequest("GET", `/api/writing/mood-entries?date=${selectedDate}`)).json(),
     enabled: !!user
   });
+  useEffect(() => {
+    const entry = Array.isArray(todayEntry) ? todayEntry[0] : undefined;
+    setMoodData(entry ? {
+      mood: writingMoodScore(entry.mood), energy: entry.energy,
+      motivation: entry.motivation, notes: entry.notes || "",
+    } : { mood: 3, energy: 3, motivation: 3, notes: "" });
+  }, [todayEntry, selectedDate]);
 
   // Create/update mood entry mutation
   const saveMoodMutation = useMutation({
     mutationFn: (data: MoodFormData) => {
       // Convert numeric mood to string for database
-      const moodMapping = {
-        1: 'blocked',
-        2: 'frustrated', 
-        3: 'neutral',
-        4: 'motivated',
-        5: 'excited'
-      };
       return apiRequest('POST', '/api/writing/mood-entries', { 
         ...data, 
-        mood: moodMapping[data.mood as keyof typeof moodMapping],
+        mood: writingMoods[data.mood - 1],
         date: selectedDate 
       });
     },
@@ -118,7 +121,7 @@ export default function WritingMoodTracking() {
       return {
         date: dayStr,
         day: format(day, 'EEE'),
-        mood: entry?.mood || 0,
+        mood: writingMoodScore(entry?.mood),
         energy: entry?.energy || 0,
         motivation: entry?.motivation || 0,
         hasEntry: !!entry
@@ -129,7 +132,7 @@ export default function WritingMoodTracking() {
   const weekData = getWeekData();
   const historyArray = Array.isArray(moodHistory) ? moodHistory : [];
   const averages = historyArray.length > 0 ? {
-    mood: historyArray.reduce((sum: number, entry: MoodEntry) => sum + entry.mood, 0) / historyArray.length,
+    mood: historyArray.reduce((sum: number, entry: MoodEntry) => sum + writingMoodScore(entry.mood), 0) / historyArray.length,
     energy: historyArray.reduce((sum: number, entry: MoodEntry) => sum + entry.energy, 0) / historyArray.length,
     motivation: historyArray.reduce((sum: number, entry: MoodEntry) => sum + entry.motivation, 0) / historyArray.length
   } : { mood: 0, energy: 0, motivation: 0 };

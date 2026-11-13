@@ -27,13 +27,13 @@ export default function AuthorBooks() {
   // Fetch regular books
   const { data: authorBooks = [], isLoading: booksLoading, error: booksError } = useQuery({
     queryKey: ["/api/author/books"],
-    enabled: Boolean(user?.isAuthor),
+    enabled: Boolean(user),
   });
 
   // Fetch quote books (photo stories)
   const { data: quoteBooks = [], isLoading: quoteBooksLoading, error: quoteBooksError } = useQuery({
     queryKey: ["/api/photo-stories"],
-    enabled: Boolean(user?.isAuthor),
+    enabled: Boolean(user),
   });
 
   // Debug logging (removed for production)
@@ -98,18 +98,18 @@ export default function AuthorBooks() {
     deleteBookMutation.mutate({ bookId, bookType });
   };
 
-  if (!user?.isAuthor) {
+  if (!user) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <Card className="text-center">
           <CardContent className="p-8">
             <BookOpen className="w-16 h-16 text-primary mx-auto mb-4" />
-            <h1 className="text-2xl font-bold text-neutral-900 mb-4">Author Access Required</h1>
+            <h1 className="text-2xl font-bold text-neutral-900 mb-4">Sign In Required</h1>
             <p className="text-gray-600 mb-6">
-              You need to be registered as an author to access this page.
+              Sign in to see your books.
             </p>
             <Button asChild>
-              <Link href="/author-dashboard">Go to Dashboard</Link>
+              <Link href="/auth/login">Sign In</Link>
             </Button>
           </CardContent>
         </Card>

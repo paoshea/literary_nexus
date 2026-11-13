@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { openSignIn } from "@/lib/preview-login";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -90,7 +91,7 @@ export default function AuthLogin() {
   };
 
   const handleOAuthLogin = () => {
-    window.location.href = "/api/login";
+    openSignIn();
   };
 
   return (
@@ -123,7 +124,14 @@ export default function AuthLogin() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleEmailLogin)} className="space-y-4">
+              <form onSubmit={event => {
+                if (window.self !== window.top) {
+                  event.preventDefault();
+                  openSignIn("/auth/login");
+                  return;
+                }
+                void form.handleSubmit(handleEmailLogin)(event);
+              }} className="space-y-4">
                 <FormField
                   control={form.control}
                   name="email"

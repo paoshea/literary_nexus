@@ -332,7 +332,7 @@ describe('outgoing links are never built from the request Host header', async ()
   })('server');
   // Allowed: auth strategy selection / logout (Replit Auth is per-host by design),
   // tenant middleware, the URL helper itself, and the unused legacy production.ts.
-  const allowed = new Set(['server/replitAuth.ts', 'server/middleware/tenantContext.ts', 'server/config/app-url.ts', 'server/production.ts']);
+  const allowed = new Set(['server/replitAuth.ts', 'server/security/frame-policy.ts', 'server/middleware/tenantContext.ts', 'server/config/app-url.ts', 'server/production.ts']);
 
   test('no req.protocol/req.get("host")/req.hostname URL building outside the allowlist', () => {
     const offenders = [];
@@ -348,7 +348,10 @@ describe('outgoing links are never built from the request Host header', async ()
     const offenders = [];
     for (const f of files) {
       const src = fs.readFileSync(f, 'utf8');
-      if (/https?:\/\/bookbridge\.app|REPLIT_DEV_DOMAIN\s*\?/.test(src) && f !== 'server/config/app-url.ts') offenders.push(f);
+      // Auth host selection is deliberately dev-only and is covered by broken-features.test.mjs.
+      if (/https?:\/\/bookbridge\.app/.test(src) ||
+          (/REPLIT_DEV_DOMAIN\s*\?/.test(src) &&
+           !['server/config/app-url.ts', 'server/security/frame-policy.ts'].includes(f))) offenders.push(f);
     }
     assert.deepEqual(offenders, []);
   });

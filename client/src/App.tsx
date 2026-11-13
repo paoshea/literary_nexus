@@ -1,4 +1,5 @@
 import React, { useEffect, lazy } from "react";
+import { installPreviewSignIn } from "./lib/preview-login";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -502,6 +503,7 @@ function Router() {
 }
 
 function App() {
+  useEffect(() => installPreviewSignIn(), []);
   return (
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>

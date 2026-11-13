@@ -1,3 +1,4 @@
+import { authenticationHosts } from "./security/frame-policy";
 import * as client from "openid-client";
 import { Strategy, type VerifyFunction } from "openid-client/passport";
 
@@ -122,7 +123,7 @@ export async function setupAuth(app: Express) {
   };
 
   // Register strategies for all Replit domains
-  const domains = process.env.REPLIT_DOMAINS!.split(",");
+  const domains = authenticationHosts();
   for (const domain of domains) {
     const strategy = new Strategy(
       {

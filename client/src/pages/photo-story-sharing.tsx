@@ -118,7 +118,7 @@ export default function PhotoStorySharing() {
   };
 
   const getSelectedChapters = () => {
-    return story.chapters.filter(ch => selectedChapters.includes(ch.id));
+    return story?.chapters.filter(ch => selectedChapters.includes(ch.id)) ?? [];
   };
 
   const publishStory = async (type: 'public' | 'private') => {

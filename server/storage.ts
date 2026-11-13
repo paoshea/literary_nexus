@@ -1,3 +1,4 @@
+import { moodEntryInput, readingProgressInput } from "../shared/feature-contracts";
 import { writeNotification, readNotification, notificationId as parseNotificationId } from "./notification-writer";
 import {
   users,
@@ -1147,6 +1148,13 @@ export class DatabaseStorage implements IStorage {
       .update(users)
       .set({
         ...userData,
+        // Preserve the server-owned welcome receipt even if an older client saved stale preferences.
+        ...(userData.preferences !== undefined ? {
+          preferences: sql`(${JSON.stringify(userData.preferences)}::jsonb - '_foundingWelcomeSent')
+            || CASE WHEN COALESCE(${users.preferences}, '{}'::jsonb) ? '_foundingWelcomeSent'
+               THEN jsonb_build_object('_foundingWelcomeSent', ${users.preferences}->'_foundingWelcomeSent')
+               ELSE '{}'::jsonb END`,
+        } : {}),
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId))
@@ -1620,7 +1628,8 @@ export class DatabaseStorage implements IStorage {
 
   // Reading progress operations
   async updateReadingProgress(progressOrUserId: any, bookId?: number, updates?: any): Promise<any> {
-    const progress = typeof progressOrUserId === 'object' ? progressOrUserId : { userId: progressOrUserId, bookId, ...updates };
+    const input = typeof progressOrUserId === 'object' ? progressOrUserId : { ...updates, userId: progressOrUserId, bookId };
+    const progress = { ...readingProgressInput.parse(input), userId: input.userId };
     const [updatedProgress] = await db
       .insert(readingProgress)
       .values({ ...progress, updatedAt: new Date() })
@@ -8265,9 +8274,10 @@ export class DatabaseStorage implements IStorage {
     try {
       const [moodEntry] = await db
         .insert(writingMoodEntries)
-        .values({
-          ...moodData,
-          createdAt: new Date()
+        .values({ ...moodEntryInput.parse(moodData), userId: moodData.userId })
+        .onConflictDoUpdate({
+          target: [writingMoodEntries.userId, writingMoodEntries.date],
+          set: moodEntryInput.parse(moodData),
         })
         .returning();
       

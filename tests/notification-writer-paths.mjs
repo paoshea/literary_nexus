@@ -123,6 +123,7 @@ export async function executeWriter(site, db, storage) {
   const book = { id: 1, title: "Fixture book", author: "Fixture author", organizationId: 1, authorUserId: "fixture" };
   const item = { bookId: 1, bookTitle: book.title, partner: "amazon_kdp", outcome: "success", submissionId: 1 };
   const scope = {
+    tx: db, input: record,
     db, writeNotification, storage, enhancedNotificationService: enhanced,
     userId: "fixture", authorId: "fixture", partnerId: "fixture", targetUserId: "fixture", recipientId: "fixture",
     requesterId: "other", friendshipId: 1, userEmail: "fixture@example.invalid",

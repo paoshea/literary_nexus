@@ -1,3 +1,5 @@
+import { ensureFoundingWelcome } from "./founding-welcome";
+import { moodEntryInput, readingProgressInput } from "../shared/feature-contracts";
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
@@ -253,18 +255,12 @@ async function checkAndCreateFoundingMemberNotification(user: {
   try {
     // Only check for users who are founding members but haven't been notified yet
     if ((user.isFoundingAuthor || user.isFoundingReader) && user.foundingMemberNumber) {
-      // Check if they already have a founding member welcome notification
-      const existingNotification = await storage.getUserNotifications(user.id, 1, 0);
-      const hasFoundingMemberNotification = existingNotification.some(
-        (notif: { type: string }) => notif.type === 'founding_member_welcome'
-      );
-
-      if (!hasFoundingMemberNotification) {
+      {
         const foundingMemberType = user.isFoundingAuthor ? 'Founding Author' : 'Founding Reader';
         const notificationTitle = `🎉 Welcome to the Founding Members Program!`;
         const notificationMessage = `Congratulations! You've been granted ${foundingMemberType} status with lifetime membership benefits. As founding member #${user.foundingMemberNumber}, you now have access to exclusive features including AI-powered quote reflections, collaborative tools, and priority support. Thank you for being part of our community from the beginning!`;
 
-        await storage.createNotification({
+        await ensureFoundingWelcome(db, {
           userId: user.id,
           title: notificationTitle,
           message: notificationMessage,
@@ -3455,10 +3451,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Reading progress routes
   app.post('/api/reading-progress', isAuthenticated, async (req: any, res) => {
     try {
-      const progressData = insertReadingProgressSchema.parse(req.body);
       const userId = req.user.id;
-      
-      progressData.userId = userId;
+      const parsed = readingProgressInput.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: "Invalid reading progress" });
+      const book = await storage.getBook(parsed.data.bookId);
+      if (!await canReadBook(book, req.user, storage)) return res.status(404).json({ message: "Not found" });
+      const progressData = { ...parsed.data, userId };
       
       const progress = await storage.updateReadingProgress(progressData);
       res.json(progress);
@@ -10231,51 +10229,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUser(req)!.id;
 
-      const { mood, energy, motivation, notes, date } = req.body;
-      
-      // Check if entry already exists for this date
-      const existingEntry = await db.select()
-        .from(writingMoodEntries)
-        .where(and(
-          eq(writingMoodEntries.userId, userId),
-          eq(writingMoodEntries.date, date)
-        ))
-        .limit(1);
-
-      let result;
-      
-      if (existingEntry.length > 0) {
-        // Update existing entry
-        result = await db.update(writingMoodEntries)
-          .set({
-            mood,
-            energy,
-            motivation,
-            notes,
-            updatedAt: new Date()
-          })
-          .where(and(
-            eq(writingMoodEntries.userId, userId),
-            eq(writingMoodEntries.date, date)
-          ))
-          .returning();
-      } else {
-        // Create new entry
-        result = await db.insert(writingMoodEntries)
-          .values({
-            userId,
-            date,
-            mood,
-            energy,
-            motivation,
-            notes,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          })
-          .returning();
-      }
-
-      res.json(result[0]);
+      const parsed = moodEntryInput.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: "Invalid mood entry" });
+      res.json(await storage.createMoodEntry({ ...parsed.data, userId }));
     } catch (error) {
       console.error("Error saving mood entry:", error);
       res.status(500).json({ message: "Failed to save mood entry" });
@@ -10409,7 +10365,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      const moodData = { ...req.body, userId };
+      const parsed = moodEntryInput.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: "Invalid mood entry" });
+      const moodData = { ...parsed.data, userId };
       const moodEntry = await storage.createMoodEntry(moodData);
       res.json(moodEntry);
     } catch (error) {
@@ -10498,11 +10456,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      const user = await storage.getUser(userId);
-      
-      if (!user?.isAuthor) {
-        return res.status(403).json({ message: "User is not an author" });
-      }
+      // Ownership, not role, determines access to a user's own book list.
       
       const books = await storage.getBooksByAuthor(userId);
       
@@ -13067,50 +13021,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/writing/mood-entries', isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any)?.id as string;
-      const { mood, energy, motivation, notes, date } = req.body;
-      
-      const moodData = {
-        userId,
-        date: date || new Date().toISOString().split('T')[0],
-        mood: mood || 3,
-        energy: energy || 3,
-        motivation: motivation || 3,
-        notes: notes || null
-      };
-      
-      // Check if entry exists for this date
-      const existingEntry = await db
-        .select()
-        .from(writingMoodEntries)
-        .where(and(
-          eq(writingMoodEntries.userId, userId),
-          eq(writingMoodEntries.date, moodData.date)
-        ))
-        .limit(1);
-      
-      let result;
-      if (existingEntry.length > 0) {
-        // Update existing entry
-        [result] = await db
-          .update(writingMoodEntries)
-          .set({
-            mood: moodData.mood,
-            energy: moodData.energy,
-            motivation: moodData.motivation,
-            notes: moodData.notes,
-            updatedAt: new Date()
-          })
-          .where(eq(writingMoodEntries.id, existingEntry[0].id))
-          .returning();
-      } else {
-        // Create new entry
-        [result] = await db
-          .insert(writingMoodEntries)
-          .values(moodData)
-          .returning();
-      }
-      
-      res.json(result);
+      const parsed = moodEntryInput.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: "Invalid mood entry" });
+      res.json(await storage.createMoodEntry({ ...parsed.data, userId }));
     } catch (error) {
       console.error('Error creating/updating writing mood entry:', error);
       res.status(500).json({ message: 'Failed to save writing mood entry' });
@@ -16820,7 +16733,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         SELECT
           DATE(created_at) AS d,
           COALESCE(SUM(actual_word_count), 0) AS words,
-          COALESCE(SUM(duration), 0) AS seconds
+          COALESCE(SUM(duration_minutes), 0) * 60 AS seconds
         FROM writing_sessions
         WHERE user_id = ${userId} AND created_at >= NOW() - INTERVAL '7 days'
         GROUP BY DATE(created_at)
@@ -27060,7 +26973,7 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
           sql`SELECT b.id, b.title, b.genre, b.category, b.description, b.cover_image_url,
               u.first_name, u.last_name, u.email
               FROM books b
-              LEFT JOIN users u ON u.id = b.author_id
+              LEFT JOIN users u ON u.id = b.author_user_id
               WHERE b.visibility = 'public' AND b.status = 'published'
               AND b.id NOT IN (${sql.raw(readBookIds.length > 0 ? readBookIds.join(',') : '0')})
               AND (b.genre = ANY(ARRAY[${sql.raw(topGenres.map(g => `'${g.replace(/'/g, "''")}'`).join(','))}])
@@ -27077,7 +26990,7 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
           sql`SELECT b.id, b.title, b.genre, b.category, b.description, b.cover_image_url,
               u.first_name, u.last_name, u.email
               FROM books b
-              LEFT JOIN users u ON u.id = b.author_id
+              LEFT JOIN users u ON u.id = b.author_user_id
               WHERE b.visibility = 'public' AND b.status = 'published'
               AND b.id NOT IN (${sql.raw(excludeIds.length > 0 ? excludeIds.join(',') : '0')})
               ORDER BY b.id DESC LIMIT ${6 - recommendations.length}`
