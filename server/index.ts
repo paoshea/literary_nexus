@@ -3,6 +3,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { corsAllowlist } from "./middleware/cors";
 import { installBodyParsers } from "./body-parsers";
+import { isBookInstructionAIPath } from "./book-instruction-context";
 
 const app = express();
 
@@ -38,7 +39,8 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
+      if (capturedJsonResponse && !isBookInstructionAIPath(path) &&
+          !/^\/api\/books\/[^/]+\/instructions$/.test(path)) {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
 

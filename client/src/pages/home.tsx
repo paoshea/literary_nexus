@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { BookInstructionsExcludedNotice } from "@/components/book-instruction-scope-notice";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -238,6 +239,7 @@ export default function Home() {
                       </div>
                       <div>
                         <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Your Reflection</label>
+                        <BookInstructionsExcludedNotice />
                         <Textarea placeholder="Why does this quote inspire you? (Leave blank for AI reflection)" value={quickQuote.reflection} onChange={(e) => setQuickQuote(prev => ({ ...prev, reflection: e.target.value }))} className="min-h-20" />
                       </div>
                       <Button onClick={handleQuickQuoteSubmit} disabled={!quickQuote.quoteText || !quickQuote.author || (quickQuote.author === "Custom" && !quickQuote.customAuthor) || quickQuoteMutation.isPending} className="w-full glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0">

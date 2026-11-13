@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { BookProjectWorkspace } from "@/components/book-project-workspace";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -26,6 +27,10 @@ interface AssistanceResult {
 }
 
 export function WritingAssistance() {
+  return <BookProjectWorkspace>{(bookId, projectPicker) => <ProjectWritingAssistance bookId={bookId} projectPicker={projectPicker} />}</BookProjectWorkspace>;
+}
+
+export function ProjectWritingAssistance({ bookId, projectPicker }: { bookId?: number; projectPicker?: ReactNode }) {
   const [text, setText] = useState('');
   const [assistanceType, setAssistanceType] = useState('');
   const [context, setContext] = useState('');
@@ -36,7 +41,7 @@ export function WritingAssistance() {
 
   const getWritingAssistance = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest('POST', '/api/ai/writing-assistance', data);
+      const response = await apiRequest('POST', '/api/ai/writing-assistance', { ...data, bookId });
       return response.json();
     },
     onSuccess: (data) => {
@@ -108,6 +113,7 @@ export function WritingAssistance() {
 
   return (
     <div className="space-y-6">
+      {projectPicker}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

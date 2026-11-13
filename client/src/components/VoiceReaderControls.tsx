@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { BookInstructionsExcludedNotice } from "@/components/book-instruction-scope-notice";
 import { useSpeechSynthesis, useSpeechRecognition } from "@/hooks/useSpeechSynthesis";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -139,6 +140,8 @@ export function VoiceReaderControls({
 
   if (!isActive) {
     return (
+      <div className="flex flex-col gap-2">
+      <BookInstructionsExcludedNotice />
       <Button
         variant="outline"
         size="sm"
@@ -148,11 +151,13 @@ export function VoiceReaderControls({
         <Volume2 className="h-4 w-4" />
         Voice Controls
       </Button>
+      </div>
     );
   }
 
   return (
     <div className={`flex flex-col gap-2 p-3 bg-background border rounded-lg shadow-sm ${className}`}>
+      <BookInstructionsExcludedNotice />
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Volume2 className="h-4 w-4 text-primary" />

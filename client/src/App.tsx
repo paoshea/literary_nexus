@@ -15,6 +15,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { EnhancedThemeProvider } from "@/components/enhanced-theme-provider";
 import { DashboardRedirect } from "@/components/dashboard-redirect";
 import { AppLayout } from "@/components/app-layout";
+import { BookInstructionScopeNotice } from "@/components/book-instruction-scope-notice";
 import { TierCelebration } from "@/components/tier-celebration";
 
 
@@ -265,6 +266,7 @@ function Router() {
 
   return (
     <AppLayout>
+      <BookInstructionScopeNotice />
       {/* Tier celebration enabled for testing */}
       <TierCelebration trigger={!!user} />
       <Switch>

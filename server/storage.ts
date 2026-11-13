@@ -612,7 +612,7 @@ export interface IStorage {
   updateUserApiKeys(userId: string, apiKeys: { openaiApiKey?: string; anthropicApiKey?: string }): Promise<User>;
   
   // AI conversation operations
-  createAiConversation(conversation: { userId: string; title: string; provider: string; model: string; conversationType: string }): Promise<any>;
+  createAiConversation(conversation: { userId: string; bookId?: number | null; title: string; provider: string; model: string; conversationType: string }): Promise<any>;
   getUserAiConversations(userId: string): Promise<any[]>;
   addAiMessage(message: { conversationId: number; role: string; content: string; tokensUsed: number; cost: number; metadata?: any }): Promise<any>;
   getAiConversationMessages(conversationId: number, userId: string): Promise<any[]>;
@@ -5199,11 +5199,12 @@ export class DatabaseStorage implements IStorage {
 
 
   // AI conversation operations
-  async createAiConversation(conversation: { userId: string; title: string; provider: string; model: string; conversationType: string }): Promise<any> {
+  async createAiConversation(conversation: { userId: string; bookId?: number | null; title: string; provider: string; model: string; conversationType: string }): Promise<any> {
     const [newConversation] = await db
       .insert(aiConversations)
       .values({
         userId: conversation.userId,
+        bookId: conversation.bookId ?? null,
         title: conversation.title,
         provider: conversation.provider,
         model: conversation.model,

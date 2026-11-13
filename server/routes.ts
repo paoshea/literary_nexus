@@ -167,6 +167,7 @@ import { tierSpecificNotificationService } from "./tier-specific-notification-se
 import { emailBroadcastService } from "./email-broadcast-service";
 import QRCode from "qrcode";
 import { buildAppUrl, getRequestBaseUrl } from "./config/app-url";
+import { registerBookInstructions } from "./routes/book-instructions";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -910,6 +911,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Google OAuth setup
   const { setupGoogleAuth } = await import("./googleAuth");
   setupGoogleAuth(app);
+  registerBookInstructions(app, isAuthenticated);
 
   // Block GET requests to authentication endpoints for security
   app.get('/api/auth/login', (req, res) => {
@@ -9822,6 +9824,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { title, provider, model, conversationType = "general" } = req.body;
       const conversation = await storage.createAiConversation({
         userId,
+        bookId: req.body.bookId == null ? null : Number(req.body.bookId),
         title,
         provider,
         model,
@@ -16487,7 +16490,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log(`🤖 Generating Nexus One reflection for founding member: ${userDetails.firstName} ${userDetails.lastName} (${userDetails.email})`);
-      console.log('📝 Request data:', { quoteText: req.body.quoteText, author: req.body.author, theme: req.body.theme });
       
       // Generate AI reflection using the consolidated AI service
       const { aiService: consolidatedAiService } = await import('./ai-service');

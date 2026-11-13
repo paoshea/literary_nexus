@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-12T23:35:34.393Z",
+  "scope": "development HTTP end-to-end, real provider",
+  "flow": "register/login -> create book -> PUT instructions -> GET persisted settings -> POST generate-book",
+  "providerModelReportedByApp": "gpt-4o",
+  "expectedFirstSentence": "The copper lighthouse sleeps.",
+  "passed": true,
+  "chapterCount": 1,
+  "measuredWordCount": 108,
+  "secondaryUnder100Words": false,
+  "chapterText": "The copper lighthouse sleeps. Beneath its weathered facade, Thomas, with twinkling eyes over spectacles, spotted something jutting from a crack. A hint of sun-bleached paper tempted his fingers. Intrigued, he tugged the forgotten missive free, revealing an envelope worn by time. Its ink whispered of old, cherished love. Thomas, a romantic at heart, felt an unexplained duty to uncover its story. With coat buttoned against the sea breeze, he cradled the fragile mystery and set off through cobbled lanes. Villagers offered nods and smiles, each step guiding him to Eleanor's door. Her tearful smile, upon reading the nostalgic prose, emerged like a sunrise—a chapter closed, a memory reborn.",
+  "generationStatsReportedByApp": {
+    "timeElapsed": 6098,
+    "tokensUsed": 1324,
+    "cost": 0.010180000000000002,
+    "averageChapterTime": 6098,
+    "qualityScore": 8.5
+  },
+  "costNote": "App-reported estimate, not a provider invoice; no retries performed.",
+  "fixturesRemoved": true
+}

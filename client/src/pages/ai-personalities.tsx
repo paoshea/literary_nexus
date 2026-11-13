@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { BookProjectWorkspace } from "@/components/book-project-workspace";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -76,6 +77,10 @@ interface CollaborationProject {
 }
 
 export default function AIPersonalities() {
+  return <BookProjectWorkspace>{(bookId, projectPicker) => <ProjectAIPersonalities bookId={bookId} projectPicker={projectPicker} />}</BookProjectWorkspace>;
+}
+
+function ProjectAIPersonalities({ bookId, projectPicker }: { bookId?: number; projectPicker: React.ReactNode }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("chat");
@@ -241,7 +246,7 @@ export default function AIPersonalities() {
   };
 
   const sendMessage = async () => {
-    if (!currentMessage.trim() || !selectedPersonality) return;
+    if (!currentMessage.trim() || !selectedPersonality || isTyping) return;
 
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
@@ -264,6 +269,7 @@ export default function AIPersonalities() {
         .map(m => ({ role: m.isUser ? 'user' : 'assistant', content: m.message }));
 
       const res = await apiRequest("POST", "/api/ai-personalities/chat", {
+        bookId,
         personalityId: selectedPersonality.id,
         message: outgoingMessage,
         history,
@@ -281,65 +287,15 @@ export default function AIPersonalities() {
       setIsTyping(false);
       return;
     } catch (err) {
-      // Fall through to canned response on error
-    }
-
-    // Fallback canned response if API call fails
-    setTimeout(() => {
-      const responses = {
-        "writing-mentor": [
-          "That's a fascinating character concept! Have you considered what drives their main conflict?",
-          "I love where this story is heading. What if we explore the emotional stakes more deeply?",
-          "Great question! Let me help you brainstorm some possibilities for that plot point.",
-          "That scene has real potential. Would you like to work on the dialogue together?"
-        ],
-        "editor-extraordinaire": [
-          "I notice some opportunities to tighten the prose here. Let me show you a few techniques.",
-          "The structure is solid, but we could enhance the flow between paragraphs.",
-          "Good work overall! I have some specific suggestions for improving clarity.",
-          "Let's focus on making each sentence as impactful as possible."
-        ],
-        "creative-spark": [
-          "Ooh, what if we turned that completely upside down? Here are three wild ideas...",
-          "I'm getting excited about this! Let's brainstorm some unexpected twists.",
-          "That reminds me of something fascinating - what if we combined it with...",
-          "Yes! And what if the character's biggest strength becomes their weakness?"
-        ],
-        "research-guru": [
-          "I can help you find reliable sources for that topic. Let me suggest some starting points.",
-          "That's an important detail to get right. Here's what the research shows...",
-          "I've verified those facts, and there's an interesting historical angle you might explore.",
-          "Great question! The data suggests a different approach might be more effective."
-        ],
-        "motivation-coach": [
-          "You're making fantastic progress! Every word counts towards your goal.",
-          "I believe in you! This temporary obstacle is just part of the creative process.",
-          "Let's break this down into smaller, manageable steps you can tackle today.",
-          "Remember why you started this project - that passion will carry you through!"
-        ],
-        "genre-specialist": [
-          "That's a clever subversion of the typical genre convention. Readers will appreciate the fresh take.",
-          "Based on current market trends, this approach has strong commercial potential.",
-          "I love how you're blending elements from different genres. Here's how to make it work...",
-          "Readers of this genre typically expect certain elements - let's make sure we deliver while adding your unique twist."
-        ]
-      };
-
-      const personalityResponses = responses[selectedPersonality.id as keyof typeof responses] || ["That's interesting! Tell me more."];
-      const randomResponse = personalityResponses[Math.floor(Math.random() * personalityResponses.length)];
-
-      const aiMessage: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        personalityId: selectedPersonality.id,
-        message: randomResponse,
-        timestamp: new Date(),
-        isUser: false,
-        type: "text"
-      };
-
-      setChatMessages(prev => [...prev, aiMessage]);
       setIsTyping(false);
-    }, 1500 + Math.random() * 1000);
+      setCurrentMessage(outgoingMessage);
+      setChatMessages(prev => prev.filter(message => message.id !== userMessage.id));
+      toast({
+        title: "Message not sent",
+        description: "Your collaborator could not respond. Your message has been restored; please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   const startCollaboration = async (personalityId: string, type: string) => {
@@ -390,6 +346,7 @@ export default function AIPersonalities() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50 dark:from-gray-900 dark:via-purple-900 dark:to-pink-900">
       <div className="container mx-auto px-4 py-8">
+        {projectPicker}
         {/* Header */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-4">
