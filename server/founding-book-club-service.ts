@@ -1,3 +1,4 @@
+import { writeNotification } from "./notification-writer";
 import { db } from "./db";
 import { 
   users, 
@@ -185,7 +186,7 @@ The BookBridge Team`,
         category: 'community'
       };
 
-      await db.insert(notifications).values(notificationData);
+      await writeNotification(db, notificationData);
       
       console.log(`📧 Sent welcome notification to ${user.firstName} ${user.lastName}`);
     } catch (error) {

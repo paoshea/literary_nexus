@@ -1,3 +1,4 @@
+import { writeNotification } from "./notification-writer";
 import { db } from './db';
 import { 
   userAnalytics, 
@@ -562,11 +563,15 @@ class WritingAnalyticsSeeder {
       const batch = notifications.slice(i, i + batchSize);
       for (const notification of batch) {
         try {
-          await db.execute(sql`
-            INSERT INTO notifications (user_id, type, title, message, metadata, created_at, read_at, updated_at)
-            VALUES (${notification.userId}, ${notification.type}, ${notification.title}, ${notification.message}, ${notification.metadata}, ${notification.createdAt}, ${notification.readAt}, ${notification.createdAt})
-            ON CONFLICT DO NOTHING
-          `);
+          await writeNotification(db, {
+            userId: notification.userId,
+            type: notification.type,
+            title: notification.title,
+            message: notification.message,
+            metadata: typeof notification.metadata === "string" ? JSON.parse(notification.metadata) : notification.metadata,
+            createdAt: notification.createdAt,
+            isRead: !!notification.readAt,
+          });
         } catch (error) {
           // Continue if insert fails
         }

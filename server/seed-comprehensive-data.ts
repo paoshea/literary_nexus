@@ -1,3 +1,4 @@
+import { writeNotification } from "./notification-writer";
 import { db } from './db';
 import {
   users,
@@ -1079,7 +1080,7 @@ class ComprehensiveSeedManager {
         const notif = notificationTypes[Math.floor(Math.random() * notificationTypes.length)];
         
         try {
-          await db.insert(notifications).values({
+          await writeNotification(db, {
             userId: user.id,
             type: notif.type,
             title: `Seed: ${notif.title}`,

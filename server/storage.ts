@@ -1,3 +1,4 @@
+import { writeNotification, readNotification, notificationId as parseNotificationId } from "./notification-writer";
 import {
   users,
   books,
@@ -517,7 +518,7 @@ export interface IStorage {
   // Notification operations
   createNotification(notification: InsertNotification): Promise<Notification>;
   getUserNotifications(userId: string, limit?: number, offset?: number): Promise<Notification[]>;
-  markNotificationAsRead(notificationId: string, userId?: string): Promise<void>;
+  markNotificationAsRead(notificationId: string | number, userId?: string): Promise<void>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
   getUnreadNotificationCount(userId: string): Promise<number>;
   
@@ -855,7 +856,7 @@ export interface IStorage {
   getDashboardData(dashboardId: string): Promise<any>;
   recordDashboardView(dashboardId: string, userId: string): Promise<void>;
   createNotification(notificationData: any): Promise<any>;
-  markNotificationAsRead(notificationId: string, userId: string): Promise<any>;
+  markNotificationAsRead(notificationId: string | number, userId: string): Promise<any>;
 
   // Bullet Journal Operations
   createBulletJournalEntry(entry: InsertBulletJournalEntry): Promise<BulletJournalEntry[]>;
@@ -2865,25 +2866,22 @@ export class DatabaseStorage implements IStorage {
 
   // Notification operations
   async createNotification(notification: InsertNotification): Promise<Notification> {
-    const [result] = await db
-      .insert(notifications)
-      .values(notification)
-      .returning();
-    return result;
+    return writeNotification(db, notification);
   }
 
   async getUserNotifications(userId: string, limit = 50, offset = 0): Promise<Notification[]> {
-    return await db
+    const rows = await db
       .select()
       .from(notifications)
       .where(eq(notifications.userId, userId))
       .orderBy(desc(notifications.createdAt))
       .limit(limit)
       .offset(offset);
+    return rows.map(readNotification);
   }
 
-  async markNotificationAsRead(notificationId: string, userId?: string): Promise<void> {
-    const whereConditions = [eq(notifications.id, notificationId)];
+  async markNotificationAsRead(notificationId: string | number, userId?: string): Promise<void> {
+    const whereConditions = [eq(notifications.id, parseNotificationId(notificationId))];
     
     // Add user verification if userId is provided for security
     if (userId) {
