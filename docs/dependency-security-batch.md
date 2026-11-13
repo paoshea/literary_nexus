@@ -73,3 +73,67 @@ and assert a rejected transport returns false. No SMTP connection is made.
 Full routine tests/server types/build passed; client retained 12 existing errors.
 Audit: all-tree 3 / 34 / 17; omit-dev 2 / 31 / 10 (critical/high/moderate).
 The Nodemailer finding cleared.
+
+## Group C2 — OpenAI attempt reverted
+
+OpenAI 6.49.0 passed all 247 tests / 24 suites, server types and build.
+However even OpenAI 6.0.0 requires optional peer Zod ^3.25 or ^4 when Zod is
+installed. npm upgraded the shared Zod 3.24.2 to 3.25.76. The user explicitly
+excluded Zod changes, so both packages were restored to their original versions
+and the group was skipped. No runtime code migration was needed. A later
+approved Zod compatibility upgrade would permit revisiting OpenAI 6.
+
+Kept the new mocked SDK serialization tests: actual SDK fetch serialization
+through both writing services preserves the Book Instructions system message,
+leaves the user message intact, omits disabled instructions, and propagates
+mocked authentication errors without real provider calls. Existing provider
+tests also cover Anthropic/DeepSeek, unsaved rules, and generation prompts.
+
+## Final results
+
+After reverting OpenAI/Zod: 247 tests / 24 suites pass; server types and build
+pass; client types have the same 12 existing errors (2 club-events-manager,
+9 author-analytics, 1 reading-wrapped). No new type errors.
+
+Findings are npm package-level findings, not unique CVEs, proven exploitation,
+or distinct vulnerable call sites. Classification uses imports in the bundled
+server entry point plus lockfile dependency/optional/peer closure, excluding
+development Vite roots. Reproduce using tests/dependency-audit-report.mjs.
+“Other production-installed” includes unused server libraries and browser
+dependencies; it must not be labelled dev-only.
+
+| Classification | Before critical/high/moderate | Final critical/high/moderate |
+|---|---|---|
+| Server-import dependency closure | 3 / 16 / 9 | 1 / 8 / 7 |
+| Other production-installed dependencies | 1 / 22 / 3 | 1 / 23 / 3 |
+| Development-only dependency findings | 1 / 3 / 7 | 1 / 3 / 7 |
+| **All dependencies** | **5 / 41 / 19** | **3 / 34 / 17** |
+| `npm audit --omit=dev` total | 4 / 38 / 12 | 2 / 31 / 10 |
+
+The remaining vulnerable ws package moved from the server-reachable bucket to
+the other-installed bucket: the app's ws 8 is patched, but unused
+html-pdf-node → Puppeteer retains ws 7. This is not a newly introduced finding.
+
+Remaining server-closure high/critical package findings: jsPDF (critical),
+@xmldom/xmldom, dompurify, drizzle-orm, nanoid, openai (via Zod), underscore,
+xlsx, zod. Other remaining critical findings: handlebars in the unused
+HTML/Puppeteer rendering stack and shell-quote in the development tooling.
+jsPDF, Zod, Drizzle and xlsx package declarations and lock entries are unchanged.
+No blanket audit fix was applied.
+
+Eleven cleared package findings: body-parser, express, form-data, linkify-it,
+mammoth, markdown-it, multer, nodemailer, path-to-regexp, proxy-addr, qs.
+Audit still exits nonzero because intentionally out-of-scope findings remain.
+
+Schema comparison: no development-to-production diff; zero SQL statements.
+No publication, no production writes, no paid AI calls, no emails.
+
+The final landing screenshot renders normally. Its browser console reports a
+Vite HMR WebSocket handshake 400; this is not a passing live-collaboration test.
+The automated signed-session WebSocket transport test and the application's
+session-identity/authorization tests pass. Full live collaboration across
+multiple app sockets was not exercised.
+
+The ordinary development workflow command was restored to npm run dev with no
+remaining .replit diff. The already-running process retains the development
+mock guard until its next restart; deployment run/build settings never changed.
