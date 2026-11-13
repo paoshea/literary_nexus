@@ -235,6 +235,12 @@ const upload = multer({
   fileFilter
 });
 
+// Media uses the shared MIME/extension/content validator, not the document-only filter.
+const mediaUpload = multer({
+  storage: storage_config,
+  limits: { fileSize: 10 * 1024 * 1024, files: 1, fieldSize: 1024, fieldNameSize: 100 },
+});
+
 // Helper function to check and create founding member notification on sign-in
 async function checkAndCreateFoundingMemberNotification(user: { 
   id: string; 
@@ -1529,7 +1535,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/upload/document', isAuthenticated, uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
+  app.post('/api/upload/document', isAuthenticated, uploadRateLimit, upload.single('file'), validateFileUpload, async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -1546,7 +1552,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/upload/media', isAuthenticated, uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
+  app.post('/api/upload/media', isAuthenticated, uploadRateLimit, mediaUpload.single('file'), validateFileUpload, async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
