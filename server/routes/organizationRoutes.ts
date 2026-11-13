@@ -28,19 +28,8 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('STRIPE_SECRET_KEY environment variable is required for organization billing');
 }
 
-// SECURITY: Strict webhook secret validation with development fallback
-const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
-const IS_DEVELOPMENT = process.env.NODE_ENV === 'development';
-
-if (!WEBHOOK_SECRET) {
-  if (IS_DEVELOPMENT) {
-    console.warn('🚨 SECURITY WARNING: STRIPE_WEBHOOK_SECRET not set in development mode.');
-    console.warn('🚨 Webhook signature verification will be DISABLED in development.');
-    console.warn('🚨 This is insecure and MUST be set in production!');
-  } else {
-    throw new Error('STRIPE_WEBHOOK_SECRET environment variable is REQUIRED in production for webhook security');
-  }
-}
+// Signing-secret validation belongs to the canonical webhook handler. Missing
+// configuration fails that endpoint closed without crashing unrelated pages.
 
 // Initialize Stripe with security configuration
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -716,95 +705,10 @@ router.get('/billing/usage', isAuthenticated, requireTenantAccess, async (req: R
 // SECURITY: Insecure API key routes removed - use /api-keys endpoints with secure hashed storage
 
 // SECURITY: Strict Stripe webhook handler for organizations with signature verification
-router.post('/billing/webhook', async (req: Request, res: Response) => {
-  const requestId = randomBytes(8).toString('hex');
-  const clientIP = req.ip || req.connection.remoteAddress || 'unknown';
-  
-  try {
-    // SECURITY: Extract and validate webhook signature
-    const sig = req.headers['stripe-signature'] as string;
-    
-    if (!sig) {
-      console.error(`[SECURITY][${requestId}] Webhook signature missing from ${clientIP}`);
-      return res.status(400).json({ 
-        error: 'Missing stripe signature header',
-        code: 'SIGNATURE_MISSING' 
-      });
-    }
-
-    // SECURITY: Strict signature verification in production, warning in development
-    let event: Stripe.Event;
-    
-    if (WEBHOOK_SECRET) {
-      // PRODUCTION: Strict signature verification - fail closed on any error
-      try {
-        event = stripe.webhooks.constructEvent(req.body, sig, WEBHOOK_SECRET);
-        console.log(`[SECURITY][${requestId}] Webhook signature verified successfully for event ${event.type} from ${clientIP}`);
-      } catch (verificationError: any) {
-        // SECURITY CRITICAL: Log all signature verification failures for monitoring
-        console.error(`[SECURITY ALERT][${requestId}] Webhook signature verification FAILED from ${clientIP}:`, {
-          error: verificationError.message,
-          signature: sig.substring(0, 20) + '...',
-          body_length: req.body?.length || 0,
-          user_agent: req.headers['user-agent'],
-          timestamp: new Date().toISOString()
-        });
-        
-        return res.status(400).json({ 
-          error: 'Webhook signature verification failed',
-          code: 'SIGNATURE_INVALID',
-          message: 'This webhook request could not be verified as authentic'
-        });
-      }
-    } else {
-      // DEVELOPMENT ONLY: Accept webhook but log security warning
-      console.warn(`[SECURITY WARNING][${requestId}] Processing UNVERIFIED webhook from ${clientIP} (development mode)`);
-      console.warn(`[SECURITY WARNING][${requestId}] THIS IS INSECURE - Set STRIPE_WEBHOOK_SECRET in production!`);
-      
-      event = req.body as Stripe.Event;
-      
-      // Basic structure validation even without signature verification
-      if (!event.id || !event.type || !event.data) {
-        console.error(`[SECURITY][${requestId}] Invalid webhook event structure from ${clientIP}`);
-        return res.status(400).json({ 
-          error: 'Invalid webhook event structure',
-          code: 'EVENT_INVALID' 
-        });
-      }
-    }
-
-    // SECURITY: Log successful webhook processing attempt
-    console.log(`[SECURITY][${requestId}] Processing authenticated webhook event:`, {
-      eventId: event.id,
-      eventType: event.type,
-      clientIP,
-      timestamp: new Date().toISOString()
-    });
-    
-    // Process the verified webhook event
-    await enterpriseBillingService.handleWebhook(event);
-    
-    console.log(`[SECURITY][${requestId}] Webhook processed successfully for event ${event.type}`);
-    res.status(200).json({ 
-      received: true, 
-      eventId: event.id,
-      eventType: event.type 
-    });
-    
-  } catch (processingError: any) {
-    // SECURITY: Log processing errors (but don't expose internals)
-    console.error(`[SECURITY][${requestId}] Webhook processing error from ${clientIP}:`, {
-      error: processingError.message,
-      stack: processingError.stack,
-      timestamp: new Date().toISOString()
-    });
-    
-    res.status(500).json({ 
-      error: 'Webhook processing failed',
-      code: 'PROCESSING_ERROR',
-      requestId  // Include request ID for support tracking
-    });
-  }
+// Verified, acknowledge-only (no billing side effects). Previously unsigned
+// events were processed whenever STRIPE_WEBHOOK_SECRET was unset.
+router.all('/billing/webhook', (_req, res) => {
+  res.status(410).json({ error: "Use /api/stripe/webhook" });
 });
 
 export default router;

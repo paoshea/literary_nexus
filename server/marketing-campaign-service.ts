@@ -24,6 +24,7 @@ import {
 import { eq, and, desc, sql, inArray, like, or, gte, lte } from "drizzle-orm";
 import { emailService } from "./email-service";
 import crypto from "crypto";
+import { getAppBaseUrl } from './config/app-url';
 
 const TIER_CAMPAIGN_LIMITS: Record<string, number> = {
   free: 0,
@@ -652,7 +653,7 @@ export class MarketingCampaignService {
 
   private generateTrackingPixel(campaignId: number, recipientId: number): string {
     const trackingId = crypto.randomBytes(16).toString('hex');
-    return `<img src="${process.env.APP_URL || ''}/api/marketing/track/open/${campaignId}/${recipientId}/${trackingId}" width="1" height="1" style="display:none" alt="" />`;
+    return `<img src="${getAppBaseUrl()}/api/marketing/track/open/${campaignId}/${recipientId}/${trackingId}" width="1" height="1" style="display:none" alt="" />`;
   }
 
   async getDashboardStats(userId: string): Promise<{

@@ -232,6 +232,15 @@ export const books = pgTable("books", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Opt-in, private author instructions; independent from manuscript content.
+export const bookInstructions = pgTable("book_instructions", {
+  bookId: integer("book_id").primaryKey().references(() => books.id, { onDelete: "cascade" }),
+  enabled: boolean("enabled").notNull().default(false),
+  instructions: text("instructions").notNull().default(""),
+  baselineVersion: varchar("baseline_version"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Book sales tracking
 export const bookSales = pgTable("book_sales", {
   id: serial("id").primaryKey(),
@@ -609,13 +618,14 @@ export const chapterCollaborationHistory = pgTable("chapter_collaboration_histor
 
 // Enhanced notifications for real-time updates and gamification
 export const notifications = pgTable("notifications", {
-  id: varchar("id").primaryKey(),
+  id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
   type: varchar("type").notNull(), // 'achievement', 'level_up', 'milestone', 'daily_summary', 'weekly_highlight', 'monthly_report', 'message', 'book_update', 'author_activity', 'live_session', 'forum_reply', 'new_user_signup', 'family_book_contribution'
   title: varchar("title").notNull(),
-  message: text("message").notNull(),
+  content: text("content").notNull(),
+  message: text("message").notNull().default(""),
   data: text("data"), // JSON string for additional data
-  priority: varchar("priority").default("normal"), // 'low', 'normal', 'high', 'urgent'
+  priority: text("priority"), // 'low', 'normal', 'high', 'urgent'
   isRead: boolean("is_read").default(false),
   actionUrl: varchar("action_url"),
   scheduledFor: timestamp("scheduled_for"),
@@ -623,10 +633,8 @@ export const notifications = pgTable("notifications", {
   organizationId: integer("organization_id").references(() => organizations.id),
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => [
-  index("idx_notifications_user").on(table.userId),
-  index("idx_notifications_type").on(table.type),
-  index("idx_notifications_read").on(table.isRead),
-  index("idx_notifications_scheduled").on(table.scheduledFor),
+  index("idx_notifications_user_unread").on(table.userId, table.isRead, table.createdAt.desc()),
+  index("idx_notifications_type_priority").on(table.type, table.priority, table.createdAt.desc()),
 ]);
 
 // User subscriptions for individual users
@@ -3578,6 +3586,11 @@ export const insertChapterCollaborationHistorySchema = createInsertSchema(chapte
 export const insertNotificationSchema = createInsertSchema(notifications).omit({
   id: true,
   createdAt: true,
+}).extend({
+  content: z.string().optional(),
+  message: z.string().optional(),
+}).refine(value => !!(value.content?.trim() || value.message?.trim()), {
+  message: "Notification content or message is required",
 });
 
 export const insertUserNotificationSettingsSchema = createInsertSchema(userNotificationSettings).omit({

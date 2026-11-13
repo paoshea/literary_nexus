@@ -1,0 +1,44 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "cMggxE6eX-Dl6BDfXp6TR"
+uri = "file://attached_assets/production-paid-tier-id-audit.csv"
+type = "table"
+title = "Production paid-tier ID audit"
+description = "Read-only counts and user IDs with no stored Stripe customer/subscription IDs; no emails or names queried. This is not proof of abuse."
+logical_id = "24050b98-129e-4361-84d8-e4b7a9a7f6c8"
+content_hash = "sha256:d465eb1ecf12bccdc82b34e871b25b8f02985cfb87d8c32ae6912e141a9f2189"
+size = 1743
+mtime_ms = 1794536761057
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/24050b98-129e-4361-84d8-e4b7a9a7f6c8/ca75f1f1-19ab-44c5-88f6-f35100712afc"
+storage_version_token = "1794537489166163"
+content_type = "text/csv"
+
+[[outputs]]
+id = "Wub2pcAHQNlH29lYDgL_-"
+uri = "file://docs/book-instructions-review.md"
+type = "text"
+title = "Book Instructions — pre-merge review"
+description = "Provider-call inventory, prompt policy, snapshot behavior, security tests, migration and rollback, and real-generation evidence."
+logical_id = "dfe18b2f-bc9f-4024-86bc-c66f4c92db08"
+content_hash = "sha256:227f64ceeddf7c5dafdb2bf8bede07bdd5b157d0c806fda75eb76cdbeec6f1d3"
+size = 16248
+mtime_ms = 1794526663048
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/dfe18b2f-bc9f-4024-86bc-c66f4c92db08/d5788785-5fa4-40d4-bfc8-23d03441b1f1"
+storage_version_token = "1794526798100387"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "f9i8SYWKOxbA3WwUg53i_"
+uri = "file://attached_assets/books-export-receipt-2026-11-13.html"
+type = "html"
+title = "Books and quotations export receipt"
+description = "Verified storage locations, chapter and quote counts, all 42 saved objects, and content limitations for production and development."
+logical_id = "3a739b69-a526-4382-b10f-25282dc7e631"
+content_hash = "sha256:e005b894078529d053bf19667d028952391702e170707676b69f8baa1c677ec9"
+size = 6541
+mtime_ms = 1794581343924
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/3a739b69-a526-4382-b10f-25282dc7e631/6a3fa8b4-3fd4-4408-bee9-fb728df53af8"
+storage_version_token = "1794581344822217"
+content_type = "text/html"

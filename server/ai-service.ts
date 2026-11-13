@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
 import { type User } from "../shared/schema";
 import { storage } from "./storage";
+import { applyBookInstructions, withBookInstructions, safeProviderCall } from "./book-instruction-context";
 
 // AI Message Types
 export interface AIMessage {
@@ -477,7 +478,7 @@ class AIService {
       const parsed = JSON.parse(jsonString);
       return parsed && typeof parsed === 'object' ? parsed as T : fallback;
     } catch (error) {
-      console.warn('JSON parsing failed, using fallback:', error);
+      console.warn('JSON parsing failed, using fallback');
       return fallback;
     }
   }
@@ -713,7 +714,7 @@ class AIService {
         },
         {
           role: "user", 
-          content: `Create a detailed ${request.chapterCount}-chapter outline for "${titleData.title}"`
+          content: `Create a detailed ${request.chapterCount}-chapter outline for "${titleData.title}".\nOriginal brief: ${request.prompt}\nSetting: ${request.settingDetails || ''}\nCharacters: ${request.characterNotes || ''}\nThemes: ${request.thematicElements || ''}`
         }
       ], 1000, true);
 
@@ -732,7 +733,7 @@ class AIService {
           },
           {
             role: "user",
-            content: `Write Chapter ${i + 1}: "${chapter.title}"`
+            content: `Write Chapter ${i + 1}: "${chapter.title}".\nOriginal brief: ${request.prompt}\nSetting: ${request.settingDetails || ''}\nCharacters: ${request.characterNotes || ''}\nThemes: ${request.thematicElements || ''}\nOutline: ${JSON.stringify(outline)}\nChapter plan: ${JSON.stringify(chapter)}`
           }
         ], Math.min(4000, request.wordsPerChapter * 2), false);
 
@@ -805,9 +806,10 @@ class AIService {
     maxTokens: number = 1000,
     useJsonFormat: boolean = false
   ): Promise<AICallResponse> {
+    messages = applyBookInstructions(messages);
     const startTime = Date.now();
     
-    if (provider === 'openai' && client instanceof OpenAI) {
+    if ((provider === 'openai' || provider === 'deepseek') && client instanceof OpenAI) {
       // For OpenAI with JSON format, ensure "json" is mentioned in the prompt
       if (useJsonFormat && messages.length > 0) {
         const lastMessage = messages[messages.length - 1];
@@ -816,12 +818,12 @@ class AIService {
         }
       }
 
-      const response = await client.chat.completions.create({
+      const response = await safeProviderCall(client.chat.completions.create({
         model,
         messages: messages as OpenAIMessage[],
         max_tokens: maxTokens,
         ...(useJsonFormat && { response_format: { type: "json_object" } })
-      });
+      }));
       
       const tokensUsed = response.usage?.total_tokens || 0;
       const cost = this.calculateOpenAICost(model, response.usage?.prompt_tokens || 0, response.usage?.completion_tokens || 0);
@@ -839,12 +841,12 @@ class AIService {
           content: m.content
         }));
 
-      const response = await client.messages.create({
+      const response = await safeProviderCall(client.messages.create({
         model,
         max_tokens: maxTokens,
         messages: anthropicMessages,
         system: messages.find(m => m.role === 'system')?.content
-      });
+      }));
       
       const tokensUsed = response.usage.input_tokens + response.usage.output_tokens;
       const cost = this.calculateAnthropicCost(model, response.usage.input_tokens, response.usage.output_tokens);
@@ -887,10 +889,10 @@ class AIService {
         apiKey: process.env.ANTHROPIC_API_KEY,
       });
 
-      const response = await anthropicClient.messages.create({
+      const response = await safeProviderCall(anthropicClient.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 1000,
-        system: "You are a grammar and style checker. Analyze text and provide corrections, suggestions, and scores in JSON format.",
+        system: withBookInstructions("You are a grammar and style checker. Analyze text and provide corrections, suggestions, and scores in JSON format."),
         messages: [
           { 
             role: "user", 
@@ -901,7 +903,7 @@ class AIService {
 Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readability": 80, "clarity": 85}}`
           }
         ]
-      });
+      }));
 
       const content = response.content[0];
       if (content.type === 'text') {
@@ -938,22 +940,23 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
   async generateContent(user: User, request: ContentGenerationRequest): Promise<ContentGenerationResponse> {
     const startTime = Date.now();
     try {
-      const systemPrompt = this.buildContentSystemPrompt(request);
+      const systemPrompt = withBookInstructions(this.buildContentSystemPrompt(request));
       
       const { client: aiClient, provider, model } = await this.getUserAIClient(user);
       
       if (provider === 'anthropic') {
         const anthropicClient = aiClient as Anthropic;
-        const response = await anthropicClient.messages.create({
+        const response = await safeProviderCall(anthropicClient.messages.create({
           model: model,
           max_tokens: this.calculateMaxTokensForLength(request.targetLength),
+          system: systemPrompt,
           messages: [
             {
               role: "user",
-              content: `${systemPrompt}\n\nUser request: ${request.draftText}\n\nExpansion type: ${request.expansionType}\nTarget length: ${request.targetLength}`
+              content: `User request: ${request.draftText}\n\nExpansion type: ${request.expansionType}\nTarget length: ${request.targetLength}`
             }
           ]
-        });
+        }));
         
         return {
           id: `content-${Date.now()}`,
@@ -985,7 +988,7 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
       }
       
       const openaiClient = aiClient as OpenAI;
-      const response = await openaiClient.chat.completions.create({
+      const response = await safeProviderCall(openaiClient.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
@@ -998,17 +1001,17 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
           }
         ],
         max_tokens: this.calculateMaxTokensForLength(request.targetLength),
-      });
+      }));
 
       const generatedContent = response.choices[0].message.content || '';
       
       // Generate quality analysis
-      const qualityResponse = await openaiClient.chat.completions.create({
+      const qualityResponse = await safeProviderCall(openaiClient.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
             role: "system",
-            content: "You are a content quality analyzer. Analyze text quality and provide scores (1-10) for readability, coherence, and engagement. Respond with JSON: { \"readability\": 8.5, \"coherence\": 9.0, \"engagement\": 7.5, \"overall\": 8.3, \"suggestions\": [{\"type\": \"improvement\", \"text\": \"suggestion\", \"reasoning\": \"why\"}] }"
+            content: withBookInstructions("You are a content quality analyzer. Analyze text quality and provide scores (1-10) for readability, coherence, and engagement. Respond with JSON: { \"readability\": 8.5, \"coherence\": 9.0, \"engagement\": 7.5, \"overall\": 8.3, \"suggestions\": [{\"type\": \"improvement\", \"text\": \"suggestion\", \"reasoning\": \"why\"}] }")
           },
           {
             role: "user",
@@ -1017,7 +1020,7 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
         ],
         response_format: { type: "json_object" },
         max_tokens: 500
-      });
+      }));
 
       const rawContent = qualityResponse.choices[0].message.content || '{}';
       const qualityData = this.parseQualityAnalysis(rawContent);

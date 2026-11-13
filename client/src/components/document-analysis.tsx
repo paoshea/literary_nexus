@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { BookProjectWorkspace } from "@/components/book-project-workspace";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -30,6 +31,10 @@ interface AnalysisResult {
 }
 
 export function DocumentAnalysis() {
+  return <BookProjectWorkspace>{(bookId, projectPicker) => <ProjectDocumentAnalysis bookId={bookId} projectPicker={projectPicker} />}</BookProjectWorkspace>;
+}
+
+export function ProjectDocumentAnalysis({ bookId, projectPicker }: { bookId?: number; projectPicker?: ReactNode }) {
   const [content, setContent] = useState('');
   const [analysisType, setAnalysisType] = useState('');
   const [genre, setGenre] = useState('');
@@ -40,7 +45,7 @@ export function DocumentAnalysis() {
 
   const analyzeDocument = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest('POST', '/api/ai/analyze-document', data);
+      const response = await apiRequest('POST', '/api/ai/analyze-document', { ...data, bookId });
       return response.json();
     },
     onSuccess: (data) => {
@@ -118,6 +123,7 @@ export function DocumentAnalysis() {
 
   return (
     <div className="space-y-6">
+      {projectPicker}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

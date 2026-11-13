@@ -12,11 +12,12 @@ import { Label } from '@/components/ui/label';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 interface NotificationData {
-  id: string;
-  userId: number;
+  id: number;
+  userId: string;
   type: 'achievement' | 'level_up' | 'milestone' | 'daily_summary' | 'weekly_highlight' | 'monthly_report';
   title: string;
   message: string;
+  content: string;
   data?: any;
   priority: 'low' | 'normal' | 'high' | 'urgent';
   isRead: boolean;
@@ -25,7 +26,7 @@ interface NotificationData {
 }
 
 interface NotificationSettings {
-  userId: number;
+  userId: string;
   enableRealTime: boolean;
   enableDailySummary: boolean;
   enableWeeklyHighlights: boolean;
@@ -71,9 +72,9 @@ export function NotificationCenter() {
 
   // Mark notification as read
   const markAsReadMutation = useMutation({
-    mutationFn: async (notificationId: string) => {
+    mutationFn: async (notificationId: number) => {
       const response = await fetch(`/api/notifications/${notificationId}/read`, {
-        method: 'POST'
+        method: 'PATCH'
       });
       if (!response.ok) throw new Error('Failed to mark as read');
       return response.json();
@@ -87,7 +88,7 @@ export function NotificationCenter() {
   const markAllAsReadMutation = useMutation({
     mutationFn: async () => {
       const response = await fetch('/api/notifications/mark-all-read', {
-        method: 'POST'
+        method: 'PATCH'
       });
       if (!response.ok) throw new Error('Failed to mark all as read');
       return response.json();
@@ -115,7 +116,7 @@ export function NotificationCenter() {
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
-  const handleMarkAsRead = (notificationId: string) => {
+  const handleMarkAsRead = (notificationId: number) => {
     markAsReadMutation.mutate(notificationId);
   };
 
@@ -282,7 +283,7 @@ export function NotificationCenter() {
                             </div>
 
                             <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
-                              {notification.message}
+                              {notification.content || notification.message}
                             </p>
 
                             <div className="flex items-center justify-between">

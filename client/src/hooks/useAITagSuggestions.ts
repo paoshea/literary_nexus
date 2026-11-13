@@ -154,13 +154,6 @@ export function useAITagSuggestions({
 
   // Trigger suggestions when conditions are met
   useEffect(() => {
-    console.log('🏷️ AI Tag Suggestions Hook - Trigger Check:', {
-      enabled,
-      debouncedText: debouncedText ? debouncedText.substring(0, 50) : 'empty',
-      debouncedTextLength: debouncedText.length,
-      hasTrimmedText: !!debouncedText.trim()
-    });
-
     if (!enabled || !debouncedText.trim()) {
       console.log('❌ AI Tag Suggestions disabled or no text');
       return;
@@ -170,13 +163,6 @@ export function useAITagSuggestions({
     const textLength = debouncedText.length;
     const wordCount = debouncedText.split(' ').filter(word => word.length > 0).length;
     
-    console.log('🔍 AI Tag Suggestions detailed check:', {
-      textLength,
-      wordCount,
-      contentType,
-      text: debouncedText.substring(0, 100) + '...'
-    });
-
     // Higher threshold for quotes - require 20+ words for meaningful AI analysis
     const minLength = contentType === 'quote' ? 100 : 50;
     const minWords = contentType === 'quote' ? 20 : 10;
@@ -226,17 +212,6 @@ export function useAITagSuggestions({
 
   // Accept suggestions (manual mode)
   const acceptSuggestions = useCallback(async (selectedTags: string[]) => {
-    console.log('🏷️ Accepting tags:', selectedTags);
-    console.log('🏷️ Auto-save request data:', {
-      contentType,
-      contentId,
-      suggestedTags: selectedTags,
-      userApproval: 'accepted',
-      userId,
-      userIdType: typeof userId,
-      userIdLength: userId?.length
-    });
-    
     autoSaveTags.mutate({
       contentType,
       contentId,

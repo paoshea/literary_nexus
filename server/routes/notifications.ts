@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { DatabaseStorage } from '../storage';
-import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
 import { insertNotificationSchema, insertUserNotificationSettingsSchema } from '../../shared/schema';
 
@@ -35,7 +34,8 @@ const notificationQuerySchema = z.object({
 });
 
 const notificationIdSchema = z.object({
-  id: z.string().min(1, 'Notification ID is required')
+  id: z.string().regex(/^[1-9]\d*$/, 'Invalid notification ID').refine(
+    value => Number(value) <= 2147483647, 'Invalid notification ID')
 });
 
 // Get user notifications
@@ -144,7 +144,9 @@ router.post('/api/notifications/:id/read', async (req, res) => {
     const { id: notificationId } = notificationIdSchema.parse({ id: req.params.id });
 
     // Use storage interface method to mark notification as read with user verification
-    await storage.markNotificationAsRead(notificationId, user.id);
+    if (!await storage.markNotificationAsRead(notificationId, user.id)) {
+      return res.status(404).json({ error: 'Notification not found' });
+    }
 
     res.json({ success: true });
   } catch (error) {
@@ -191,12 +193,12 @@ router.post('/api/notifications', validateRequest(insertNotificationSchema), asy
     const validatedData = insertNotificationSchema.parse(req.body);
     
     const notificationData = {
-      id: uuidv4(),
-      userId: validatedData.userId || user.id,
+      userId: user.id,
       type: validatedData.type,
       title: validatedData.title,
+      content: validatedData.content,
       message: validatedData.message,
-      data: validatedData.data ? JSON.stringify(validatedData.data) : null,
+      data: validatedData.data ?? null,
       priority: validatedData.priority || 'normal',
       scheduledFor: validatedData.scheduledFor || null,
       isRead: false

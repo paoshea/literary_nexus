@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { BookProjectWorkspace } from "@/components/book-project-workspace";
+import { normalizeBookGenerationResult } from "@/lib/book-generation-result";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -62,11 +64,15 @@ interface BookGenerationResponse {
   generationStats: {
     timeElapsed: number;
     tokensUsed: number;
-    cost: number;
+    cost: number | null;
   };
 }
 
 export function BookGenerator() {
+  return <BookProjectWorkspace>{(bookId, projectPicker) => <ProjectBookGenerator bookId={bookId} projectPicker={projectPicker} />}</BookProjectWorkspace>;
+}
+
+function ProjectBookGenerator({ bookId, projectPicker }: { bookId?: number; projectPicker: ReactNode }) {
   const { toast } = useToast();
   const [prompt, setPrompt] = useState("");
   const [genre, setGenre] = useState("fiction");
@@ -123,9 +129,9 @@ export function BookGenerator() {
   const bookMutation = useMutation({
     mutationFn: async (request: BookGenerationRequest & { jobId?: string }) => {
       try {
-        const response = await apiRequest("POST", "/api/ai/generate-book", request);
+        const response = await apiRequest("POST", "/api/ai/generate-book", { ...request, bookId });
         const data = await response.json();
-        return data as BookGenerationResponse;
+        return normalizeBookGenerationResult(data);
       } catch (error: any) {
         console.error("Book generation error:", error?.message || String(error));
         throw error;
@@ -156,7 +162,7 @@ export function BookGenerator() {
 
   // Poll real server-side generation progress when a job is running
   const { data: jobStatus } = useQuery<{ step: string; progress: number; status: string }>({
-    queryKey: ['/api/ai/generate-book/status', jobId],
+    queryKey: [`/api/ai/generate-book/status/${jobId}`],
     enabled: isGenerating && !!jobId,
     refetchInterval: 1000,
   });
@@ -298,6 +304,7 @@ export function BookGenerator() {
 
   return (
     <div className="space-y-6">
+      {projectPicker}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -658,19 +665,19 @@ export function BookGenerator() {
                   <div className="text-sm text-muted-foreground">Min Read</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold">${bookData.generationStats.cost.toFixed(4)}</div>
+                  <div className="text-2xl font-bold">{bookData.generationStats.cost === null ? "Not reported" : `$${bookData.generationStats.cost.toFixed(4)}`}</div>
                   <div className="text-sm text-muted-foreground">AI Cost</div>
                 </div>
               </div>
               
               <Separator className="my-4" />
               
-              <p className="text-sm leading-relaxed">{bookData.outline.summary}</p>
+              {bookData.outline.summary && <p className="text-sm leading-relaxed">{bookData.outline.summary}</p>}
             </CardContent>
           </Card>
 
           {/* Book Content */}
-          <Tabs defaultValue="outline" className="space-y-4">
+          <Tabs defaultValue={bookData.outline.chapters.length ? "outline" : "chapters"} className="space-y-4">
             <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-1">
               <TabsTrigger value="outline" className="text-sm sm:text-base px-3 py-2">
                 Outline
@@ -690,6 +697,9 @@ export function BookGenerator() {
                   <CardTitle>Chapter Outline</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {bookData.outline.chapters.length === 0 && <p className="text-sm text-muted-foreground">
+                    This generation returned chapter drafts without a separate outline. Review the Chapters tab.
+                  </p>}
                   {bookData.outline.chapters.map((chapter) => (
                     <div key={chapter.number} className="border-l-4 border-primary pl-4">
                       <h4 className="font-semibold">Chapter {chapter.number}: {chapter.title}</h4>
@@ -738,6 +748,9 @@ export function BookGenerator() {
                   <CardTitle>Character Profiles</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {bookData.outline.characters.length === 0 && <p className="text-sm text-muted-foreground">
+                    This generation did not return separate character profiles. Character details may be present in the chapter drafts.
+                  </p>}
                   {bookData.outline.characters.map((character, idx) => (
                     <div key={idx} className="border rounded-lg p-4">
                       <h4 className="font-semibold text-lg">{character.name}</h4>

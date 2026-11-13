@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import WebSocket from "ws";
+import { uploadStorage } from "./upload-storage";
 
 // Phase 1: Import unified types from shared schema
 import type { AuthenticatedUser } from "../shared/schema";
@@ -76,7 +77,7 @@ import { UsageLimitService, UsageLimitError } from "./usageLimits";
 import { SelfPublishingService } from "./selfPublishing";
 import { aiService } from "./aiService";
 import { emailService } from "./email-service";
-import { UserMappingService } from "./userMapping";
+import { platformAdminGuard, securedRegistration } from "./security/route-policy";
 import { exportService } from "./export-service";
 import { achievementService } from "./achievement-service";
 import { readingAchievementService } from "./reading-achievement-service";
@@ -158,12 +159,16 @@ function getCategoryColor(category: string): string {
 }
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
+import { createStripeWebhookHandler, endpointSecretFrom } from "./stripe/webhook-pipeline";
+import { stripeAuditRecord } from "./stripe/event-audit";
 import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike, inArray } from "drizzle-orm";
 import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes, userPoints, stripeEvents, bookReviews, publisherOrganizations, authorPublisherRelationships } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
 import QRCode from "qrcode";
+import { buildAppUrl, getRequestBaseUrl } from "./config/app-url";
+import { registerBookInstructions } from "./routes/book-instructions";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -229,6 +234,12 @@ const upload = multer({
     fieldNameSize: 100 // Limit field name size
   },
   fileFilter
+});
+
+// Media uses the shared MIME/extension/content validator, not the document-only filter.
+const mediaUpload = multer({
+  storage: storage_config,
+  limits: { fileSize: 10 * 1024 * 1024, files: 1, fieldSize: 1024, fieldNameSize: 100 },
 });
 
 // Helper function to check and create founding member notification on sign-in
@@ -608,6 +619,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Auth middleware
   await setupAuth(app);
+  app = securedRegistration(app, isAuthenticated, platformAdminGuard(isAuthenticated, id => storage.getUser(id)));
 
   // Organization management routes (multi-tenant architecture)
   const organizationRoutes = (await import('./routes/organizationRoutes')).default;
@@ -906,6 +918,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Google OAuth setup
   const { setupGoogleAuth } = await import("./googleAuth");
   setupGoogleAuth(app);
+  registerBookInstructions(app, isAuthenticated);
 
   // Block GET requests to authentication endpoints for security
   app.get('/api/auth/login', (req, res) => {
@@ -1067,7 +1080,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.createPasswordResetToken(user.id, email, resetToken, expiresAt);
 
       // Send email with reset link
-      const resetUrl = `${req.protocol}://${req.get('host')}/reset-password?token=${resetToken}`;
+      const resetUrl = buildAppUrl(`/reset-password?token=${encodeURIComponent(resetToken)}`);
       await emailService.sendPasswordResetEmail(email, resetUrl);
 
       res.json({ message: "If an account with that email exists, we've sent a password reset link." });
@@ -1523,15 +1536,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/upload/document', uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
+  app.post('/api/upload/document', isAuthenticated, uploadRateLimit, upload.single('file'), validateFileUpload, async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      res.json({ 
+      const stored = await uploadStorage.save(getAuthenticatedUser(req)!.id, req.file);
+      res.json({
         message: "Document uploaded successfully",
-        filename: req.file.filename,
+        ...stored,
         size: req.file.size 
       });
     } catch (error) {
@@ -1540,21 +1554,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/upload/media', uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
+  app.post('/api/upload/media', isAuthenticated, uploadRateLimit, mediaUpload.single('file'), validateFileUpload, async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      res.json({ 
+      const stored = await uploadStorage.save(getAuthenticatedUser(req)!.id, req.file);
+      res.json({
         message: "Media uploaded successfully",
-        filename: req.file.filename,
+        ...stored,
         size: req.file.size,
         type: req.file.mimetype
       });
     } catch (error) {
       console.error("Error uploading media:", error);
       res.status(500).json({ message: "Failed to upload media" });
+    }
+  });
+
+  app.get('/api/uploads/:filename', isAuthenticated, async (req: Request, res: Response) => {
+    const user = getAuthenticatedUser(req);
+    if (!user) return res.status(401).json({ message: "Unauthorized" });
+    if (!/^[a-f0-9-]{36}\.[a-z0-9]{1,10}$/.test(req.params.filename)) return res.status(404).json({ message: "File not found" });
+    try {
+      const bytes = await uploadStorage.read(user.id, req.params.filename);
+      if (!bytes) return res.status(404).json({ message: "File not found" });
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Content-Disposition", `attachment; filename="${req.params.filename}"`);
+      res.type("application/octet-stream").send(bytes);
+    } catch {
+      res.status(503).json({ message: "Upload storage is unavailable" });
     }
   });
 
@@ -1975,7 +2006,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const testNotifications = [
         {
-          id: `book_published_${userId}_${Date.now()}`,
           userId,
           type: 'book_published',
           title: 'Book Published',
@@ -1983,7 +2013,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           isRead: false
         },
         {
-          id: `live_session_${userId}_${Date.now() + 1}`,
           userId,
           type: 'live_session',
           title: 'Live Session Starting',
@@ -1991,7 +2020,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           isRead: false
         },
         {
-          id: `message_${userId}_${Date.now() + 2}`,
           userId,
           type: 'message',
           title: 'New Message',
@@ -2011,7 +2039,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Notification API routes (Platform Owner only)
+  // Notification API routes: session-owned, including platform administrators.
   app.get('/api/notifications', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
     try {
       const authUser = getAuthenticatedUser(req);
@@ -2020,14 +2048,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const userId = authUser.id;
 
-      // Check if user is platform owner
-      const user = await storage.getUser(userId);
-      if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
-        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
-      }
-
-      const limit = parseInt(req.query.limit as string) || 50;
-      const offset = parseInt(req.query.offset as string) || 0;
+      const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 50));
+      const offset = Math.max(0, parseInt(req.query.offset as string) || 0);
       
       const notifications = await storage.getUserNotifications(userId, limit, offset);
       res.json(notifications);
@@ -2045,14 +2067,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const userId = authUser.id;
 
-      // Check if user is platform owner
-      const user = await storage.getUser(userId);
-      if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
-        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
-      }
-
       const notificationId = req.params.notificationId;
-      await storage.markNotificationAsRead(notificationId);
+      if (!/^[1-9]\d*$/.test(notificationId) || Number(notificationId) > 2147483647) {
+        return res.status(400).json({ message: "Invalid notification ID" });
+      }
+      if (!await storage.markNotificationAsRead(notificationId, userId)) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
       res.json({ success: true });
     } catch (error) {
       console.error("Error marking notification as read:", error);
@@ -2068,12 +2089,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const userId = authUser.id;
 
-      // Check if user is platform owner
-      const user = await storage.getUser(userId);
-      if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
-        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
-      }
-      
       await storage.markAllNotificationsAsRead(userId);
       res.json({ success: true });
     } catch (error) {
@@ -2095,6 +2110,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching unread notification count:", error);
       res.status(500).json({ message: "Failed to fetch unread notification count" });
+    }
+  });
+
+  app.get('/api/notifications/:notificationId(\\d+)', isAuthenticated, async (req: Request, res: Response) => {
+    const user = getAuthenticatedUser(req);
+    if (!user) return res.status(401).json({ message: "Unauthorized" });
+    const id = req.params.notificationId;
+    if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) return res.status(400).json({ message: "Invalid notification ID" });
+    try {
+      const notification = await storage.getUserNotification(id, user.id);
+      if (!notification) return res.status(404).json({ message: "Notification not found" });
+      res.json(notification);
+    } catch {
+      res.status(500).json({ message: "Failed to fetch notification" });
+    }
+  });
+
+  app.delete('/api/notifications/:notificationId', isAuthenticated, async (req: Request, res: Response) => {
+    const user = getAuthenticatedUser(req);
+    if (!user) return res.status(401).json({ message: "Unauthorized" });
+    const id = req.params.notificationId;
+    if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) return res.status(400).json({ message: "Invalid notification ID" });
+    try {
+      if (!await storage.deleteUserNotification(id, user.id)) return res.status(404).json({ message: "Notification not found" });
+      res.json({ success: true });
+    } catch {
+      res.status(500).json({ message: "Failed to delete notification" });
     }
   });
 
@@ -2743,12 +2785,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { notificationService } = await import('./notification-service');
       const contribution = req.body;
+      if (!["userId", "contributorName", "quoteText", "bookTitle"].every(key =>
+        typeof contribution[key] === "string" && contribution[key].trim())) {
+        return res.status(400).json({ error: "userId, contributorName, quoteText and bookTitle are required" });
+      }
       
       await notificationService.notifyFamilyBookContribution(
         contribution.userId,
-        contribution.bookId,
-        contribution.contributionType,
-        contribution
+        contribution.contributorName,
+        contribution.quoteText,
+        contribution.bookTitle
       );
       res.json({ success: true, message: 'Family Book notification sent' });
     } catch (error) {
@@ -2761,8 +2807,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { notificationService } = await import('./notification-service');
       const newUser = req.body;
+      const userId = newUser.id ?? newUser.userId;
+      if (typeof userId !== "string" || !userId.trim() || typeof newUser.email !== "string") {
+        return res.status(400).json({ error: "A user ID and email are required" });
+      }
       
-      await notificationService.notifyNewUserSignup(newUser, 'platform_owner');
+      await notificationService.notifyNewUserSignup(userId, newUser.email);
       res.json({ success: true, message: 'Signup notification sent' });
     } catch (error) {
       console.error('Signup notification error:', error);
@@ -5079,7 +5129,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api/subscription', subscriptionRoutes);
   
   // Mount AI Systems routes
-  app.use('/api/ai-systems', aiSystemsRoutes);
+  app.use('/api/ai-systems', isAuthenticated, aiSystemsRoutes);
   
   // Mount AI Credit tracking routes
   app.use('/api/ai-credits', aiCreditRoutes);
@@ -5975,7 +6025,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         });
         customerId = customer.id;
-        await storage.updateUserSubscription(userId, tier, customerId);
+        // Record the customer only. The tier is NOT granted here: no payment
+        // has been taken, and the tier comes from the client request.
+        await storage.updateUser(userId, { stripeCustomerId: customerId });
       }
 
       // Create subscription
@@ -5989,8 +6041,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         expand: ['latest_invoice.payment_intent'],
       });
 
-      // Update user with subscription info
-      await storage.updateUserSubscription(userId, tier, customerId, subscription.id);
+      // Record the (still incomplete, unpaid) subscription without changing the
+      // user's tier; entitlement changes must come from verified payment state.
+      await storage.updateUser(userId, { stripeCustomerId: customerId, stripeSubscriptionId: subscription.id });
 
       const invoice = subscription.latest_invoice;
       const clientSecret = typeof invoice === 'object' && invoice && 'payment_intent' in invoice && 
@@ -6432,187 +6485,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/subscription/webhook', async (req, res) => {
-    try {
-      const sig = req.headers['stripe-signature'];
-      const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
-      if (!sig || !endpointSecret) {
-        return res.status(400).json({ success: false, error: 'Missing webhook signature or secret' });
-      }
-
-      const event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
-
-      // Helper to look up our internal user id by Stripe customer id
-      const findUserIdByCustomer = async (customerId: string | null | undefined): Promise<string | null> => {
-        if (!customerId) return null;
-        try {
-          const found = await storage.getUserByStripeCustomerId?.(customerId);
-          return found?.id || null;
-        } catch {
-          return null;
-        }
-      };
-
-      // Persist a record of every event to stripe_events for audit + analytics
-      const persistEvent = async (overrides: Partial<{
-        customerId: string | null;
-        userId: string | null;
-        subscriptionId: string | null;
-        amountCents: number | null;
-        currency: string | null;
-        status: string | null;
-      }> = {}) => {
-        try {
-          await db.insert(stripeEvents).values({
-            stripeEventId: event.id,
-            eventType: event.type,
-            customerId: overrides.customerId ?? null,
-            userId: overrides.userId ?? null,
-            subscriptionId: overrides.subscriptionId ?? null,
-            amountCents: overrides.amountCents ?? null,
-            currency: overrides.currency ?? null,
-            status: overrides.status ?? null,
-            payload: event.data.object as any,
-            occurredAt: new Date(event.created * 1000),
-          }).onConflictDoNothing();
-        } catch (err) {
-          console.error('Failed to persist stripe event:', err);
-        }
-      };
-
-      // Helper to update publisher_organizations.subscriptionStatus from sub events
-      const updatePublisherOrgFromSubscription = async (
-        subscription: Stripe.Subscription,
-      ): Promise<void> => {
-        try {
-          const metaPubId = subscription.metadata?.publisherOrganizationId;
-          const targetStatus = subscription.status;
-          if (metaPubId) {
-            const id = parseInt(metaPubId, 10);
-            if (Number.isFinite(id)) {
-              await db
-                .update(publisherOrganizations)
-                .set({ subscriptionStatus: targetStatus, updatedAt: new Date() })
-                .where(eq(publisherOrganizations.id, id));
-              return;
-            }
-          }
-          await db
-            .update(publisherOrganizations)
-            .set({ subscriptionStatus: targetStatus, updatedAt: new Date() })
-            .where(eq(publisherOrganizations.stripeSubscriptionId, subscription.id));
-        } catch (err) {
-          console.error('Failed to sync publisher org from subscription event:', err);
-        }
-      };
-
-      switch (event.type) {
-        case 'customer.subscription.created':
-        case 'customer.subscription.updated':
-        case 'customer.subscription.deleted': {
-          const subscription = event.data.object as Stripe.Subscription;
-          const customerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id;
-          const userId = await findUserIdByCustomer(customerId);
-          await persistEvent({
-            customerId: customerId || null,
-            userId,
-            subscriptionId: subscription.id,
-            status: subscription.status,
-          });
-          await updatePublisherOrgFromSubscription(subscription);
-          break;
-        }
-        case 'invoice.paid':
-        case 'invoice.payment_succeeded': {
-          const invoice = event.data.object as Stripe.Invoice;
-          const customerId = typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
-          const userId = await findUserIdByCustomer(customerId);
-          const amountCents = invoice.amount_paid ?? invoice.amount_due ?? 0;
-          const currency = invoice.currency || 'usd';
-          const invoiceSubscription = (invoice as any).subscription;
-          const subscriptionId = typeof invoiceSubscription === 'string' ? invoiceSubscription : invoiceSubscription?.id || null;
-
-          await persistEvent({
-            customerId: customerId || null,
-            userId,
-            subscriptionId,
-            amountCents,
-            currency,
-            status: 'succeeded',
-          });
-
-          // Write to payment_history so the analytics dashboard picks it up immediately
-          if (userId && amountCents > 0) {
-            try {
-              await db.insert(paymentHistory).values({
-                userId,
-                stripeInvoiceId: invoice.id,
-                stripePaymentIntentId: typeof (invoice as any).payment_intent === 'string'
-                  ? (invoice as any).payment_intent
-                  : (invoice as any).payment_intent?.id,
-                amount: (amountCents / 100).toFixed(2),
-                currency,
-                status: 'succeeded',
-                paymentMethod: 'card',
-                metadata: { source: 'stripe_webhook', eventId: event.id, invoiceId: invoice.id },
-              }).onConflictDoNothing();
-            } catch (err) {
-              console.error('Failed to insert payment_history record:', err);
-            }
-          }
-          break;
-        }
-        case 'invoice.payment_failed': {
-          const invoice = event.data.object as Stripe.Invoice;
-          const customerId = typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
-          const userId = await findUserIdByCustomer(customerId);
-          await persistEvent({
-            customerId: customerId || null,
-            userId,
-            amountCents: invoice.amount_due ?? 0,
-            currency: invoice.currency || 'usd',
-            status: 'failed',
-          });
-          // If this invoice belongs to a publisher subscription, mark the org past_due
-          try {
-            const invoiceSub = (invoice as any).subscription;
-            const subId = typeof invoiceSub === 'string' ? invoiceSub : invoiceSub?.id || null;
-            if (subId) {
-              await db
-                .update(publisherOrganizations)
-                .set({ subscriptionStatus: 'past_due', updatedAt: new Date() })
-                .where(eq(publisherOrganizations.stripeSubscriptionId, subId));
-            }
-          } catch (err) {
-            console.error('Failed to mark publisher org past_due from invoice failure:', err);
-          }
-          break;
-        }
-        case 'charge.succeeded':
-        case 'charge.refunded': {
-          const charge = event.data.object as Stripe.Charge;
-          const customerId = typeof charge.customer === 'string' ? charge.customer : charge.customer?.id;
-          const userId = await findUserIdByCustomer(customerId);
-          await persistEvent({
-            customerId: customerId || null,
-            userId,
-            amountCents: charge.amount,
-            currency: charge.currency,
-            status: charge.status,
-          });
-          break;
-        }
-        default:
-          await persistEvent();
-      }
-
-      res.json({ success: true, received: true });
-    } catch (error) {
-      console.error('Webhook error:', error);
-      res.status(400).json({ success: false, error: 'Webhook processing failed' });
-    }
-  });
+  // /api/subscription/webhook is served by subscriptionRoutes (registered earlier).
 
   app.post('/api/stripe/create-subscription', isAuthenticated, async (req: Request, res: Response) => {
     try {
@@ -6750,61 +6623,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe webhook for subscription updates
-  app.post('/api/stripe-webhook', async (req, res) => {
-    const sig = req.headers['stripe-signature'];
-    let event;
+  // /api/stripe-webhook is retired with HTTP 410 by installBodyParsers.
 
-    try {
-      event = stripe.webhooks.constructEvent(req.body, sig!, process.env.STRIPE_WEBHOOK_SECRET!);
-    } catch (err: any) {
-      console.error('Webhook signature verification failed:', err.message);
-      return res.status(400).send(`Webhook Error: ${err.message}`);
-    }
-
-    try {
-      switch (event.type) {
-        case 'customer.subscription.updated':
-        case 'customer.subscription.deleted':
-          const subscription = event.data.object;
-          const customerId = typeof subscription.customer === 'string' ? 
-            subscription.customer : subscription.customer.id;
-          
-          // Find user by customer ID
-          const user = await storage.getUserByStripeCustomerId(customerId);
-          if (user) {
-            const newTier = subscription.status === 'active' ? 
-              getTierFromPriceId(subscription.items.data[0].price.id) : 'free';
-            await storage.updateUserSubscription(user.id, newTier);
-          }
-          break;
-        
-        case 'invoice.payment_succeeded':
-          // Handle successful payment
-          break;
-        
-        case 'invoice.payment_failed':
-          // Handle failed payment
-          break;
-      }
-
-      res.json({ received: true });
-    } catch (error) {
-      console.error('Webhook processing error:', error);
-      res.status(500).json({ error: 'Webhook processing failed' });
-    }
-  });
-
-  // Helper function to map price IDs to tiers
-  function getTierFromPriceId(priceId: string): string {
-    const priceMapping: Record<string, string> = {
-      'price_reader_monthly': 'reader',
-      'price_author_monthly': 'author', 
-      'price_self_publisher_monthly': 'self_publisher',
-      'price_publisher_monthly': 'publisher',
-    };
-    return priceMapping[priceId] || 'free';
-  }
 
   // Publishing API Endpoints for Testing
   app.get('/api/publishing/marketplace', isAuthenticated, async (req: any, res) => {
@@ -7419,7 +7239,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate share token and URLs
       const shareToken = `qb_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      const shareUrl = `${req.protocol}://${req.get('host')}/shared/quote-book/${shareToken}`;
+      const shareUrl = buildAppUrl(`/shared/quote-book/${encodeURIComponent(shareToken)}`);
       
       // Generate QR code as a base64 data URL using the qrcode library
       const qrCodeUrl = await QRCode.toDataURL(shareUrl, {
@@ -10040,6 +9860,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { title, provider, model, conversationType = "general" } = req.body;
       const conversation = await storage.createAiConversation({
         userId,
+        bookId: req.body.bookId == null ? null : Number(req.body.bookId),
         title,
         provider,
         model,
@@ -10378,12 +10199,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ========================
 
   // Save writing mood entry
-  app.post('/api/writing/mood-entries', async (req: any, res) => {
+  app.post('/api/writing/mood-entries', isAuthenticated, async (req: any, res) => {
     try {
-      // For now, use a platform owner override to ensure functionality works
-      // This will be replaced with proper authentication once session handling is fixed
-      const userId = "9023199"; // Platform owner ID for testing
-      console.log('Mood entries - Using platform owner userId for testing:', userId);
+      const userId = getAuthenticatedUser(req)!.id;
 
       const { mood, energy, motivation, notes, date } = req.body;
       
@@ -11367,15 +11185,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/subscription/webhook', async (req, res) => {
-    try {
-      const success = await subscriptionBackend.handleStripeWebhook(req.body);
-      res.json({ received: success });
-    } catch (error) {
-      console.error("Error handling Stripe webhook:", error);
-      res.status(400).json({ message: "Webhook processing failed" });
-    }
-  });
+  // /api/subscription/webhook is served by subscriptionRoutes (registered earlier).
 
   // Demo session management
   app.post('/api/demo/start', async (req, res) => {
@@ -12227,62 +12037,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/stripe/webhook', async (req, res) => {
-    const sig = req.headers['stripe-signature'];
-    let event;
-
-    try {
-      // In production, you should set STRIPE_WEBHOOK_SECRET
-      event = req.body;
-      
-      // Handle the event
-      switch (event.type) {
-        case 'invoice.payment_succeeded':
-          const invoice = event.data.object;
-          const subscriptionId = invoice.subscription;
-          
-          if (subscriptionId) {
-            // Update subscription status to active
-            const userSubscription = await storage.getUserSubscriptionByStripeId(subscriptionId);
-            if (userSubscription) {
-              await storage.updateUserSubscription(userSubscription.id.toString(), 'active');
-            }
-          }
-          break;
-
-        case 'invoice.payment_failed':
-          const failedInvoice = event.data.object;
-          const failedSubscriptionId = failedInvoice.subscription;
-          
-          if (failedSubscriptionId) {
-            // Update subscription status to past_due
-            const userSubscription = await storage.getUserSubscriptionByStripeId(failedSubscriptionId);
-            if (userSubscription) {
-              await storage.updateUserSubscription(userSubscription.id.toString(), 'past_due');
-            }
-          }
-          break;
-
-        case 'customer.subscription.deleted':
-          const deletedSubscription = event.data.object;
-          
-          // Update subscription status to canceled
-          const userSubscription = await storage.getUserSubscriptionByStripeId(deletedSubscription.id);
-          if (userSubscription) {
-            await storage.updateUserSubscription(userSubscription.id.toString(), 'canceled');
-          }
-          break;
-
-        default:
-          console.log(`Unhandled event type ${event.type}`);
-      }
-
-      res.json({ received: true });
-    } catch (err: any) {
-      console.error('Webhook error:', err.message);
-      res.status(400).send(`Webhook Error: ${err.message}`);
-    }
-  });
+  // Verified, acknowledge-only (no entitlement side effects). Previously this
+  // accepted unsigned JSON and changed subscription tiers.
+  app.post('/api/stripe/webhook', createStripeWebhookHandler({
+    endpoint: 'canonical',
+    stripe,
+    getWebhookSecret: () => process.env.STRIPE_WEBHOOK_SECRET,
+    processVerifiedEvent: async event => {
+      await db.insert(stripeEvents).values(stripeAuditRecord(event))
+        .onConflictDoNothing({ target: stripeEvents.stripeEventId });
+    },
+  }));
 
   // ===============================
   // Reading Motivation Dashboard Routes
@@ -13489,9 +13254,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!Number.isFinite(organizationId)) {
         return res.status(400).json({ success: false, error: 'Invalid organization id' });
       }
-      const trustedBase =
-        (process.env.BASE_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '') ||
-        `${req.protocol}://${req.get('host') ?? 'localhost'}`;
+      // Return to the host the user is signed in on (session cookies are
+      // host-only), provided it is trusted; otherwise the canonical APP_URL.
+      const trustedBase = getRequestBaseUrl(req);
       const returnUrl =
         typeof req.body?.returnUrl === 'string' && req.body.returnUrl.startsWith('/')
           ? `${trustedBase}${req.body.returnUrl}`
@@ -16531,7 +16296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         (testResults.keys as any[]).push({
           name: keyInfo.name,
           status: 'missing',
-          preview: 'Not set'
+          configured: false
         });
         continue;
       }
@@ -16552,7 +16317,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (testResults.keys as any[]).push({
             name: keyInfo.name,
             status: 'working',
-            preview: keyInfo.value.substring(0, 12) + '...',
             response: (response as any).content?.[0]?.text?.substring(0, 50)
           });
           
@@ -16572,7 +16336,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (testResults.keys as any[]).push({
             name: keyInfo.name,
             status: 'working',
-            preview: keyInfo.value.substring(0, 12) + '...',
             response: response.choices[0].message.content?.substring(0, 50)
           });
           
@@ -16585,10 +16348,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         (testResults.keys as any[]).push({
           name: keyInfo.name,
           status: 'failed',
-          preview: keyInfo.value.substring(0, 12) + '...',
-          error: error.message?.substring(0, 100)
+          error: 'Provider request failed'
         });
-        (testResults.errors as any[]).push(`${keyInfo.name}: ${error.message}`);
+        (testResults.errors as any[]).push(`${keyInfo.name}: Provider request failed`);
       }
     }
 
@@ -16622,7 +16384,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'OpenAI (OPENAI_API_KEY)',
             status: 'working',
-            preview: process.env.OPENAI_API_KEY.substring(0, 7) + '...',
             response: response.choices[0].message.content
           });
           
@@ -16631,16 +16392,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'OpenAI (OPENAI_API_KEY)',
             status: 'failed',
-            preview: process.env.OPENAI_API_KEY.substring(0, 7) + '...',
-            error: error.message
+            error: 'Provider request failed'
           });
-          errors.push(`OpenAI OPENAI_API_KEY: ${error.message}`);
+          errors.push('OpenAI: Provider request failed');
         }
       } else {
         keys.push({
           name: 'OpenAI (OPENAI_API_KEY)',
           status: 'missing',
-          preview: 'No API key configured'
+          configured: false
         });
       }
 
@@ -16660,7 +16420,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'Anthropic (ANTHROPIC_API_KEY)',
             status: 'working',
-            preview: process.env.ANTHROPIC_API_KEY.substring(0, 7) + '...',
             response: response.content[0].type === 'text' ? response.content[0].text : ''
           });
           
@@ -16669,16 +16428,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'Anthropic (ANTHROPIC_API_KEY)',
             status: 'failed',
-            preview: process.env.ANTHROPIC_API_KEY.substring(0, 7) + '...',
-            error: error.message
+            error: 'Provider request failed'
           });
-          errors.push(`Anthropic: ${error.message}`);
+          errors.push('Anthropic: Provider request failed');
         }
       } else {
         keys.push({
           name: 'Anthropic (ANTHROPIC_API_KEY)',
           status: 'missing',
-          preview: 'No API key configured'
+          configured: false
         });
       }
 
@@ -16699,7 +16457,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'DeepSeek (DEEPSEEK_API_KEY)',
             status: 'working',
-            preview: process.env.DEEPSEEK_API_KEY.substring(0, 7) + '...',
             response: response.choices[0].message.content
           });
           
@@ -16708,22 +16465,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'DeepSeek (DEEPSEEK_API_KEY)',
             status: 'failed',
-            preview: process.env.DEEPSEEK_API_KEY.substring(0, 7) + '...',
-            error: error.message
+            error: 'Provider request failed'
           });
-          errors.push(`DeepSeek: ${error.message}`);
+          errors.push('DeepSeek: Provider request failed');
         }
       } else {
         keys.push({
           name: 'DeepSeek (DEEPSEEK_API_KEY)',
           status: 'missing',
-          preview: 'No API key configured'
+          configured: false
         });
       }
 
       res.json({ keys, workingKey, errors });
     } catch (error: any) {
-      res.status(500).json({ message: "Failed to test AI providers: " + error.message });
+      res.status(500).json({ message: "Failed to test AI providers" });
     }
   });
 
@@ -16770,7 +16526,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log(`🤖 Generating Nexus One reflection for founding member: ${userDetails.firstName} ${userDetails.lastName} (${userDetails.email})`);
-      console.log('📝 Request data:', { quoteText: req.body.quoteText, author: req.body.author, theme: req.body.theme });
       
       // Generate AI reflection using the consolidated AI service
       const { aiService: consolidatedAiService } = await import('./ai-service');
@@ -17269,12 +17024,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reading analytics endpoints
-  app.post('/api/books/:bookId/reading-heatmap', async (req, res) => {
+  app.post('/api/books/:bookId/reading-heatmap', isAuthenticated, async (req, res) => {
     try {
       const bookId = parseInt(req.params.bookId);
       const heatmapData = {
+        ...req.body,
         bookId,
-        ...req.body
+        userId: getAuthenticatedUser(req)!.id
       };
 
       const heatmap = await storage.recordReadingHeatmap(heatmapData);
@@ -20035,9 +19791,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { notificationId } = req.params;
-      const notification = await storage.markNotificationAsRead(notificationId);
-      
-      res.json(notification);
+      if (!/^[1-9]\d*$/.test(notificationId) || Number(notificationId) > 2147483647) {
+        return res.status(400).json({ message: "Invalid notification ID" });
+      }
+      if (!await storage.markNotificationAsRead(notificationId, userId)) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      res.json({ success: true });
     } catch (error) {
       console.error("Error marking notification as read:", error);
       res.status(500).json({ message: "Failed to mark notification as read" });
@@ -20269,7 +20029,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         earnedAt: new Date()
       });
 
-      const referralLink = `${req.protocol}://${req.hostname}/signup?ref=${referralCode.code}`;
+      const referralLink = buildAppUrl(`/signup?ref=${encodeURIComponent(referralCode.code)}`);
       const inviterName = (user.firstName && user.lastName)
         ? `${user.firstName} ${user.lastName}`
         : ((user as any).username || user.email || 'A BookBridge member');
@@ -20291,95 +20051,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error sending referral invitation:', error);
       res.status(500).json({ message: 'Failed to send invitation' });
-    }
-  });
-
-  // Track referral conversion (called when someone signs up with referral code)
-  app.post('/api/referrals/convert', async (req, res) => {
-    try {
-      const { referralCode, newUserId, conversionType = 'signup' } = req.body;
-      
-      const code = await storage.getReferralCodeByCode(referralCode);
-      if (!code) {
-        return res.status(404).json({ message: 'Invalid referral code' });
-      }
-
-      // Update referral code usage
-      await storage.updateReferralCodeUsage(code.id);
-
-      // Create conversion record
-      const conversion = await storage.createReferralConversion({
-        founderId: code.founderId,
-        referredUserId: newUserId,
-        conversionType,
-        revenueValue: conversionType === 'signup' ? '0.00' : '0.00',
-        conversionDate: new Date(),
-        metadata: { source: 'direct_signup' }
-      });
-
-      // Award points to founder (2x multiplier for founders)
-      const basePoints = conversionType === 'signup' ? 100 : 50;
-      const founderPoints = basePoints * 2; // 2x multiplier
-      
-      await storage.addFounderPoints({
-        founderId: code.founderId,
-        actionType: `referral_${conversionType}`,
-        pointsEarned: founderPoints,
-        description: `${conversionType} conversion: ${newUserId}`,
-        earnedAt: new Date()
-      });
-
-      // Update founder analytics
-      await storage.updateFounderAnalytics(code.founderId, {
-        conversions: 1,
-        points_earned: founderPoints,
-        signup_conversion: conversionType === 'signup' ? 1 : 0
-      });
-
-      // Create reward if points threshold reached
-      const totalPoints = await storage.getFounderPoints(code.founderId);
-      if (totalPoints >= 1000 && totalPoints - founderPoints < 1000) {
-        await storage.createReferralReward({
-          founderId: code.founderId,
-          rewardType: 'milestone',
-          rewardValue: '1000.00',
-          pointsCost: 1000,
-          status: 'pending',
-          requestedAt: new Date()
-        });
-      }
-
-      const founder = await storage.getUser(code.founderId);
-      let founderEmailSent = false;
-      if (founder?.email) {
-        const founderName = (founder.firstName && founder.lastName)
-          ? `${founder.firstName} ${founder.lastName}`
-          : ((founder as any).username || 'Founder');
-        const newUser = newUserId ? await storage.getUser(newUserId).catch(() => null) : null;
-        const newUserDescriptor = newUser?.email || (newUser as any)?.username || 'A new BookBridge member';
-        try {
-          founderEmailSent = await emailService.sendReferralConversionNotice(
-            founder.email,
-            founderName,
-            newUserDescriptor,
-            founderPoints,
-            totalPoints
-          );
-        } catch (mailErr) {
-          console.error('Referral conversion email failed:', mailErr);
-        }
-      }
-
-      res.json({
-        success: true,
-        conversion,
-        pointsAwarded: founderPoints,
-        totalPoints,
-        founderEmailSent
-      });
-    } catch (error) {
-      console.error('Error processing referral conversion:', error);
-      res.status(500).json({ message: 'Failed to process conversion' });
     }
   });
 
@@ -20451,7 +20122,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tier: totalPoints >= 5000 ? 'platinum' : totalPoints >= 1000 ? 'gold' : 'bronze'
         },
         referralCode: referralCode?.code || null,
-        shareUrl: referralCode ? `${req.protocol}://${req.hostname}/signup?ref=${referralCode.code}` : null,
+        shareUrl: referralCode ? buildAppUrl(`/signup?ref=${encodeURIComponent(referralCode.code)}`) : null,
         stats: {
           totalPoints,
           totalReferrals: referralCode?.currentUses || 0,
@@ -20955,61 +20626,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new tier-specific notification
   // ENHANCED TIER-SPECIFIC NOTIFICATION SYSTEM ENDPOINTS
   
-  // Initialize tier-specific notification templates
-  app.post('/api/admin/init-tier-notification-templates', async (req: any, res) => {
-    try {
-      // Allow test mode bypass for development
-      const isTestMode = req.headers['x-test-mode'] === 'true';
-      let user = getAuthenticatedUser(req);
-      
-      // Create test user for test mode
-      if (isTestMode && !user) {
-        user = {
-          id: 'test-admin-123',
-          email: 'admin@bookbridge.com',
-          subscriptionTier: 'platform_owner',
-          firstName: 'Test',
-          lastName: 'Admin',
-          profileImageUrl: null,
-          primaryOrganizationId: null,
-          platformRole: 'platform_owner',
-          isPlatformAdmin: true,
-          isAuthor: false,
-          stripeCustomerId: null,
-          stripeSubscriptionId: null,
-          openaiApiKey: null,
-          anthropicApiKey: null,
-          deepseekApiKey: null,
-          preferredAiProvider: 'openai',
-          aiUsageEnabled: true,
-          isFoundingAuthor: false,
-          isFoundingReader: false,
-          foundingMemberNumber: null,
-          lifetimeMembership: false,
-          emailNotifications: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          username: 'testadmin',
-          displayName: 'Test Admin',
-          avatar: null
-        };
-      }
-      
-      if (!user || user.subscriptionTier !== 'platform_owner') {
-        return res.status(403).json({ error: 'Platform Owner access required' });
-      }
-
-      await tierSpecificNotificationService.initializeTierNotificationTemplates();
-      res.json({ 
-        success: true, 
-        message: 'Enhanced tier-specific notification templates initialized successfully' 
-      });
-    } catch (error) {
-      console.error('Error initializing tier notification templates:', error);
-      res.status(500).json({ error: 'Failed to initialize notification templates' });
-    }
-  });
-
   // READER TIER NOTIFICATION ENDPOINTS
   
   // Helper to check if user is platform owner (has unrestricted access)
@@ -21294,124 +20910,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error updating tier notification preferences:', error);
       res.status(500).json({ error: 'Failed to update notification preferences' });
-    }
-  });
-
-  // Test tier-specific notifications (for development)
-  app.post('/api/notifications/test/tier-specific', async (req: any, res) => {
-    try {
-      // Allow test mode bypass for development
-      const isTestMode = req.headers['x-test-mode'] === 'true';
-      let user = getAuthenticatedUser(req);
-      
-      // Create test user for test mode
-      if (isTestMode && !user) {
-        const { subscriptionTier = 'reader' } = req.body;
-        user = {
-          id: 'test-user-123',
-          email: 'test@bookbridge.com',
-          subscriptionTier,
-          firstName: 'Test',
-          lastName: 'User',
-          profileImageUrl: null,
-          primaryOrganizationId: null,
-          platformRole: 'user',
-          isPlatformAdmin: false,
-          isAuthor: false,
-          openaiApiKey: null,
-          anthropicApiKey: null,
-          deepseekApiKey: null,
-          preferredAiProvider: null,
-          aiUsageEnabled: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          isFoundingAuthor: false,
-          isFoundingReader: false,
-          foundingMemberNumber: null,
-          lifetimeMembership: false,
-          stripeCustomerId: null,
-          stripeSubscriptionId: null,
-          emailNotifications: true
-        };
-      }
-      
-      if (!user) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      const { notificationType, testData, subscriptionTier } = req.body;
-      
-      // Override user tier for test mode
-      if (isTestMode && subscriptionTier) {
-        user.subscriptionTier = subscriptionTier;
-      }
-      
-      // Test based on user's current tier
-      switch (user.subscriptionTier) {
-        case 'reader':
-          if (notificationType === 'recommendations') {
-            await tierSpecificNotificationService.triggerReaderBookRecommendations(user.id);
-          } else if (notificationType === 'streak') {
-            await tierSpecificNotificationService.checkReaderReadingStreak(user.id);
-          }
-          break;
-          
-        case 'author':
-        case 'self_publisher':
-          if (notificationType === 'sales_analytics') {
-            await tierSpecificNotificationService.triggerAuthorSalesAnalytics(user.id);
-          } else if (notificationType === 'market_intelligence') {
-            await tierSpecificNotificationService.triggerMarketIntelligenceAlert(user.id, testData || {
-              genre: 'Mystery',
-              growthPercentage: 25,
-              opportunity: 'High demand for psychological thrillers',
-              competitorAnalysis: 'Limited high-quality content in this space',
-              recommendation: 'Consider writing in mystery/thriller genre'
-            });
-          } else if (notificationType === 'demographics') {
-            await tierSpecificNotificationService.triggerReaderDemographicsInsight(user.id);
-          }
-          break;
-          
-        case 'publisher':
-          if (notificationType === 'portfolio') {
-            await tierSpecificNotificationService.triggerPortfolioPerformanceReport(user.id);
-          } else if (notificationType === 'author_management') {
-            await tierSpecificNotificationService.triggerAuthorManagementAlert(user.id, testData?.authorId || user.id, testData?.issue || 'contract_renewal');
-          } else if (notificationType === 'compliance') {
-            await tierSpecificNotificationService.triggerComplianceAlert(user.id, testData || {
-              type: 'Content Guidelines',
-              issueCount: 3,
-              severity: 'medium',
-              dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(),
-              requirement: 'Review flagged content for compliance'
-            });
-          }
-          break;
-          
-        case 'platform_owner':
-          if (notificationType === 'system_health') {
-            await tierSpecificNotificationService.triggerSystemHealthAlert('Database', testData?.status || 'healthy', testData?.metrics || {});
-          } else if (notificationType === 'user_growth') {
-            await tierSpecificNotificationService.triggerUserGrowthMilestone(testData?.userCount || 1250, testData?.growth || 15);
-          } else if (notificationType === 'revenue') {
-            await tierSpecificNotificationService.triggerRevenueMilestone(testData?.revenue || 25000);
-          }
-          break;
-          
-        default:
-          return res.status(400).json({ error: 'No tier-specific notifications available for your subscription level' });
-      }
-
-      res.json({ 
-        success: true, 
-        message: `Test notification sent for ${user.subscriptionTier} tier`,
-        tier: user.subscriptionTier,
-        notificationType 
-      });
-    } catch (error) {
-      console.error('Error sending test tier notification:', error);
-      res.status(500).json({ error: 'Failed to send test notification' });
     }
   });
 
@@ -25504,16 +25002,17 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
-  // Testing endpoints for Platform Owner favorites backend testing (no authentication required)
+  // Development-only, platform-admin endpoints (registration policy above).
   app.post('/api/ai/custom-fields/test', async (req, res) => {
     try {
-      const { userId, fieldName, fieldValue, tabName } = req.body;
+      const { fieldName, fieldValue, tabName } = req.body;
+      const userId = getAuthenticatedUser(req)!.id;
       
       // Create custom field directly using correct parameters
       const [result] = await db
         .insert(aiCustomFields)
         .values({
-          userId: userId || '1',
+          userId,
           tabName: tabName || 'style',
           fieldName: fieldName || 'testField',
           fieldValue: fieldValue || 'testValue',
@@ -25532,7 +25031,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   app.get('/api/ai/favorites/test/:tabName', async (req, res) => {
     try {
       const { tabName } = req.params;
-      const userId = '1'; // Test user ID
+      const userId = getAuthenticatedUser(req)!.id;
       
       const favorites = await storage.getAiFavorites(userId, tabName, 5);
       res.json({ success: true, favorites, count: favorites.length });
@@ -25544,10 +25043,11 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Create favorite test endpoint
   app.post('/api/ai/favorites/test', async (req, res) => {
     try {
-      const { userId, tabName, favoriteName, favoriteData } = req.body;
+      const { tabName, favoriteName, favoriteData } = req.body;
+      const userId = getAuthenticatedUser(req)!.id;
       
       const favorite = await storage.createAiFavorite({
-        userId: userId || '1',
+        userId,
         tabName: tabName || 'style',
         favoriteName: favoriteName || 'Test Favorite',
         favoriteData: favoriteData || { testField: 'testValue' }
@@ -25583,23 +25083,6 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
-  app.post('/api/ai/favorites', async (req, res) => {
-    try {
-      const { userId, tabName, configuration } = req.body;
-      
-      const result = await storage.createAiFavorite({
-        userId: userId || '1',
-        tabName: tabName || 'style',
-        favoriteName: 'Test Favorite',
-        favoriteData: configuration || { setting1: 'value1' }
-      });
-      
-      res.json({ success: true, id: result.id });
-    } catch (error) {
-      res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
-    }
-  });
-
   app.post('/api/ai/usage-tracking', async (req, res) => {
     try {
       const { userId, feature, incrementBy } = req.body;
@@ -25608,19 +25091,6 @@ This AI-generated continuation demonstrates understanding of your context and pr
       const totalUsage = Math.floor(Math.random() * 100) + (incrementBy || 1);
       
       res.json({ success: true, totalUsage, feature: feature || 'style-analysis' });
-    } catch (error) {
-      res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
-    }
-  });
-
-  app.get('/api/ai/favorites/:userId', async (req, res) => {
-    try {
-      const { userId } = req.params;
-      
-      // Get favorites from storage with correct parameters
-      const favorites = await storage.getAiFavorites(userId, '', 10);
-      
-      res.json(favorites);
     } catch (error) {
       res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
     }

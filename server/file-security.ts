@@ -5,6 +5,7 @@
 
 import { Request, Response, NextFunction } from 'express';
 import path from 'path';
+import { readFile, unlink } from 'node:fs/promises';
 
 export interface SecureFile {
   fieldname: string;
@@ -125,19 +126,25 @@ class FileSecurityValidator {
 
 const validator = new FileSecurityValidator();
 
-export const validateFileUpload = (req: Request, res: Response, next: NextFunction) => {
+export const validateFileUpload = async (req: Request, res: Response, next: NextFunction) => {
   // Check if files were uploaded
   if (!req.file && !req.files) {
     return res.status(400).json({ message: 'No file uploaded' });
   }
 
-  const files = req.files ? (Array.isArray(req.files) ? req.files : [req.file]) : [req.file];
+  const files = (req.files ? (Array.isArray(req.files) ? req.files : Object.values(req.files).flat()) : [req.file])
+    .filter((file): file is Express.Multer.File => Boolean(file));
+  const cleanup = () => Promise.all(files.filter(file => file.path).map(file => unlink(file.path)));
   
+  try {
   for (const file of files) {
     if (file) {
-      const validation = validator.validateFile(file as SecureFile);
+      // diskStorage supplies a path, whereas memoryStorage supplies a buffer.
+      const buffer = file.buffer ?? await readFile(file.path);
+      const validation = validator.validateFile({ ...file, buffer });
       
       if (!validation.valid) {
+        await cleanup();
         return res.status(400).json({ 
           message: 'File upload rejected',
           reason: validation.reason 
@@ -147,6 +154,10 @@ export const validateFileUpload = (req: Request, res: Response, next: NextFuncti
   }
 
   next();
+  } catch (error) {
+    await cleanup().catch(() => {});
+    next(error);
+  }
 };
 
 export { FileSecurityValidator };

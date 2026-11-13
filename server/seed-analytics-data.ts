@@ -1,3 +1,4 @@
+import { writeNotification } from "./notification-writer";
 import { db } from './db';
 import { users, books, chapters, userSubscriptions, organizationMemberships, organizations, notifications } from '@shared/schema';
 import { sql } from 'drizzle-orm';
@@ -346,7 +347,7 @@ class AnalyticsDataSeeder {
     // Insert in batches
     const chunks = this.chunkArray(notificationBatches, 100);
     for (const chunk of chunks) {
-      await db.insert(notifications).values(chunk).onConflictDoNothing();
+      for (const notification of chunk) await writeNotification(db, notification);
     }
     
     console.log(`✅ Seeded ${notificationBatches.length} notifications`);

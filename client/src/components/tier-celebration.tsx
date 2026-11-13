@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { getUserTier, TIER_COLORS, TIER_ICONS, TIER_MESSAGES } from '@/lib/subscription-utils';
 import { useAuth } from '@/hooks/useAuth';
 import type { AuthenticatedUser } from '@shared/schema';
+import { isExternalBrowser as detectExternalBrowser } from "@/lib/runtime-env";
 
 interface TierCelebrationProps {
   trigger?: boolean;
@@ -56,9 +57,7 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
         }, 1200);
 
         // Third burst for premium tiers - disabled in external browsers to prevent infinite loops
-        const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
-                                 !window.location.hostname.includes('replit.dev') &&
-                                 !window.location.hostname.includes('replit.io');
+        const isExternalBrowser = detectExternalBrowser();
         
         if (['publisher', 'self_publisher', 'platform_owner'].includes(currentTier) && !isExternalBrowser) {
           setTimeout(() => {

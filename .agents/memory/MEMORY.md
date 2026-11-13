@@ -1,0 +1,7 @@
+- [Custom domain, URLs & Stripe webhooks](custom-domain-and-webhooks.md) — APP_URL link rules, deferred entitlement design and hotfix precedence.
+- [Domain launch release](domain-launch-release.md) — branch split, publish deploys checked-out branch, prod DB is Replit-managed, auth prerequisites.
+- [Security release boundaries](security-release-boundaries.md) — hotfix provenance, publishing scope and propagation restrictions.
+- [Current access policy](current-access-policy.md) — paid plans are not being sold; universal founding/lifetime signup access is intentional.
+- [Notification compatibility](notification-compatibility.md) — preserve live integer IDs; prefer code compatibility over destructive schema conversion.
+- [Book instruction preferences](book-instruction-preferences.md) — optional baseline, author-selected per-book rules, request isolation, shared-dev-schema release caution.
+- [Upload storage boundaries](upload-storage-boundaries.md) — shared bucket requires environment isolation, private owner-checked downloads, and exact-key test cleanup.

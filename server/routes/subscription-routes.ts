@@ -5,6 +5,8 @@ import { isAuthenticated, isAuthenticatedWithBypass } from '../replitAuth';
 import { generalRateLimit } from '../rate-limiter';
 import type { Request, Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/auth';
+import { platformAdminGuard } from '../security/route-policy';
+import { storage } from '../storage';
 
 export const subscriptionRoutes = Router();
 
@@ -195,40 +197,14 @@ subscriptionRoutes.post('/cancel-subscription', isAuthenticated, async (req, res
   }
 });
 
-// Webhook endpoint (no authentication required, but should validate webhook signature in production)
-subscriptionRoutes.post('/webhook', async (req: Request, res: Response) => {
-  try {
-    const event = req.body as any;
-
-    // In production, validate the webhook signature here
-    console.log('Received webhook event:', event.type);
-
-    // Handle different event types
-    switch (event.type) {
-      case 'customer.subscription.created':
-      case 'customer.subscription.updated':
-        console.log('Subscription event:', event.type, event.data?.object?.id);
-        break;
-      case 'customer.subscription.deleted':
-        console.log('Subscription canceled:', event.data?.object?.id);
-        break;
-      case 'invoice.payment_succeeded':
-        console.log('Payment succeeded:', event.data?.object?.id);
-        break;
-      default:
-        console.log(`Unhandled event type: ${event.type}`);
-    }
-
-    res.json({ success: true, received: true });
-  } catch (error) {
-    console.error('Webhook error:', error);
-    res.status(400).json({ success: false, error: 'Webhook processing failed' });
-  }
+subscriptionRoutes.all('/webhook', (_req, res) => {
+  res.status(410).json({ error: "Use /api/stripe/webhook" });
 });
 
 // Development and testing endpoints
-if (process.env.NODE_ENV === 'development') {
-  subscriptionRoutes.post('/seed-data', async (req: Request, res: Response) => {
+if (process.env.NODE_ENV !== 'production') {
+  const admin = platformAdminGuard(isAuthenticated, id => storage.getUser(id));
+  subscriptionRoutes.post('/seed-data', admin, async (req: Request, res: Response) => {
     try {
       const result = await subscriptionSeeder.seedAll();
       res.json({
@@ -242,7 +218,7 @@ if (process.env.NODE_ENV === 'development') {
     }
   });
 
-  subscriptionRoutes.delete('/cleanup-data', async (req: Request, res: Response) => {
+  subscriptionRoutes.delete('/cleanup-data', admin, async (req: Request, res: Response) => {
     try {
       await subscriptionSeeder.cleanup();
       res.json({ success: true, message: 'Subscription data cleaned up successfully' });
@@ -252,7 +228,7 @@ if (process.env.NODE_ENV === 'development') {
     }
   });
 
-  subscriptionRoutes.get('/test-analytics', async (req: Request, res: Response) => {
+  subscriptionRoutes.get('/test-analytics', admin, async (req: Request, res: Response) => {
     try {
       const analytics = await subscriptionSeeder.getSubscriptionAnalytics();
       res.json({ success: true, data: analytics });

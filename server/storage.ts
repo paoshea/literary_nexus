@@ -1,3 +1,4 @@
+import { writeNotification, readNotification, notificationId as parseNotificationId } from "./notification-writer";
 import {
   users,
   books,
@@ -308,6 +309,7 @@ import {
   type InsertReadingSessionParticipant,
   userFollows,
 } from "../shared/schema";
+import { buildAppUrl } from './config/app-url';
 import {
   friendships,
   friendActivities,
@@ -516,7 +518,9 @@ export interface IStorage {
   // Notification operations
   createNotification(notification: InsertNotification): Promise<Notification>;
   getUserNotifications(userId: string, limit?: number, offset?: number): Promise<Notification[]>;
-  markNotificationAsRead(notificationId: string, userId?: string): Promise<void>;
+  markNotificationAsRead(notificationId: string | number, userId: string): Promise<boolean>;
+  getUserNotification(notificationId: string | number, userId: string): Promise<Notification | undefined>;
+  deleteUserNotification(notificationId: string | number, userId: string): Promise<boolean>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
   getUnreadNotificationCount(userId: string): Promise<number>;
   
@@ -610,7 +614,7 @@ export interface IStorage {
   updateUserApiKeys(userId: string, apiKeys: { openaiApiKey?: string; anthropicApiKey?: string }): Promise<User>;
   
   // AI conversation operations
-  createAiConversation(conversation: { userId: string; title: string; provider: string; model: string; conversationType: string }): Promise<any>;
+  createAiConversation(conversation: { userId: string; bookId?: number | null; title: string; provider: string; model: string; conversationType: string }): Promise<any>;
   getUserAiConversations(userId: string): Promise<any[]>;
   addAiMessage(message: { conversationId: number; role: string; content: string; tokensUsed: number; cost: number; metadata?: any }): Promise<any>;
   getAiConversationMessages(conversationId: number, userId: string): Promise<any[]>;
@@ -854,7 +858,7 @@ export interface IStorage {
   getDashboardData(dashboardId: string): Promise<any>;
   recordDashboardView(dashboardId: string, userId: string): Promise<void>;
   createNotification(notificationData: any): Promise<any>;
-  markNotificationAsRead(notificationId: string, userId: string): Promise<any>;
+  markNotificationAsRead(notificationId: string | number, userId: string): Promise<any>;
 
   // Bullet Journal Operations
   createBulletJournalEntry(entry: InsertBulletJournalEntry): Promise<BulletJournalEntry[]>;
@@ -2864,35 +2868,41 @@ export class DatabaseStorage implements IStorage {
 
   // Notification operations
   async createNotification(notification: InsertNotification): Promise<Notification> {
-    const [result] = await db
-      .insert(notifications)
-      .values(notification)
-      .returning();
-    return result;
+    return writeNotification(db, notification);
   }
 
   async getUserNotifications(userId: string, limit = 50, offset = 0): Promise<Notification[]> {
-    return await db
+    const rows = await db
       .select()
       .from(notifications)
       .where(eq(notifications.userId, userId))
       .orderBy(desc(notifications.createdAt))
       .limit(limit)
       .offset(offset);
+    return rows.map(readNotification);
   }
 
-  async markNotificationAsRead(notificationId: string, userId?: string): Promise<void> {
-    const whereConditions = [eq(notifications.id, notificationId)];
-    
-    // Add user verification if userId is provided for security
-    if (userId) {
-      whereConditions.push(eq(notifications.userId, userId));
-    }
-    
-    await db
+  async getUserNotification(notificationId: string | number, userId: string): Promise<Notification | undefined> {
+    const [row] = await db.select().from(notifications).where(and(
+      eq(notifications.id, parseNotificationId(notificationId)), eq(notifications.userId, userId)
+    )).limit(1);
+    return row ? readNotification(row) : undefined;
+  }
+
+  async deleteUserNotification(notificationId: string | number, userId: string): Promise<boolean> {
+    const rows = await db.delete(notifications).where(and(
+      eq(notifications.id, parseNotificationId(notificationId)), eq(notifications.userId, userId)
+    )).returning({ id: notifications.id });
+    return rows.length > 0;
+  }
+
+  async markNotificationAsRead(notificationId: string | number, userId: string): Promise<boolean> {
+    const rows = await db
       .update(notifications)
       .set({ isRead: true })
-      .where(and(...whereConditions));
+      .where(and(eq(notifications.id, parseNotificationId(notificationId)), eq(notifications.userId, userId)))
+      .returning({ id: notifications.id });
+    return rows.length > 0;
   }
 
   async markAllNotificationsAsRead(userId: string): Promise<void> {
@@ -5086,7 +5096,7 @@ export class DatabaseStorage implements IStorage {
               ${message ? `<p style="background-color: #f5f5f5; padding: 15px; border-radius: 5px; font-style: italic;">${message}</p>` : ''}
               <p>BookBridge is a platform for authors, publishers, and readers to connect and create amazing literary content.</p>
               <p>
-                <a href="${process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : 'https://bookbridge.app'}/login" 
+                <a href="${buildAppUrl('/auth/login')}" 
                    style="display: inline-block; background-color: #D4A574; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px;">
                   Get Started
                 </a>
@@ -5200,11 +5210,12 @@ export class DatabaseStorage implements IStorage {
 
 
   // AI conversation operations
-  async createAiConversation(conversation: { userId: string; title: string; provider: string; model: string; conversationType: string }): Promise<any> {
+  async createAiConversation(conversation: { userId: string; bookId?: number | null; title: string; provider: string; model: string; conversationType: string }): Promise<any> {
     const [newConversation] = await db
       .insert(aiConversations)
       .values({
         userId: conversation.userId,
+        bookId: conversation.bookId ?? null,
         title: conversation.title,
         provider: conversation.provider,
         model: conversation.model,

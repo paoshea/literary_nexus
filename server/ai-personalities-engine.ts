@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { db } from './db';
 import { aiPersonalities, personalityConversations, personalityLearningData, users } from '@shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
+import { withBookInstructions, safeProviderCall } from "./book-instruction-context";
 
 /*
 <important_code_snippet_instructions>
@@ -255,7 +256,7 @@ export class AIPersonalitiesEngine {
       }
       
       // Build personality prompt
-      const personalityPrompt = this.buildPersonalityPrompt(personality);
+      const personalityPrompt = withBookInstructions(this.buildPersonalityPrompt(personality));
       
       // Build conversation context
       const conversationHistory = context.previousMessages
@@ -263,7 +264,7 @@ export class AIPersonalitiesEngine {
         .map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`)
         .join('\n');
       
-      const response = await anthropic.messages.create({
+      const response = await safeProviderCall(anthropic.messages.create({
         model: DEFAULT_MODEL_STR,
         max_tokens: 1500,
         system: personalityPrompt,
@@ -278,7 +279,7 @@ ${conversationHistory}
 
 User's Latest Message: ${userMessage}`
         }]
-      });
+      }));
       
       const assistantResponse = (response.content[0] as Anthropic.TextBlock).text;
       

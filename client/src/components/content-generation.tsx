@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { BookProjectWorkspace } from "@/components/book-project-workspace";
 import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,10 @@ interface ContentGenerationResponse {
 }
 
 export function ContentGeneration() {
+  return <BookProjectWorkspace>{(bookId, projectPicker) => <ProjectContentGeneration bookId={bookId} projectPicker={projectPicker} />}</BookProjectWorkspace>;
+}
+
+export function ProjectContentGeneration({ bookId, projectPicker }: { bookId?: number; projectPicker?: ReactNode }) {
   const { toast } = useToast();
   const [draftText, setDraftText] = useState("");
   const [expansionType, setExpansionType] = useState<ContentGenerationRequest['expansionType']>('expand_scene');
@@ -56,7 +61,7 @@ export function ContentGeneration() {
 
   const contentMutation = useMutation({
     mutationFn: async (request: ContentGenerationRequest) => {
-      const response = await apiRequest("POST", "/api/ai/generate-content", request);
+      const response = await apiRequest("POST", "/api/ai/generate-content", { ...request, bookId });
       const data = await response.json();
       return data as ContentGenerationResponse;
     },
@@ -174,6 +179,7 @@ ${text.replace(/\n\n/g, '\\par\\par ').replace(/\n/g, '\\par ')}
 
   return (
     <div className="space-y-6">
+      {projectPicker}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

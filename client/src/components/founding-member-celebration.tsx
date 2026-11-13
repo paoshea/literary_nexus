@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Crown, Star, Sparkles } from "lucide-react";
+import { isExternalBrowser as detectExternalBrowser } from "@/lib/runtime-env";
 
 interface FoundingMemberCelebrationProps {
   onCelebrationComplete?: () => void;
@@ -29,9 +30,7 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
       }
       
       // Prevent celebration in external browsers to avoid infinite loops
-      const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
-                               !window.location.hostname.includes('replit.dev') &&
-                               !window.location.hostname.includes('replit.io');
+      const isExternalBrowser = detectExternalBrowser();
       
       if (isExternalBrowser) {
         console.log('Skipping founding member celebration in external browser to prevent infinite loops');

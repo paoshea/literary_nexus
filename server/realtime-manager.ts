@@ -495,7 +495,7 @@ export class RealTimeManager {
     const { notificationId } = data;
     
     // Mark notification as read
-    await storage.markNotificationAsRead(notificationId);
+    if (!await storage.markNotificationAsRead(notificationId, client.userId)) return;
 
     this.send(ws, {
       type: 'notification_marked_read',
@@ -722,7 +722,8 @@ export class RealTimeManager {
         userId,
         type: notification.type,
         title: notification.title,
-        message: notification.message,  // Changed from 'content' to 'message'
+        content: notification.content,
+        message: notification.message,
         metadata: notification.data
       });
     }
