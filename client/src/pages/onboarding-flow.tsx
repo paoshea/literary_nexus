@@ -72,7 +72,7 @@ export default function OnboardingFlow() {
 
   const setupRoleMutation = useMutation({
     mutationFn: (roleData: { role: string; isAuthor?: boolean; platformRole?: string }) =>
-      apiRequest("POST", "/api/user/setup-role", roleData),
+      apiRequest("POST", "/api/user/setup-role", { isAuthor: roleData.isAuthor === true }),
     onSuccess: () => {
       toast({
         title: "Welcome aboard!",

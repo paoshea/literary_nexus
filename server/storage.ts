@@ -487,7 +487,7 @@ export interface IStorage {
   // Search operations
   globalSearch(query: string, options: { type?: string; limit: number; offset: number }): Promise<{
     books: (Book & { relevanceScore: number })[];
-    authors: (User & { relevanceScore: number })[];
+    authors: (Pick<User, "id" | "firstName" | "lastName" | "profileImageUrl"> & { relevanceScore: number })[];
     chapters: (Chapter & { book: Pick<Book, 'id' | 'title'> } & { relevanceScore: number })[];
     forumPosts: any[];
     bookClubs: any[];
@@ -2591,9 +2591,10 @@ export class DatabaseStorage implements IStorage {
           .select()
           .from(books)
           .where(
+            and(eq(books.status, "published"), eq(books.visibility, "public"),
             sql`LOWER(${books.title}) LIKE ${searchTerm} 
                 OR LOWER(${books.description}) LIKE ${searchTerm}
-                OR LOWER(${books.isbn}) LIKE ${searchTerm}`
+                OR LOWER(${books.isbn}) LIKE ${searchTerm}`)
           )
           .limit(options.limit)
           .offset(options.offset);
@@ -2622,7 +2623,8 @@ export class DatabaseStorage implements IStorage {
           .offset(options.offset);
         
         results.authors = authorResults.map((author: any) => ({
-          ...author,
+          id: author.id, firstName: author.firstName, lastName: author.lastName,
+          profileImageUrl: author.profileImageUrl,
           relevanceScore: (author.firstName?.toLowerCase().includes(query.toLowerCase()) || 
                           author.lastName?.toLowerCase().includes(query.toLowerCase())) ? 3 : 2
         }));
@@ -2653,6 +2655,8 @@ export class DatabaseStorage implements IStorage {
           .where(
             and(
               eq(chapters.isPublished, true),
+              eq(books.status, "published"),
+              eq(books.visibility, "public"),
               sql`LOWER(${chapters.title}) LIKE ${searchTerm} 
                   OR LOWER(${chapters.content}) LIKE ${searchTerm}`
             )
@@ -2737,7 +2741,8 @@ export class DatabaseStorage implements IStorage {
       const bookSuggestions = await db
         .select({ title: books.title })
         .from(books)
-        .where(sql`LOWER(${books.title}) LIKE ${searchTerm}`)
+        .where(and(eq(books.status, "published"), eq(books.visibility, "public"),
+          sql`LOWER(${books.title}) LIKE ${searchTerm}`))
         .limit(Math.floor(limit / 2));
 
       // Get author name suggestions  
@@ -6657,6 +6662,13 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async updatePhotoStoryIfUnchanged(storyId: number, previous: any, updates: any): Promise<any> {
+    const [story] = await db.update(photoStories).set({ ...updates, updatedAt: new Date() })
+      .where(and(eq(photoStories.id, storyId), sql`${photoStories.storyData} IS NOT DISTINCT FROM ${JSON.stringify(previous)}::jsonb`))
+      .returning();
+    return story;
+  }
+
   async updatePhotoStory(storyId: number, updates: any): Promise<any> {
     try {
       const [story] = await db
@@ -6688,23 +6700,18 @@ export class DatabaseStorage implements IStorage {
 
   async searchPhotoStories(userId: string, search?: string, template?: string): Promise<any[]> {
     try {
-      let query = db
-        .select()
-        .from(photoStories)
-        .where(eq(photoStories.userId, userId));
-
+      const conditions = [eq(photoStories.userId, userId)];
       if (search) {
-        query = query.where(
+        conditions.push(
           sql`LOWER(${photoStories.title}) LIKE LOWER(${`%${search}%`}) 
               OR LOWER(${photoStories.description}) LIKE LOWER(${`%${search}%`})`
         );
       }
-
       if (template) {
-        query = query.where(eq(photoStories.template, template));
+        conditions.push(eq(photoStories.template, template));
       }
-
-      const stories = await query.orderBy(desc(photoStories.updatedAt));
+      const stories = await db.select().from(photoStories).where(and(...conditions))
+        .orderBy(desc(photoStories.updatedAt));
       return stories;
     } catch (error) {
       console.error('Error searching photo stories:', error);
