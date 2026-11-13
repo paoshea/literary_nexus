@@ -1,8 +1,8 @@
 import { readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-// Excludes *.live.mjs and obsolete Vitest suites that delete whole tables.
-// See docs/book-instructions-follow-up.md for exclusions and DB setup.
+// Excludes *.live.mjs. Unsafe obsolete Vitest suites have been deleted.
+// See docs/obsolete-subscription-tests.md and docs/book-instructions-follow-up.md.
 if (process.env.NODE_ENV === "production") throw new Error("Routine DB tests are development-only");
 if (!process.env.DATABASE_URL) throw new Error("npm test requires development DATABASE_URL and current schema");
 const suites = readdirSync("tests").filter(f => f.endsWith(".test.mjs")).map(f => `tests/${f}`);
