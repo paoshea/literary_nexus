@@ -89,10 +89,8 @@ export function ProjectAiChat({ personality, bookId, projectPicker }: AiChatProp
   // Send message mutation
   const sendMessageMutation = useMutation({
     mutationFn: async (data: { message: string; provider?: string; model?: string; personality?: string }) => {
-      console.log("Sending AI chat message:", data);
       try {
         if (!conversationId) {
-          console.log("Creating new conversation...");
           // Create new conversation first
           const conversationResponse = await apiRequest("POST", "/api/ai/conversations", {
             title: data.message.slice(0, 50) + "...",
@@ -102,7 +100,6 @@ export function ProjectAiChat({ personality, bookId, projectPicker }: AiChatProp
             bookId
           });
           const conversation = await conversationResponse.json();
-          console.log("New conversation created:", conversation.id);
           setConversationId(conversation.id);
           const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversation.id}/messages`, {
             ...data,
@@ -111,7 +108,6 @@ export function ProjectAiChat({ personality, bookId, projectPicker }: AiChatProp
           });
           return { reply: await messageResponse.json(), conversationId: conversation.id };
         }
-        console.log("Sending to existing conversation:", conversationId);
         const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversationId}/messages`, {
           ...data,
           personality,

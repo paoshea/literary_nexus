@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { BookInstructionPreference } from "@shared/book-instructions";
+import type { BookInstructionPreference, BookInstructionSave } from "@shared/book-instructions";
 import { apiRequest } from "@/lib/queryClient";
 
 export const bookInstructionsKey = (bookId: number) => [`/api/books/${bookId}/instructions`];
@@ -15,10 +15,16 @@ export function useBookInstructions(bookId: number) {
 export function useSaveBookInstructions(bookId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (value: Pick<BookInstructionPreference, "enabled" | "instructions">): Promise<BookInstructionPreference> =>
+    mutationFn: async (value: BookInstructionSave): Promise<BookInstructionPreference> =>
       (await apiRequest("PUT", `/api/books/${bookId}/instructions`, value)).json(),
+    retry: false,
     onSuccess: (saved) => client.setQueryData(bookInstructionsKey(bookId), saved),
   });
+}
+
+export function isBookInstructionConflict(error: unknown): boolean {
+  // apiRequest includes the HTTP status in its Error message.
+  return error instanceof Error && /^409:/.test(error.message);
 }
 
 export function useBookInstructionProjects() {

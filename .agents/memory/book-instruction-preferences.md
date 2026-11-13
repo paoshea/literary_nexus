@@ -7,6 +7,14 @@ Each book project must offer persistent Book Instructions, customizable by the a
 **Why:** The user explicitly requested project-specific instructions and a baseline selected by user preference.
 **How to apply:** Never enable the baseline automatically, replace custom instructions silently, or carry another book's instructions/history into the current project. Disabling should preserve text for reuse.
 
+Saved rules win in book generation and background generation jobs; the user's explicit current request wins in interactive tools for that response only.
+**Why:** The user explicitly chose this precedence split.
+**How to apply:** Preserve saved preferences during a one-off interactive override. Generation conflicts should be flagged without abandoning saved rules or required output formats.
+
+Baseline adoption is versioned, nullable for custom/unattributed instructions, and never auto-updates text. Stale saves must be rejected rather than overwriting newer preferences.
+**Why:** The user requested provenance and protection from edits made in another tab.
+**How to apply:** Do not infer adoption for existing text; maintain optimistic save versions and preserve local drafts when a conflict occurs.
+
 Use request-isolated context when injecting instructions into shared AI services, including provider retries and multi-stage generation.
 **Why:** Singleton service state can leak one author's private creative rules into another request.
 **How to apply:** Resolve project ownership and saved preferences server-side before AI work. Test concurrent books and propagate the original book brief to all generation stages.

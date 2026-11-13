@@ -4,11 +4,13 @@ import { eq, and } from "drizzle-orm";
 import { db } from "../db";
 import { books, bookInstructions, chapters, aiConversations } from "../../shared/schema";
 import { BOOK_INSTRUCTIONS_LIMIT } from "../../shared/book-instructions";
-import { bookWritingContext } from "../book-instruction-context";
+import { bookWritingContext, instructionPrecedenceForPath, logBookInstructionMetadata, isBookInstructionAIPath } from "../book-instruction-context";
 
 const input = z.object({
   enabled: z.boolean(),
   instructions: z.string().max(BOOK_INSTRUCTIONS_LIMIT),
+  expectedUpdatedAt: z.string().datetime().nullable(),
+  baselineVersion: z.literal("1").nullable(),
 }).strict().refine(v => !v.enabled || !!v.instructions.trim(), {
   message: "Add instructions before enabling them.",
 });
@@ -35,7 +37,7 @@ export function registerBookInstructions(app: Express, authenticated: RequestHan
       if (!await ownedBook(parsed.data, (req.user as any).id))
         return res.status(404).json({ message: "Book not found" });
       const [saved] = await db.select().from(bookInstructions).where(eq(bookInstructions.bookId, parsed.data));
-      res.json(saved ?? { bookId: parsed.data, enabled: false, instructions: "", updatedAt: null });
+      res.json(saved ?? { bookId: parsed.data, enabled: false, instructions: "", updatedAt: null, baselineVersion: null });
     } catch (error) { next(error); }
   });
 
@@ -47,9 +49,24 @@ export function registerBookInstructions(app: Express, authenticated: RequestHan
         return res.status(400).json({ message: "Provide valid instructions (maximum 12,000 characters); enabled instructions cannot be empty." });
       if (!await ownedBook(parsed.data, (req.user as any).id))
         return res.status(404).json({ message: "Book not found" });
-      const values = { ...data.data, updatedAt: new Date() };
-      const [saved] = await db.insert(bookInstructions).values({ bookId: parsed.data, ...values })
-        .onConflictDoUpdate({ target: bookInstructions.bookId, set: values }).returning();
+      const saved = await db.transaction(async (tx: any) => {
+        const [current] = await tx.select().from(bookInstructions)
+          .where(eq(bookInstructions.bookId, parsed.data)).for("update");
+        if ((current?.updatedAt.toISOString() ?? null) !== data.data.expectedUpdatedAt) return null;
+        const { expectedUpdatedAt: _, ...preference } = data.data;
+        // Monotonic millisecond version, even for two saves in the same tick.
+        const values = { ...preference, updatedAt: new Date(Math.max(Date.now(), (current?.updatedAt.getTime() ?? 0) + 1)) };
+        if (current) {
+          const [updated] = await tx.update(bookInstructions).set(values)
+            .where(eq(bookInstructions.bookId, parsed.data)).returning();
+          return updated;
+        }
+        // Competing first saves cannot both win when there is no row to lock.
+        const [inserted] = await tx.insert(bookInstructions).values({ bookId: parsed.data, ...values })
+          .onConflictDoNothing({ target: bookInstructions.bookId }).returning();
+        return inserted ?? null;
+      });
+      if (!saved) return res.status(409).json({ message: "Book Instructions changed elsewhere — reload?" });
       res.json(saved);
     } catch (error) { next(error); }
   });
@@ -57,13 +74,7 @@ export function registerBookInstructions(app: Express, authenticated: RequestHan
   // Resolve the author's saved selection on the server, never trust instruction
   // text supplied by a client. No project selected => unchanged general AI.
   app.use(async (req, res, next) => {
-    if (req.method !== "POST" || !(
-      req.path.startsWith("/api/ai/") || req.path === "/api/ai-chat" ||
-      req.path === "/api/ai-personalities/chat" ||
-      req.path === "/api/generation-jobs" ||
-      /^\/api\/books\/\d+\/ai-metadata$/.test(req.path) ||
-      /^\/api\/chapters\/\d+\/ai-suggestions$/.test(req.path)
-    )) return next();
+    if (req.method !== "POST" || !isBookInstructionAIPath(req.path)) return next();
     try {
       let bookId = req.body?.bookId;
       const bookMatch = req.path.match(/^\/api\/books\/(\d+)\/ai-metadata$/);
@@ -74,7 +85,10 @@ export function registerBookInstructions(app: Express, authenticated: RequestHan
       }
       const chapterMatch = req.path.match(/^\/api\/chapters\/(\d+)\/ai-suggestions$/);
       const conversationMatch = req.path.match(/^\/api\/ai\/conversations\/(\d+)\/messages$/);
-      if (bookId == null && !chapterMatch && !conversationMatch) return next();
+      if (bookId == null && !chapterMatch && !conversationMatch) {
+        logBookInstructionMetadata();
+        return next();
+      }
       if (!req.isAuthenticated() || !(req.user as any)?.id)
         return res.status(401).json({ message: "Authentication required" });
       const userId = (req.user as any).id;
@@ -96,7 +110,7 @@ export function registerBookInstructions(app: Express, authenticated: RequestHan
           bookId = conversation.bookId;
         }
       }
-      if (bookId == null) return next();
+      if (bookId == null) { logBookInstructionMetadata(); return next(); }
       const parsed = id.safeParse(bookId);
       if (!parsed.success) return res.status(400).json({ message: "Invalid book ID" });
       const book = await ownedBook(parsed.data, userId);
@@ -105,11 +119,15 @@ export function registerBookInstructions(app: Express, authenticated: RequestHan
       // Snapshot once per request/job. Edits/disable apply to the next request,
       // not halfway through a manuscript. Detached async work inherits this
       // immutable snapshot; a restarted process cannot resume it.
-      bookWritingContext.run(Object.freeze({
+      const snapshot = Object.freeze({
         bookId: book.id, title: book.title,
         instructions: saved?.enabled ? saved.instructions : "",
         updatedAt: saved?.updatedAt?.toISOString() ?? null,
-      }), next);
+        precedence: instructionPrecedenceForPath(req.path),
+        snapshotTimestamp: new Date().toISOString(),
+      });
+      logBookInstructionMetadata(snapshot);
+      bookWritingContext.run(snapshot, next);
     } catch (error) { next(error); }
   });
 }

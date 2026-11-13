@@ -109,7 +109,6 @@ export default function BookEditor() {
       return response.json();
     },
     onSuccess: (newBook: any) => {
-      console.log("Created book:", newBook);
       setIsCreatingBook(false);
       if (newBook && newBook.id) {
         setLocation(`/book-editor/${newBook.id}`);

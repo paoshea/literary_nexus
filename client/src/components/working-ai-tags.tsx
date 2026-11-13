@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { BookInstructionsExcludedNotice } from "@/components/book-instruction-scope-notice";
 import { useAITagSuggestions, TagSuggestion } from '@/hooks/useAITagSuggestions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -31,13 +32,6 @@ export default function WorkingAITags({
   const [justAccepted, setJustAccepted] = useState(false);
   const { toast } = useToast();
 
-  console.log('🏷️ WorkingAITags render:', {
-    textLength: text.length,
-    text: text.substring(0, 50) + '...',
-    contentType,
-    contentId
-  });
-
   const {
     suggestions,
     isGenerating,
@@ -61,18 +55,15 @@ export default function WorkingAITags({
   });
 
   const handleSuggestionToggle = (tag: string) => {
-    console.log('🏷️ Toggling tag:', tag);
     setSelectedSuggestions(prev => {
       const newSelection = prev.includes(tag) 
         ? prev.filter(t => t !== tag)
         : [...prev, tag];
-      console.log('🏷️ New selection:', newSelection);
       return newSelection;
     });
   };
 
   const handleAcceptSelected = async () => {
-    console.log('🏷️ Accept Selected clicked:', selectedSuggestions);
     if (selectedSuggestions.length > 0) {
       try {
         await acceptSuggestions(selectedSuggestions);
@@ -103,7 +94,6 @@ export default function WorkingAITags({
 
   const handleAcceptAll = async () => {
     const allTags = suggestions.map(s => s.tag);
-    console.log('🏷️ Accept All clicked:', allTags);
     try {
       await acceptSuggestions(allTags);
       onTagsAccepted?.(allTags);
@@ -130,6 +120,7 @@ export default function WorkingAITags({
     return (
       <Card className={`w-full border-l-4 border-l-indigo-500 ${className}`}>
         <CardHeader className="pb-3">
+          <BookInstructionsExcludedNotice />
           <CardTitle className="flex items-center gap-2 text-sm">
             <Lightbulb className="h-4 w-4 text-indigo-500" />
             AI Tag Suggestions
@@ -145,6 +136,7 @@ export default function WorkingAITags({
   return (
     <Card className={`w-full border-l-4 border-l-indigo-500 ${className}`}>
       <CardHeader className="pb-3">
+        <BookInstructionsExcludedNotice />
         <CardTitle className="flex items-center gap-2 text-sm">
           <Lightbulb className="h-4 w-4 text-indigo-500" />
           AI Tag Suggestions
@@ -197,7 +189,6 @@ export default function WorkingAITags({
                       type="checkbox"
                       checked={selectedSuggestions.includes(suggestion.tag)}
                       onChange={() => {
-                        console.log('🏷️ Checkbox clicked for:', suggestion.tag);
                         handleSuggestionToggle(suggestion.tag);
                       }}
                       className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
@@ -235,7 +226,6 @@ export default function WorkingAITags({
                 onClick={(e) => {
                   try {
                     console.log('🏷️ NATIVE BUTTON Accept Selected clicked!');
-                    console.log('🏷️ Selected suggestions:', selectedSuggestions);
                     if (e) {
                       e.preventDefault();
                       e.stopPropagation();

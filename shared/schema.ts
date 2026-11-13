@@ -237,6 +237,7 @@ export const bookInstructions = pgTable("book_instructions", {
   bookId: integer("book_id").primaryKey().references(() => books.id, { onDelete: "cascade" }),
   enabled: boolean("enabled").notNull().default(false),
   instructions: text("instructions").notNull().default(""),
+  baselineVersion: varchar("baseline_version"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { BOOK_INSTRUCTIONS_LIMIT, DEFAULT_BOOK_INSTRUCTIONS } from "@shared/book-instructions";
-import { useBookInstructions, useSaveBookInstructions } from "@/hooks/use-book-instructions";
+import { BOOK_INSTRUCTIONS_BASELINE_VERSION, BOOK_INSTRUCTIONS_LIMIT, DEFAULT_BOOK_INSTRUCTIONS, type BookInstructionPreference } from "@shared/book-instructions";
+import { isBookInstructionConflict, useBookInstructions, useSaveBookInstructions } from "@/hooks/use-book-instructions";
+import { useBookInstructionNavigation } from "@/hooks/use-book-instruction-navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -23,30 +24,35 @@ function InstructionEditor({ bookId, onDirtyChange }: {
   const id = useId();
   const query = useBookInstructions(bookId);
   const save = useSaveBookInstructions(bookId);
-  const [draft, setDraft] = useState({ enabled: false, instructions: "" });
+  const [draft, setDraft] = useState({ enabled: false, instructions: "", baselineVersion: null as string | null });
   const [saved, setSaved] = useState<typeof draft | null>(null);
+  const [expectedUpdatedAt, setExpectedUpdatedAt] = useState<string | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const [reloadError, setReloadError] = useState(false);
   const [success, setSuccess] = useState(false);
   const initialized = useRef(false);
   const dirtyCallback = useRef(onDirtyChange);
   dirtyCallback.current = onDirtyChange;
-  const dirty = saved !== null && (draft.enabled !== saved.enabled || draft.instructions !== saved.instructions);
+  const dirty = saved !== null && (draft.enabled !== saved.enabled || draft.instructions !== saved.instructions || draft.baselineVersion !== saved.baselineVersion);
+  useBookInstructionNavigation(dirty);
+  const adopt = (value: BookInstructionPreference) => {
+    const next = { enabled: value.enabled, instructions: value.instructions, baselineVersion: value.baselineVersion };
+    setDraft(next);
+    setSaved(next);
+    setExpectedUpdatedAt(value.updatedAt);
+  };
 
   useEffect(() => {
     if (query.data && !initialized.current) {
       initialized.current = true;
-      const value = { enabled: query.data.enabled, instructions: query.data.instructions };
-      setDraft(value);
-      setSaved(value);
+      adopt(query.data);
     }
   }, [query.data]);
 
   useEffect(() => {
     dirtyCallback.current?.(dirty);
-    const preventLoss = (event: BeforeUnloadEvent) => {
-      if (dirty) { event.preventDefault(); event.returnValue = ""; }
-    };
-    window.addEventListener("beforeunload", preventLoss);
-    return () => window.removeEventListener("beforeunload", preventLoss);
+    return () => dirtyCallback.current?.(false);
   }, [dirty]);
 
   const change = (value: typeof draft) => {
@@ -63,13 +69,15 @@ function InstructionEditor({ bookId, onDirtyChange }: {
           Set the boundaries for your AI collaborators. Your manuscript stays yours.
           Only saved instructions are used in future requests.
         </CardDescription>
+        {query.data?.enabled && <p className="text-sm font-medium" role="status">Book Instructions: On</p>}
+        <p className="text-sm text-muted-foreground">Instructions guide the AI's writing but aren't guaranteed — check output for strict rules like word counts.</p>
       </CardHeader>
       <CardContent className="space-y-4">
         {query.isLoading ? (
           <div aria-label="Loading book instructions" role="status" className="space-y-3">
             <Skeleton className="h-6 w-48" /><Skeleton className="h-32 w-full" />
           </div>
-        ) : query.isError ? (
+        ) : query.isError && saved === null ? (
           <div role="alert" className="space-y-3">
             <p className="text-sm text-destructive">Could not load Book Instructions. You must own this project to manage them.</p>
             <Button type="button" variant="outline" onClick={() => query.refetch()}>Retry loading</Button>
@@ -78,14 +86,14 @@ function InstructionEditor({ bookId, onDirtyChange }: {
           <>
             <div className="flex items-center justify-between gap-4">
               <Label htmlFor={`${id}-enabled`}>Use Book Instructions for this project</Label>
-              <Switch id={`${id}-enabled`} checked={draft.enabled} disabled={save.isPending}
+              <Switch id={`${id}-enabled`} checked={draft.enabled} disabled={save.isPending || reloading}
                 onCheckedChange={(enabled) => change({ ...draft, enabled })} />
             </div>
             <p className="text-sm text-muted-foreground">Turning this off keeps your text. Save the change to disable it for future requests.</p>
             <div className="space-y-2">
               <Label htmlFor={`${id}-text`}>Instructions for AI collaborators</Label>
               <Textarea id={`${id}-text`} value={draft.instructions} rows={8}
-                maxLength={BOOK_INSTRUCTIONS_LIMIT} disabled={save.isPending}
+                maxLength={BOOK_INSTRUCTIONS_LIMIT} disabled={save.isPending || reloading}
                 aria-describedby={`${id}-help ${id}-count`}
                 onChange={(event) => change({ ...draft, instructions: event.target.value })}
                 placeholder="Describe your voice, continuity rules, boundaries, or preferences." />
@@ -95,17 +103,16 @@ function InstructionEditor({ bookId, onDirtyChange }: {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" disabled={save.isPending} onClick={() => {
+              <Button type="button" variant="outline" disabled={save.isPending || reloading} onClick={() => {
                 if (draft.instructions.trim() && draft.instructions !== DEFAULT_BOOK_INSTRUCTIONS &&
                   !window.confirm("Replace your current instructions with the optional baseline? Your current text will be replaced in this editor; nothing changes on the server until you save.")) return;
-                change({ enabled: true, instructions: DEFAULT_BOOK_INSTRUCTIONS });
+                change({ enabled: true, instructions: DEFAULT_BOOK_INSTRUCTIONS, baselineVersion: BOOK_INSTRUCTIONS_BASELINE_VERSION });
               }}>Use optional baseline</Button>
-              <Button type="button" disabled={!dirty || save.isPending || draft.instructions.length > BOOK_INSTRUCTIONS_LIMIT || (draft.enabled && !draft.instructions.trim())}
-                onClick={() => save.mutate(draft, { onSuccess: (value) => {
-                  const next = { enabled: value.enabled, instructions: value.instructions };
-                  setDraft(next); setSaved(next); setSuccess(true);
-                } })}>{save.isPending ? "Saving..." : "Save instructions"}</Button>
-              {dirty && <Button type="button" variant="ghost" disabled={save.isPending}
+              <Button type="button" disabled={!dirty || save.isPending || reloading || conflict || draft.instructions.length > BOOK_INSTRUCTIONS_LIMIT || (draft.enabled && !draft.instructions.trim())}
+                onClick={() => save.mutate({ ...draft, expectedUpdatedAt }, { onSuccess: (value) => {
+                  adopt(value); setSuccess(true);
+                }, onError: (error) => { if (isBookInstructionConflict(error)) setConflict(true); } })}>{save.isPending ? "Saving..." : "Save instructions"}</Button>
+              {dirty && <Button type="button" variant="ghost" disabled={save.isPending || reloading}
                 onClick={() => { if (saved && window.confirm("Discard your unsaved instruction changes?")) change(saved); }}>
                 Discard changes
               </Button>}
@@ -117,7 +124,22 @@ function InstructionEditor({ bookId, onDirtyChange }: {
               {dirty ? "Unsaved changes. AI requests still use the last saved settings." :
                 success ? "Instructions saved." : saved.enabled ? "Saved instructions are enabled." : "Saved instructions are disabled."}
             </p>
-            {save.isError && <div role="alert" className="text-sm text-destructive">
+            {conflict && <div role="alert" className="space-y-2 text-sm text-destructive">
+              <p>Book Instructions changed elsewhere — reload?</p>
+              <p>Your edits are still here. Reloading replaces them with the latest saved instructions.</p>
+              <Button type="button" variant="outline" disabled={reloading} onClick={async () => {
+                if (!window.confirm("Reload saved Book Instructions and discard your unsaved edits?")) return;
+                setReloading(true);
+                setReloadError(false);
+                const result = await query.refetch();
+                if (result.isSuccess && result.data) {
+                  adopt(result.data); setConflict(false); setSuccess(false); save.reset();
+                } else setReloadError(true);
+                setReloading(false);
+              }}>{reloading ? "Reloading..." : "Reload saved instructions"}</Button>
+              {reloadError && <p>Could not reload instructions. Your edits are still here. Try reloading again.</p>}
+            </div>}
+            {save.isError && !conflict && <div role="alert" className="text-sm text-destructive">
               Could not save instructions. Your edits are still here. Please try saving again.
             </div>}
           </>

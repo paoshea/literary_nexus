@@ -1,14 +1,27 @@
 import { readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-// Only maintained node:test suites. Never execute legacy subscription scripts,
-// setup/seed scripts, or opt-in live tests against the shared database.
-const suites = readdirSync("tests").filter(f => f.endsWith(".test.mjs")).sort();
-for (const file of suites) {
-  console.log(`\n=== ${file} ===`);
-  const result = spawnSync(process.execPath, ["--import", "tsx", "--test", "--test-force-exit", `tests/${file}`], {
-    stdio: "inherit", timeout: 180000,
-  });
-  if (result.error || result.status !== 0) process.exit(1);
+// Excludes *.live.mjs and obsolete Vitest suites that delete whole tables.
+// See docs/book-instructions-follow-up.md for exclusions and DB setup.
+if (process.env.NODE_ENV === "production") throw new Error("Routine DB tests are development-only");
+if (!process.env.DATABASE_URL) throw new Error("npm test requires development DATABASE_URL and current schema");
+const suites = readdirSync("tests").filter(f => f.endsWith(".test.mjs")).map(f => `tests/${f}`);
+function collect(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = `${dir}/${e.name}`;
+    if (e.isDirectory()) collect(p);
+    else if (/\.test\.tsx?$/.test(e.name)) suites.push(p);
+  }
 }
-console.log(`All ${suites.length} routine suites passed.`);
+collect("client/src");
+for (const file of suites.sort()) {
+  console.log(`\n=== ${file} ===`);
+  const child = spawnSync(process.execPath, ["--import", "tsx", "--test", "--test-force-exit", file], {
+    stdio: "inherit", timeout: 180000, env: { ...process.env, NODE_ENV: "test" },
+  });
+  if (child.error || child.status !== 0) {
+    console.error(`Routine suite failed: ${file}`);
+    process.exit(1);
+  }
+}
+console.log(`\nAll ${suites.length} routine suites passed. No live provider tests were run.`);

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { BookInstructionsExcludedNotice } from "@/components/book-instruction-scope-notice";
 import { useAITagSuggestions, TagSuggestion } from '@/hooks/useAITagSuggestions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -57,21 +58,6 @@ function AITagSuggestions({
     enabled: true,
     autoSaveMode
   });
-
-  // Debug logging for AI tag suggestions
-  useEffect(() => {
-    console.log('🎯 AI Tag Suggestions Component Render:', {
-      contentType,
-      textLength: text.length,
-      text: text.substring(0, 50) + (text.length > 50 ? '...' : ''),
-      currentTags,
-      suggestionsCount: suggestions.length,
-      isGenerating,
-      suggestionError,
-      enabled: true,
-      componentMounted: true
-    });
-  }, [contentType, text, currentTags, suggestions.length, isGenerating, suggestionError]);
 
   // Auto-save selected suggestions when auto-save mode is enabled
   useEffect(() => {
@@ -142,6 +128,7 @@ function AITagSuggestions({
     return (
       <Card className={`${className} border-dashed border-gray-300`}>
         <CardContent className="pt-6">
+          <BookInstructionsExcludedNotice />
           <div className="text-center text-sm text-gray-500">
             <Lightbulb className="h-8 w-8 mx-auto mb-2 text-gray-400" />
             Start writing to get AI-powered tag suggestions
@@ -156,6 +143,7 @@ function AITagSuggestions({
     <TooltipProvider>
       <Card className={className}>
         <CardHeader className="pb-3">
+          <BookInstructionsExcludedNotice />
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg flex items-center gap-2">
               {getPhaseIcon(currentPhase)}

@@ -1,4 +1,5 @@
 export const BOOK_INSTRUCTIONS_LIMIT = 12000;
+export const BOOK_INSTRUCTIONS_BASELINE_VERSION = "1";
 
 /** Optional starting point, never activated without the author's choice. */
 export const DEFAULT_BOOK_INSTRUCTIONS = `Write in British English, third-person limited and past tense.
@@ -16,4 +17,12 @@ export interface BookInstructionPreference {
   enabled: boolean;
   instructions: string;
   updatedAt: string | null;
+  baselineVersion: string | null;
+}
+
+export interface BookInstructionSave {
+  enabled: boolean;
+  instructions: string;
+  baselineVersion: string | null;
+  expectedUpdatedAt: string | null;
 }

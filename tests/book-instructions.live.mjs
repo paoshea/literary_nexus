@@ -35,6 +35,8 @@ try {
   assert.ok(bookId && userId);
   await request(`/api/books/${bookId}/instructions`, "PUT", {
     enabled: true,
+    expectedUpdatedAt: null,
+    baselineVersion: null,
     instructions: `Begin the prose of every chapter with this exact sentence: "${sentence}" Do not put a heading before that sentence. Keep the chapter under 100 words.`,
   });
   assert.equal((await request(`/api/books/${bookId}/instructions`)).enabled, true);

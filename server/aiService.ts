@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { User } from "../shared/schema";
 import { storage } from "./storage";
 import { UsageLimitService } from "./usageLimits";
-import { applyBookInstructions } from "./book-instruction-context";
+import { applyBookInstructions, safeProviderCall } from "./book-instruction-context";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 // the newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025
@@ -361,11 +361,11 @@ export class AiService {
     }
 
     const startTime = Date.now();
-    const response = await this.openaiClient.chat.completions.create({
+    const response = await safeProviderCall(this.openaiClient.chat.completions.create({
       model,
       messages: messages as OpenAI.Chat.ChatCompletionMessageParam[],
       temperature: 0.7,
-    });
+    }));
 
     const responseTime = Date.now() - startTime;
     const tokensUsed = response.usage?.total_tokens || 0;
@@ -394,7 +394,7 @@ export class AiService {
     const systemMessage = messages.find(m => m.role === 'system');
     const userMessages = messages.filter(m => m.role !== 'system');
 
-    const response = await this.anthropicClient.messages.create({
+    const response = await safeProviderCall(this.anthropicClient.messages.create({
       model,
       max_tokens: 4000,
       system: systemMessage?.content || '',
@@ -402,7 +402,7 @@ export class AiService {
         role: m.role as 'user' | 'assistant',
         content: m.content
       }))
-    });
+    }));
 
     const responseTime = Date.now() - startTime;
     const tokensUsed = response.usage.input_tokens + response.usage.output_tokens;
@@ -518,7 +518,6 @@ Do not include any text outside the JSON response.`;
    */
   private parseWritingAssistance(response: string, request: WritingAssistanceRequest): WritingAssistanceResponse {
     try {
-      console.log('Raw AI response:', response);
       
       // Try to extract JSON from the response if it's wrapped in text
       let jsonString = response.trim();
@@ -545,8 +544,7 @@ Do not include any text outside the JSON response.`;
         summary: parsed.summary || 'Analysis completed'
       };
     } catch (error) {
-      console.error('Failed to parse AI response:', error);
-      console.error('Response was:', response);
+      console.error('Failed to parse AI response');
       
       // If parsing fails, provide a helpful response based on the assistance type
       return {

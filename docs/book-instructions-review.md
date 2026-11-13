@@ -2,6 +2,11 @@
 
 Date: 2026-11-12. Branch: `book-project-instructions`. No merge or publish performed.
 
+**Updated policy and save contract:** see
+[the follow-up report](book-instructions-follow-up.md). Generation now favors
+saved rules; interactive responses favor the explicit current request. Saves
+require an optimistic concurrency version and record nullable baseline provenance.
+
 ## 1. Disabled and unsaved settings
 
 Only a successful owner-authorized PUT to `/api/books/:bookId/instructions`

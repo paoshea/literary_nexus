@@ -80,12 +80,18 @@ test("preferences persist, are opt-in, isolated and owner-protected", async () =
     server = app.listen(0);
     await new Promise(resolve => server.once("listening", resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
+    const versions = new Map();
     async function request(path, method = "GET", body, user = owner) {
+      if (method === "PUT" && body) body = {
+        expectedUpdatedAt: versions.get(path) ?? null, baselineVersion: null, ...body,
+      };
       const response = await fetch(base + path, {
         method, headers: { "content-type": "application/json", ...(user ? { "x-test-user": user } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      return { status: response.status, body: await response.json() };
+      const json = await response.json();
+      if (response.ok && path.endsWith("/instructions")) versions.set(path, json.updatedAt);
+      return { status: response.status, body: json };
     }
     const path = `/api/books/${created[0]}/instructions`;
     assert.equal((await request(path, "GET", undefined, null)).status, 401);
@@ -100,15 +106,39 @@ test("preferences persist, are opt-in, isolated and owner-protected", async () =
     assert.equal((await request(path, "GET", undefined, other)).status, 404);
     assert.equal((await request(path, "PUT", { enabled: false, instructions: "hacked" }, other)).status, 404);
     assert.equal((await request(path)).body.instructions, "ONLY_PROJECT_ONE");
+    // Two tabs read one revision; only the first save may replace it.
+    const revision = (await request(path)).body.updatedAt;
+    const adopted = await request(path, "PUT", {
+      enabled: true, instructions: "ONLY_PROJECT_ONE", baselineVersion: "1", expectedUpdatedAt: revision,
+    });
+    assert.equal(adopted.status, 200);
+    assert.equal(adopted.body.baselineVersion, "1");
+    const stale = await request(path, "PUT", {
+      enabled: true, instructions: "STALE_OVERWRITE", expectedUpdatedAt: revision,
+    });
+    assert.equal(stale.status, 409);
+    assert.match(stale.body.message, /changed elsewhere/);
+    assert.equal((await request(path)).body.instructions, "ONLY_PROJECT_ONE");
     assert.equal((await request(path)).body.instructions, "ONLY_PROJECT_ONE");
     assert.equal((await request(`/api/books/${created[1]}/instructions`)).body.instructions, "");
     for (const route of ["/api/ai/generate-book", "/api/ai-personalities/chat", "/api/ai/writing-assistance", "/api/generation-jobs"]) {
-      assert.match((await request(route, "POST", { bookId: created[0] })).body.prompt, /ONLY_PROJECT_ONE/);
+      const prompt = (await request(route, "POST", { bookId: created[0] })).body.prompt;
+      assert.match(prompt, /ONLY_PROJECT_ONE/);
+      assert.match(prompt, route === "/api/ai/generate-book" || route === "/api/generation-jobs"
+        ? /saved instructions win over conflicting requests/ : /explicit current request wins/);
       assert.equal((await request(route, "POST", { bookId: created[1] })).body.prompt, "Draft");
       assert.equal((await request(route, "POST", { bookId: created[0] }, other)).status, 403);
       assert.equal((await request(route, "POST", { bookId: created[0] }, null)).status, 401);
     }
     assert.match((await request(`/api/chapters/${chapter.id}/ai-suggestions`, "POST", {})).body.prompt, /ONLY_PROJECT_ONE/);
+    for (const route of ["/api/ai-chat", "/api/ai/context-ai", `/api/chapters/${chapter.id}/ai-suggestions`]) {
+      // Register remaining interactive test handlers (after the real context middleware).
+      app.post(route, (_req, res) => res.json({ prompt: withBookInstructions("Draft") }));
+      assert.match((await request(route, "POST", { bookId: created[0] })).body.prompt, /explicit current request wins/);
+    }
+    const metadataPath = `/api/books/${created[0]}/ai-metadata`;
+    assert.match((await request(metadataPath, "POST", {})).body.prompt, /ONLY_PROJECT_ONE/);
+    assert.equal((await request(metadataPath, "POST", {}, other)).status, 403);
     const conversationPath = `/api/ai/conversations/${conversation.id}/messages`;
     assert.match((await request(conversationPath, "POST", {})).body.prompt, /ONLY_PROJECT_ONE/);
     assert.equal((await request(conversationPath, "POST", {}, other)).status, 404);
@@ -143,9 +173,16 @@ test("preferences persist, are opt-in, isolated and owner-protected", async () =
       assert.doesNotMatch(JSON.stringify(payload), /ONLY_PROJECT_ONE|UNSAVED_SECRET|Author-selected instructions/);
     assert.equal((await request(path)).body.instructions, "ONLY_PROJECT_ONE");
     assert.equal((await request("/api/ai/generate-book", "POST", { bookId: created[0] })).body.prompt, "Draft");
+    assert.equal((await request(metadataPath, "POST", {})).body.prompt, "Draft");
+    assert.equal((await request("/api/generation-jobs", "POST", { bookId: created[0] })).body.prompt, "Draft");
     await request(path, "PUT", { enabled: true, instructions: "UPDATED_RULE" });
     assert.match((await request("/api/ai/generate-book", "POST", { bookId: created[0] })).body.prompt, /UPDATED_RULE/);
     assert.equal((await request("/api/book-instruction-projects", "GET", undefined, other)).body.length, 0);
+    // Simultaneous first saves race on the PK: exactly one succeeds.
+    const secondPath = `/api/books/${created[1]}/instructions`;
+    const firstSaves = await Promise.all(["FIRST", "SECOND"].map(instructions =>
+      request(secondPath, "PUT", { enabled: false, instructions, expectedUpdatedAt: null })));
+    assert.deepEqual(firstSaves.map(r => r.status).sort(), [200, 409]);
     // Recreating/copied manuscript content has a new ID: no implicit preferences.
     assert.equal((await request(`/api/books/${created[1]}/instructions`)).body.enabled, false);
     await db.delete(aiConversations).where(eq(aiConversations.id, conversation.id));
