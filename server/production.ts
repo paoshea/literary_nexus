@@ -4,6 +4,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic, log } from "./vite";
+import { installBodyParsers } from "./body-parsers";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -26,11 +27,7 @@ app.use((req, res, next) => {
 });
 
 // Enhanced JSON parsing with better error handling
-app.use(express.json({ 
-  limit: '10mb',
-  type: ['application/json', 'text/plain']
-}));
-app.use(express.urlencoded({ extended: false, limit: '10mb' }));
+installBodyParsers(app);
 
 // Production CORS configuration
 app.use((req, res, next) => {

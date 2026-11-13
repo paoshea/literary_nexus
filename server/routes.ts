@@ -159,6 +159,7 @@ function getCategoryColor(category: string): string {
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { createStripeWebhookHandler, endpointSecretFrom } from "./stripe/webhook-pipeline";
+import { stripeAuditRecord } from "./stripe/event-audit";
 import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike, inArray } from "drizzle-orm";
 import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes, userPoints, stripeEvents, bookReviews, publisherOrganizations, authorPublisherRelationships } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
@@ -6575,15 +6576,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe webhook for subscription updates
-  // Verified, acknowledge-only. The old handler could never verify (it was
-  // given the parsed body) and mapped tiers from placeholder price IDs, so it
-  // must not start applying events now that the raw body is captured.
-  app.post('/api/stripe-webhook', createStripeWebhookHandler({
-    endpoint: 'tier-sync',
-    stripe,
-    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_TIER_SYNC'),
-  }));
+  // /api/stripe-webhook is retired with HTTP 410 by installBodyParsers.
 
 
   // Publishing API Endpoints for Testing
@@ -11999,9 +11992,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Verified, acknowledge-only (no entitlement side effects). Previously this
   // accepted unsigned JSON and changed subscription tiers.
   app.post('/api/stripe/webhook', createStripeWebhookHandler({
-    endpoint: 'legacy',
+    endpoint: 'canonical',
     stripe,
-    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_LEGACY'),
+    getWebhookSecret: () => process.env.STRIPE_WEBHOOK_SECRET,
+    processVerifiedEvent: async event => {
+      await db.insert(stripeEvents).values(stripeAuditRecord(event))
+        .onConflictDoNothing({ target: stripeEvents.stripeEventId });
+    },
   }));
 
   // ===============================

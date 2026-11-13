@@ -17,6 +17,7 @@ import Stripe from 'stripe';
 
 const { installBodyParsers } = await import('../server/body-parsers.ts');
 const { STRIPE_WEBHOOK_PATHS } = await import('../server/stripe-webhook-payload.ts');
+const { CANONICAL_STRIPE_WEBHOOK, RETIRED_STRIPE_WEBHOOKS } = await import('../server/stripe-webhook-payload.ts');
 const { createStripeWebhookHandler, endpointSecretFrom, isValidWebhookSecret } = await import('../server/stripe/webhook-pipeline.ts');
 
 const SECRET = 'whsec_test_domain_launch_secret';
@@ -69,7 +70,7 @@ describe('secret validation', () => {
 });
 
 describe('every webhook path', () => {
-  for (const path of STRIPE_WEBHOOK_PATHS) {
+  for (const path of [CANONICAL_STRIPE_WEBHOOK]) {
     test(`${path}: valid signature -> 200 acknowledged, not processed`, async () => {
       await withServer(appWith(SECRET), async (base) => {
         const r = await post(base, path, payload, { 'stripe-signature': signed() });
@@ -118,10 +119,10 @@ describe('no side effects', () => {
     const trap = new Proxy({}, { get() { calls++; return () => {}; } });
     const app = express();
     installBodyParsers(app);
-    app.post('/api/stripe-webhook', (req, _res, next) => { req.storage = trap; next(); },
+    app.post('/api/stripe/webhook', (req, _res, next) => { req.storage = trap; next(); },
       createStripeWebhookHandler({ endpoint: 't', stripe, getWebhookSecret: () => SECRET }));
     await withServer(app, async (base) => {
-      const r = await post(base, '/api/stripe-webhook', payload, { 'stripe-signature': signed() });
+      const r = await post(base, '/api/stripe/webhook', payload, { 'stripe-signature': signed() });
       assert.equal(r.status, 200);
     });
     assert.equal(calls, 0);
@@ -133,6 +134,17 @@ describe('no side effects', () => {
     const imports = [...src.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
     assert.deepEqual(imports.sort(), ['../stripe-webhook-payload', 'express', 'stripe'].sort());
   });
+});
+
+describe('retired endpoints', () => {
+  for (const path of RETIRED_STRIPE_WEBHOOKS) {
+    test(`${path}: signed and unsigned requests are 410, never processed`, async () => {
+      await withServer(appWith(SECRET), async base => {
+        assert.equal((await post(base,path,payload)).status,410);
+        assert.equal((await post(base,path,payload,{'stripe-signature':signed()})).status,410);
+      });
+    });
+  }
 });
 
 describe('non-webhook routes are unaffected by raw-body capture', () => {

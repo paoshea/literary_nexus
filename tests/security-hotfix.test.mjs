@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { isDevelopmentRoute, removedRoutes, platformAdminGuard, securedRegistration } from "../server/security/route-policy.ts";
 import { UserMappingService } from "../server/userMapping.ts";
+import { blockSecurityVulnerableRoutes } from "../server/security-route-override.ts";
 import { inventory, compileHandler } from "./security-route-inventory.mjs";
 
 const routes = inventory();
@@ -23,6 +24,12 @@ async function harness(environment, user, register) {
   return {raw,url:`http://127.0.0.1:${server.address().port}`,close:()=>new Promise(r=>server.close(r))};
 }
 const probes = routes.filter(r=>r.file==="server/routes.ts" && r.method!=="USE" && isDevelopmentRoute(r.path));
+test("registration facade preserves Express router internals used by startup patches",()=>{
+  const raw=express();const app=securedRegistration(raw,authenticate,admin,"development");
+  assert.equal(app._router,raw._router);
+  assert.doesNotThrow(()=>blockSecurityVulnerableRoutes(app));
+  assert.ok(raw._router.stack.some(l=>l.route?.path==="/api/auth/login"));
+});
 test("every diagnostic declaration is unregistered in production and returns 404 before SPA/parameter routes",async()=>{
   let effects=0;
   const h=await harness("production",users.admin,app=>{

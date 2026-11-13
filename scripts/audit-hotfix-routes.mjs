@@ -28,6 +28,8 @@ const knownPublic=[
 const fixedAuth=new Set(["/api/writing/mood-entries","/api/books/:bookId/reading-heatmap","/api/upload/document","/api/upload/media"]);
 function disposition(r,path) {
   if(!(r.file in mounts)) return "UNMOUNTED: no entrypoint registration found; not claimed reachable";
+  if(["/api/subscription/webhook","/api/stripe-webhook","/api/organizations/billing/webhook","/api/webhooks/stripe"].includes(path)) return "FIXED: retired, HTTP 410 before legacy routers";
+  if(path==="/api/stripe/webhook") return "FIXED: exact raw-body signature required; idempotent audit only, no entitlement grants";
   if(removedRoutes.has(path)) return "FIXED: removed; 404 in all environments";
   if(isDevelopmentRoute(path)) return "FIXED: production 404/unregistered; development stored-admin guard";
   if(path.startsWith("/api/admin/database/")) return "FIXED: authenticated stored-admin, all environments";
@@ -45,7 +47,7 @@ function disposition(r,path) {
 const esc=s=>String(s).replaceAll("|","\\|").replaceAll("\n"," ");
 console.log(`# Hotfix route inventory\n\nBase: ${BASE}. Live deployment SHA unverified. All entries below exist in the chosen base, NOT verified live code.\n`);
 console.log("Scope: every literal Express app/router/subscriptionRoutes registration in tracked server TypeScript. Includes duplicate registrations and unmounted modules. USE rows show mounts. Dynamic paths, WebSocket messages, object-level ownership and external consumers are not proven by this static inventory. Source locations refer to the base. Potential effects are conservative source-call indicators, not proof a call completed. Read-only/authentication endpoints may contain writes in helpers; public routes below must not be interpreted as abuse-free.\n");
-console.log("## Unresolved findings\n\n- Unsigned payment handlers exist on the base. Separate payment review is needed before claiming complete protection; no payment logic or webhook configuration is changed by this hotfix.\n- Public manuscript/chapter/export access, collaboration aggregates, profile/follower reads, and some health/status endpoints have no uniform policy; marked UNSURE rather than guessed public.\n- Unmounted enhanced-publishing and performance/notification routers are listed separately; adding a mount later requires an auth audit.\n- No external-service configuration or mobile deployment was available to prove absence of an out-of-repository referral caller. No in-repository caller was found; signup handles conversion internally.\n");
+console.log("## Remaining boundaries\n\n- The base had unsigned payment handlers. The hotfix now retires duplicate URLs with 410 and verifies exact raw-body signatures on /api/stripe/webhook before idempotent audit persistence. It does not activate paid entitlements.\n- Public manuscript/chapter/export access, collaboration aggregates, profile/follower reads, and some health/status endpoints have no uniform policy; marked UNSURE rather than guessed public.\n- Unmounted enhanced-publishing and performance/notification routers are listed separately; adding a mount later requires an auth audit.\n- No external-service configuration or mobile deployment was available to prove absence of an out-of-repository referral caller. No in-repository caller was found; signup handles conversion internally.\n");
 console.log("| Method | Base path (mount resolved where known) | Base file:line | Existing middleware / checks | Potential effects / call evidence | Hotfix classification |");
 console.log("|---|---|---|---|---|---|");
 for(const r of base) {

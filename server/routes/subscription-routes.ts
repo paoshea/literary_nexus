@@ -7,11 +7,6 @@ import type { Request, Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/auth';
 import { platformAdminGuard } from '../security/route-policy';
 import { storage } from '../storage';
-import Stripe from 'stripe';
-import { createStripeWebhookHandler, endpointSecretFrom } from '../stripe/webhook-pipeline';
-
-// Only used for webhook signature verification (no API calls are made).
-const stripeForWebhooks = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
 export const subscriptionRoutes = Router();
 
@@ -202,17 +197,8 @@ subscriptionRoutes.post('/cancel-subscription', isAuthenticated, async (req, res
   }
 });
 
-// Webhook endpoint (no authentication required, but should validate webhook signature in production)
-// Verified, acknowledge-only (no side effects). Previously accepted unsigned JSON.
-subscriptionRoutes.post('/webhook', (req, res, next) => {
-  if (!stripeForWebhooks) {
-    return res.status(500).json({ error: 'Webhook endpoint not configured' });
-  }
-  return createStripeWebhookHandler({
-    endpoint: 'subscription',
-    stripe: stripeForWebhooks,
-    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_SUBSCRIPTION'),
-  })(req, res, next);
+subscriptionRoutes.all('/webhook', (_req, res) => {
+  res.status(410).json({ error: "Use /api/stripe/webhook" });
 });
 
 // Development and testing endpoints

@@ -64,7 +64,9 @@ export function securedRegistration<T extends Express>(
     get(target, key) {
       const value: any = Reflect.get(target, key);
       if (typeof key !== "string" || !methods.has(key)) {
-        return typeof value === "function" ? value.bind(target) : value;
+        // Express's callable _router has its own HTTP "bind" method and stack.
+        // Preserve it (and all non-registration properties) without rebinding.
+        return value;
       }
       return (path: string, ...handlers: any[]) => {
         if (!handlers.length) return value.call(target, path); // app.get(setting)

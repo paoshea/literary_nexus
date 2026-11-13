@@ -1,5 +1,9 @@
 # Security hotfix review
 
+**Update:** the later Stripe hardening and approved development smoke test are
+reported in `hotfix-stripe-review.md`. The unsigned-webhook findings below describe
+the original base audit and have now been addressed by the signature/410 changes.
+
 ## Provenance and boundaries
 
 - Base: main, `c781c9cc`. User explicitly approved this fallback.

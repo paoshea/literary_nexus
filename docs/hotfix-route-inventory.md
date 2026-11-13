@@ -4,9 +4,9 @@ Base: c781c9cc. Live deployment SHA unverified. All entries below exist in the c
 
 Scope: every literal Express app/router/subscriptionRoutes registration in tracked server TypeScript. Includes duplicate registrations and unmounted modules. USE rows show mounts. Dynamic paths, WebSocket messages, object-level ownership and external consumers are not proven by this static inventory. Source locations refer to the base. Potential effects are conservative source-call indicators, not proof a call completed. Read-only/authentication endpoints may contain writes in helpers; public routes below must not be interpreted as abuse-free.
 
-## Unresolved findings
+## Remaining boundaries
 
-- Unsigned payment handlers exist on the base. Separate payment review is needed before claiming complete protection; no payment logic or webhook configuration is changed by this hotfix.
+- The base had unsigned payment handlers. The hotfix now retires duplicate URLs with 410 and verifies exact raw-body signatures on /api/stripe/webhook before idempotent audit persistence. It does not activate paid entitlements.
 - Public manuscript/chapter/export access, collaboration aggregates, profile/follower reads, and some health/status endpoints have no uniform policy; marked UNSURE rather than guessed public.
 - Unmounted enhanced-publishing and performance/notification routers are listed separately; adding a mount later requires an auth audit.
 - No external-service configuration or mobile deployment was available to prove absence of an out-of-repository referral caller. No in-repository caller was found; signup handles conversion internally.
@@ -281,14 +281,14 @@ Scope: every literal Express app/router/subscriptionRoutes registration in track
 | POST | `/api/subscription/increment-usage` | server/routes.ts:6358 | isAuthenticated; inline user/session references | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | GET | `/api/subscription/usage/:resourceType` | server/routes.ts:6384 | isAuthenticated; inline user/session references | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | GET | `/api/subscription/payment-history` | server/routes.ts:6402 | isAuthenticated; inline user/session references | createdAt | EXISTING AUTH: see middleware; not independently ownership-audited |
-| POST | `/api/subscription/webhook` | server/routes.ts:6435 | No explicit middleware | constructEvent, insert, created, updatePublisherOrgFromSubscription, updatedAt, updated, deleted | INTENDED-PUBLIC: signature verification present; body-parser/registration ordering needs payment review |
+| POST | `/api/subscription/webhook` | server/routes.ts:6435 | No explicit middleware | constructEvent, insert, created, updatePublisherOrgFromSubscription, updatedAt, updated, deleted | FIXED: retired, HTTP 410 before legacy routers |
 | POST | `/api/stripe/create-subscription` | server/routes.ts:6617 | isAuthenticated; inline user/session references | createSubscription | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/stripe/cancel-subscription` | server/routes.ts:6670 | isAuthenticated; inline user/session references | updateSubscriptionStatus | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/payment/set-default-method` | server/routes.ts:6695 | isAuthenticated | updated | EXISTING AUTH: see middleware; not independently ownership-audited |
 | GET | `/api/payment/methods` | server/routes.ts:6710 | isAuthenticated; inline user/session references | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/payment/add-method` | server/routes.ts:6722 | isAuthenticated; inline user/session references | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/payment/cancel-subscription` | server/routes.ts:6735 | isAuthenticated; inline user/session references | updateUserSubscription | EXISTING AUTH: see middleware; not independently ownership-audited |
-| POST | `/api/stripe-webhook` | server/routes.ts:6754 | No explicit middleware | constructEvent, updated, deleted, updateUserSubscription | INTENDED-PUBLIC: signature verification present; body-parser/registration ordering needs payment review |
+| POST | `/api/stripe-webhook` | server/routes.ts:6754 | No explicit middleware | constructEvent, updated, deleted, updateUserSubscription | FIXED: retired, HTTP 410 before legacy routers |
 | GET | `/api/publishing/marketplace` | server/routes.ts:6810 | isAuthenticated | seeded | EXISTING AUTH: see middleware; not independently ownership-audited |
 | GET | `/api/publishing/analytics` | server/routes.ts:6840 | isAuthenticated | createdAt | EXISTING AUTH: see middleware; not independently ownership-audited |
 | GET | `/api/publishing/submissions` | server/routes.ts:6899 | isAuthenticated | createdAt | EXISTING AUTH: see middleware; not independently ownership-audited |
@@ -447,7 +447,7 @@ Scope: every literal Express app/router/subscriptionRoutes registration in track
 | GET | `/api/subscription/user-tier` | server/routes.ts:11317 | isAuthenticated; inline user/session references | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/subscription/increment-usage` | server/routes.ts:11329 | isAuthenticated; inline user/session references | tracking | EXISTING AUTH: see middleware; not independently ownership-audited |
 | GET | `/api/subscription/usage/:resourceType` | server/routes.ts:11351 | isAuthenticated; inline user/session references | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
-| POST | `/api/subscription/webhook` | server/routes.ts:11370 | No explicit middleware | No mutating/provider call identified directly | UNSURE / SECURITY BLOCKER: no signature verification in this handler; do not call this signed |
+| POST | `/api/subscription/webhook` | server/routes.ts:11370 | No explicit middleware | No mutating/provider call identified directly | FIXED: retired, HTTP 410 before legacy routers |
 | POST | `/api/demo/start` | server/routes.ts:11381 | No explicit middleware | createDemoSession | INTENDED-PUBLIC: discovery/auth recovery/referral validation/demo/tracking; not an authorization bypass |
 | GET | `/api/demo/:sessionId` | server/routes.ts:11400 | No explicit middleware | No mutating/provider call identified directly | INTENDED-PUBLIC: discovery/auth recovery/referral validation/demo/tracking; not an authorization bypass |
 | POST | `/api/payment/upgrade-subscription` | server/routes.ts:11421 | isAuthenticated; inline user/session references | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
@@ -471,7 +471,7 @@ Scope: every literal Express app/router/subscriptionRoutes registration in track
 | POST | `/api/payment/apply-promo` | server/routes.ts:12088 | isAuthenticated; inline user/session references | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/stripe/create-subscription` | server/routes.ts:12102 | isAuthenticated; inline user/session references | createUserSubscription, updateUser | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/stripe/cancel-subscription` | server/routes.ts:12203 | isAuthenticated; inline user/session references | updateUserSubscription | EXISTING AUTH: see middleware; not independently ownership-audited |
-| POST | `/api/stripe/webhook` | server/routes.ts:12230 | No explicit middleware | updateUserSubscription, deleted, deletedSubscription | UNSURE / SECURITY BLOCKER: no signature verification in this handler; do not call this signed |
+| POST | `/api/stripe/webhook` | server/routes.ts:12230 | No explicit middleware | updateUserSubscription, deleted, deletedSubscription | FIXED: exact raw-body signature required; idempotent audit only, no entitlement grants |
 | GET | `/api/reading/analytics` | server/routes.ts:12292 | isAuthenticated; inline user/session references | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | GET | `/api/reading/goals` | server/routes.ts:12304 | isAuthenticated; inline user/session references | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/reading/goals` | server/routes.ts:12316 | isAuthenticated; inline user/session references | createReadingGoal | EXISTING AUTH: see middleware; not independently ownership-audited |
@@ -1035,7 +1035,7 @@ Scope: every literal Express app/router/subscriptionRoutes registration in track
 | PUT | `/api/organizations/billing/subscription` | server/routes/organizationRoutes.ts:651 | isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']) | updateSchema, updateOrganizationSubscription, updated | EXISTING AUTH: see middleware; not independently ownership-audited |
 | DELETE | `/api/organizations/billing/subscription` | server/routes/organizationRoutes.ts:678 | isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']) | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | GET | `/api/organizations/billing/usage` | server/routes/organizationRoutes.ts:705 | isAuthenticated, requireTenantAccess | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
-| POST | `/api/organizations/billing/webhook` | server/routes/organizationRoutes.ts:719 | No explicit middleware | constructEvent, tracking | INTENDED-PUBLIC: signature verification present; body-parser/registration ordering needs payment review |
+| POST | `/api/organizations/billing/webhook` | server/routes/organizationRoutes.ts:719 | No explicit middleware | constructEvent, tracking | FIXED: retired, HTTP 410 before legacy routers |
 | GET | `/api/subscription/plans` | server/routes/subscription-routes.ts:12 | generalRateLimit | No mutating/provider call identified directly | INTENDED-PUBLIC: discovery/auth recovery/referral validation/demo/tracking; not an authorization bypass |
 | GET | `/api/subscription/user-tier` | server/routes/subscription-routes.ts:23 | isAuthenticated | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/subscription/increment-usage` | server/routes/subscription-routes.ts:45 | isAuthenticated | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
@@ -1045,11 +1045,11 @@ Scope: every literal Express app/router/subscriptionRoutes registration in track
 | GET | `/api/subscription/analytics` | server/routes/subscription-routes.ts:116 | isAuthenticated | No mutating/provider call identified directly | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/subscription/create-subscription` | server/routes/subscription-routes.ts:138 | isAuthenticated | createSubscription, created | EXISTING AUTH: see middleware; not independently ownership-audited |
 | POST | `/api/subscription/cancel-subscription` | server/routes/subscription-routes.ts:176 | isAuthenticated | updateSubscriptionStatus | EXISTING AUTH: see middleware; not independently ownership-audited |
-| POST | `/api/subscription/webhook` | server/routes/subscription-routes.ts:199 | No explicit middleware | created, updated, deleted | UNSURE / SECURITY BLOCKER: no signature verification in this handler; do not call this signed |
+| POST | `/api/subscription/webhook` | server/routes/subscription-routes.ts:199 | No explicit middleware | created, updated, deleted | FIXED: retired, HTTP 410 before legacy routers |
 | POST | `/api/subscription/seed-data` | server/routes/subscription-routes.ts:231 | No explicit middleware; base development-only outer condition | seedAll, seeded, seeding | FIXED: production 404/unregistered; development stored-admin guard |
 | DELETE | `/api/subscription/cleanup-data` | server/routes/subscription-routes.ts:245 | No explicit middleware; base development-only outer condition | No mutating/provider call identified directly | FIXED: production 404/unregistered; development stored-admin guard |
 | GET | `/api/subscription/test-analytics` | server/routes/subscription-routes.ts:255 | No explicit middleware; base development-only outer condition | No mutating/provider call identified directly | FIXED: production 404/unregistered; development stored-admin guard |
 | POST | `/api/tags/apply` | server/routes/tag-routes.ts:27 | isAuthenticated; inline user/session references | createTag, generated, createdById | UNMOUNTED: no entrypoint registration found; not claimed reachable |
 | GET | `/api/auth/login` | server/security-route-override.ts:48 | No explicit middleware | No mutating/provider call identified directly | INTENDED-PUBLIC: discovery/auth recovery/referral validation/demo/tracking; not an authorization bypass |
 
-Total base registrations: 1038. Current registrations: 1033.
+Total base registrations: 1038. Current registrations: 1030.
