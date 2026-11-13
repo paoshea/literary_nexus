@@ -1,10 +1,11 @@
 import { DatabaseStorage } from './storage';
+import { writeNotification, notificationId as parseNotificationId } from './notification-writer';
 import { db } from './db'; // Import database connection directly
 import { users, notifications, userNotificationSettings } from '../shared/schema';
 import { eq, and, desc, gte, lte } from 'drizzle-orm';
 
 export interface NotificationData {
-  id: string;
+  id: number;
   userId: string;
   type: 'achievement' | 'level_up' | 'milestone' | 'daily_summary' | 'weekly_highlight' | 'monthly_report';
   title: string;
@@ -101,27 +102,11 @@ class NotificationService {
    * Create a new notification
    */
   async createNotification(notification: Omit<NotificationData, 'id' | 'createdAt'>): Promise<NotificationData> {
-    const newNotification = {
-      id: `notif_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    const saved = await writeNotification(db, {
       ...notification,
-      createdAt: new Date()
-    };
-
-    // Store in database
-    await db.insert(notifications).values({
-      id: newNotification.id,
-      userId: newNotification.userId,
-      type: newNotification.type,
-      title: newNotification.title,
-      message: newNotification.message,
-      data: JSON.stringify(newNotification.data || {}),
-      priority: newNotification.priority,
-      isRead: newNotification.isRead,
-      scheduledFor: newNotification.scheduledFor,
-      createdAt: newNotification.createdAt
+      data: JSON.stringify(notification.data || {}),
     });
-
-    return newNotification;
+    return { ...notification, id: saved.id, message: saved.content, createdAt: saved.createdAt! };
   }
 
   /**
@@ -141,9 +126,9 @@ class NotificationService {
       userId: row.userId,
       type: row.type as NotificationData['type'],
       title: row.title,
-      message: row.message,
+      message: row.content || row.message,
       data: row.data ? JSON.parse(row.data) : undefined,
-      priority: row.priority as NotificationData['priority'],
+      priority: (row.priority ?? 'normal') as NotificationData['priority'],
       isRead: row.isRead,
       createdAt: row.createdAt,
       scheduledFor: row.scheduledFor || undefined
@@ -153,11 +138,11 @@ class NotificationService {
   /**
    * Mark notification as read
    */
-  async markAsRead(notificationId: string, userId: string): Promise<boolean> {
+  async markAsRead(notificationId: string | number, userId: string): Promise<boolean> {
     const result = await db
       .update(notifications)
       .set({ isRead: true })
-      .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)));
+      .where(and(eq(notifications.id, parseNotificationId(notificationId)), eq(notifications.userId, userId)));
 
     return result.rowCount > 0;
   }

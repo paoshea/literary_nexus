@@ -1,7 +1,8 @@
 import { readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-// Maintained node:test suites only; never run legacy subscription or live scripts.
+// Only maintained node:test suites. Never execute legacy subscription scripts,
+// setup/seed scripts, or opt-in live tests against the shared database.
 const suites = readdirSync("tests").filter(f => f.endsWith(".test.mjs")).sort();
 for (const file of suites) {
   console.log(`\n=== ${file} ===`);

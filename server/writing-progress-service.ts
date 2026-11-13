@@ -1,3 +1,4 @@
+import { writeNotification } from "./notification-writer";
 import { db } from './db';
 import { storage } from './storage';
 import { 
@@ -362,7 +363,7 @@ class WritingProgressService {
     if (!user) return;
 
     // Create in-app notification
-    await db.insert(notifications).values({
+    await writeNotification(db, {
       userId,
       type: `milestone_${milestone.type}_${milestone.threshold}`,
       title: `🎉 ${milestone.title}`,
@@ -446,7 +447,7 @@ class WritingProgressService {
     const encouragementMessage = this.getEncouragementMessage(progressData.wordsWritten, goalTarget);
     
     // Create in-app notification
-    await db.insert(notifications).values({
+    await writeNotification(db, {
       userId,
       type: 'daily_goal_achieved',
       title: '🎯 Daily Writing Goal Achieved!',
@@ -544,7 +545,7 @@ class WritingProgressService {
       );
 
     if (recentEncouragement.length === 0) {
-      await db.insert(notifications).values({
+      await writeNotification(db, {
         userId,
         type: 'encouragement',
         title: message.title,
@@ -595,7 +596,7 @@ class WritingProgressService {
     const nextWeekGoal = Math.ceil(Number(stats.totalWords) * 1.1); // 10% increase
 
     // Create comprehensive weekly summary notification
-    await db.insert(notifications).values({
+    await writeNotification(db, {
       userId,
       type: 'weekly_summary',
       title: '📊 Your Weekly Writing Summary',

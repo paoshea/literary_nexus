@@ -2,3 +2,4 @@
 - [Domain launch release](domain-launch-release.md) — branch split, publish deploys checked-out branch, prod DB is Replit-managed, auth prerequisites.
 - [Security release boundaries](security-release-boundaries.md) — hotfix provenance, publishing scope and propagation restrictions.
 - [Current access policy](current-access-policy.md) — paid plans are not being sold; universal founding/lifetime signup access is intentional.
+- [Notification compatibility](notification-compatibility.md) — preserve live integer IDs; prefer code compatibility over destructive schema conversion.

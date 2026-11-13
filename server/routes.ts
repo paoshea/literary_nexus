@@ -1979,7 +1979,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const testNotifications = [
         {
-          id: `book_published_${userId}_${Date.now()}`,
           userId,
           type: 'book_published',
           title: 'Book Published',
@@ -1987,7 +1986,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           isRead: false
         },
         {
-          id: `live_session_${userId}_${Date.now() + 1}`,
           userId,
           type: 'live_session',
           title: 'Live Session Starting',
@@ -1995,7 +1993,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           isRead: false
         },
         {
-          id: `message_${userId}_${Date.now() + 2}`,
           userId,
           type: 'message',
           title: 'New Message',
@@ -2056,6 +2053,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const notificationId = req.params.notificationId;
+      if (!/^[1-9]\d*$/.test(notificationId) || Number(notificationId) > 2147483647) {
+        return res.status(400).json({ message: "Invalid notification ID" });
+      }
       await storage.markNotificationAsRead(notificationId);
       res.json({ success: true });
     } catch (error) {
@@ -2747,12 +2747,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { notificationService } = await import('./notification-service');
       const contribution = req.body;
+      if (!["userId", "contributorName", "quoteText", "bookTitle"].every(key =>
+        typeof contribution[key] === "string" && contribution[key].trim())) {
+        return res.status(400).json({ error: "userId, contributorName, quoteText and bookTitle are required" });
+      }
       
       await notificationService.notifyFamilyBookContribution(
         contribution.userId,
-        contribution.bookId,
-        contribution.contributionType,
-        contribution
+        contribution.contributorName,
+        contribution.quoteText,
+        contribution.bookTitle
       );
       res.json({ success: true, message: 'Family Book notification sent' });
     } catch (error) {
@@ -2765,8 +2769,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { notificationService } = await import('./notification-service');
       const newUser = req.body;
+      const userId = newUser.id ?? newUser.userId;
+      if (typeof userId !== "string" || !userId.trim() || typeof newUser.email !== "string") {
+        return res.status(400).json({ error: "A user ID and email are required" });
+      }
       
-      await notificationService.notifyNewUserSignup(newUser, 'platform_owner');
+      await notificationService.notifyNewUserSignup(userId, newUser.email);
       res.json({ success: true, message: 'Signup notification sent' });
     } catch (error) {
       console.error('Signup notification error:', error);
