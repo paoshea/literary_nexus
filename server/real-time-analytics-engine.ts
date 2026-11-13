@@ -11,9 +11,11 @@ import {
 import { eq, gte, desc, count, sum, avg, and } from 'drizzle-orm';
 import { enhancedPredictiveAnalyticsService } from './enhanced-predictive-analytics-service';
 import WebSocket from 'ws';
+import { backgroundMetricsEnabled } from './metrics-cache';
 
 export interface RealTimeMetrics {
   timestamp: string;
+  sampleDataFields: string[];
   platform: {
     activeUsers: number;
     totalUsers: number;
@@ -67,14 +69,14 @@ export interface AnalyticsSubscription {
   isActive: boolean;
 }
 
-class RealTimeAnalyticsEngine {
+export class RealTimeAnalyticsEngine {
   private subscriptions = new Map<string, AnalyticsSubscription>();
   private metricsCache = new Map<string, RealTimeMetrics>();
   private updateInterval: NodeJS.Timeout | null = null;
   private wsConnections = new Map<string, Set<WebSocket>>();
 
-  constructor() {
-    this.startMetricsCollection();
+  constructor(env = process.env) {
+    if (backgroundMetricsEnabled(env)) this.startMetricsCollection();
   }
 
   /**
@@ -198,6 +200,10 @@ class RealTimeAnalyticsEngine {
       };
 
       const metrics: RealTimeMetrics = {
+        sampleDataFields: ['predictions', 'platform.realtimeRevenue', 'platform.systemHealth.status',
+          'platform.systemHealth.responseTime', 'platform.systemHealth.errorRate',
+          'platform.liveMetrics.cpuUsage', 'platform.liveMetrics.memoryUsage',
+          'platform.liveMetrics.requestsPerMinute', 'platform.liveMetrics.dataProcessingRate'],
         timestamp: now.toISOString(),
         platform: {
           activeUsers: activeUsersResult.count,
