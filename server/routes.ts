@@ -10456,11 +10456,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      const user = await storage.getUser(userId);
-      
-      if (!user?.isAuthor) {
-        return res.status(403).json({ message: "User is not an author" });
-      }
+      // Ownership, not role, determines access to a user's own book list.
       
       const books = await storage.getBooksByAuthor(userId);
       

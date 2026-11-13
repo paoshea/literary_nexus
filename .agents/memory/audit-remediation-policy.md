@@ -15,6 +15,12 @@ contributors ownership or permission to replace/delete other people's quotes.
 contributions and real-time delivery. Do not infer founding status from a
 membership number, title, client flag or platform-admin status alone.
 
+A signed-in user must always be able to list their own books, whatever their platform role.
+
+**Why:** the user explicitly required ownership-based access after a new account could create a book but was denied its own list.
+
+**How to apply:** derive the owner from the session; never require an author flag or accept a supplied user ID for the own-books list.
+
 Contact policy: use hello@milagro-nexus.com wherever the app displays/uses a
 contact email, including contact, privacy, terms, email footers and Reply-To.
 Keep the existing Gmail transport. Use it as Reply-To, not From, unless Gmail

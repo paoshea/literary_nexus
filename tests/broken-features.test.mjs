@@ -49,8 +49,10 @@ test("feature routes and storage against real table shapes (session-local only)"
       ["getUserReadingProgress", ["userId"]],
       ["createMoodEntry", ["moodData"]],
       ["updateUser", ["userId", "userData"]],
+      ["getBooksByAuthor", ["authorId"]],
     ].map(([name, params]) => [name, realMethod("server/storage.ts", name, scope, params)]));
     storage.getBook = async id => (await db.select().from(schema.books).where(eq(schema.books.id, id)))[0];
+    storage.getBookChapters = async () => [];
     const route = async (path, body = {}, method = "GET", userId = "fixture") => {
       const def = routes.find(r => r.file === "server/routes.ts" && r.path === path && r.method === method);
       assert.ok(def, path);
@@ -66,6 +68,17 @@ test("feature routes and storage against real table shapes (session-local only)"
       (2,'Recommended','fixture-2','Fixture','fixture','Fiction','published','public'),
       (3,'Private','fixture-3','Other','other','Fiction','draft','private')`);
 
+    await t.test("own books are visible to new users and authors; supplied identity cannot expose others", async () => {
+      for (const isAuthor of [false, true]) {
+        await client.query("UPDATE users SET is_author=$1 WHERE id='fixture'", [isAuthor]);
+        const result = await route("/api/author/books", { userId: "other" });
+        assert.equal(result.status, 200);
+        assert.deepEqual(result.body.map(b => b.id).sort(), [1, 2]);
+        assert.ok(result.body.every(b => b.authorUserId === "fixture"));
+      }
+      const other = await route("/api/author/books", {}, "GET", "other");
+      assert.deepEqual(other.body.map(b => b.id), [3]);
+    });
     await t.test("reading declaration matches live columns; save, update and resume round-trip", async () => {
       const live = (await client.query("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='reading_progress'")).rows.map(r => r.column_name).sort();
       assert.deepEqual(getTableConfig(schema.readingProgress).columns.map(c => c.name).sort(), live);
@@ -243,4 +256,15 @@ test("photo sharing safely selects chapters before and after the story loads", (
   assert.deepEqual(evaluate(value.getText(source), { story: null, selectedChapters: [] })(), []);
   const chapter = { id: "selected" };
   assert.deepEqual(evaluate(value.getText(source), { story: { chapters: [chapter, { id: "other" }] }, selectedChapters: ["selected"] })(), [chapter]);
+});
+test("reader sidebar marks only the current chapter, not the focused button", () => {
+  const source = read("client/src/pages/book-reader.tsx");
+  assert.match(source, /aria-current=\{index === currentChapter \? "location" : undefined\}/);
+  assert.match(source, /index === currentChapter && <span[^>]*>Current chapter/);
+});
+test("My Books page enables both owned-content queries for any signed-in user", () => {
+  const source = read("client/src/pages/author-books.tsx");
+  assert.doesNotMatch(source, /user\?\.isAuthor|Author Access Required/);
+  assert.equal((source.match(/enabled: Boolean\(user\)/g) || []).length, 2);
+  assert.match(source, /if \(!user\)/);
 });

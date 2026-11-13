@@ -584,11 +584,16 @@ export default function BookReader() {
                     <Button
                       key={chapter.id}
                       variant={index === currentChapter ? "default" : "ghost"}
+                      aria-current={index === currentChapter ? "location" : undefined}
+                      data-current-chapter={index === currentChapter}
                       className="w-full justify-start mb-2 h-auto p-3"
                       onClick={() => setCurrentChapter(index)}
                     >
                       <div className="text-left">
-                        <div className="font-medium">{chapter.title}</div>
+                        <div className="font-medium">
+                          {chapter.title}
+                          {index === currentChapter && <span className="ml-2 text-xs font-bold">Current chapter</span>}
+                        </div>
                         <div className="text-xs text-muted-foreground">
                           {chapter.wordCount} words
                         </div>

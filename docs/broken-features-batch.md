@@ -80,3 +80,40 @@ These unrelated errors are intentionally not fixed in this batch.
 - Tester cleaned all disposable records. Independent read-back found zero test users, books, chapters, progress, mood, notifications and sessions. No Family Book content was touched.
 - Both schema snapshots remained unchanged after smoke cleanup and matched one another.
 - Smoke ran with outbound email/provider blocking. Normal workflow command restored; the currently running process retains the safety guard until its next restart.
+
+## Pre-publish follow-up
+
+Own-books access no longer requires `isAuthor`; it requires a session and filters
+by that session user's author ID. Regression tests exercise a non-author, an
+existing author and another owner's records with a forged supplied ID.
+
+Production telemetry checked November 13, 20:49–22:17 UTC: two own-book requests,
+both successful (304), no observed 403. Read-only production data found three
+accounts owning books with `is_author IS NOT TRUE`. The deployed source retains
+the denial rule, but this is evidence of exposure, not a live affected-user
+reproduction. The rule is present in the parent of the authorization release;
+`fix-authz-batch1` did not introduce it.
+
+Unused `/api/author-analytics` references the nonexistent `book_reviews` table
+and nonexistent `reading_sessions.book_id`. No current client references that
+endpoint. The actual `/writing-analytics` page already uses `/api/writing/analytics`.
+The unused endpoint is left unchanged for later retirement, rather than fabricating
+reviews/session data or changing its response contract. No production calls to it
+were observed in the checked window.
+
+Reader sidebar now has an explicit “Current chapter” label and `aria-current`,
+both tied to the chapter displayed rather than the focused button.
+No production welcome duplicate cleanup was performed or scheduled; the owner
+will delete their own extras through the notifications UI.
+
+Follow-up results: **240 tests / 21 routine files passed**, server/shared types
+passed, client types still report the same 12 pre-existing errors, build passed.
+The first smoke found a second client-side author gate; both query-enablement
+checks and the page gate now use sign-in rather than author status. A focused
+recheck with another brand-new `isAuthor:false` account passed signup, create-book
+and viewing the exact draft in My Books. The active analytics page passed in the
+first smoke, and the current-chapter marker moved from chapter 1 to chapter 2.
+Both disposable accounts and their data were cleaned up; independent reads
+confirmed no user, book, chapter, notification or session remained.
+Both database schemas remained unchanged. Shared Family Book visibility for
+founding members is intentional and was not changed by this ownership fix.
