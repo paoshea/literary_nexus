@@ -1,5 +1,9 @@
 # Book Instructions pre-merge review
 
+**Historical findings:** KDP branch ownership below has since been resolved.
+See `book-instructions-branch-isolation.md` for the separation, recreated tests,
+base-header comparison and latest checks.
+
 No merge or publish. Database catalog inspection is read-only; no schema
 change or notification fix is included. Isolated browser-test records were
 separately approved by the user.
