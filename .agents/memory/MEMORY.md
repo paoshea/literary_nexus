@@ -1,1 +1,2 @@
 - [Security release boundaries](security-release-boundaries.md) — hotfix provenance, publishing scope and propagation restrictions.
+- [Current access policy](current-access-policy.md) — paid plans are not being sold; universal founding/lifetime signup access is intentional.
