@@ -76,7 +76,7 @@ import { UsageLimitService, UsageLimitError } from "./usageLimits";
 import { SelfPublishingService } from "./selfPublishing";
 import { aiService } from "./aiService";
 import { emailService } from "./email-service";
-import { UserMappingService } from "./userMapping";
+import { platformAdminGuard, securedRegistration } from "./security/route-policy";
 import { exportService } from "./export-service";
 import { achievementService } from "./achievement-service";
 import { readingAchievementService } from "./reading-achievement-service";
@@ -159,6 +159,7 @@ function getCategoryColor(category: string): string {
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { createStripeWebhookHandler, endpointSecretFrom } from "./stripe/webhook-pipeline";
+import { stripeAuditRecord } from "./stripe/event-audit";
 import { sql, eq, gte, lte, desc, and, or, isNull, isNotNull, sum, count, ilike, inArray } from "drizzle-orm";
 import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters, forumLikes, forumPosts, activityLogs, bookSales, collaborationSessions, userAchievements, paymentHistory, authorInvitations, organizationMemberships, userSubscriptions, userCustomThemes, userPoints, stripeEvents, bookReviews, publisherOrganizations, authorPublisherRelationships } from "../shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
@@ -610,6 +611,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Auth middleware
   await setupAuth(app);
+  app = securedRegistration(app, isAuthenticated, platformAdminGuard(isAuthenticated, id => storage.getUser(id)));
 
   // Organization management routes (multi-tenant architecture)
   const organizationRoutes = (await import('./routes/organizationRoutes')).default;
@@ -1525,7 +1527,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/upload/document', uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
+  app.post('/api/upload/document', isAuthenticated, uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -1542,7 +1544,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/upload/media', uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
+  app.post('/api/upload/media', isAuthenticated, uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -5081,7 +5083,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api/subscription', subscriptionRoutes);
   
   // Mount AI Systems routes
-  app.use('/api/ai-systems', aiSystemsRoutes);
+  app.use('/api/ai-systems', isAuthenticated, aiSystemsRoutes);
   
   // Mount AI Credit tracking routes
   app.use('/api/ai-credits', aiCreditRoutes);
@@ -6575,15 +6577,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe webhook for subscription updates
-  // Verified, acknowledge-only. The old handler could never verify (it was
-  // given the parsed body) and mapped tiers from placeholder price IDs, so it
-  // must not start applying events now that the raw body is captured.
-  app.post('/api/stripe-webhook', createStripeWebhookHandler({
-    endpoint: 'tier-sync',
-    stripe,
-    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_TIER_SYNC'),
-  }));
+  // /api/stripe-webhook is retired with HTTP 410 by installBodyParsers.
 
 
   // Publishing API Endpoints for Testing
@@ -10158,12 +10152,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ========================
 
   // Save writing mood entry
-  app.post('/api/writing/mood-entries', async (req: any, res) => {
+  app.post('/api/writing/mood-entries', isAuthenticated, async (req: any, res) => {
     try {
-      // For now, use a platform owner override to ensure functionality works
-      // This will be replaced with proper authentication once session handling is fixed
-      const userId = "9023199"; // Platform owner ID for testing
-      console.log('Mood entries - Using platform owner userId for testing:', userId);
+      const userId = getAuthenticatedUser(req)!.id;
 
       const { mood, energy, motivation, notes, date } = req.body;
       
@@ -12002,9 +11993,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Verified, acknowledge-only (no entitlement side effects). Previously this
   // accepted unsigned JSON and changed subscription tiers.
   app.post('/api/stripe/webhook', createStripeWebhookHandler({
-    endpoint: 'legacy',
+    endpoint: 'canonical',
     stripe,
-    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_LEGACY'),
+    getWebhookSecret: () => process.env.STRIPE_WEBHOOK_SECRET,
+    processVerifiedEvent: async event => {
+      await db.insert(stripeEvents).values(stripeAuditRecord(event))
+        .onConflictDoNothing({ target: stripeEvents.stripeEventId });
+    },
   }));
 
   // ===============================
@@ -16254,7 +16249,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         (testResults.keys as any[]).push({
           name: keyInfo.name,
           status: 'missing',
-          preview: 'Not set'
+          configured: false
         });
         continue;
       }
@@ -16275,7 +16270,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (testResults.keys as any[]).push({
             name: keyInfo.name,
             status: 'working',
-            preview: keyInfo.value.substring(0, 12) + '...',
             response: (response as any).content?.[0]?.text?.substring(0, 50)
           });
           
@@ -16295,7 +16289,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (testResults.keys as any[]).push({
             name: keyInfo.name,
             status: 'working',
-            preview: keyInfo.value.substring(0, 12) + '...',
             response: response.choices[0].message.content?.substring(0, 50)
           });
           
@@ -16308,10 +16301,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         (testResults.keys as any[]).push({
           name: keyInfo.name,
           status: 'failed',
-          preview: keyInfo.value.substring(0, 12) + '...',
-          error: error.message?.substring(0, 100)
+          error: 'Provider request failed'
         });
-        (testResults.errors as any[]).push(`${keyInfo.name}: ${error.message}`);
+        (testResults.errors as any[]).push(`${keyInfo.name}: Provider request failed`);
       }
     }
 
@@ -16345,7 +16337,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'OpenAI (OPENAI_API_KEY)',
             status: 'working',
-            preview: process.env.OPENAI_API_KEY.substring(0, 7) + '...',
             response: response.choices[0].message.content
           });
           
@@ -16354,16 +16345,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'OpenAI (OPENAI_API_KEY)',
             status: 'failed',
-            preview: process.env.OPENAI_API_KEY.substring(0, 7) + '...',
-            error: error.message
+            error: 'Provider request failed'
           });
-          errors.push(`OpenAI OPENAI_API_KEY: ${error.message}`);
+          errors.push('OpenAI: Provider request failed');
         }
       } else {
         keys.push({
           name: 'OpenAI (OPENAI_API_KEY)',
           status: 'missing',
-          preview: 'No API key configured'
+          configured: false
         });
       }
 
@@ -16383,7 +16373,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'Anthropic (ANTHROPIC_API_KEY)',
             status: 'working',
-            preview: process.env.ANTHROPIC_API_KEY.substring(0, 7) + '...',
             response: response.content[0].type === 'text' ? response.content[0].text : ''
           });
           
@@ -16392,16 +16381,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'Anthropic (ANTHROPIC_API_KEY)',
             status: 'failed',
-            preview: process.env.ANTHROPIC_API_KEY.substring(0, 7) + '...',
-            error: error.message
+            error: 'Provider request failed'
           });
-          errors.push(`Anthropic: ${error.message}`);
+          errors.push('Anthropic: Provider request failed');
         }
       } else {
         keys.push({
           name: 'Anthropic (ANTHROPIC_API_KEY)',
           status: 'missing',
-          preview: 'No API key configured'
+          configured: false
         });
       }
 
@@ -16422,7 +16410,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'DeepSeek (DEEPSEEK_API_KEY)',
             status: 'working',
-            preview: process.env.DEEPSEEK_API_KEY.substring(0, 7) + '...',
             response: response.choices[0].message.content
           });
           
@@ -16431,22 +16418,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           keys.push({
             name: 'DeepSeek (DEEPSEEK_API_KEY)',
             status: 'failed',
-            preview: process.env.DEEPSEEK_API_KEY.substring(0, 7) + '...',
-            error: error.message
+            error: 'Provider request failed'
           });
-          errors.push(`DeepSeek: ${error.message}`);
+          errors.push('DeepSeek: Provider request failed');
         }
       } else {
         keys.push({
           name: 'DeepSeek (DEEPSEEK_API_KEY)',
           status: 'missing',
-          preview: 'No API key configured'
+          configured: false
         });
       }
 
       res.json({ keys, workingKey, errors });
     } catch (error: any) {
-      res.status(500).json({ message: "Failed to test AI providers: " + error.message });
+      res.status(500).json({ message: "Failed to test AI providers" });
     }
   });
 
@@ -16992,12 +16978,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reading analytics endpoints
-  app.post('/api/books/:bookId/reading-heatmap', async (req, res) => {
+  app.post('/api/books/:bookId/reading-heatmap', isAuthenticated, async (req, res) => {
     try {
       const bookId = parseInt(req.params.bookId);
       const heatmapData = {
+        ...req.body,
         bookId,
-        ...req.body
+        userId: getAuthenticatedUser(req)!.id
       };
 
       const heatmap = await storage.recordReadingHeatmap(heatmapData);
@@ -20017,95 +20004,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Track referral conversion (called when someone signs up with referral code)
-  app.post('/api/referrals/convert', async (req, res) => {
-    try {
-      const { referralCode, newUserId, conversionType = 'signup' } = req.body;
-      
-      const code = await storage.getReferralCodeByCode(referralCode);
-      if (!code) {
-        return res.status(404).json({ message: 'Invalid referral code' });
-      }
-
-      // Update referral code usage
-      await storage.updateReferralCodeUsage(code.id);
-
-      // Create conversion record
-      const conversion = await storage.createReferralConversion({
-        founderId: code.founderId,
-        referredUserId: newUserId,
-        conversionType,
-        revenueValue: conversionType === 'signup' ? '0.00' : '0.00',
-        conversionDate: new Date(),
-        metadata: { source: 'direct_signup' }
-      });
-
-      // Award points to founder (2x multiplier for founders)
-      const basePoints = conversionType === 'signup' ? 100 : 50;
-      const founderPoints = basePoints * 2; // 2x multiplier
-      
-      await storage.addFounderPoints({
-        founderId: code.founderId,
-        actionType: `referral_${conversionType}`,
-        pointsEarned: founderPoints,
-        description: `${conversionType} conversion: ${newUserId}`,
-        earnedAt: new Date()
-      });
-
-      // Update founder analytics
-      await storage.updateFounderAnalytics(code.founderId, {
-        conversions: 1,
-        points_earned: founderPoints,
-        signup_conversion: conversionType === 'signup' ? 1 : 0
-      });
-
-      // Create reward if points threshold reached
-      const totalPoints = await storage.getFounderPoints(code.founderId);
-      if (totalPoints >= 1000 && totalPoints - founderPoints < 1000) {
-        await storage.createReferralReward({
-          founderId: code.founderId,
-          rewardType: 'milestone',
-          rewardValue: '1000.00',
-          pointsCost: 1000,
-          status: 'pending',
-          requestedAt: new Date()
-        });
-      }
-
-      const founder = await storage.getUser(code.founderId);
-      let founderEmailSent = false;
-      if (founder?.email) {
-        const founderName = (founder.firstName && founder.lastName)
-          ? `${founder.firstName} ${founder.lastName}`
-          : ((founder as any).username || 'Founder');
-        const newUser = newUserId ? await storage.getUser(newUserId).catch(() => null) : null;
-        const newUserDescriptor = newUser?.email || (newUser as any)?.username || 'A new BookBridge member';
-        try {
-          founderEmailSent = await emailService.sendReferralConversionNotice(
-            founder.email,
-            founderName,
-            newUserDescriptor,
-            founderPoints,
-            totalPoints
-          );
-        } catch (mailErr) {
-          console.error('Referral conversion email failed:', mailErr);
-        }
-      }
-
-      res.json({
-        success: true,
-        conversion,
-        pointsAwarded: founderPoints,
-        totalPoints,
-        founderEmailSent
-      });
-    } catch (error) {
-      console.error('Error processing referral conversion:', error);
-      res.status(500).json({ message: 'Failed to process conversion' });
-    }
-  });
-
   // Get founder's referral invitations
   app.get('/api/referrals/invitations', isAuthenticated, async (req: any, res) => {
     try {
@@ -20678,61 +20576,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new tier-specific notification
   // ENHANCED TIER-SPECIFIC NOTIFICATION SYSTEM ENDPOINTS
   
-  // Initialize tier-specific notification templates
-  app.post('/api/admin/init-tier-notification-templates', async (req: any, res) => {
-    try {
-      // Allow test mode bypass for development
-      const isTestMode = req.headers['x-test-mode'] === 'true';
-      let user = getAuthenticatedUser(req);
-      
-      // Create test user for test mode
-      if (isTestMode && !user) {
-        user = {
-          id: 'test-admin-123',
-          email: 'admin@bookbridge.com',
-          subscriptionTier: 'platform_owner',
-          firstName: 'Test',
-          lastName: 'Admin',
-          profileImageUrl: null,
-          primaryOrganizationId: null,
-          platformRole: 'platform_owner',
-          isPlatformAdmin: true,
-          isAuthor: false,
-          stripeCustomerId: null,
-          stripeSubscriptionId: null,
-          openaiApiKey: null,
-          anthropicApiKey: null,
-          deepseekApiKey: null,
-          preferredAiProvider: 'openai',
-          aiUsageEnabled: true,
-          isFoundingAuthor: false,
-          isFoundingReader: false,
-          foundingMemberNumber: null,
-          lifetimeMembership: false,
-          emailNotifications: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          username: 'testadmin',
-          displayName: 'Test Admin',
-          avatar: null
-        };
-      }
-      
-      if (!user || user.subscriptionTier !== 'platform_owner') {
-        return res.status(403).json({ error: 'Platform Owner access required' });
-      }
-
-      await tierSpecificNotificationService.initializeTierNotificationTemplates();
-      res.json({ 
-        success: true, 
-        message: 'Enhanced tier-specific notification templates initialized successfully' 
-      });
-    } catch (error) {
-      console.error('Error initializing tier notification templates:', error);
-      res.status(500).json({ error: 'Failed to initialize notification templates' });
-    }
-  });
-
   // READER TIER NOTIFICATION ENDPOINTS
   
   // Helper to check if user is platform owner (has unrestricted access)
@@ -21017,124 +20860,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error updating tier notification preferences:', error);
       res.status(500).json({ error: 'Failed to update notification preferences' });
-    }
-  });
-
-  // Test tier-specific notifications (for development)
-  app.post('/api/notifications/test/tier-specific', async (req: any, res) => {
-    try {
-      // Allow test mode bypass for development
-      const isTestMode = req.headers['x-test-mode'] === 'true';
-      let user = getAuthenticatedUser(req);
-      
-      // Create test user for test mode
-      if (isTestMode && !user) {
-        const { subscriptionTier = 'reader' } = req.body;
-        user = {
-          id: 'test-user-123',
-          email: 'test@bookbridge.com',
-          subscriptionTier,
-          firstName: 'Test',
-          lastName: 'User',
-          profileImageUrl: null,
-          primaryOrganizationId: null,
-          platformRole: 'user',
-          isPlatformAdmin: false,
-          isAuthor: false,
-          openaiApiKey: null,
-          anthropicApiKey: null,
-          deepseekApiKey: null,
-          preferredAiProvider: null,
-          aiUsageEnabled: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          isFoundingAuthor: false,
-          isFoundingReader: false,
-          foundingMemberNumber: null,
-          lifetimeMembership: false,
-          stripeCustomerId: null,
-          stripeSubscriptionId: null,
-          emailNotifications: true
-        };
-      }
-      
-      if (!user) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      const { notificationType, testData, subscriptionTier } = req.body;
-      
-      // Override user tier for test mode
-      if (isTestMode && subscriptionTier) {
-        user.subscriptionTier = subscriptionTier;
-      }
-      
-      // Test based on user's current tier
-      switch (user.subscriptionTier) {
-        case 'reader':
-          if (notificationType === 'recommendations') {
-            await tierSpecificNotificationService.triggerReaderBookRecommendations(user.id);
-          } else if (notificationType === 'streak') {
-            await tierSpecificNotificationService.checkReaderReadingStreak(user.id);
-          }
-          break;
-          
-        case 'author':
-        case 'self_publisher':
-          if (notificationType === 'sales_analytics') {
-            await tierSpecificNotificationService.triggerAuthorSalesAnalytics(user.id);
-          } else if (notificationType === 'market_intelligence') {
-            await tierSpecificNotificationService.triggerMarketIntelligenceAlert(user.id, testData || {
-              genre: 'Mystery',
-              growthPercentage: 25,
-              opportunity: 'High demand for psychological thrillers',
-              competitorAnalysis: 'Limited high-quality content in this space',
-              recommendation: 'Consider writing in mystery/thriller genre'
-            });
-          } else if (notificationType === 'demographics') {
-            await tierSpecificNotificationService.triggerReaderDemographicsInsight(user.id);
-          }
-          break;
-          
-        case 'publisher':
-          if (notificationType === 'portfolio') {
-            await tierSpecificNotificationService.triggerPortfolioPerformanceReport(user.id);
-          } else if (notificationType === 'author_management') {
-            await tierSpecificNotificationService.triggerAuthorManagementAlert(user.id, testData?.authorId || user.id, testData?.issue || 'contract_renewal');
-          } else if (notificationType === 'compliance') {
-            await tierSpecificNotificationService.triggerComplianceAlert(user.id, testData || {
-              type: 'Content Guidelines',
-              issueCount: 3,
-              severity: 'medium',
-              dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(),
-              requirement: 'Review flagged content for compliance'
-            });
-          }
-          break;
-          
-        case 'platform_owner':
-          if (notificationType === 'system_health') {
-            await tierSpecificNotificationService.triggerSystemHealthAlert('Database', testData?.status || 'healthy', testData?.metrics || {});
-          } else if (notificationType === 'user_growth') {
-            await tierSpecificNotificationService.triggerUserGrowthMilestone(testData?.userCount || 1250, testData?.growth || 15);
-          } else if (notificationType === 'revenue') {
-            await tierSpecificNotificationService.triggerRevenueMilestone(testData?.revenue || 25000);
-          }
-          break;
-          
-        default:
-          return res.status(400).json({ error: 'No tier-specific notifications available for your subscription level' });
-      }
-
-      res.json({ 
-        success: true, 
-        message: `Test notification sent for ${user.subscriptionTier} tier`,
-        tier: user.subscriptionTier,
-        notificationType 
-      });
-    } catch (error) {
-      console.error('Error sending test tier notification:', error);
-      res.status(500).json({ error: 'Failed to send test notification' });
     }
   });
 
@@ -25227,16 +24952,17 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
-  // Testing endpoints for Platform Owner favorites backend testing (no authentication required)
+  // Development-only, platform-admin endpoints (registration policy above).
   app.post('/api/ai/custom-fields/test', async (req, res) => {
     try {
-      const { userId, fieldName, fieldValue, tabName } = req.body;
+      const { fieldName, fieldValue, tabName } = req.body;
+      const userId = getAuthenticatedUser(req)!.id;
       
       // Create custom field directly using correct parameters
       const [result] = await db
         .insert(aiCustomFields)
         .values({
-          userId: userId || '1',
+          userId,
           tabName: tabName || 'style',
           fieldName: fieldName || 'testField',
           fieldValue: fieldValue || 'testValue',
@@ -25255,7 +24981,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   app.get('/api/ai/favorites/test/:tabName', async (req, res) => {
     try {
       const { tabName } = req.params;
-      const userId = '1'; // Test user ID
+      const userId = getAuthenticatedUser(req)!.id;
       
       const favorites = await storage.getAiFavorites(userId, tabName, 5);
       res.json({ success: true, favorites, count: favorites.length });
@@ -25267,10 +24993,11 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Create favorite test endpoint
   app.post('/api/ai/favorites/test', async (req, res) => {
     try {
-      const { userId, tabName, favoriteName, favoriteData } = req.body;
+      const { tabName, favoriteName, favoriteData } = req.body;
+      const userId = getAuthenticatedUser(req)!.id;
       
       const favorite = await storage.createAiFavorite({
-        userId: userId || '1',
+        userId,
         tabName: tabName || 'style',
         favoriteName: favoriteName || 'Test Favorite',
         favoriteData: favoriteData || { testField: 'testValue' }
@@ -25306,23 +25033,6 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
-  app.post('/api/ai/favorites', async (req, res) => {
-    try {
-      const { userId, tabName, configuration } = req.body;
-      
-      const result = await storage.createAiFavorite({
-        userId: userId || '1',
-        tabName: tabName || 'style',
-        favoriteName: 'Test Favorite',
-        favoriteData: configuration || { setting1: 'value1' }
-      });
-      
-      res.json({ success: true, id: result.id });
-    } catch (error) {
-      res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
-    }
-  });
-
   app.post('/api/ai/usage-tracking', async (req, res) => {
     try {
       const { userId, feature, incrementBy } = req.body;
@@ -25331,19 +25041,6 @@ This AI-generated continuation demonstrates understanding of your context and pr
       const totalUsage = Math.floor(Math.random() * 100) + (incrementBy || 1);
       
       res.json({ success: true, totalUsage, feature: feature || 'style-analysis' });
-    } catch (error) {
-      res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
-    }
-  });
-
-  app.get('/api/ai/favorites/:userId', async (req, res) => {
-    try {
-      const { userId } = req.params;
-      
-      // Get favorites from storage with correct parameters
-      const favorites = await storage.getAiFavorites(userId, '', 10);
-      
-      res.json(favorites);
     } catch (error) {
       res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
     }

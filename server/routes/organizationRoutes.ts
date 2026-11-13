@@ -2,7 +2,6 @@ import { Router, Response, Request } from 'express';
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
 import Stripe from 'stripe';
-import { createStripeWebhookHandler, endpointSecretFrom } from '../stripe/webhook-pipeline';
 import { organizationService } from '../services/organizationService';
 import { enterpriseBillingService } from '../services/enterpriseBillingService';
 import { apiKeyService } from '../api-key-service';
@@ -29,19 +28,8 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('STRIPE_SECRET_KEY environment variable is required for organization billing');
 }
 
-// SECURITY: Strict webhook secret validation with development fallback
-const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
-const IS_DEVELOPMENT = process.env.NODE_ENV === 'development';
-
-if (!WEBHOOK_SECRET) {
-  if (IS_DEVELOPMENT) {
-    console.warn('🚨 SECURITY WARNING: STRIPE_WEBHOOK_SECRET not set in development mode.');
-    console.warn('🚨 Stripe webhooks will be rejected (500) until a whsec_ signing secret is set.');
-    console.warn('🚨 This is insecure and MUST be set in production!');
-  } else {
-    throw new Error('STRIPE_WEBHOOK_SECRET environment variable is REQUIRED in production for webhook security');
-  }
-}
+// Signing-secret validation belongs to the canonical webhook handler. Missing
+// configuration fails that endpoint closed without crashing unrelated pages.
 
 // Initialize Stripe with security configuration
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -719,10 +707,8 @@ router.get('/billing/usage', isAuthenticated, requireTenantAccess, async (req: R
 // SECURITY: Strict Stripe webhook handler for organizations with signature verification
 // Verified, acknowledge-only (no billing side effects). Previously unsigned
 // events were processed whenever STRIPE_WEBHOOK_SECRET was unset.
-router.post('/billing/webhook', createStripeWebhookHandler({
-  endpoint: 'org-billing',
-  stripe,
-  getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_ORG_BILLING'),
-}));
+router.all('/billing/webhook', (_req, res) => {
+  res.status(410).json({ error: "Use /api/stripe/webhook" });
+});
 
 export default router;

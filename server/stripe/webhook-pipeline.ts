@@ -1,5 +1,5 @@
 /**
- * Acknowledge-only Stripe webhook endpoints.
+ * Signature-first Stripe webhook processing.
  *
  * Every Stripe webhook route:
  *   1. Requires a `whsec_...` signing secret. A missing or malformed secret
@@ -7,8 +7,8 @@
  *      closed, nothing processed.
  *   2. Verifies `Stripe-Signature` against the exact raw request bytes
  *      (captured by the body parser). Any failure returns 400.
- *   3. Acknowledges a verified event with 200 and performs NO side effects:
- *      no user tier, subscription, organization or billing record changes.
+ *   3. Invokes an explicitly supplied processor only after verification.
+ *      The canonical route records an audit event, never grants entitlements.
  *
  * Before this, several of these routes accepted unsigned JSON and changed
  * subscription tiers, so anyone could forge an upgrade. Applying verified
@@ -24,6 +24,7 @@ export interface StripeWebhookHandlerOptions {
   endpoint: string;
   stripe: Pick<Stripe, "webhooks">;
   getWebhookSecret: () => string | undefined;
+  processVerifiedEvent?: (event: Stripe.Event) => Promise<void>;
 }
 
 /**
@@ -41,7 +42,7 @@ export function isValidWebhookSecret(secret: string | undefined): secret is stri
 
 export function createStripeWebhookHandler(opts: StripeWebhookHandlerOptions): RequestHandler {
   const tag = `[stripe-webhook:${opts.endpoint}]`;
-  return (req: Request, res) => {
+  return async (req: Request, res) => {
     const secret = opts.getWebhookSecret();
     if (!isValidWebhookSecret(secret)) {
       console.error(`${tag} signing secret missing or not a whsec_ value; rejecting`);
@@ -61,11 +62,18 @@ export function createStripeWebhookHandler(opts: StripeWebhookHandlerOptions): R
         console.error(`${tag} ${err.message}`);
         return res.status(500).json({ error: "Webhook endpoint not configured" });
       }
-      console.warn(`${tag} signature verification failed: ${(err as Error).message}`);
+      console.warn(`${tag} signature verification failed`);
       return res.status(400).json({ error: "Invalid signature" });
     }
 
-    console.log(`${tag} verified ${event.type} ${event.id}; acknowledged (no side effects)`);
-    return res.status(200).json({ received: true, processed: false });
+    if (opts.processVerifiedEvent) {
+      try {
+        await opts.processVerifiedEvent(event);
+      } catch {
+        console.error(`${tag} verified event persistence failed; retry required`);
+        return res.status(500).json({ error: "Webhook processing failed" });
+      }
+    }
+    return res.status(200).json({ received: true, processed: Boolean(opts.processVerifiedEvent) });
   };
 }

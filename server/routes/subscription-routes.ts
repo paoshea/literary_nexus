@@ -5,11 +5,8 @@ import { isAuthenticated, isAuthenticatedWithBypass } from '../replitAuth';
 import { generalRateLimit } from '../rate-limiter';
 import type { Request, Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/auth';
-import Stripe from 'stripe';
-import { createStripeWebhookHandler, endpointSecretFrom } from '../stripe/webhook-pipeline';
-
-// Only used for webhook signature verification (no API calls are made).
-const stripeForWebhooks = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
+import { platformAdminGuard } from '../security/route-policy';
+import { storage } from '../storage';
 
 export const subscriptionRoutes = Router();
 
@@ -200,22 +197,14 @@ subscriptionRoutes.post('/cancel-subscription', isAuthenticated, async (req, res
   }
 });
 
-// Webhook endpoint (no authentication required, but should validate webhook signature in production)
-// Verified, acknowledge-only (no side effects). Previously accepted unsigned JSON.
-subscriptionRoutes.post('/webhook', (req, res, next) => {
-  if (!stripeForWebhooks) {
-    return res.status(500).json({ error: 'Webhook endpoint not configured' });
-  }
-  return createStripeWebhookHandler({
-    endpoint: 'subscription',
-    stripe: stripeForWebhooks,
-    getWebhookSecret: endpointSecretFrom('STRIPE_WEBHOOK_SECRET_SUBSCRIPTION'),
-  })(req, res, next);
+subscriptionRoutes.all('/webhook', (_req, res) => {
+  res.status(410).json({ error: "Use /api/stripe/webhook" });
 });
 
 // Development and testing endpoints
-if (process.env.NODE_ENV === 'development') {
-  subscriptionRoutes.post('/seed-data', async (req: Request, res: Response) => {
+if (process.env.NODE_ENV !== 'production') {
+  const admin = platformAdminGuard(isAuthenticated, id => storage.getUser(id));
+  subscriptionRoutes.post('/seed-data', admin, async (req: Request, res: Response) => {
     try {
       const result = await subscriptionSeeder.seedAll();
       res.json({
@@ -229,7 +218,7 @@ if (process.env.NODE_ENV === 'development') {
     }
   });
 
-  subscriptionRoutes.delete('/cleanup-data', async (req: Request, res: Response) => {
+  subscriptionRoutes.delete('/cleanup-data', admin, async (req: Request, res: Response) => {
     try {
       await subscriptionSeeder.cleanup();
       res.json({ success: true, message: 'Subscription data cleaned up successfully' });
@@ -239,7 +228,7 @@ if (process.env.NODE_ENV === 'development') {
     }
   });
 
-  subscriptionRoutes.get('/test-analytics', async (req: Request, res: Response) => {
+  subscriptionRoutes.get('/test-analytics', admin, async (req: Request, res: Response) => {
     try {
       const analytics = await subscriptionSeeder.getSubscriptionAnalytics();
       res.json({ success: true, data: analytics });

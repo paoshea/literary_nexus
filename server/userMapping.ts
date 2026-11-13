@@ -6,14 +6,7 @@
 export class UserMappingService {
   // Map authenticated user ID to actual content owner ID
   static getUserContentId(authenticatedUserId: string): string {
-    // For the current session, map test-user-1 to 9023199
-    // This handles the case where the authenticated user format differs from storage format
-    const userMappings: Record<string, string> = {
-      'test-user-1': '9023199',
-      // Add more mappings as needed
-    };
-    
-    return userMappings[authenticatedUserId] || authenticatedUserId;
+    return authenticatedUserId;
   }
   
   // Check if user can access content

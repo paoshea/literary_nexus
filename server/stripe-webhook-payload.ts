@@ -19,6 +19,10 @@ export const STRIPE_WEBHOOK_PATHS: readonly string[] = [
   "/api/organizations/billing/webhook",
   "/api/webhooks/stripe",
 ];
+export const CANONICAL_STRIPE_WEBHOOK = "/api/stripe/webhook";
+export const RETIRED_STRIPE_WEBHOOKS = STRIPE_WEBHOOK_PATHS.filter(
+  path => path !== CANONICAL_STRIPE_WEBHOOK,
+);
 
 type RawBodyRequest = IncomingMessage & { originalUrl?: string; rawBody?: Buffer };
 
