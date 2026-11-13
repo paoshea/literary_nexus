@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { apiRequest } from '@/lib/queryClient';
 import DynamicAnalyticsCard, { DynamicMetric, MetricPresets } from '@/components/analytics/DynamicAnalyticsCard';
-import DatabaseMonitoringDashboard from './DatabaseMonitoringDashboard';
+import { DatabaseMonitoringPanel } from './DatabaseMonitoringDashboard';
 import { 
   Activity, 
   Users, 
@@ -52,7 +52,6 @@ interface UserAnalytics {
   trends: {
     dailyGrowth: number;
     weeklyGrowth: number;
-    foundingMemberProgress: number;
   };
 }
 
@@ -61,7 +60,7 @@ interface ContentAnalytics {
   totalChapters: number;
   booksCreatedToday: number;
   chaptersCreatedToday: number;
-  estimatedWordsToday: number;
+  sessionWordsToday: number;
   booksByStatus: Array<{
     status: string;
     count: number;
@@ -111,8 +110,9 @@ interface SystemHealth {
 }
 
 export default function PlatformOwnerDashboard() {
-  const [isLiveMode, setIsLiveMode] = useState(true);
-  const [lastRefresh, setLastRefresh] = useState(new Date());
+  const [isLiveMode, setIsLiveMode] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
 
   // Dashboard summary with dynamic cards
   const { data: dashboardSummary, isLoading: isDashboardLoading, refetch: refetchDashboard } = useQuery({
@@ -120,7 +120,7 @@ export default function PlatformOwnerDashboard() {
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/platform-admin/dashboard/summary');
       const data = await response.json();
-      return { data };
+      return data;
     },
     refetchInterval: isLiveMode ? 5000 : false, // Auto-refresh every 5 seconds in live mode
     enabled: true
@@ -159,19 +159,21 @@ export default function PlatformOwnerDashboard() {
   // Live metrics (real-time platform data)
   const { data: liveMetrics, refetch: refetchLive } = useQuery({
     queryKey: ['/api/platform-admin/metrics/live'],
-    queryFn: () => apiRequest('GET', '/api/platform-admin/metrics/live'),
+    queryFn: async () => (await apiRequest('GET', '/api/platform-admin/metrics/live')).json(),
     refetchInterval: isLiveMode ? 5000 : false
   });
 
   const handleRefreshAll = async () => {
-    setLastRefresh(new Date());
-    await Promise.all([
-      refetchDashboard(),
-      refetchUsers(),
-      refetchContent(),
-      refetchSystem(),
-      refetchLive()
-    ]);
+    setIsRefreshing(true);
+    setRefreshError(null);
+    try {
+      await apiRequest('POST', '/api/platform-admin/metrics/refresh');
+      await Promise.all([refetchDashboard(), refetchUsers(), refetchContent(), refetchSystem(), refetchLive()]);
+    } catch {
+      setRefreshError('Refresh failed. Your last successful snapshot is unchanged. Please try again later.');
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const toggleLiveMode = () => {
@@ -194,8 +196,8 @@ export default function PlatformOwnerDashboard() {
           value: data.activeUsers,
           type: 'live-count',
           status: 'success',
-          isLive: true,
-          description: 'Users active in last 24 hours'
+          isLive: false,
+          description: 'Distinct reading/writing users in the last 7 days'
         },
         {
           id: 'signups-today',
@@ -203,11 +205,7 @@ export default function PlatformOwnerDashboard() {
           value: data.signupsToday,
           type: 'live-count',
           status: data.signupsToday > 0 ? 'success' : 'info',
-          trend: data.trends.dailyGrowth > 0 ? {
-            direction: 'up',
-            percentage: data.trends.dailyGrowth,
-            period: 'yesterday'
-          } : undefined
+          description: 'New accounts since midnight UTC'
         }
       );
     }
@@ -217,12 +215,12 @@ export default function PlatformOwnerDashboard() {
       metrics.push(
         {
           id: 'words-written-today',
-          title: 'Words Written Today',
-          value: data.estimatedWordsToday,
+          title: 'Session Words Today',
+          value: data.sessionWordsToday,
           type: 'live-count',
           status: 'success',
-          isLive: true,
-          description: 'Estimated words across all chapters'
+          isLive: false,
+          description: 'Recorded writing-session words since midnight UTC; snapshots counted separately'
         },
         {
           id: 'books-created-today',
@@ -230,37 +228,7 @@ export default function PlatformOwnerDashboard() {
           value: data.booksCreatedToday,
           type: 'live-count',
           status: data.booksCreatedToday > 0 ? 'success' : 'info',
-          trend: data.trends.dailyBookGrowth > 0 ? {
-            direction: 'up',
-            percentage: data.trends.dailyBookGrowth,
-            period: 'yesterday'
-          } : undefined
-        }
-      );
-    }
-
-    if (systemHealth?.data) {
-      const data = systemHealth.data;
-      metrics.push(
-        {
-          id: 'api-response-time',
-          title: 'API Response Time',
-          value: data.api.responseTime,
-          type: 'performance-gauge',
-          unit: 'ms',
-          target: 100,
-          status: data.api.responseTime < 50 ? 'success' : 
-                  data.api.responseTime < 100 ? 'warning' : 'error',
-          isLive: true
-        },
-        {
-          id: 'requests-per-minute',
-          title: 'Requests/Min',
-          value: data.api.requestsPerMinute,
-          type: 'live-count',
-          status: 'info',
-          isLive: true,
-          description: 'API requests per minute'
+          description: 'New books since midnight UTC'
         }
       );
     }
@@ -279,11 +247,11 @@ export default function PlatformOwnerDashboard() {
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold">Platform Owner Dashboard</h1>
             <p className="text-sm sm:text-base text-muted-foreground mt-1">
-              Real-time platform analytics and monitoring
+              On-demand analytics · 15-minute snapshot cache · daily counts use UTC
             </p>
           </div>
           
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Live Mode Toggle */}
             <Button
               variant={isLiveMode ? "default" : "outline"}
@@ -292,7 +260,7 @@ export default function PlatformOwnerDashboard() {
               className="flex items-center gap-2"
             >
               <Wifi className={`h-4 w-4 ${isLiveMode ? 'text-green-400' : ''}`} />
-              {isLiveMode ? 'Live Mode' : 'Static Mode'}
+              {isLiveMode ? 'Cache polling on' : 'Live Mode off'}
             </Button>
             
             {/* Refresh All */}
@@ -300,10 +268,11 @@ export default function PlatformOwnerDashboard() {
               variant="outline"
               size="sm"
               onClick={handleRefreshAll}
+              disabled={isRefreshing}
               className="flex items-center gap-2"
             >
               <RefreshCw className="h-4 w-4" />
-              Refresh
+              {isRefreshing ? 'Refreshing…' : 'Refresh metrics'}
             </Button>
           </div>
         </div>
@@ -312,19 +281,22 @@ export default function PlatformOwnerDashboard() {
         <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <div className={`h-2 w-2 rounded-full ${isLiveMode ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`} />
-            <span>{isLiveMode ? 'Live Updates Active' : 'Live Updates Paused'}</span>
+            <span>{isLiveMode ? 'Polling cached snapshots only' : 'On-demand refresh only'}</span>
           </div>
-          <div>Last Updated: {lastRefresh.toLocaleTimeString()}</div>
+          <div>Last updated: {liveMetrics?.lastUpdated ? new Date(liveMetrics.lastUpdated).toLocaleString() : 'Not collected yet'}</div>
+          {liveMetrics?.data && liveMetrics.stale && <span>Snapshot expired — select Refresh metrics to update.</span>}
+          {!liveMetrics?.data && <span>Select Refresh metrics to collect the first snapshot.</span>}
           {systemHealth?.data && (
             <div className="flex items-center gap-2">
-              <div className={`h-2 w-2 rounded-full ${
-                systemHealth.data.database.status === 'healthy' ? 'bg-green-500' :
-                systemHealth.data.database.status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
-              }`} />
-              <span>System {systemHealth.data.database.status}</span>
+              <div className="h-2 w-2 rounded-full bg-blue-500" />
+              <span>Snapshot measured successfully</span>
             </div>
           )}
         </div>
+        {(refreshError || liveMetrics?.error) && <p role="alert" className="mt-3 text-sm text-destructive">{refreshError || liveMetrics.error}</p>}
+        <p className="mt-2 text-xs text-muted-foreground">
+          Fresh snapshots are reused for 15 minutes. Unmeasured API health, invented trends and sample forecasts are hidden.
+        </p>
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
@@ -365,23 +337,12 @@ export default function PlatformOwnerDashboard() {
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div className="text-center">
-                    <div className="text-lg font-semibold">Database</div>
-                    <Badge variant={
-                      systemHealth.data.database.status === 'healthy' ? 'default' :
-                      systemHealth.data.database.status === 'warning' ? 'secondary' : 'destructive'
-                    }>
+                    <div className="text-lg font-semibold">Snapshot query</div>
+                    <Badge variant="secondary">
                       {systemHealth.data.database.status}
                     </Badge>
                     <div className="text-sm text-muted-foreground mt-1">
-                      {systemHealth.data.database.responseTime}ms response
-                    </div>
-                  </div>
-                  
-                  <div className="text-center">
-                    <div className="text-lg font-semibold">API</div>
-                    <Badge variant="default">{systemHealth.data.api.status}</Badge>
-                    <div className="text-sm text-muted-foreground mt-1">
-                      {systemHealth.data.api.responseTime}ms avg
+                      {systemHealth.data.database.responseTime}ms collection duration
                     </div>
                   </div>
                   
@@ -395,13 +356,6 @@ export default function PlatformOwnerDashboard() {
                     </div>
                   </div>
                   
-                  <div className="text-center">
-                    <div className="text-lg font-semibold">Features</div>
-                    <Badge variant="default">All Operational</Badge>
-                    <div className="text-sm text-muted-foreground mt-1">
-                      AI, Email, Upload, WS
-                    </div>
-                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -434,7 +388,7 @@ export default function PlatformOwnerDashboard() {
                         value: userAnalytics.data.totalUsers,
                         type: 'live-count',
                         status: 'success',
-                        isLive: true
+                        isLive: false
                       }}
                       size="large"
                     />
@@ -445,21 +399,19 @@ export default function PlatformOwnerDashboard() {
                         value: userAnalytics.data.activeUsers,
                         type: 'live-count',
                         status: 'success',
-                        isLive: true,
-                        description: 'Active in last 24 hours'
+                        isLive: false,
+                        description: 'Distinct reading/writing users in the last 7 days'
                       }}
                       size="large"
                     />
                     <DynamicAnalyticsCard
                       metric={{
                         id: 'founding-progress',
-                        title: 'Founding Program',
-                        value: userAnalytics.data.trends.foundingMemberProgress,
-                        type: 'progress-tracker',
-                        unit: '%',
-                        target: 100,
+                        title: 'Founding Members',
+                        value: userAnalytics.data.foundingMembers,
+                        type: 'live-count',
                         status: 'info',
-                        description: `${userAnalytics.data.foundingMembers}/200 members`
+                        description: 'Accounts flagged as founding authors or readers'
                       }}
                       size="large"
                     />
@@ -518,7 +470,7 @@ export default function PlatformOwnerDashboard() {
                         value: contentAnalytics.data.totalBooks,
                         type: 'live-count',
                         status: 'success',
-                        isLive: true
+                        isLive: false
                       }}
                       size="medium"
                     />
@@ -529,7 +481,7 @@ export default function PlatformOwnerDashboard() {
                         value: contentAnalytics.data.totalChapters,
                         type: 'live-count',
                         status: 'success',
-                        isLive: true
+                        isLive: false
                       }}
                       size="medium"
                     />
@@ -540,23 +492,19 @@ export default function PlatformOwnerDashboard() {
                         value: contentAnalytics.data.booksCreatedToday,
                         type: 'live-count',
                         status: contentAnalytics.data.booksCreatedToday > 0 ? 'success' : 'info',
-                        trend: contentAnalytics.data.trends.dailyBookGrowth > 0 ? {
-                          direction: 'up',
-                          percentage: contentAnalytics.data.trends.dailyBookGrowth,
-                          period: 'yesterday'
-                        } : undefined
+                        description: 'Since midnight UTC'
                       }}
                       size="medium"
                     />
                     <DynamicAnalyticsCard
                       metric={{
                         id: 'words-today-detail',
-                        title: 'Words Written Today',
-                        value: contentAnalytics.data.estimatedWordsToday,
+                        title: 'Session Words Today',
+                        value: contentAnalytics.data.sessionWordsToday,
                         type: 'live-count',
                         status: 'success',
-                        isLive: true,
-                        description: 'Estimated total words'
+                        isLive: false,
+                        description: 'Recorded writing-session words since midnight UTC'
                       }}
                       size="medium"
                     />
@@ -613,27 +561,26 @@ export default function PlatformOwnerDashboard() {
                     <DynamicAnalyticsCard
                       metric={{
                         id: 'db-health',
-                        title: 'Database Health',
+                        title: 'Snapshot Collection Time',
                         value: systemHealth.data.database.responseTime,
                         type: 'performance-gauge',
                         unit: 'ms',
                         target: 100,
-                        status: systemHealth.data.database.status === 'healthy' ? 'success' :
-                                systemHealth.data.database.status === 'warning' ? 'warning' : 'error',
-                        isLive: true
+                        status: 'info',
+                        isLive: false
                       }}
                       size="large"
                     />
                     <DynamicAnalyticsCard
                       metric={{
-                        id: 'api-performance',
-                        title: 'API Performance',
-                        value: systemHealth.data.api.responseTime,
-                        type: 'performance-gauge',
-                        unit: 'ms',
-                        target: 100,
-                        status: systemHealth.data.api.responseTime < 50 ? 'success' : 'warning',
-                        isLive: true
+                        id: 'resident-memory',
+                        title: 'Resident Memory',
+                        value: Math.round(systemHealth.data.server.memoryUsage.rss / 1024 / 1024),
+                        type: 'live-count',
+                        unit: 'MB',
+                        description: 'This application instance at collection time',
+                        status: 'info',
+                        isLive: false
                       }}
                       size="large"
                     />
@@ -645,7 +592,7 @@ export default function PlatformOwnerDashboard() {
                         type: 'time-duration',
                         unit: 'h',
                         status: 'success',
-                        isLive: true
+                        isLive: false
                       }}
                       size="large"
                     />
@@ -687,7 +634,7 @@ export default function PlatformOwnerDashboard() {
 
         {/* Database Tab */}
         <TabsContent value="database" className="space-y-6">
-          <DatabaseMonitoringDashboard />
+          <DatabaseMonitoringPanel onDemand />
         </TabsContent>
 
         {/* Settings Tab */}
@@ -705,7 +652,7 @@ export default function PlatformOwnerDashboard() {
                   <div>
                     <div className="font-medium">Live Updates</div>
                     <div className="text-sm text-muted-foreground">
-                      Enable real-time data updates for all analytics
+                      Poll the cache only; never start collection automatically
                     </div>
                   </div>
                   <Button
@@ -720,7 +667,7 @@ export default function PlatformOwnerDashboard() {
                   <div>
                     <div className="font-medium">Refresh Interval</div>
                     <div className="text-sm text-muted-foreground">
-                      How often to update dashboard data (seconds)
+                          Optional cache-read interval; does not collect data
                     </div>
                   </div>
                   <Badge variant="outline">5s</Badge>
@@ -728,12 +675,12 @@ export default function PlatformOwnerDashboard() {
                 
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-medium">Data Retention</div>
+                        <div className="font-medium">Snapshot Cache</div>
                     <div className="text-sm text-muted-foreground">
-                      How long to keep detailed analytics data
+                          Fresh snapshots are reused; expired snapshots remain visibly stale until manual refresh
                     </div>
                   </div>
-                  <Badge variant="outline">30 days</Badge>
+                      <Badge variant="outline">15 minutes</Badge>
                 </div>
               </div>
             </CardContent>

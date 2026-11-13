@@ -76,12 +76,16 @@ interface DatabaseConfig {
 }
 
 export default function DatabaseMonitoringDashboard() {
+  return <DatabaseMonitoringPanel />;
+}
+
+export function DatabaseMonitoringPanel({ onDemand = false }: { onDemand?: boolean }) {
   const [healthData, setHealthData] = useState<HealthStatus | null>(null);
   const [liveMetrics, setLiveMetrics] = useState<LiveMetrics | null>(null);
   const [performanceData, setPerformanceData] = useState<PerformanceReport | null>(null);
   const [configData, setConfigData] = useState<DatabaseConfig | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(!onDemand);
 
   const fetchData = async () => {
     setIsRefreshing(true);
@@ -104,16 +108,16 @@ export default function DatabaseMonitoringDashboard() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    if (!onDemand) fetchData();
+  }, [onDemand]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
-    if (autoRefresh) {
+    if (autoRefresh && !onDemand) {
       interval = setInterval(fetchData, 5000); // Refresh every 5 seconds
     }
     return () => clearInterval(interval);
-  }, [autoRefresh]);
+  }, [autoRefresh, onDemand]);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -161,6 +165,7 @@ export default function DatabaseMonitoringDashboard() {
           <Button
             variant="outline"
             onClick={() => setAutoRefresh(!autoRefresh)}
+            disabled={onDemand}
             className={autoRefresh ? 'bg-green-50 border-green-200' : ''}
           >
             {autoRefresh ? 'Auto-refresh On' : 'Auto-refresh Off'}
