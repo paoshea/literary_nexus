@@ -89,10 +89,11 @@ Results:
 | Whitespace/diff check | PASS |
 | Schema files/migrations | Unchanged from main |
 
-The development application was not restarted for this batch: startup includes
-DDL and automatic workers. An isolated HTTP test process was used instead.
-A signed-in browser/proxy check remains pending an approved development restart;
-no production browser session was opened.
+After the user approved the development restart, the signed-in browser/proxy
+checks passed with disposable fixtures and an outbound email/provider guard.
+The owner-dashboard check used a disposable owner surrogate, not the real owner's
+session. See `authz-abuse-and-dependencies-2026-11-13.md` for the production
+read-only abuse review, per-flow smoke results, cleanup and dependency proposals.
 
 ## Deferred, deliberately unchanged
 
