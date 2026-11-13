@@ -4,13 +4,14 @@ import { setupVite, serveStatic, log } from "./vite";
 import { corsAllowlist } from "./middleware/cors";
 import { installBodyParsers } from "./body-parsers";
 import { isBookInstructionAIPath } from "./book-instruction-context";
+import { applyFramePolicy } from "./security/frame-policy";
 
 const app = express();
 
 // Security headers middleware
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
+  applyFramePolicy(res);
   res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();

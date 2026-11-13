@@ -172,6 +172,7 @@ export default function BookReader() {
   // Fetch reading progress
   const { data: readingProgress } = useQuery({
     queryKey: ['/api/reading-progress', bookId],
+    queryFn: async () => (await apiRequest("GET", `/api/reading-progress/${bookId}`)).json(),
     enabled: !!bookId && isAuthenticated,
   });
 
@@ -202,7 +203,7 @@ export default function BookReader() {
   // Update reading progress mutation
   const updateProgressMutation = useMutation({
     mutationFn: async (data: any) => {
-      return apiRequest("POST", `/api/reading-progress/${bookId}`, data);
+      return apiRequest("POST", "/api/reading-progress", { ...data, bookId: Number(bookId) });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/reading-progress', bookId] });
@@ -239,7 +240,7 @@ export default function BookReader() {
   const likeAnnotationMutation = useMutation({
     mutationFn: async (annotationId: number) => {
       const res = await apiRequest("POST", `/api/annotations/${annotationId}/like`, {});
-      return res as { liked: boolean; likeCount: number };
+      return await res.json() as { liked: boolean; likeCount: number };
     },
     onSuccess: (data, annotationId) => {
       setLikedAnnotationIds(prev => {
@@ -345,15 +346,7 @@ export default function BookReader() {
         updateProgressMutation.mutate({
           currentChapter: currentChapter + 1,
           totalChapters: book.chapters.length,
-          currentPage,
-          totalPages: book.chapters.length * 10, // Estimate
-          progressPercentage: progressPercentage.toFixed(2),
-          timeSpent: readingStartTime ? Math.floor((new Date().getTime() - readingStartTime.getTime()) / 1000) : 0,
-          deviceInfo: {
-            userAgent: navigator.userAgent,
-            screen: { width: screen.width, height: screen.height },
-            viewport: { width: window.innerWidth, height: window.innerHeight },
-          },
+          progressPercentage: Math.round(progressPercentage),
         });
       };
 

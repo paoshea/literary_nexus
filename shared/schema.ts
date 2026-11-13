@@ -318,18 +318,12 @@ export const readingProgress = pgTable("reading_progress", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").references(() => users.id).notNull(),
   bookId: integer("book_id").references(() => books.id).notNull(),
-  chapterId: integer("chapter_id").references(() => chapters.id),
   organizationId: integer("organization_id").references(() => organizations.id),
   currentChapter: integer("current_chapter").default(1),
   totalChapters: integer("total_chapters"),
-  currentPage: integer("current_page").default(1),
-  totalPages: integer("total_pages"),
-  progressPercentage: decimal("progress_percentage", { precision: 5, scale: 2 }).default("0"),
-  timeSpent: integer("time_spent_seconds").default(0), // Time spent reading in seconds
+  progressPercentage: integer("progress_percentage").default(0),
   conceptsApplied: integer("concepts_applied").default(0),
   lastReadAt: timestamp("last_read_at").defaultNow(),
-  deviceInfo: jsonb("device_info"), // browser, OS, screen size
-  readingSpeed: integer("reading_speed"), // words per minute
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
   unique().on(table.userId, table.bookId)

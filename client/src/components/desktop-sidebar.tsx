@@ -242,14 +242,14 @@ export function DesktopSidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const { user } = useAuth();
   const publisherAccess = usePublisherAccess();
-  const { theme, setTheme } = useEnhancedTheme();
+  const { currentTheme: theme, updateSettings } = useEnhancedTheme();
   
   // Check if current theme is a dark mode variant
   const isDarkMode = theme === 'blue-hour' || theme === 'dark' || theme === 'midnight';
   
   const toggleTheme = () => {
     // Toggle between light and blue-hour (the default dark theme)
-    setTheme(isDarkMode ? 'light' : 'blue-hour');
+    updateSettings({ baseTheme: isDarkMode ? 'light' : 'blue-hour', timeAdaptive: 'manual' });
   };
 
   // Initialize with all sections expanded for full functionality

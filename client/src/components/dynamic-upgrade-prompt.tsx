@@ -61,7 +61,7 @@ const PLAN_INFO = {
 };
 
 export function DynamicUpgradePrompt() {
-  const { credits, isLoading } = useAICredits();
+  const { dailyStats: credits, isLoading } = useAICredits();
   const [promptContext, setPromptContext] = useState<UpgradePromptContext | null>(null);
   const [isDismissed, setIsDismissed] = useState(false);
   const [lastShownTime, setLastShownTime] = useState<number>(0);

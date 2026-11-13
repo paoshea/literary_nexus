@@ -353,10 +353,8 @@ export default function AuthorGamification() {
             {streaks.map((streak, index) => {
               const isFrozen = streak.type === 'writing'
                 ? (streakData as any)?.writingFrozen
-                : streak.type === 'reading'
-                ? (streakData as any)?.readingFrozen
                 : false;
-              const canFreeze = streak.type === 'writing' || streak.type === 'reading';
+              const canFreeze = streak.type === 'writing';
               return (
                 <Card key={index} className={isFrozen ? 'border-blue-400 bg-blue-50 dark:bg-blue-950/20' : ''}>
                   <CardContent className="p-6">

@@ -28,14 +28,14 @@ interface AnalyticsSummary {
 
 export default function FreeTierAnalytics() {
   const { user } = useAuth();
-  const { credits } = useAICredits();
+  const { dailyStats: credits } = useAICredits();
 
   const { data: analytics, isLoading } = useQuery<AnalyticsSummary>({
     queryKey: ['/api/reader/analytics/summary'],
     enabled: !!user
   });
 
-  const { data: conversionProfile } = useQuery({
+  const { data: conversionProfile } = useQuery<{ engagementScore: number }>({
     queryKey: ['/api/conversion/profile'],
     enabled: !!user
   });

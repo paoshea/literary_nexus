@@ -1,3 +1,4 @@
+import { remainingPublicationsLabel, type PublishingLimitsView } from "@shared/feature-contracts";
 import { useState, useRef } from "react";
 import { Link } from "wouter";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -40,13 +41,7 @@ interface CreateBookRequest {
   visibility?: string;
 }
 
-interface PublishingLimits {
-  canPublish: boolean;
-  booksUsed: number;
-  booksLimit: number;
-  tier: string;
-  message?: string;
-}
+type PublishingLimits = PublishingLimitsView;
 
 export default function CreateBook() {
   const { toast } = useToast();
@@ -241,7 +236,7 @@ export default function CreateBook() {
                 {publishingLimits.canPublish ? (
                   <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                     <CheckCircle className="h-3 w-3 mr-1" />
-                    {publishingLimits.booksLimit - publishingLimits.booksUsed} books remaining
+                    {remainingPublicationsLabel(publishingLimits)}
                   </Badge>
                 ) : (
                   <Badge variant="destructive">
@@ -250,7 +245,7 @@ export default function CreateBook() {
                   </Badge>
                 )}
                 <Badge variant="secondary">
-                  {publishingLimits.tier}
+                  {publishingLimits.planName}
                 </Badge>
               </div>
             )}

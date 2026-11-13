@@ -34,5 +34,8 @@ export function inventory(ref) {
 
 export function compileHandler(text, dependencies) {
   const js = ts.transpile(`const handler = ${text}`, {target:ts.ScriptTarget.ES2022});
-  return new Function(...Object.keys(dependencies), `${js}; return handler;`)(...Object.values(dependencies));
+  // Keep application debug dumps out of the test runner's output/IPC stream.
+  // Assertions and warnings/errors remain visible; individual tests can inject a logger.
+  const scope = { console: { ...console, log() {} }, ...dependencies };
+  return new Function(...Object.keys(scope), `${js}; return handler;`)(...Object.values(scope));
 }

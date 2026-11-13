@@ -1,3 +1,4 @@
+import { applyFramePolicy } from "./security/frame-policy";
 /**
  * Enhanced Session Security Module
  * Implements strict session validation and timeout policies
@@ -48,7 +49,7 @@ export class EnhancedSessionSecurity {
     app.use((req: Request, res: Response, next: NextFunction) => {
       // Set secure headers for all responses
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('X-Frame-Options', 'DENY');
+      applyFramePolicy(res);
       res.setHeader('X-XSS-Protection', '1; mode=block');
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
       
