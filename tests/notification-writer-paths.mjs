@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { writeNotification, readNotification, notificationId } from "../server/notification-writer.ts";
 import * as schema from "../shared/schema.ts";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 function compile(text, scope) {
@@ -33,11 +33,15 @@ export function realMethod(file, name, scope, parameters) {
   };
 }
 export function realNotificationStorage(db) {
-  const scope = { db, writeNotification, readNotification, parseNotificationId: notificationId, ...schema, eq, and, desc };
+  const scope = { db, writeNotification, readNotification, parseNotificationId: notificationId, ...schema, eq, and, desc, sql };
   return {
     createNotification: realMethod("server/storage.ts", "createNotification", scope, ["notification"]),
     getUserNotifications: realMethod("server/storage.ts", "getUserNotifications", scope, ["userId", "limit", "offset"]),
     markNotificationAsRead: realMethod("server/storage.ts", "markNotificationAsRead", scope, ["notificationId", "userId"]),
+    getUserNotification: realMethod("server/storage.ts", "getUserNotification", scope, ["notificationId", "userId"]),
+    deleteUserNotification: realMethod("server/storage.ts", "deleteUserNotification", scope, ["notificationId", "userId"]),
+    markAllNotificationsAsRead: realMethod("server/storage.ts", "markAllNotificationsAsRead", scope, ["userId"]),
+    getUnreadNotificationCount: realMethod("server/storage.ts", "getUnreadNotificationCount", scope, ["userId"]),
   };
 }
 

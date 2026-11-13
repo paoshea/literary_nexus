@@ -36,7 +36,7 @@ export default function NotificationsPage() {
   useRealTimeNotifications();
 
   // Get notifications
-  const { data: notifications = [], isLoading } = useQuery({
+  const { data: notifications = [], isLoading, error: listError } = useQuery({
     queryKey: ["/api/notifications"],
     refetchInterval: 30000,
   });
@@ -54,7 +54,8 @@ export default function NotificationsPage() {
   // Mark notification as read
   const markAsReadMutation = useMutation({
     mutationFn: async (notificationId: number) => {
-      return apiRequest("POST", `/api/notifications/${notificationId}/read`);
+      const response = await apiRequest("PATCH", `/api/notifications/${notificationId}/read`);
+      if (!(await response.json()).success) throw new Error("Notification was not updated");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
@@ -72,7 +73,8 @@ export default function NotificationsPage() {
   // Mark all notifications as read
   const markAllAsReadMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest("POST", "/api/notifications/mark-all-read");
+      const response = await apiRequest("PATCH", "/api/notifications/mark-all-read");
+      if (!(await response.json()).success) throw new Error("Notifications were not updated");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
@@ -90,6 +92,18 @@ export default function NotificationsPage() {
         variant: "destructive",
       });
     },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest("DELETE", `/api/notifications/${id}`);
+      if (!(await response.json()).success) throw new Error("Notification was not deleted");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+    },
+    onError: () => toast({ title: "Error", description: "Failed to delete notification", variant: "destructive" }),
   });
 
   const getNotificationIcon = (type: string) => {
@@ -197,6 +211,7 @@ export default function NotificationsPage() {
         </div>
       </div>
 
+      {listError && <p role="alert" className="text-destructive">Could not load notifications. Please try again.</p>}
       <Tabs defaultValue="notifications" className="space-y-6">
         <TabsList>
           <TabsTrigger value="notifications">All Notifications</TabsTrigger>
@@ -310,12 +325,17 @@ export default function NotificationsPage() {
                                   <Button
                                     size="sm"
                                     variant="ghost"
+                                    aria-label={`Mark ${notification.title} as read`}
                                     onClick={() => handleMarkAsRead(notification.id)}
                                     disabled={markAsReadMutation.isPending}
                                   >
                                     <Check className="h-3 w-3" />
                                   </Button>
                                 )}
+                                <Button size="sm" variant="ghost" aria-label={`Delete ${notification.title}`}
+                                  disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate(notification.id)}>
+                                  <Trash2 className="h-3 w-3" />
+                                </Button>
                               </div>
                             </div>
                             <p className={`text-sm mt-1 ${

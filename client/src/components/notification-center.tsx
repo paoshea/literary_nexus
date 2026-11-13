@@ -49,7 +49,8 @@ export function NotificationBell({ className }: NotificationBellProps) {
   // Mark notification as read mutation
   const markAsReadMutation = useMutation({
     mutationFn: async (notificationId: number) => {
-      await apiRequest('POST', `/api/notifications/${notificationId}/read`);
+      const response = await apiRequest('PATCH', `/api/notifications/${notificationId}/read`);
+      if (!(await response.json()).success) throw new Error("Notification was not updated");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
@@ -67,12 +68,8 @@ export function NotificationBell({ className }: NotificationBellProps) {
   // Mark all as read mutation
   const markAllAsReadMutation = useMutation({
     mutationFn: async () => {
-      const unreadNotifications = notifications.filter((n: Notification) => !n.isRead);
-      await Promise.all(
-        unreadNotifications.map((n: Notification) => 
-          apiRequest('POST', `/api/notifications/${n.id}/read`)
-        )
-      );
+      const response = await apiRequest('PATCH', '/api/notifications/mark-all-read');
+      if (!(await response.json()).success) throw new Error("Notifications were not updated");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });

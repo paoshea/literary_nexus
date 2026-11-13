@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import WebSocket from "ws";
+import { uploadStorage } from "./upload-storage";
 
 // Phase 1: Import unified types from shared schema
 import type { AuthenticatedUser } from "../shared/schema";
@@ -1541,9 +1542,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      res.json({ 
+      const stored = await uploadStorage.save(getAuthenticatedUser(req)!.id, req.file);
+      res.json({
         message: "Document uploaded successfully",
-        filename: req.file.filename,
+        ...stored,
         size: req.file.size 
       });
     } catch (error) {
@@ -1558,15 +1560,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      res.json({ 
+      const stored = await uploadStorage.save(getAuthenticatedUser(req)!.id, req.file);
+      res.json({
         message: "Media uploaded successfully",
-        filename: req.file.filename,
+        ...stored,
         size: req.file.size,
         type: req.file.mimetype
       });
     } catch (error) {
       console.error("Error uploading media:", error);
       res.status(500).json({ message: "Failed to upload media" });
+    }
+  });
+
+  app.get('/api/uploads/:filename', isAuthenticated, async (req: Request, res: Response) => {
+    const user = getAuthenticatedUser(req);
+    if (!user) return res.status(401).json({ message: "Unauthorized" });
+    if (!/^[a-f0-9-]{36}\.[a-z0-9]{1,10}$/.test(req.params.filename)) return res.status(404).json({ message: "File not found" });
+    try {
+      const bytes = await uploadStorage.read(user.id, req.params.filename);
+      if (!bytes) return res.status(404).json({ message: "File not found" });
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Content-Disposition", `attachment; filename="${req.params.filename}"`);
+      res.type("application/octet-stream").send(bytes);
+    } catch {
+      res.status(503).json({ message: "Upload storage is unavailable" });
     }
   });
 
@@ -2020,7 +2039,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Notification API routes (Platform Owner only)
+  // Notification API routes: session-owned, including platform administrators.
   app.get('/api/notifications', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
     try {
       const authUser = getAuthenticatedUser(req);
@@ -2029,14 +2048,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const userId = authUser.id;
 
-      // Check if user is platform owner
-      const user = await storage.getUser(userId);
-      if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
-        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
-      }
-
-      const limit = parseInt(req.query.limit as string) || 50;
-      const offset = parseInt(req.query.offset as string) || 0;
+      const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 50));
+      const offset = Math.max(0, parseInt(req.query.offset as string) || 0);
       
       const notifications = await storage.getUserNotifications(userId, limit, offset);
       res.json(notifications);
@@ -2054,17 +2067,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const userId = authUser.id;
 
-      // Check if user is platform owner
-      const user = await storage.getUser(userId);
-      if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
-        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
-      }
-
       const notificationId = req.params.notificationId;
       if (!/^[1-9]\d*$/.test(notificationId) || Number(notificationId) > 2147483647) {
         return res.status(400).json({ message: "Invalid notification ID" });
       }
-      await storage.markNotificationAsRead(notificationId);
+      if (!await storage.markNotificationAsRead(notificationId, userId)) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
       res.json({ success: true });
     } catch (error) {
       console.error("Error marking notification as read:", error);
@@ -2080,12 +2089,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const userId = authUser.id;
 
-      // Check if user is platform owner
-      const user = await storage.getUser(userId);
-      if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
-        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
-      }
-      
       await storage.markAllNotificationsAsRead(userId);
       res.json({ success: true });
     } catch (error) {
@@ -2107,6 +2110,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching unread notification count:", error);
       res.status(500).json({ message: "Failed to fetch unread notification count" });
+    }
+  });
+
+  app.get('/api/notifications/:notificationId(\\d+)', isAuthenticated, async (req: Request, res: Response) => {
+    const user = getAuthenticatedUser(req);
+    if (!user) return res.status(401).json({ message: "Unauthorized" });
+    const id = req.params.notificationId;
+    if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) return res.status(400).json({ message: "Invalid notification ID" });
+    try {
+      const notification = await storage.getUserNotification(id, user.id);
+      if (!notification) return res.status(404).json({ message: "Notification not found" });
+      res.json(notification);
+    } catch {
+      res.status(500).json({ message: "Failed to fetch notification" });
+    }
+  });
+
+  app.delete('/api/notifications/:notificationId', isAuthenticated, async (req: Request, res: Response) => {
+    const user = getAuthenticatedUser(req);
+    if (!user) return res.status(401).json({ message: "Unauthorized" });
+    const id = req.params.notificationId;
+    if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) return res.status(400).json({ message: "Invalid notification ID" });
+    try {
+      if (!await storage.deleteUserNotification(id, user.id)) return res.status(404).json({ message: "Notification not found" });
+      res.json({ success: true });
+    } catch {
+      res.status(500).json({ message: "Failed to delete notification" });
     }
   });
 
@@ -19761,9 +19791,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { notificationId } = req.params;
-      const notification = await storage.markNotificationAsRead(notificationId);
-      
-      res.json(notification);
+      if (!/^[1-9]\d*$/.test(notificationId) || Number(notificationId) > 2147483647) {
+        return res.status(400).json({ message: "Invalid notification ID" });
+      }
+      if (!await storage.markNotificationAsRead(notificationId, userId)) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      res.json({ success: true });
     } catch (error) {
       console.error("Error marking notification as read:", error);
       res.status(500).json({ message: "Failed to mark notification as read" });

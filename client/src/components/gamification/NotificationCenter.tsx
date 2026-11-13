@@ -74,7 +74,7 @@ export function NotificationCenter() {
   const markAsReadMutation = useMutation({
     mutationFn: async (notificationId: number) => {
       const response = await fetch(`/api/notifications/${notificationId}/read`, {
-        method: 'POST'
+        method: 'PATCH'
       });
       if (!response.ok) throw new Error('Failed to mark as read');
       return response.json();
@@ -88,7 +88,7 @@ export function NotificationCenter() {
   const markAllAsReadMutation = useMutation({
     mutationFn: async () => {
       const response = await fetch('/api/notifications/mark-all-read', {
-        method: 'POST'
+        method: 'PATCH'
       });
       if (!response.ok) throw new Error('Failed to mark all as read');
       return response.json();

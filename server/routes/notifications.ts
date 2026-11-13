@@ -144,7 +144,9 @@ router.post('/api/notifications/:id/read', async (req, res) => {
     const { id: notificationId } = notificationIdSchema.parse({ id: req.params.id });
 
     // Use storage interface method to mark notification as read with user verification
-    await storage.markNotificationAsRead(notificationId, user.id);
+    if (!await storage.markNotificationAsRead(notificationId, user.id)) {
+      return res.status(404).json({ error: 'Notification not found' });
+    }
 
     res.json({ success: true });
   } catch (error) {
@@ -191,7 +193,7 @@ router.post('/api/notifications', validateRequest(insertNotificationSchema), asy
     const validatedData = insertNotificationSchema.parse(req.body);
     
     const notificationData = {
-      userId: validatedData.userId || user.id,
+      userId: user.id,
       type: validatedData.type,
       title: validatedData.title,
       content: validatedData.content,

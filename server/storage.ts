@@ -518,7 +518,9 @@ export interface IStorage {
   // Notification operations
   createNotification(notification: InsertNotification): Promise<Notification>;
   getUserNotifications(userId: string, limit?: number, offset?: number): Promise<Notification[]>;
-  markNotificationAsRead(notificationId: string | number, userId?: string): Promise<void>;
+  markNotificationAsRead(notificationId: string | number, userId: string): Promise<boolean>;
+  getUserNotification(notificationId: string | number, userId: string): Promise<Notification | undefined>;
+  deleteUserNotification(notificationId: string | number, userId: string): Promise<boolean>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
   getUnreadNotificationCount(userId: string): Promise<number>;
   
@@ -2880,18 +2882,27 @@ export class DatabaseStorage implements IStorage {
     return rows.map(readNotification);
   }
 
-  async markNotificationAsRead(notificationId: string | number, userId?: string): Promise<void> {
-    const whereConditions = [eq(notifications.id, parseNotificationId(notificationId))];
-    
-    // Add user verification if userId is provided for security
-    if (userId) {
-      whereConditions.push(eq(notifications.userId, userId));
-    }
-    
-    await db
+  async getUserNotification(notificationId: string | number, userId: string): Promise<Notification | undefined> {
+    const [row] = await db.select().from(notifications).where(and(
+      eq(notifications.id, parseNotificationId(notificationId)), eq(notifications.userId, userId)
+    )).limit(1);
+    return row ? readNotification(row) : undefined;
+  }
+
+  async deleteUserNotification(notificationId: string | number, userId: string): Promise<boolean> {
+    const rows = await db.delete(notifications).where(and(
+      eq(notifications.id, parseNotificationId(notificationId)), eq(notifications.userId, userId)
+    )).returning({ id: notifications.id });
+    return rows.length > 0;
+  }
+
+  async markNotificationAsRead(notificationId: string | number, userId: string): Promise<boolean> {
+    const rows = await db
       .update(notifications)
       .set({ isRead: true })
-      .where(and(...whereConditions));
+      .where(and(eq(notifications.id, parseNotificationId(notificationId)), eq(notifications.userId, userId)))
+      .returning({ id: notifications.id });
+    return rows.length > 0;
   }
 
   async markAllNotificationsAsRead(userId: string): Promise<void> {

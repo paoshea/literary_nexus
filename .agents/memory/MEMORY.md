@@ -4,3 +4,4 @@
 - [Current access policy](current-access-policy.md) — paid plans are not being sold; universal founding/lifetime signup access is intentional.
 - [Notification compatibility](notification-compatibility.md) — preserve live integer IDs; prefer code compatibility over destructive schema conversion.
 - [Book instruction preferences](book-instruction-preferences.md) — optional baseline, author-selected per-book rules, request isolation, shared-dev-schema release caution.
+- [Upload storage boundaries](upload-storage-boundaries.md) — shared bucket requires environment isolation, private owner-checked downloads, and exact-key test cleanup.
