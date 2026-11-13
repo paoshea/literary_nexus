@@ -63,3 +63,13 @@ and offers no basic private-book selector; the home bell had no clickable size
 (the notifications page works). Automatic AI tag suggestions showed an error
 because the test guard blocks paid providers. No paid call was made. A workspace
 restart caused a transient 502 during the test; the guarded workflow was restored.
+
+## Group C1 — Nodemailer
+
+Updated 7.0.3 to 10.5.0 (Node >=20, satisfied by the existing runtime).
+The application send API did not need changes. New tests run the real email
+writer with Nodemailer's JSON transport, verify content/attachment preservation,
+and assert a rejected transport returns false. No SMTP connection is made.
+Full routine tests/server types/build passed; client retained 12 existing errors.
+Audit: all-tree 3 / 34 / 17; omit-dev 2 / 31 / 10 (critical/high/moderate).
+The Nodemailer finding cleared.
