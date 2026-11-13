@@ -33,3 +33,33 @@ dependencies as server code.
 The development workflow temporarily uses tests/support/smoke-guard.cjs:
 Nodemailer transport is mocked and paid AI/email HTTP endpoints are blocked.
 This is never part of the deployment command.
+
+## Group B
+
+Multer was already 2.0.0; updated to 2.5.0 and @types/multer 2.3.0.
+No application API migration was needed. All 243 tests / 22 suites passed,
+server types/build passed, client retained the same 12 errors.
+Audit: all-tree 3 critical / 35 high / 17 moderate; omit-dev 2 / 32 / 10.
+The Multer finding cleared.
+
+Development browser/API smoke:
+- Local signup/login, create book, My Books, Book Instructions save/reload/On:
+  passed.
+- Document and PNG uploads: 200; after reload, both downloads matched original
+  SHA-256/bytes. Anonymous download 401; second disposable user 404 for both.
+- Forged PNG rejected 400; no new object; staging directory unchanged.
+- Notifications list, mark read and delete: passed.
+- Reader Read button called speechSynthesis.speak with chapter text. Headless
+  browser cannot verify audible playback.
+- Landing and same-origin iframe rendered; development framing policy correct.
+  The tester cannot directly observe the creator's Replit Preview pane.
+- Two exact development objects removed and confirmed absent; both users,
+  sessions, book, chapter, instructions, reading progress and notifications
+  cleaned up. Independent development SQL confirmed no fixture users/books/
+  chapters remained. Existing legacy files and production objects untouched.
+
+Observations, not dependency regressions: UI creation uses public visibility
+and offers no basic private-book selector; the home bell had no clickable size
+(the notifications page works). Automatic AI tag suggestions showed an error
+because the test guard blocks paid providers. No paid call was made. A workspace
+restart caused a transient 502 during the test; the guarded workflow was restored.
