@@ -3,6 +3,8 @@ import { DatabaseStorage } from '../storage';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
 import { type InsertNotification, insertNotificationSchema } from '../../shared/schema';
+import { isAuthenticated } from '../replitAuth';
+import { platformAdminGuard } from '../security/route-policy';
 
 const router = Router();
 const storage = new DatabaseStorage();
@@ -42,7 +44,9 @@ const celebrationTypeParamSchema = z.object({
 });
 
 // Test comprehensive gamification notification system
-router.post('/api/gamification/test-celebrations', validateRequest(celebrationTestSchema), async (req, res) => {
+if (process.env.NODE_ENV !== 'production') router.post('/api/gamification/test-celebrations',
+  platformAdminGuard(isAuthenticated, id => storage.getUser(id)),
+  validateRequest(celebrationTestSchema), async (req, res) => {
   try {
     const user = req.user as any;
     if (!user) {

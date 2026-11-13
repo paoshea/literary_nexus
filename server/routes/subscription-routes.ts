@@ -5,6 +5,8 @@ import { isAuthenticated, isAuthenticatedWithBypass } from '../replitAuth';
 import { generalRateLimit } from '../rate-limiter';
 import type { Request, Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/auth';
+import { platformAdminGuard } from '../security/route-policy';
+import { storage } from '../storage';
 
 export const subscriptionRoutes = Router();
 
@@ -227,8 +229,9 @@ subscriptionRoutes.post('/webhook', async (req: Request, res: Response) => {
 });
 
 // Development and testing endpoints
-if (process.env.NODE_ENV === 'development') {
-  subscriptionRoutes.post('/seed-data', async (req: Request, res: Response) => {
+if (process.env.NODE_ENV !== 'production') {
+  const admin = platformAdminGuard(isAuthenticated, id => storage.getUser(id));
+  subscriptionRoutes.post('/seed-data', admin, async (req: Request, res: Response) => {
     try {
       const result = await subscriptionSeeder.seedAll();
       res.json({
@@ -242,7 +245,7 @@ if (process.env.NODE_ENV === 'development') {
     }
   });
 
-  subscriptionRoutes.delete('/cleanup-data', async (req: Request, res: Response) => {
+  subscriptionRoutes.delete('/cleanup-data', admin, async (req: Request, res: Response) => {
     try {
       await subscriptionSeeder.cleanup();
       res.json({ success: true, message: 'Subscription data cleaned up successfully' });
@@ -252,7 +255,7 @@ if (process.env.NODE_ENV === 'development') {
     }
   });
 
-  subscriptionRoutes.get('/test-analytics', async (req: Request, res: Response) => {
+  subscriptionRoutes.get('/test-analytics', admin, async (req: Request, res: Response) => {
     try {
       const analytics = await subscriptionSeeder.getSubscriptionAnalytics();
       res.json({ success: true, data: analytics });

@@ -1,0 +1,1 @@
+- [Security release boundaries](security-release-boundaries.md) — hotfix provenance, publishing scope and propagation restrictions.
