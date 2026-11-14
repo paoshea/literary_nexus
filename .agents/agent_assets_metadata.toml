@@ -182,3 +182,17 @@ mtime_ms = 1794632511111
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/a9ba0996-aead-4cdf-99a2-cfaec1947ada/bdb59730-d8ba-4d56-af9e-e78dc57df64e"
 storage_version_token = "1794632562011239"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "H8DwJkKS5elJVebFxLwYW"
+uri = "file://docs/seed-removal/report.md"
+type = "text"
+title = "Final seed-removal plan — ready for console execution"
+description = "354 proposed deletions, scoped drift checks, verified backup and the three console steps. No deletion has been executed."
+logical_id = "1d8e1f12-4762-442f-81cf-a70f30b8ef9c"
+content_hash = "sha256:a4da314122e86789609dec5d7e098d0e2076e59a28177fb58d310757a06c2b63"
+size = 4600
+mtime_ms = 1794662226022
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/1d8e1f12-4762-442f-81cf-a70f30b8ef9c/fabc6eff-d8ff-4fb6-b647-58e18384bbfd"
+storage_version_token = "1794662233633767"
+content_type = "text/markdown"

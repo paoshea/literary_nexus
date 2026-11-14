@@ -1,0 +1,2312 @@
+[
+  {
+    "key": "target:cv_documents",
+    "table": "cv_documents",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'cv_documents'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:book_club_event_attendees",
+    "table": "book_club_event_attendees",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_event_attendees'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:book_club_discussions",
+    "table": "book_club_discussions",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_discussions'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:book_club_events",
+    "table": "book_club_events",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_events'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:book_club_memberships",
+    "table": "book_club_memberships",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_memberships'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:book_clubs",
+    "table": "book_clubs",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:activity_logs",
+    "table": "activity_logs",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'activity_logs'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:live_sessions",
+    "table": "live_sessions",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'live_sessions'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:family_members",
+    "table": "family_members",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_members'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:family_accounts",
+    "table": "family_accounts",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:user_writing_stats",
+    "table": "user_writing_stats",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'user_writing_stats'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:bullet_journal_entries",
+    "table": "bullet_journal_entries",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'bullet_journal_entries'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:book_distribution_submissions",
+    "table": "book_distribution_submissions",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_distribution_submissions'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:distribution_partner_credentials",
+    "table": "distribution_partner_credentials",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'distribution_partner_credentials'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:books",
+    "table": "books",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:reading_challenges",
+    "table": "reading_challenges",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'reading_challenges'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:weekly_challenges",
+    "table": "weekly_challenges",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'weekly_challenges'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:writing_challenges",
+    "table": "writing_challenges",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'writing_challenges'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:publisher_organizations",
+    "table": "publisher_organizations",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'publisher_organizations'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:users",
+    "table": "users",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "target:organizations",
+    "table": "organizations",
+    "where": "id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "target",
+    "afterWhere": "false"
+  },
+  {
+    "key": "inbound:activity_logs_user_id_fkey",
+    "table": "activity_logs",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'activity_logs')))"
+  },
+  {
+    "key": "parent:activity_logs_user_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('seed_author_1','seed_author_1','seed_author_1','seed_author_2','seed_author_2','seed_author_2','seed_author_3','seed_author_3','seed_author_3','seed_author_4','seed_author_4','seed_author_4','seed_author_5','seed_author_5','seed_author_5','seed_reader_1','seed_reader_1','seed_reader_1','seed_reader_2','seed_reader_2','seed_reader_2','seed_reader_3','seed_reader_3','seed_reader_3','seed_author_1','seed_author_1','seed_author_1','seed_author_2','seed_author_2','seed_author_2','seed_author_3','seed_author_3','seed_author_3','seed_author_4','seed_author_4','seed_author_4','seed_author_5','seed_author_5','seed_author_5','seed_reader_1','seed_reader_1','seed_reader_1','seed_reader_2','seed_reader_2','seed_reader_2','seed_reader_3','seed_reader_3','seed_reader_3','seed_author_1','seed_author_1','seed_author_1','seed_author_2','seed_author_2','seed_author_2','seed_author_3','seed_author_3','seed_author_3','seed_author_4','seed_author_4','seed_author_4','seed_author_5','seed_author_5','seed_author_5','seed_reader_1','seed_reader_1','seed_reader_1','seed_reader_2','seed_reader_2','seed_reader_2','seed_reader_3','seed_reader_3','seed_reader_3','seed_author_1','seed_author_1','seed_author_1','seed_author_2','seed_author_2','seed_author_2','seed_author_3','seed_author_3','seed_author_3','seed_author_4','seed_author_4','seed_author_4','seed_author_5','seed_author_5','seed_author_5','seed_reader_1','seed_reader_1','seed_reader_1','seed_reader_2','seed_reader_2','seed_reader_2','seed_reader_3','seed_reader_3','seed_reader_3') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('seed_author_1','seed_author_1','seed_author_1','seed_author_2','seed_author_2','seed_author_2','seed_author_3','seed_author_3','seed_author_3','seed_author_4','seed_author_4','seed_author_4','seed_author_5','seed_author_5','seed_author_5','seed_reader_1','seed_reader_1','seed_reader_1','seed_reader_2','seed_reader_2','seed_reader_2','seed_reader_3','seed_reader_3','seed_reader_3','seed_author_1','seed_author_1','seed_author_1','seed_author_2','seed_author_2','seed_author_2','seed_author_3','seed_author_3','seed_author_3','seed_author_4','seed_author_4','seed_author_4','seed_author_5','seed_author_5','seed_author_5','seed_reader_1','seed_reader_1','seed_reader_1','seed_reader_2','seed_reader_2','seed_reader_2','seed_reader_3','seed_reader_3','seed_reader_3','seed_author_1','seed_author_1','seed_author_1','seed_author_2','seed_author_2','seed_author_2','seed_author_3','seed_author_3','seed_author_3','seed_author_4','seed_author_4','seed_author_4','seed_author_5','seed_author_5','seed_author_5','seed_reader_1','seed_reader_1','seed_reader_1','seed_reader_2','seed_reader_2','seed_reader_2','seed_reader_3','seed_reader_3','seed_reader_3','seed_author_1','seed_author_1','seed_author_1','seed_author_2','seed_author_2','seed_author_2','seed_author_3','seed_author_3','seed_author_3','seed_author_4','seed_author_4','seed_author_4','seed_author_5','seed_author_5','seed_author_5','seed_reader_1','seed_reader_1','seed_reader_1','seed_reader_2','seed_reader_2','seed_reader_2','seed_reader_3','seed_reader_3','seed_reader_3') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:advance_reader_copies_author_id_users_id_fk",
+    "table": "advance_reader_copies",
+    "where": "\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:advance_reader_copies_book_id_books_id_fk",
+    "table": "advance_reader_copies",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:advance_reader_copies_reviewer_id_users_id_fk",
+    "table": "advance_reader_copies",
+    "where": "\"reviewer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"reviewer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_content_creator_followers_follower_id_fkey",
+    "table": "ai_content_creator_followers",
+    "where": "\"follower_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"follower_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_content_creators_user_id_fkey",
+    "table": "ai_content_creators",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_content_favorites_user_id_fkey",
+    "table": "ai_content_favorites",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_content_moderation_queue_reviewer_id_fkey",
+    "table": "ai_content_moderation_queue",
+    "where": "\"reviewer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"reviewer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_content_purchases_buyer_id_fkey",
+    "table": "ai_content_purchases",
+    "where": "\"buyer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"buyer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_content_review_votes_user_id_fkey",
+    "table": "ai_content_review_votes",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_content_reviews_buyer_id_fkey",
+    "table": "ai_content_reviews",
+    "where": "\"buyer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"buyer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_content_subscriptions_buyer_id_fkey",
+    "table": "ai_content_subscriptions",
+    "where": "\"buyer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"buyer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_content_versions_created_by_fkey",
+    "table": "ai_content_versions",
+    "where": "\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_conversations_book_id_fkey",
+    "table": "ai_conversations",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_conversations_user_id_fkey",
+    "table": "ai_conversations",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_editing_suggestions_user_id_fkey",
+    "table": "ai_editing_suggestions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_generated_metadata_book_id_fkey",
+    "table": "ai_generated_metadata",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_generated_metadata_user_id_fkey",
+    "table": "ai_generated_metadata",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_usage_logs_book_id_books_id_fk",
+    "table": "ai_usage_logs",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:ai_usage_logs_user_id_users_id_fk",
+    "table": "ai_usage_logs",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:annotation_likes_user_id_fkey",
+    "table": "annotation_likes",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:audience_segments_user_id_fkey",
+    "table": "audience_segments",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:author_notification_settings_user_id_fkey",
+    "table": "author_notification_settings",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:author_publisher_relationships_author_id_fkey",
+    "table": "author_publisher_relationships",
+    "where": "\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:author_publisher_relationships_publisher_id_fkey",
+    "table": "author_publisher_relationships",
+    "where": "\"publisher_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'publisher_organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"publisher_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'publisher_organizations'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_annotations_book_id_fkey",
+    "table": "book_annotations",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_annotations_user_id_fkey",
+    "table": "book_annotations",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_club_activities_club_id_fkey",
+    "table": "book_club_activities",
+    "where": "\"club_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs'))",
+    "kind": "inbound",
+    "afterWhere": "(\"club_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_club_activities_user_id_fkey",
+    "table": "book_club_activities",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_club_discussions_club_id_fkey",
+    "table": "book_club_discussions",
+    "where": "\"club_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs'))",
+    "kind": "inbound",
+    "afterWhere": "(\"club_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_discussions')))"
+  },
+  {
+    "key": "parent:book_club_discussions_club_id_fkey",
+    "table": "book_clubs",
+    "where": "\"id\"::text IN ('1','1','2') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('1','1','2') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs')))"
+  },
+  {
+    "key": "inbound:book_club_discussions_user_id_fkey",
+    "table": "book_club_discussions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_discussions')))"
+  },
+  {
+    "key": "parent:book_club_discussions_user_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('9023199','9023199','9023199') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('9023199','9023199','9023199') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:book_club_event_attendees_event_id_fkey",
+    "table": "book_club_event_attendees",
+    "where": "\"event_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_events'))",
+    "kind": "inbound",
+    "afterWhere": "(\"event_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_events'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_event_attendees')))"
+  },
+  {
+    "key": "parent:book_club_event_attendees_event_id_fkey",
+    "table": "book_club_events",
+    "where": "\"id\"::text IN ('4','4','4','5','5','5','5','6','6','4','5') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_events')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('4','4','4','5','5','5','5','6','6','4','5') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_events')))"
+  },
+  {
+    "key": "inbound:book_club_event_attendees_user_id_fkey",
+    "table": "book_club_event_attendees",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_event_attendees')))"
+  },
+  {
+    "key": "parent:book_club_event_attendees_user_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('seed_user_1014','seed_user_1015','seed_user_1016','seed_user_1014','seed_user_1015','seed_user_1016','seed_user_1017','seed_user_1014','seed_user_1015','9023199','9023199') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('seed_user_1014','seed_user_1015','seed_user_1016','seed_user_1014','seed_user_1015','seed_user_1016','seed_user_1017','seed_user_1014','seed_user_1015','9023199','9023199') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:book_club_events_club_id_fkey",
+    "table": "book_club_events",
+    "where": "\"club_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs'))",
+    "kind": "inbound",
+    "afterWhere": "(\"club_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_events')))"
+  },
+  {
+    "key": "parent:book_club_events_club_id_fkey",
+    "table": "book_clubs",
+    "where": "\"id\"::text IN ('1','1','2','1','1','2') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('1','1','2','1','1','2') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs')))"
+  },
+  {
+    "key": "inbound:book_club_events_creator_id_fkey",
+    "table": "book_club_events",
+    "where": "\"creator_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"creator_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_events')))"
+  },
+  {
+    "key": "parent:book_club_events_creator_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('9023199','9023199','9023199','9023199','9023199','9023199') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('9023199','9023199','9023199','9023199','9023199','9023199') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:book_club_memberships_club_id_fkey",
+    "table": "book_club_memberships",
+    "where": "\"club_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs'))",
+    "kind": "inbound",
+    "afterWhere": "(\"club_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_memberships')))"
+  },
+  {
+    "key": "parent:book_club_memberships_club_id_fkey",
+    "table": "book_clubs",
+    "where": "\"id\"::text IN ('3','4','5','1','1','1','2','2','2','3','3','4','4','5','1','2') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('3','4','5','1','1','1','2','2','2','3','3','4','4','5','1','2') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs')))"
+  },
+  {
+    "key": "inbound:book_club_replies_discussion_id_fkey",
+    "table": "book_club_replies",
+    "where": "\"discussion_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_discussions'))",
+    "kind": "inbound",
+    "afterWhere": "(\"discussion_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_discussions'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_club_replies_user_id_fkey",
+    "table": "book_club_replies",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_distribution_submissions_book_id_fkey",
+    "table": "book_distribution_submissions",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_distribution_submissions')))"
+  },
+  {
+    "key": "parent:book_distribution_submissions_book_id_fkey",
+    "table": "books",
+    "where": "\"id\"::text IN ('78') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('78') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books')))"
+  },
+  {
+    "key": "inbound:book_distribution_submissions_user_id_fkey",
+    "table": "book_distribution_submissions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_distribution_submissions')))"
+  },
+  {
+    "key": "parent:book_distribution_submissions_user_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('dist-test-5o7jrw') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('dist-test-5o7jrw') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:book_distributions_book_id_fkey",
+    "table": "book_distributions",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_distributions_user_id_fkey",
+    "table": "book_distributions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_instructions_book_id_fkey",
+    "table": "book_instructions",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_ownerships_book_id_books_id_fk",
+    "table": "book_ownerships",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_ownerships_organization_id_organizations_id_fk",
+    "table": "book_ownerships",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_ownerships_user_id_users_id_fk",
+    "table": "book_ownerships",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_sales_book_id_fkey",
+    "table": "book_sales",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_sales_buyer_id_fkey",
+    "table": "book_sales",
+    "where": "\"buyer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"buyer_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_sales_seller_id_fkey",
+    "table": "book_sales",
+    "where": "\"seller_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"seller_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_wishlist_book_id_fkey",
+    "table": "book_wishlist",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:book_wishlist_user_id_fkey",
+    "table": "book_wishlist",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:books_author_user_id_users_id_fk",
+    "table": "books",
+    "where": "\"author_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books')))"
+  },
+  {
+    "key": "parent:books_author_user_id_users_id_fk",
+    "table": "users",
+    "where": "\"id\"::text IN ('dist-test-76z0aw','dist-test-ljsxxm','dist-test-5o7jrw') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('dist-test-76z0aw','dist-test-ljsxxm','dist-test-5o7jrw') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:books_organization_id_organizations_id_fk",
+    "table": "books",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books')))"
+  },
+  {
+    "key": "inbound:books_reviewer_user_id_users_id_fk",
+    "table": "books",
+    "where": "\"reviewer_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"reviewer_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books')))"
+  },
+  {
+    "key": "inbound:campaign_conversions_book_id_fkey",
+    "table": "campaign_conversions",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:campaign_conversions_user_id_fkey",
+    "table": "campaign_conversions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:campaign_recipients_recipient_user_id_fkey",
+    "table": "campaign_recipients",
+    "where": "\"recipient_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"recipient_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:challenge_participants_challenge_id_fkey",
+    "table": "challenge_participants",
+    "where": "\"challenge_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'writing_challenges'))",
+    "kind": "inbound",
+    "afterWhere": "(\"challenge_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'writing_challenges'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:chapters_book_id_books_id_fk",
+    "table": "chapters",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:chapters_organization_id_organizations_id_fk",
+    "table": "chapters",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:co_reading_messages_user_id_fkey",
+    "table": "co_reading_messages",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:co_reading_participants_user_id_fkey",
+    "table": "co_reading_participants",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:co_reading_sessions_book_id_fkey",
+    "table": "co_reading_sessions",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:co_reading_sessions_host_user_id_fkey",
+    "table": "co_reading_sessions",
+    "where": "\"host_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"host_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:content_tags_tagged_by_id_fkey",
+    "table": "content_tags",
+    "where": "\"tagged_by_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"tagged_by_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:custom_dashboards_created_by_fkey",
+    "table": "custom_dashboards",
+    "where": "\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "parent:cv_documents_template_id_fkey",
+    "table": "cv_templates",
+    "where": "\"id\"::text IN ('1') AND NOT (false)",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('1') AND NOT (false)"
+  },
+  {
+    "key": "inbound:cv_documents_user_id_fkey",
+    "table": "cv_documents",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'cv_documents')))"
+  },
+  {
+    "key": "parent:cv_documents_user_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('47254b3c-70a5-48ab-b66e-c41fccbd1367') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('47254b3c-70a5-48ab-b66e-c41fccbd1367') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:cv_generation_logs_cv_document_id_fkey",
+    "table": "cv_generation_logs",
+    "where": "\"cv_document_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'cv_documents'))",
+    "kind": "inbound",
+    "afterWhere": "(\"cv_document_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'cv_documents'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:cv_generation_logs_user_id_fkey",
+    "table": "cv_generation_logs",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:dashboard_shares_shared_by_fkey",
+    "table": "dashboard_shares",
+    "where": "\"shared_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"shared_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:dashboard_shares_shared_with_fkey",
+    "table": "dashboard_shares",
+    "where": "\"shared_with\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"shared_with\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:dashboard_views_user_id_fkey",
+    "table": "dashboard_views",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:distribution_partner_credentials_user_id_fkey",
+    "table": "distribution_partner_credentials",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'distribution_partner_credentials')))"
+  },
+  {
+    "key": "parent:distribution_partner_credentials_user_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('dist-test-76z0aw','dist-test-ljsxxm','dist-test-5o7jrw') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('dist-test-76z0aw','dist-test-ljsxxm','dist-test-5o7jrw') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:educational_tutor_sessions_book_id_fkey",
+    "table": "educational_tutor_sessions",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:educational_tutor_sessions_family_id_fkey",
+    "table": "educational_tutor_sessions",
+    "where": "\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))",
+    "kind": "inbound",
+    "afterWhere": "(\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:educational_tutor_sessions_user_id_fkey",
+    "table": "educational_tutor_sessions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:emoji_reactions_book_id_fkey",
+    "table": "emoji_reactions",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:emoji_reactions_organization_id_fkey",
+    "table": "emoji_reactions",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:emoji_reactions_user_id_fkey",
+    "table": "emoji_reactions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:family_accounts_owner_id_fkey",
+    "table": "family_accounts",
+    "where": "\"owner_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"owner_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts')))"
+  },
+  {
+    "key": "parent:family_accounts_owner_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('seed_reader_1') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('seed_reader_1') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:family_ai_credit_usage_family_id_fkey",
+    "table": "family_ai_credit_usage",
+    "where": "\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))",
+    "kind": "inbound",
+    "afterWhere": "(\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:family_ai_credit_usage_user_id_fkey",
+    "table": "family_ai_credit_usage",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:family_invitations_family_id_fkey",
+    "table": "family_invitations",
+    "where": "\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))",
+    "kind": "inbound",
+    "afterWhere": "(\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:family_invitations_invited_by_user_id_fkey",
+    "table": "family_invitations",
+    "where": "\"invited_by_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"invited_by_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:family_members_family_id_fkey",
+    "table": "family_members",
+    "where": "\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))",
+    "kind": "inbound",
+    "afterWhere": "(\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_members')))"
+  },
+  {
+    "key": "parent:family_members_family_id_fkey",
+    "table": "family_accounts",
+    "where": "\"id\"::text IN ('1','1') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('1','1') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts')))"
+  },
+  {
+    "key": "inbound:family_members_invited_by_fkey",
+    "table": "family_members",
+    "where": "\"invited_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"invited_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_members')))"
+  },
+  {
+    "key": "inbound:family_members_user_id_fkey",
+    "table": "family_members",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_members')))"
+  },
+  {
+    "key": "parent:family_members_user_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('seed_reader_2','seed_reader_3') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('seed_reader_2','seed_reader_3') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:family_reading_activity_book_id_fkey",
+    "table": "family_reading_activity",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:family_reading_activity_family_id_fkey",
+    "table": "family_reading_activity",
+    "where": "\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))",
+    "kind": "inbound",
+    "afterWhere": "(\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:family_reading_activity_user_id_fkey",
+    "table": "family_reading_activity",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:forum_posts_book_id_books_id_fk",
+    "table": "forum_posts",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:forum_posts_organization_id_organizations_id_fk",
+    "table": "forum_posts",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:forum_posts_user_id_users_id_fk",
+    "table": "forum_posts",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:forum_replies_organization_id_organizations_id_fk",
+    "table": "forum_replies",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:forum_replies_user_id_users_id_fk",
+    "table": "forum_replies",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:generation_jobs_book_id_fkey",
+    "table": "generation_jobs",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:generation_jobs_user_id_fkey",
+    "table": "generation_jobs",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:journal_blog_posts_user_id_fkey",
+    "table": "journal_blog_posts",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:live_sessions_author_id_users_id_fk",
+    "table": "live_sessions",
+    "where": "\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'live_sessions')))"
+  },
+  {
+    "key": "parent:live_sessions_author_id_users_id_fk",
+    "table": "users",
+    "where": "\"id\"::text IN ('seed_author_1','seed_author_2','seed_author_3') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('seed_author_1','seed_author_2','seed_author_3') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:live_sessions_book_id_books_id_fk",
+    "table": "live_sessions",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'live_sessions')))"
+  },
+  {
+    "key": "inbound:live_sessions_organization_id_organizations_id_fk",
+    "table": "live_sessions",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'live_sessions')))"
+  },
+  {
+    "key": "inbound:marketing_campaigns_book_id_fkey",
+    "table": "marketing_campaigns",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:marketing_campaigns_user_id_fkey",
+    "table": "marketing_campaigns",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:messages_book_id_books_id_fk",
+    "table": "messages",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:messages_from_user_id_users_id_fk",
+    "table": "messages",
+    "where": "\"from_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"from_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:messages_organization_id_organizations_id_fk",
+    "table": "messages",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:messages_to_user_id_users_id_fk",
+    "table": "messages",
+    "where": "\"to_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"to_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:notifications_organization_id_organizations_id_fk",
+    "table": "notifications",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:notifications_user_id_users_id_fk",
+    "table": "notifications",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:organization_memberships_invited_by_users_id_fk",
+    "table": "organization_memberships",
+    "where": "\"invited_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"invited_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:organization_memberships_organization_id_organizations_id_fk",
+    "table": "organization_memberships",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:organization_memberships_user_id_users_id_fk",
+    "table": "organization_memberships",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:parental_controls_child_user_id_fkey",
+    "table": "parental_controls",
+    "where": "\"child_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"child_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:parental_controls_family_id_fkey",
+    "table": "parental_controls",
+    "where": "\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))",
+    "kind": "inbound",
+    "afterWhere": "(\"family_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:parental_controls_parent_user_id_fkey",
+    "table": "parental_controls",
+    "where": "\"parent_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"parent_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:partner_publish_digest_queue_user_id_fkey",
+    "table": "partner_publish_digest_queue",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:platform_settings_updated_by_fkey",
+    "table": "platform_settings",
+    "where": "\"updated_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"updated_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:publisher_organizations_owner_id_fkey",
+    "table": "publisher_organizations",
+    "where": "\"owner_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"owner_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'publisher_organizations')))"
+  },
+  {
+    "key": "parent:publisher_organizations_owner_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('trend-test-001') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('trend-test-001') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:qa_participants_user_id_fkey",
+    "table": "qa_participants",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:qa_questions_user_id_fkey",
+    "table": "qa_questions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:qa_sessions_author_id_fkey",
+    "table": "qa_sessions",
+    "where": "\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:qa_sessions_book_id_fkey",
+    "table": "qa_sessions",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:quote_reactions_published_story_id_fkey",
+    "table": "quote_reactions",
+    "where": "\"published_story_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"published_story_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:quote_reactions_user_id_fkey",
+    "table": "quote_reactions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:reading_heatmaps_book_id_fkey",
+    "table": "reading_heatmaps",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:reading_heatmaps_user_id_fkey",
+    "table": "reading_heatmaps",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:reading_progress_book_id_books_id_fk",
+    "table": "reading_progress",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:reading_progress_organization_id_organizations_id_fk",
+    "table": "reading_progress",
+    "where": "\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:reading_progress_user_id_users_id_fk",
+    "table": "reading_progress",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:self_publishing_analytics_book_id_books_id_fk",
+    "table": "self_publishing_analytics",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:self_publishing_analytics_user_id_users_id_fk",
+    "table": "self_publishing_analytics",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:self_publishing_subscriptions_user_id_fkey",
+    "table": "self_publishing_subscriptions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:stripe_events_user_id_fkey",
+    "table": "stripe_events",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:tag_relationships_created_by_id_fkey",
+    "table": "tag_relationships",
+    "where": "\"created_by_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"created_by_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:tags_created_by_id_fkey",
+    "table": "tags",
+    "where": "\"created_by_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"created_by_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:usage_tracking_user_id_users_id_fk",
+    "table": "usage_tracking",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_achievements_user_id_fkey",
+    "table": "user_achievements",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_follows_followee_id_fkey",
+    "table": "user_follows",
+    "where": "\"followee_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"followee_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_follows_follower_id_fkey",
+    "table": "user_follows",
+    "where": "\"follower_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"follower_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_points_user_id_fkey",
+    "table": "user_points",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_reading_challenges_challenge_id_fkey",
+    "table": "user_reading_challenges",
+    "where": "\"challenge_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'reading_challenges'))",
+    "kind": "inbound",
+    "afterWhere": "(\"challenge_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'reading_challenges'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_reading_challenges_user_id_fkey",
+    "table": "user_reading_challenges",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_streaks_user_id_fkey",
+    "table": "user_streaks",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_subscriptions_user_id_users_id_fk",
+    "table": "user_subscriptions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_weekly_challenges_challenge_id_fkey",
+    "table": "user_weekly_challenges",
+    "where": "\"challenge_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'weekly_challenges'))",
+    "kind": "inbound",
+    "afterWhere": "(\"challenge_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'weekly_challenges'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_weekly_challenges_user_id_fkey",
+    "table": "user_weekly_challenges",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_writing_rewards_user_id_fkey",
+    "table": "user_writing_rewards",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:user_writing_stats_user_id_fkey",
+    "table": "user_writing_stats",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'user_writing_stats')))"
+  },
+  {
+    "key": "parent:user_writing_stats_user_id_fkey",
+    "table": "users",
+    "where": "\"id\"::text IN ('seed_author_1','seed_author_2','seed_author_3','seed_author_4','seed_author_5') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "parent",
+    "afterWhere": "\"id\"::text IN ('seed_author_1','seed_author_2','seed_author_3','seed_author_4','seed_author_5') AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:users_primary_organization_id_organizations_id_fk",
+    "table": "users",
+    "where": "\"primary_organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))",
+    "kind": "inbound",
+    "afterWhere": "(\"primary_organization_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'organizations'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "inbound:word_count_snapshots_book_id_fkey",
+    "table": "word_count_snapshots",
+    "where": "\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))",
+    "kind": "inbound",
+    "afterWhere": "(\"book_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:word_count_snapshots_user_id_fkey",
+    "table": "word_count_snapshots",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:workflow_definitions_created_by_fkey",
+    "table": "workflow_definitions",
+    "where": "\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:workflow_executions_triggered_by_fkey",
+    "table": "workflow_executions",
+    "where": "\"triggered_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"triggered_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:workflow_steps_assigned_to_fkey",
+    "table": "workflow_steps",
+    "where": "\"assigned_to\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"assigned_to\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "inbound:writing_session_timers_user_id_fkey",
+    "table": "writing_session_timers",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:activity_logs.user_id",
+    "table": "activity_logs",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'activity_logs')))"
+  },
+  {
+    "key": "identity:advance_reader_copies.author_id",
+    "table": "advance_reader_copies",
+    "where": "\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_assistant_favorites.user_id",
+    "table": "ai_assistant_favorites",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_content_creator_followers.follower_id",
+    "table": "ai_content_creator_followers",
+    "where": "\"follower_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"follower_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_content_creators.user_id",
+    "table": "ai_content_creators",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_content_favorites.user_id",
+    "table": "ai_content_favorites",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_content_review_votes.user_id",
+    "table": "ai_content_review_votes",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_content_versions.created_by",
+    "table": "ai_content_versions",
+    "where": "\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_conversations.user_id",
+    "table": "ai_conversations",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_custom_fields.user_id",
+    "table": "ai_custom_fields",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_editing_suggestions.user_id",
+    "table": "ai_editing_suggestions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_favorites.user_id",
+    "table": "ai_favorites",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_generated_metadata.user_id",
+    "table": "ai_generated_metadata",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_quote_suggestions.user_id",
+    "table": "ai_quote_suggestions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:ai_usage_logs.user_id",
+    "table": "ai_usage_logs",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:annotation_likes.user_id",
+    "table": "annotation_likes",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:audience_segments.user_id",
+    "table": "audience_segments",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:author_notification_settings.user_id",
+    "table": "author_notification_settings",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:author_publisher_relationships.author_id",
+    "table": "author_publisher_relationships",
+    "where": "\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:book_annotations.user_id",
+    "table": "book_annotations",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:book_club_activities.user_id",
+    "table": "book_club_activities",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:book_club_discussions.user_id",
+    "table": "book_club_discussions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_discussions')))"
+  },
+  {
+    "key": "identity:book_club_event_attendees.user_id",
+    "table": "book_club_event_attendees",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_event_attendees')))"
+  },
+  {
+    "key": "identity:book_club_events.creator_id",
+    "table": "book_club_events",
+    "where": "\"creator_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"creator_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_events')))"
+  },
+  {
+    "key": "identity:book_club_memberships.user_id",
+    "table": "book_club_memberships",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_club_memberships')))"
+  },
+  {
+    "key": "identity:book_club_replies.user_id",
+    "table": "book_club_replies",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:book_clubs.creator_id",
+    "table": "book_clubs",
+    "where": "\"creator_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"creator_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_clubs')))"
+  },
+  {
+    "key": "identity:book_distribution_submissions.user_id",
+    "table": "book_distribution_submissions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'book_distribution_submissions')))"
+  },
+  {
+    "key": "identity:book_distributions.user_id",
+    "table": "book_distributions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:book_ownerships.user_id",
+    "table": "book_ownerships",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:book_wishlist.user_id",
+    "table": "book_wishlist",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:books.author_user_id",
+    "table": "books",
+    "where": "\"author_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books')))"
+  },
+  {
+    "key": "identity:books.reviewer_user_id",
+    "table": "books",
+    "where": "\"reviewer_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"reviewer_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'books')))"
+  },
+  {
+    "key": "identity:bullet_journal_entries.user_id",
+    "table": "bullet_journal_entries",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'bullet_journal_entries')))"
+  },
+  {
+    "key": "identity:bullet_journal_goals.user_id",
+    "table": "bullet_journal_goals",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:bullet_journal_prompts.user_id",
+    "table": "bullet_journal_prompts",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:campaign_conversions.user_id",
+    "table": "campaign_conversions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:campaign_recipients.recipient_user_id",
+    "table": "campaign_recipients",
+    "where": "\"recipient_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"recipient_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:challenge_participants.user_id",
+    "table": "challenge_participants",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:chapters.assigned_author_id",
+    "table": "chapters",
+    "where": "\"assigned_author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"assigned_author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:co_reading_messages.user_id",
+    "table": "co_reading_messages",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:co_reading_participants.user_id",
+    "table": "co_reading_participants",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:co_reading_sessions.host_user_id",
+    "table": "co_reading_sessions",
+    "where": "\"host_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"host_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:custom_dashboards.created_by",
+    "table": "custom_dashboards",
+    "where": "\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:cv_compile_events.user_id",
+    "table": "cv_compile_events",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:cv_documents.user_id",
+    "table": "cv_documents",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'cv_documents')))"
+  },
+  {
+    "key": "identity:cv_generation_logs.user_id",
+    "table": "cv_generation_logs",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:cv_saves.user_id",
+    "table": "cv_saves",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:dashboard_shares.shared_by",
+    "table": "dashboard_shares",
+    "where": "\"shared_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"shared_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:dashboard_shares.shared_with",
+    "table": "dashboard_shares",
+    "where": "\"shared_with\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"shared_with\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:dashboard_views.user_id",
+    "table": "dashboard_views",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:distribution_partner_credentials.user_id",
+    "table": "distribution_partner_credentials",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'distribution_partner_credentials')))"
+  },
+  {
+    "key": "identity:document_comments.user_id",
+    "table": "document_comments",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:educational_tutor_sessions.user_id",
+    "table": "educational_tutor_sessions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:emoji_reactions.user_id",
+    "table": "emoji_reactions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:family_accounts.owner_id",
+    "table": "family_accounts",
+    "where": "\"owner_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"owner_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_accounts')))"
+  },
+  {
+    "key": "identity:family_ai_credit_usage.user_id",
+    "table": "family_ai_credit_usage",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:family_invitations.invited_by_user_id",
+    "table": "family_invitations",
+    "where": "\"invited_by_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"invited_by_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:family_members.user_id",
+    "table": "family_members",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'family_members')))"
+  },
+  {
+    "key": "identity:family_quote_exports.user_id",
+    "table": "family_quote_exports",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:family_reading_activity.user_id",
+    "table": "family_reading_activity",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:forum_posts.user_id",
+    "table": "forum_posts",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:forum_replies.user_id",
+    "table": "forum_replies",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:generation_jobs.user_id",
+    "table": "generation_jobs",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:journal_blog_posts.user_id",
+    "table": "journal_blog_posts",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:live_sessions.author_id",
+    "table": "live_sessions",
+    "where": "\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'live_sessions')))"
+  },
+  {
+    "key": "identity:marketing_campaigns.user_id",
+    "table": "marketing_campaigns",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:messages.from_user_id",
+    "table": "messages",
+    "where": "\"from_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"from_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:messages.to_user_id",
+    "table": "messages",
+    "where": "\"to_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"to_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:notifications.user_id",
+    "table": "notifications",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:onboarding_reminders.user_id",
+    "table": "onboarding_reminders",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:organization_memberships.user_id",
+    "table": "organization_memberships",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:parental_controls.child_user_id",
+    "table": "parental_controls",
+    "where": "\"child_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"child_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:parental_controls.parent_user_id",
+    "table": "parental_controls",
+    "where": "\"parent_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"parent_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:partner_publish_digest_queue.user_id",
+    "table": "partner_publish_digest_queue",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:password_reset_tokens.user_id",
+    "table": "password_reset_tokens",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:payment_history.user_id",
+    "table": "payment_history",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:photo_comments.author_id",
+    "table": "photo_comments",
+    "where": "\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:photo_stories.user_id",
+    "table": "photo_stories",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:published_photo_stories.user_id",
+    "table": "published_photo_stories",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:publisher_organizations.owner_id",
+    "table": "publisher_organizations",
+    "where": "\"owner_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"owner_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'publisher_organizations')))"
+  },
+  {
+    "key": "identity:qa_participants.user_id",
+    "table": "qa_participants",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:qa_questions.user_id",
+    "table": "qa_questions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:qa_sessions.author_id",
+    "table": "qa_sessions",
+    "where": "\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:quote_comments.author_id",
+    "table": "quote_comments",
+    "where": "\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"author_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:quote_reactions.user_id",
+    "table": "quote_reactions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:reader_onboarding_progress.user_id",
+    "table": "reader_onboarding_progress",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:reading_bookmarks.user_id",
+    "table": "reading_bookmarks",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:reading_heatmaps.user_id",
+    "table": "reading_heatmaps",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:reading_progress.user_id",
+    "table": "reading_progress",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:referral_conversions.referred_user_id",
+    "table": "referral_conversions",
+    "where": "\"referred_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"referred_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:referrals.referred_user_id",
+    "table": "referrals",
+    "where": "\"referred_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"referred_user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:self_publishing_analytics.user_id",
+    "table": "self_publishing_analytics",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:self_publishing_subscriptions.user_id",
+    "table": "self_publishing_subscriptions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:stripe_events.user_id",
+    "table": "stripe_events",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:usage_tracking.user_id",
+    "table": "usage_tracking",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_achievements.user_id",
+    "table": "user_achievements",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_analytics.user_id",
+    "table": "user_analytics",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_custom_themes.user_id",
+    "table": "user_custom_themes",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_follows.follower_id",
+    "table": "user_follows",
+    "where": "\"follower_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"follower_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_follows.followee_id",
+    "table": "user_follows",
+    "where": "\"followee_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"followee_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_motivation_history.user_id",
+    "table": "user_motivation_history",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_motivation_settings.user_id",
+    "table": "user_motivation_settings",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_personas.user_id",
+    "table": "user_personas",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_points.user_id",
+    "table": "user_points",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_reading_challenges.user_id",
+    "table": "user_reading_challenges",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_streaks.user_id",
+    "table": "user_streaks",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_subscriptions.user_id",
+    "table": "user_subscriptions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_weekly_challenges.user_id",
+    "table": "user_weekly_challenges",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_writing_rewards.user_id",
+    "table": "user_writing_rewards",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:user_writing_stats.user_id",
+    "table": "user_writing_stats",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'user_writing_stats')))"
+  },
+  {
+    "key": "identity:word_count_snapshots.user_id",
+    "table": "word_count_snapshots",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:workflow_definitions.created_by",
+    "table": "workflow_definitions",
+    "where": "\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:workflow_executions.triggered_by",
+    "table": "workflow_executions",
+    "where": "\"triggered_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"triggered_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:workflow_steps.assigned_to",
+    "table": "workflow_steps",
+    "where": "\"assigned_to\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"assigned_to\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:writing_challenges.created_by",
+    "table": "writing_challenges",
+    "where": "\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"created_by\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'writing_challenges')))"
+  },
+  {
+    "key": "identity:writing_goals.user_id",
+    "table": "writing_goals",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:writing_mood_entries.user_id",
+    "table": "writing_mood_entries",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:writing_session_timers.user_id",
+    "table": "writing_session_timers",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:writing_sessions.user_id",
+    "table": "writing_sessions",
+    "where": "\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))",
+    "kind": "inbound",
+    "afterWhere": "(\"user_id\"::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users'))) AND NOT (false)"
+  },
+  {
+    "key": "identity:sessions",
+    "table": "sessions",
+    "where": "EXISTS (SELECT 1 FROM jsonb_path_query(sess,'$.** ? (@.type() == \"string\")'::jsonpath) AS leaf(value) WHERE (leaf.value #>> '{}'::text[]) IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "inbound",
+    "afterWhere": "EXISTS (SELECT 1 FROM jsonb_path_query(sess,'$.** ? (@.type() == \"string\")'::jsonpath) AS leaf(value) WHERE (leaf.value #>> '{}'::text[]) IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "identity:password_reset_tokens",
+    "table": "password_reset_tokens",
+    "where": "lower(email) IN (SELECT lower(email) FROM public.users WHERE id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))",
+    "kind": "inbound",
+    "afterWhere": "lower(email) IN (SELECT lower(email) FROM public.users WHERE id::text IN (SELECT jsonb_array_elements_text(cleanup_plan->'users')))"
+  },
+  {
+    "key": "polymorphic:book-tags",
+    "table": "content_tags",
+    "where": "content_type='book' AND content_id IN (76,77,78)",
+    "kind": "inbound",
+    "afterWhere": "content_type='book' AND content_id IN (76,77,78)"
+  },
+  {
+    "key": "protected:owner",
+    "table": "users",
+    "where": "id='9023199'",
+    "kind": "protected",
+    "afterWhere": "id='9023199'"
+  },
+  {
+    "key": "protected:books",
+    "table": "books",
+    "where": "id IN (13,22,25,26,27)",
+    "kind": "protected",
+    "afterWhere": "id IN (13,22,25,26,27)"
+  },
+  {
+    "key": "protected:chapters",
+    "table": "chapters",
+    "where": "id::text IN ('24','25','31','21','26','27','28','22','23')",
+    "kind": "protected",
+    "afterWhere": "id::text IN ('24','25','31','21','26','27','28','22','23')"
+  },
+  {
+    "key": "protected:quotes",
+    "table": "photo_stories",
+    "where": "id IN (12,14)",
+    "kind": "protected",
+    "afterWhere": "id IN (12,14)"
+  },
+  {
+    "key": "protected:JamesBond",
+    "table": "book_clubs",
+    "where": "id=6",
+    "kind": "protected",
+    "afterWhere": "id=6"
+  },
+  {
+    "key": "protected:JamesBond:book_club_memberships",
+    "table": "book_club_memberships",
+    "where": "club_id=6",
+    "kind": "protected",
+    "afterWhere": "club_id=6"
+  },
+  {
+    "key": "protected:JamesBond:book_club_activities",
+    "table": "book_club_activities",
+    "where": "club_id=6",
+    "kind": "protected",
+    "afterWhere": "club_id=6"
+  },
+  {
+    "key": "protected:JamesBond:book_club_discussions",
+    "table": "book_club_discussions",
+    "where": "club_id=6",
+    "kind": "protected",
+    "afterWhere": "club_id=6"
+  },
+  {
+    "key": "protected:JamesBond:book_club_events",
+    "table": "book_club_events",
+    "where": "club_id=6",
+    "kind": "protected",
+    "afterWhere": "club_id=6"
+  },
+  {
+    "key": "protected:JamesBond:attendees",
+    "table": "book_club_event_attendees",
+    "where": "event_id IN (SELECT id FROM public.book_club_events WHERE club_id=6)",
+    "kind": "protected",
+    "afterWhere": "event_id IN (SELECT id FROM public.book_club_events WHERE club_id=6)"
+  },
+  {
+    "key": "protected:JamesBond:replies",
+    "table": "book_club_replies",
+    "where": "discussion_id IN (SELECT id FROM public.book_club_discussions WHERE club_id=6)",
+    "kind": "protected",
+    "afterWhere": "discussion_id IN (SELECT id FROM public.book_club_discussions WHERE club_id=6)"
+  }
+]
