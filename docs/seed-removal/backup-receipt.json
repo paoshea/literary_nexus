@@ -1,21 +1,61 @@
 {
   "manifest": {
-    "key": "user-uploads/production/backups/seed-removal/2026-11-14/manifest.json",
-    "bytes": 25541,
-    "sha256": "687e044f95f4d698d8d44a6330d62b7b0326d8c6fecc616b65bb06244c55883e",
+    "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/manifest.json",
+    "bytes": 28173,
+    "sha256": "b44e1565b0c51aa29bb4b3cc7526c2dc26105b1910c4bafbe05937712574e879",
     "download_verified": true
   },
   "files": [
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/activity_logs.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/activity_logs.json",
       "bytes": 26393,
-      "sha256": "65f13345ff200af71ee44099a5aa54de9a07626ca5e7eed716de81b85805b5f1",
+      "sha256": "9fff90e62541ae6b0c11b1a34d6d03891dafc331cea41377e1975a0cb29b6a50",
       "download_verified": true,
       "table": "activity_logs",
       "rows": 96
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/book_distribution_submissions.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/book_club_discussions.json",
+      "bytes": 1558,
+      "sha256": "fef443829c1a713ba01452f1059ad54d6df8486e752f9cac7b854168ece0766a",
+      "download_verified": true,
+      "table": "book_club_discussions",
+      "rows": 3
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/book_club_event_attendees.json",
+      "bytes": 1941,
+      "sha256": "309e9c174d196f7ba1170605722cfed4941371ac2554c47ec5444857ab0a3fa4",
+      "download_verified": true,
+      "table": "book_club_event_attendees",
+      "rows": 11
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/book_club_events.json",
+      "bytes": 2956,
+      "sha256": "29d8972ea9cc61e1cd87b0bead56cbb3829231ef9f053b1e9e8f0f69bf678230",
+      "download_verified": true,
+      "table": "book_club_events",
+      "rows": 6
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/book_club_memberships.json",
+      "bytes": 3801,
+      "sha256": "5e28af6f3b643f1321f2ab7e49381c3d9002b735a0e3ed650ce729a3554fd4d9",
+      "download_verified": true,
+      "table": "book_club_memberships",
+      "rows": 16
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/book_clubs.json",
+      "bytes": 3456,
+      "sha256": "1f31b32fef826ceb1dd9803116912212e844574e633341ea806997df05c8a700",
+      "download_verified": true,
+      "table": "book_clubs",
+      "rows": 5
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/book_distribution_submissions.json",
       "bytes": 510,
       "sha256": "e38157304a0462922ae5b4a4048549281eea17262360188078d73202fa6c1058",
       "download_verified": true,
@@ -23,31 +63,31 @@
       "rows": 1
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/books.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/books.json",
       "bytes": 2498,
-      "sha256": "2488901c914bec30ed176e323a9482bafb81029354e7d02415259a5b07283afe",
+      "sha256": "8927a0b90fee8b144db1e14ac3ccb75a0169bfedf039dc446edcb44206aade32",
       "download_verified": true,
       "table": "books",
       "rows": 3
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/bullet_journal_entries.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/bullet_journal_entries.json",
       "bytes": 1418,
-      "sha256": "9cb7560560f58533d5b44780f99d83c10aa399d5a34c436a4bd41a19c45bf42c",
+      "sha256": "d1ddb35b173474834005a61321edde0a27997c33b207a6277d85a35d6a96956d",
       "download_verified": true,
       "table": "bullet_journal_entries",
       "rows": 3
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/distribution_partner_credentials.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/distribution_partner_credentials.json",
       "bytes": 1286,
-      "sha256": "1435934c8c124746174202bdef4d495c836de3392733119703c0a006f1128afc",
+      "sha256": "b2eb817649f786b492ae11fba40a24c568a6474965703528a0673adc8bc2529a",
       "download_verified": true,
       "table": "distribution_partner_credentials",
       "rows": 3
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/family_accounts.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/family_accounts.json",
       "bytes": 503,
       "sha256": "95eb527497528ca0b32d50009f317e2d726231ad346c8ccbbf627a7c70a1e774",
       "download_verified": true,
@@ -55,57 +95,73 @@
       "rows": 1
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/family_members.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/family_members.json",
       "bytes": 712,
-      "sha256": "90d1488e1593226ea7b37c93e42b93a47624ef31365688ef0b97913dffff32e1",
+      "sha256": "5c3c2568e4897d3315b04e8cf850f7b52e607854e93a708a1155b70e97bfee30",
       "download_verified": true,
       "table": "family_members",
       "rows": 2
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/live_sessions.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/live_sessions.json",
       "bytes": 1364,
-      "sha256": "548321a17ec87d9005c179ddffa63da725bb9719996d05bb006c0a090931f46b",
+      "sha256": "509eb7814b6a2613fd9a479b50147b475da783c8cd9de8503033505d648ad22b",
       "download_verified": true,
       "table": "live_sessions",
       "rows": 3
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/reading_challenges.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/organizations.json",
+      "bytes": 1806,
+      "sha256": "caf309a5532aa1571fa30a5e45ff90bb87e629ddacdb0328117ce4334284db70",
+      "download_verified": true,
+      "table": "organizations",
+      "rows": 4
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/publisher_organizations.json",
+      "bytes": 538,
+      "sha256": "76cbaf614bef01b5d91a1d99536a0ee891bdc1c72d9e0b80f079fd7e05b35577",
+      "download_verified": true,
+      "table": "publisher_organizations",
+      "rows": 1
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/reading_challenges.json",
       "bytes": 1511,
-      "sha256": "50f7d5527728ea63b52d1da7cbad2a82a954927ba0cea0f6057d029b84829a39",
+      "sha256": "a659e77a2019a3f2027b0ac97da0dbbf092f28535a614ad83a99f4d704013313",
       "download_verified": true,
       "table": "reading_challenges",
       "rows": 4
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/user_writing_stats.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/user_writing_stats.json",
       "bytes": 2255,
-      "sha256": "ea9cf1ec694e810b2f4b3dcc3e18c8c3011c3726bbaeb257e01c39a5fe09c64f",
+      "sha256": "137943c8cd899e374e4e824128989d4e3f3f15ad62fa3152bf898cca3b866bf2",
       "download_verified": true,
       "table": "user_writing_stats",
       "rows": 5
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/users.json",
-      "bytes": 144073,
-      "sha256": "958b3ee7edc6137d2477f2e864d0b83df766caac035a0713909a257e8b149152",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/users.json",
+      "bytes": 152097,
+      "sha256": "332a592a5504a4017e187c83738743695190b417eafeca1170cf37fbc040e9a9",
       "download_verified": true,
       "table": "users",
-      "rows": 162
+      "rows": 171
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/weekly_challenges.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/weekly_challenges.json",
       "bytes": 1705,
-      "sha256": "3351188340815c0616b784e97dd10efb6215ccaa3863ade4b488f156668a1ea1",
+      "sha256": "93046d4c0c24ccdf1d5b69fe900580802e25bbeae3b147b79d0928645f307585",
       "download_verified": true,
       "table": "weekly_challenges",
       "rows": 5
     },
     {
-      "key": "user-uploads/production/backups/seed-removal/2026-11-14/writing_challenges.json",
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/202611141259086207660000/writing_challenges.json",
       "bytes": 1654,
-      "sha256": "128e492585bd8ae5ce5aa8d683c98f9c4776f0ba9c1275730a1791595424dce3",
+      "sha256": "70b73a9b17c51d927fa07bc4a9a0b5d2072e5b8aa55dee961b28f112cca9f351",
       "download_verified": true,
       "table": "writing_challenges",
       "rows": 3

@@ -62,3 +62,19 @@ the dry-run request, alongside the removal targets.
 **How to apply:** keep ambiguous records in the proposed counts; use exact
 audited IDs, verify a private per-table export, and never execute the proposal
 without separate approval.
+
+The user explicitly approved exceptions for clubs 1–5 and ALL their synthetic
+children, including owner-linked fixtures and orphan memberships, and for the
+four seed event attendees/accounts previously held. Keep club 6 and all its
+linked records. Confirmed disposable: the three trend-test accounts, intruder-001,
+test-user-email-1750207452.261500, organizations 4–6 and 9, publisher organization 1.
+The six held user_17… accounts and UUID account remain protected; keep book 22.
+
+**Why:** the user resolved the dry-run scope questions; regeneration is still
+not authorization for the agent to execute deletion.
+
+**How to apply:** use separate preview/delete/verification files. The user's
+production console supplies the transaction, rejects transaction-control
+BEGIN/COMMIT/ROLLBACK, and normally runs only the statement at the cursor.
+Keep all checks and deletes inside one indivisible DO statement and instruct
+the user to select the whole batch. Procedural BEGIN/END is not transaction control.

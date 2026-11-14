@@ -1,0 +1,90 @@
+[
+  {
+    "id": "user_1750091503443_xkriy791g",
+    "created_at": "2025-06-16T16:31:43.711415",
+    "email_domain": "example.com",
+    "books": 0,
+    "chapters": 0,
+    "photo_stories": 0,
+    "embedded_story_references": 0,
+    "posts": 0,
+    "club_memberships": 0,
+    "last_recorded_activity": null
+  },
+  {
+    "id": "user_1758676020534_ur161vs55",
+    "created_at": "2025-09-24T01:07:00.820214",
+    "email_domain": "example.com",
+    "books": 0,
+    "chapters": 0,
+    "photo_stories": 0,
+    "embedded_story_references": 0,
+    "posts": 0,
+    "club_memberships": 0,
+    "last_recorded_activity": null
+  },
+  {
+    "id": "user_1758676637257_agfwmaywk",
+    "created_at": "2025-09-24T01:17:17.544962",
+    "email_domain": "example.com",
+    "books": 0,
+    "chapters": 0,
+    "photo_stories": 0,
+    "embedded_story_references": 0,
+    "posts": 0,
+    "club_memberships": 0,
+    "last_recorded_activity": null
+  },
+  {
+    "id": "user_1758679705334_bmu0chxun",
+    "created_at": "2025-09-24T02:08:25.657784",
+    "email_domain": "example.com",
+    "books": 0,
+    "chapters": 0,
+    "photo_stories": 0,
+    "embedded_story_references": 0,
+    "posts": 0,
+    "club_memberships": 0,
+    "last_recorded_activity": null
+  },
+  {
+    "id": "user_1758682881485_kmr92cmfr",
+    "created_at": "2025-09-24T03:01:21.774657",
+    "email_domain": "example.com",
+    "books": 0,
+    "chapters": 0,
+    "photo_stories": 0,
+    "embedded_story_references": 0,
+    "posts": 0,
+    "club_memberships": 0,
+    "last_recorded_activity": null
+  },
+  {
+    "id": "user_1758683220583_ubp2l2g0f",
+    "created_at": "2025-09-24T03:07:00.859743",
+    "email_domain": "example.com",
+    "books": 0,
+    "chapters": 0,
+    "photo_stories": 0,
+    "embedded_story_references": 0,
+    "posts": 0,
+    "club_memberships": 0,
+    "last_recorded_activity": null
+  },
+  {
+    "id": "47254b3c-70a5-48ab-b66e-c41fccbd1367",
+    "created_at": "2025-10-27T20:57:52.765024",
+    "email_domain": "bookbridge.com",
+    "books": 0,
+    "chapters": 0,
+    "photo_stories": 0,
+    "embedded_story_references": 0,
+    "posts": 0,
+    "club_memberships": 0,
+    "last_recorded_activity": {
+      "table": "cv_documents",
+      "column": "created_at",
+      "date": "2025-12-18T21:45:11.804572"
+    }
+  }
+]

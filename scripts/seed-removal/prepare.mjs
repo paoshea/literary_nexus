@@ -3,8 +3,14 @@ import fs from "node:fs";
 const dir = "generated-artifacts/seed-removal";
 const data = JSON.parse(fs.readFileSync(`${dir}/metadata.json`));
 const catalog = JSON.parse(fs.readFileSync(`${dir}/catalog.json`));
-const keptSeeds = ["seed_user_1014", "seed_user_1015", "seed_user_1016", "seed_user_1017"];
+const keptSeeds = [];
 const targets = {
+  book_club_event_attendees: data.book_club_event_attendees.filter(r=>data.book_club_events.some(e=>e.id===r.event_id&&e.club_id<=5)).map(r=>r.id),
+  book_club_activities: data.book_club_activities.filter(r=>r.club_id<=5).map(r=>r.id),
+  book_club_discussions: data.book_club_discussions.filter(r=>r.club_id<=5).map(r=>r.id),
+  book_club_events: data.book_club_events.filter(r=>r.club_id<=5).map(r=>r.id),
+  book_club_memberships: data.book_club_memberships.filter(r=>r.club_id<=5).map(r=>r.id),
+  book_clubs: [1,2,3,4,5],
   activity_logs: data.activity_logs.filter(r => r.user_id.startsWith("seed_")).map(r => r.id),
   live_sessions: [5, 6, 7],
   family_members: [1, 2],
@@ -17,12 +23,15 @@ const targets = {
   reading_challenges: [1, 2, 3, 4],
   weekly_challenges: [1, 2, 3, 4, 5],
   writing_challenges: [1, 2, 3],
+  publisher_organizations: [1],
   users: data.users.filter(r =>
     (r.id.startsWith("seed_") && !keptSeeds.includes(r.id)) ||
-    ["dist-test-76z0aw", "dist-test-ljsxxm", "dist-test-5o7jrw"].includes(r.id)
+    ["dist-test-76z0aw", "dist-test-ljsxxm", "dist-test-5o7jrw","trend-test-jao7cw","trend-test-tu4qpe","trend-test-001","intruder-001","test-user-email-1750207452.261500"].includes(r.id)
   ).map(r => r.id).sort(),
+  organizations: [4,5,6,9],
 };
 for (const [table, ids] of Object.entries(targets)) {
+  if (!ids.length) { delete targets[table]; continue; }
   if (data[table].filter(r => ids.includes(r.id)).length !== ids.length) throw Error(table);
 }
 const counts = catalog.counts.map(({table_name, n}) => ({

@@ -1,6 +1,6 @@
 # Exact production inventory
 
-Snapshot: 2026-11-14T12:45:40.884189+00:00. KEEP includes all unaffected records; REASSIGN is zero.
+Snapshot: 2026-11-14T12:59:08.620766+00:00. KEEP includes all unaffected records; REASSIGN is zero.
 
 | Table | Before | Delete | Keep | Reassign |
 |---|---:|---:|---:|---:|
@@ -43,12 +43,12 @@ Snapshot: 2026-11-14T12:45:40.884189+00:00. KEEP includes all unaffected records
 | author_publisher_relationships | 0 | 0 | 0 | 0 |
 | book_annotations | 2 | 0 | 2 | 0 |
 | book_club_activities | 1 | 0 | 1 | 0 |
-| book_club_discussions | 3 | 0 | 3 | 0 |
-| book_club_event_attendees | 11 | 0 | 11 | 0 |
-| book_club_events | 6 | 0 | 6 | 0 |
-| book_club_memberships | 16 | 0 | 16 | 0 |
+| book_club_discussions | 3 | 3 | 0 | 0 |
+| book_club_event_attendees | 11 | 11 | 0 | 0 |
+| book_club_events | 6 | 6 | 0 | 0 |
+| book_club_memberships | 16 | 16 | 0 | 0 |
 | book_club_replies | 0 | 0 | 0 | 0 |
-| book_clubs | 6 | 0 | 6 | 0 |
+| book_clubs | 6 | 5 | 1 | 0 |
 | book_distribution_submissions | 1 | 1 | 0 | 0 |
 | book_distributions | 0 | 0 | 0 | 0 |
 | book_instructions | 0 | 0 | 0 | 0 |
@@ -106,7 +106,7 @@ Snapshot: 2026-11-14T12:45:40.884189+00:00. KEEP includes all unaffected records
 | onboarding_reminders | 7 | 0 | 7 | 0 |
 | onboarding_steps | 7 | 0 | 7 | 0 |
 | organization_memberships | 1 | 0 | 1 | 0 |
-| organizations | 5 | 0 | 5 | 0 |
+| organizations | 5 | 4 | 1 | 0 |
 | parental_controls | 0 | 0 | 0 | 0 |
 | partner_publish_digest_queue | 0 | 0 | 0 | 0 |
 | password_reset_tokens | 10 | 0 | 10 | 0 |
@@ -117,7 +117,7 @@ Snapshot: 2026-11-14T12:45:40.884189+00:00. KEEP includes all unaffected records
 | platform_settings | 5 | 0 | 5 | 0 |
 | published_photo_stories | 0 | 0 | 0 | 0 |
 | published_story_views | 0 | 0 | 0 | 0 |
-| publisher_organizations | 1 | 0 | 1 | 0 |
+| publisher_organizations | 1 | 1 | 0 | 0 |
 | qa_participants | 0 | 0 | 0 | 0 |
 | qa_questions | 0 | 0 | 0 | 0 |
 | qa_sessions | 0 | 0 | 0 | 0 |
@@ -163,7 +163,7 @@ Snapshot: 2026-11-14T12:45:40.884189+00:00. KEEP includes all unaffected records
 | user_weekly_challenges | 0 | 0 | 0 | 0 |
 | user_writing_rewards | 2 | 0 | 2 | 0 |
 | user_writing_stats | 5 | 5 | 0 | 0 |
-| users | 186 | 162 | 24 | 0 |
+| users | 186 | 171 | 15 | 0 |
 | weekly_challenges | 5 | 5 | 0 | 0 |
 | word_count_snapshots | 0 | 0 | 0 | 0 |
 | workflow_definitions | 0 | 0 | 0 | 0 |

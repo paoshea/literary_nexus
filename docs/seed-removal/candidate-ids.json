@@ -1,4 +1,55 @@
 {
+  "book_club_event_attendees": [
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    1,
+    5
+  ],
+  "book_club_discussions": [
+    1,
+    2,
+    3
+  ],
+  "book_club_events": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "book_club_memberships": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    1,
+    2
+  ],
+  "book_clubs": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
   "activity_logs": [
     4,
     5,
@@ -152,10 +203,14 @@
     2,
     3
   ],
+  "publisher_organizations": [
+    1
+  ],
   "users": [
     "dist-test-5o7jrw",
     "dist-test-76z0aw",
     "dist-test-ljsxxm",
+    "intruder-001",
     "seed_author_1",
     "seed_author_2",
     "seed_author_3",
@@ -183,6 +238,10 @@
     "seed_user_1011",
     "seed_user_1012",
     "seed_user_1013",
+    "seed_user_1014",
+    "seed_user_1015",
+    "seed_user_1016",
+    "seed_user_1017",
     "seed_user_1018",
     "seed_user_1019",
     "seed_user_1020",
@@ -314,6 +373,16 @@
     "seed_user_1146",
     "seed_user_1147",
     "seed_user_1148",
-    "seed_user_1149"
+    "seed_user_1149",
+    "test-user-email-1750207452.261500",
+    "trend-test-001",
+    "trend-test-jao7cw",
+    "trend-test-tu4qpe"
+  ],
+  "organizations": [
+    4,
+    5,
+    6,
+    9
   ]
 }
