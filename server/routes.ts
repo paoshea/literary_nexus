@@ -3557,7 +3557,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         currentStreak,
         longestStreak,
         favoriteGenre: genreRow?.genre ?? null,
-        readingGoal: 24,
       };
       res.json(stats);
     } catch (error) {
@@ -4207,7 +4206,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get specific tag (this route should come after all other /api/tags/* routes)
-  app.get('/api/tags/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/tags/:id', isAuthenticated, async (req: any, res, next) => {
+    if (req.params.id === "analytics") return next("route");
     try {
       // Check if :id is actually a number to avoid conflicts with named routes
       const tagId = parseInt(req.params.id);

@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { apiRequest } from '@/lib/queryClient';
+import { tagResponseList, tagClusterResponse } from '@/lib/tag-responses';
+import { useAuth } from '@/hooks/useAuth';
 import { TagIntelligencePanel } from '@/components/tag-intelligence-panel';
 import { 
   Brain, 
@@ -59,12 +61,16 @@ type TagItem = {
 };
 
 export default function TagIntelligenceDashboard() {
+  const { user } = useAuth();
+  const tier = user?.subscriptionTier || "free";
+  const canRecommend = ["reader", "author", "self_publisher", "publisher", "platform_owner"].includes(tier);
+  const canCluster = ["publisher", "platform_owner"].includes(tier);
   const [selectedTimeRange, setSelectedTimeRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
   const [selectedContentType, setSelectedContentType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Get tag analytics
-  const { data: analytics, isLoading: analyticsLoading } = useQuery<TagAnalyticsItem[]>({
+  const { data: analytics, isLoading: analyticsLoading, isError: analyticsError } = useQuery<TagAnalyticsItem[]>({
     queryKey: ['/api/tags/analytics', selectedTimeRange],
     queryFn: async () => {
       const res = await apiRequest('GET', `/api/tags/analytics?timeRange=${selectedTimeRange}`);
@@ -75,6 +81,7 @@ export default function TagIntelligenceDashboard() {
   // Get personalized recommendations
   const { data: recommendations, isLoading: recommendationsLoading } = useQuery<RecommendationsResponse>({
     queryKey: ['/api/tags/recommendations'],
+    enabled: canRecommend,
     queryFn: async () => {
       const res = await apiRequest('GET', '/api/tags/recommendations?limit=10');
       return res.json();
@@ -84,18 +91,19 @@ export default function TagIntelligenceDashboard() {
   // Get tag clusters
   const { data: clusters, isLoading: clustersLoading } = useQuery<ClustersResponse>({
     queryKey: ['/api/tags/clusters'],
+    enabled: canCluster,
     queryFn: async () => {
       const res = await apiRequest('GET', '/api/tags/clusters');
-      return res.json();
+      return tagClusterResponse(await res.json());
     },
   });
 
   // Get all tags for search
-  const { data: allTags, isLoading: tagsLoading } = useQuery<TagItem[]>({
+  const { data: allTags, isLoading: tagsLoading, isError: tagsError } = useQuery<TagItem[]>({
     queryKey: ['/api/tags'],
     queryFn: async () => {
       const res = await apiRequest('GET', '/api/tags');
-      return res.json();
+      return tagResponseList(await res.json(), "tags");
     },
   });
 
@@ -154,6 +162,10 @@ export default function TagIntelligenceDashboard() {
       </div>
 
       {/* Overview Cards */}
+      <p className="text-sm text-muted-foreground">Community-wide tag activity, not personal analytics.</p>
+      {(!canRecommend || !canCluster) && <p className="text-sm text-muted-foreground">Some recommendation and clustering tools are not available for this account.</p>}
+      {analyticsError && <p role="alert">Tag analytics could not be loaded. Please try again later.</p>}
+      {tagsError && <p role="alert">The tag list could not be loaded. Please try again later.</p>}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

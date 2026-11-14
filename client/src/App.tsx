@@ -1,6 +1,6 @@
 import React, { useEffect, lazy } from "react";
 import { installPreviewSignIn } from "./lib/preview-login";
-import { Switch, Route, useLocation } from "wouter";
+import { Switch, Route, useLocation, Redirect } from "wouter";
 import { canShowFeature, comingSoonFeature } from "@/lib/feature-availability";
 import { FeatureUnavailable } from "@/components/feature-unavailable";
 import { queryClient } from "./lib/queryClient";
@@ -224,6 +224,9 @@ function Router() {
   }
 
   // Do not mount paused/owner-only screens: their effects and queries must not run.
+  if (path === "/login" || path === "/auth-register") {
+    return <Redirect to={isAuthenticated ? "/" : path === "/login" ? "/auth/login" : "/auth/register"} />;
+  }
   const pausedFeature = comingSoonFeature(path);
   if (pausedFeature) return <FeatureUnavailable title={pausedFeature} />;
   if (isAuthenticated && !canShowFeature(user, path)) {
