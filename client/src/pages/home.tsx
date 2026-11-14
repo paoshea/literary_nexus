@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { canShowFeature } from "@/lib/feature-availability";
+import { challengeEndTime, isCurrentChallenge } from "@/lib/current-challenges";
 import { BookInstructionsExcludedNotice } from "@/components/book-instruction-scope-notice";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -64,10 +65,12 @@ export default function Home() {
     enabled: !!user
   });
 
-  const { data: communityChallenges = [] } = useQuery<any[]>({
+  const { data: communityChallenges = [], isLoading: challengesLoading, isError: challengesError, refetch: refetchChallenges } = useQuery<any[]>({
     queryKey: ['/api/community-challenges'],
     enabled: true
   });
+  const challengeNow = Date.now();
+  const currentChallenges = communityChallenges.filter(challenge => isCurrentChallenge(challenge, challengeNow));
 
   const { data: stories, isLoading: storiesLoading } = useQuery({
     queryKey: ['/api/photo-stories'],
@@ -400,15 +403,27 @@ export default function Home() {
         )}
 
         {/* ── Community Challenges ── */}
-        {communityChallenges.length > 0 && (
           <section>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
               <Target className="w-5 h-5 text-orange-500" />Community Challenges
-              <span className="text-xs font-normal text-gray-500">{communityChallenges.length} active</span>
+              {!challengesLoading && !challengesError && <span className="text-xs font-normal text-gray-500">{currentChallenges.length} active</span>}
             </h2>
+            {challengesLoading ? (
+              <div className="h-28 rounded-xl bg-muted animate-pulse" aria-label="Loading community challenges" />
+            ) : challengesError ? (
+              <Card><CardContent className="p-4 space-y-3">
+                <p className="text-sm text-foreground">We couldn't load community challenges.</p>
+                <Button variant="outline" size="sm" onClick={() => void refetchChallenges()}>Try again</Button>
+              </CardContent></Card>
+            ) : currentChallenges.length === 0 ? (
+              <Card><CardContent className="p-5">
+                <p className="font-medium text-foreground">No current challenges just now</p>
+                <p className="text-sm text-muted-foreground mt-1">Check back soon for a new reading challenge to share with the community.</p>
+              </CardContent></Card>
+            ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {communityChallenges.slice(0, 4).map((challenge: any) => {
-                const daysLeft = Math.max(0, Math.ceil((new Date(challenge.end_date).getTime() - Date.now()) / 86400000));
+              {currentChallenges.slice(0, 4).map((challenge: any) => {
+                const daysLeft = Math.ceil((challengeEndTime(challenge) - challengeNow) / 86400000);
                 return (
                   <Card key={challenge.id} className="hover:shadow-md transition-shadow border-l-4 border-l-orange-400">
                     <CardContent className="p-3">
@@ -429,8 +444,8 @@ export default function Home() {
                 );
               })}
             </div>
+            )}
           </section>
-        )}
 
         {/* ── Platform Spotlight — recently shipped features ── */}
         <section>
