@@ -26805,7 +26805,7 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       const result = await db.execute(
         sql`SELECT rc.*, 
             (SELECT COUNT(*) FROM user_reading_challenges urc WHERE urc.challenge_id = rc.id) as participant_count
-            FROM reading_challenges rc WHERE rc.is_active = true ORDER BY rc.end_date ASC`
+            FROM reading_challenges rc WHERE rc.is_active = true AND rc.end_date > NOW() ORDER BY rc.end_date ASC`
       );
       res.json(result.rows);
     } catch (error: any) {
