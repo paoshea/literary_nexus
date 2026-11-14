@@ -189,14 +189,14 @@ export default function Home() {
 
         {/* ── Quick Quote for Founding Members ── */}
         {user && isFoundingMember && !storiesLoading && (
-          <section className="relative overflow-hidden rounded-2xl border border-amber-200/40 dark:border-amber-700/30 bg-gradient-to-br from-amber-50/60 to-orange-50/40 dark:from-amber-900/20 dark:to-orange-900/10 p-6">
+          <section className="relative overflow-hidden rounded-2xl border border-amber-200/40 dark:border-amber-700/30 bg-amber-50 dark:bg-slate-900 p-6">
             <div className="flex flex-col sm:flex-row items-center gap-4 justify-between">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100 border-0 text-xs">Founding Member</Badge>
                 </div>
-                <h2 className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">Quick Quote</h2>
-                <p className="text-sm text-foreground">Add an inspiring quote to the shared Family Book</p>
+                <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-slate-100">Quick Quote</h2>
+                <p className="text-sm text-slate-900 dark:text-slate-100">Add an inspiring quote to the shared Family Book</p>
               </div>
               <div className="flex gap-3 shrink-0">
                 <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
