@@ -1690,6 +1690,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/search', async (req: Request, res: Response) => {
     try {
       const { q: query, type, limit = '20', offset = '0' } = req.query;
+
+      if (query === undefined || (typeof query === 'string' && !query.trim())) {
+        return res.json({ books: [], authors: [], clubs: [], total: 0, message: "Enter a search term to discover results." });
+      }
       
       if (!query || typeof query !== 'string' || query.trim().length < 2) {
         return res.status(400).json({ message: "Search query must be at least 2 characters long" });
@@ -2611,10 +2615,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/writing-goals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = getAuthenticatedUser(req)?.id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
       const goal = await storage.createWritingGoal({
-        userId,
-        ...req.body
+        ...req.body,
+        userId
       });
       res.json(goal);
     } catch (error) {
@@ -2625,7 +2630,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/writing-goals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getAuthenticatedUser(req)?.id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
       const goals = await storage.getWritingGoals(userId);
       res.json(goals);
     } catch (error: unknown) {
@@ -2637,8 +2643,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/writing-goals/:goalId', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = getAuthenticatedUser(req)?.id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
       const { goalId } = req.params;
-      const updates = req.body;
+      const owned = await storage.getWritingGoals(userId);
+      if (!owned.some(goal => goal.id === Number(goalId))) return res.status(404).json({ message: "Not found" });
+      const { userId: _suppliedUserId, id: _suppliedId, ...updates } = req.body;
       const goal = await storage.updateWritingGoal(parseInt(goalId), updates);
       res.json(goal);
     } catch (error) {
@@ -3485,7 +3495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const yearStart = new Date(new Date().getFullYear(), 0, 1);
       const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
-      const [totals] = await db.execute(sql`
+      const { rows: [totals] } = await db.execute(sql`
         SELECT
           COUNT(*) FILTER (WHERE progress_percentage >= 100 AND last_read_at >= ${yearStart}) AS books_read,
           COUNT(*) FILTER (WHERE progress_percentage >= 100 AND last_read_at >= ${monthStart}) AS monthly_progress,
@@ -3502,7 +3512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         GROUP BY b.genre
         ORDER BY cnt DESC
         LIMIT 1
-      `) as any)[0];
+      `) as any).rows[0];
 
       // Streak: consecutive days with any reading_progress update ending today/yesterday
       const dayRows = (await db.execute(sql`
@@ -3511,7 +3521,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         WHERE user_id = ${userId}
         ORDER BY d DESC
         LIMIT 365
-      `) as any) as Array<{ d: string }>;
+      `) as any).rows as Array<{ d: string }>;
 
       const dayMs = 24 * 60 * 60 * 1000;
       const today = new Date(); today.setHours(0, 0, 0, 0);
