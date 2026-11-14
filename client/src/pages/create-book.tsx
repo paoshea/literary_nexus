@@ -46,9 +46,7 @@ type PublishingLimits = PublishingLimitsView;
 export default function CreateBook() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
-  const importInputRef = useRef<HTMLInputElement>(null);
   
   const [formData, setFormData] = useState<CreateBookRequest>({
     title: "",
@@ -64,7 +62,6 @@ export default function CreateBook() {
   
   const [coverPreview, setCoverPreview] = useState<string>("");
   const [tagInput, setTagInput] = useState("");
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [activeTab, setActiveTab] = useState("basic");
 
   // Check publishing limits
@@ -96,26 +93,6 @@ export default function CreateBook() {
       });
     },
   });
-
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      if (file.size > 10 * 1024 * 1024) { // 10MB limit
-        toast({
-          title: "File Too Large",
-          description: "Please upload a file smaller than 10MB",
-          variant: "destructive",
-        });
-        return;
-      }
-      setUploadedFile(file);
-      // Extract title from filename if title is empty
-      if (!formData.title) {
-        const filename = file.name.replace(/\.[^/.]+$/, "");
-        handleInputChange("title", filename);
-      }
-    }
-  };
 
   const handleCoverUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -150,21 +127,6 @@ export default function CreateBook() {
   const removeTag = (tagToRemove: string) => {
     const newTags = formData.tags?.filter(tag => tag !== tagToRemove) || [];
     handleInputChange("tags", newTags);
-  };
-
-  const handleImportFile = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const text = e.target?.result as string;
-      const lines = text.split('\n').filter(l => l.trim());
-      const guessedTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
-      const description = lines.slice(0, 3).join(' ').substring(0, 300);
-      setFormData(prev => ({ ...prev, title: guessedTitle, description }));
-      toast({ title: "File imported", description: `Title set from "${file.name}". Review and fill in the remaining fields.` });
-    };
-    reader.readAsText(file);
   };
 
   const handleTagKeyPress = (event: React.KeyboardEvent) => {
@@ -281,7 +243,7 @@ export default function CreateBook() {
           <CardHeader>
             <CardTitle>Book Details</CardTitle>
             <CardDescription>
-              Create your book with comprehensive metadata and optional content import
+              Set up your book details first. Import your manuscript in the editor after creation.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -496,55 +458,17 @@ export default function CreateBook() {
 
                 <TabsContent value="content" className="space-y-6">
                   <div className="space-y-6">
-                    {/* File Upload */}
-                    <div>
-                      <Label>Import Existing Content (Optional)</Label>
-                      <div className="mt-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6">
-                        <input
-                          type="file"
-                          ref={fileInputRef}
-                          onChange={handleFileUpload}
-                          accept=".pdf,.docx,.txt,.md"
-                          className="hidden"
-                        />
-                        {uploadedFile ? (
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-3">
-                              <FileText className="h-8 w-8 text-blue-500" />
-                              <div>
-                                <p className="font-medium">{uploadedFile.name}</p>
-                                <p className="text-sm text-gray-500">
-                                  {(uploadedFile.size / 1024 / 1024).toFixed(2)} MB
-                                </p>
-                              </div>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setUploadedFile(null)}
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        ) : (
-                          <div className="text-center space-y-4">
-                            <Upload className="h-12 w-12 mx-auto text-gray-400" />
-                            <div>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => fileInputRef.current?.click()}
-                              >
-                                Upload Document
-                              </Button>
-                              <p className="text-sm text-gray-500 mt-2">
-                                Supports PDF, DOCX, TXT, MD files up to 10MB
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                    <div className="rounded-lg border p-6 space-y-3">
+                      <h3 className="font-medium">Have a manuscript ready?</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Create your book first, then choose Import Manuscript in the book editor.
+                        You can review every chapter and edit titles before saving private drafts.
+                        Existing chapters are never overwritten.
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Supports UTF-8 .md, .markdown, and .txt files up to 2 MiB.
+                        No manuscript is attached to this form.
+                      </p>
                     </div>
 
                     {/* Content Options */}
@@ -727,21 +651,12 @@ export default function CreateBook() {
               <div className="text-center space-y-4">
                 <Upload className="h-12 w-12 mx-auto text-green-500" />
                 <div>
-                  <h3 className="font-medium text-lg">Import & Convert</h3>
+                  <h3 className="font-medium text-lg">Import a Manuscript</h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Upload a text file to auto-fill your book details
+                    Create your book, then use Import Manuscript in the editor to preview and save private draft chapters.
                   </p>
                 </div>
-                <input
-                  ref={importInputRef}
-                  type="file"
-                  accept=".txt,.md,.text"
-                  onChange={handleImportFile}
-                  className="hidden"
-                />
-                <Button variant="outline" className="w-full" onClick={() => importInputRef.current?.click()}>
-                  Import Text File
-                </Button>
+                <p className="text-xs text-muted-foreground">Markdown and plain text · UTF-8 · Up to 2 MiB</p>
               </div>
             </CardContent>
           </Card>

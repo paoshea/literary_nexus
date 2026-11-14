@@ -96,7 +96,9 @@ import { optimizedDbService } from './optimized-db';
 import { cacheService } from './cache-service';
 import { aiTagSuggestionService } from './ai-tag-suggestion-service';
 import { PublishingEcosystemService } from './publishing-ecosystem-service';
-import { db } from "./db";
+import { db, pool } from "./db";
+import { ManuscriptImport } from "./manuscript-import";
+import { registerManuscriptRoutes } from "./manuscript-routes";
 import { aiCustomFields } from '../shared/schema';
 import { dataConsistencyService } from './data-consistency-service';
 import aiSystemsRoutes from './routes/ai-systems-routes';
@@ -618,6 +620,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
   app = securedRegistration(app, isAuthenticated, platformAdminGuard(isAuthenticated, id => storage.getUser(id)));
+  registerManuscriptRoutes(app, isAuthenticated, new ManuscriptImport(() => pool.connect(), uploadStorage));
   app.use(contentAuthorization(storage));
 
   // Organization management routes (multi-tenant architecture)

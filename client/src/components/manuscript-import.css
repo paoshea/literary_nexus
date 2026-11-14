@@ -1,0 +1,111 @@
+/* The dialog is portalled outside the editor. Keep its opaque reading surfaces
+   independent of the global glass/gray overrides, including Blue Hour. */
+.manuscript-import-dialog.manuscript-import-dialog {
+  --mi-surface: #faf8f4;
+  --mi-panel: #efeee9;
+  --mi-text: #202d3c;
+  --mi-muted: #48586b;
+  --mi-border: #768397;
+  --mi-action: #273c58;
+  --mi-action-hover: #1b2e48;
+  --mi-action-text: #f4f7fb;
+  --mi-error: #8c2137;
+  --mi-error-surface: #fff0f2;
+  background: var(--mi-surface) !important;
+  color: var(--mi-text) !important;
+  border-color: var(--mi-border) !important;
+  backdrop-filter: none !important;
+  color-scheme: light;
+}
+
+:is(.blue-hour, .dark, .contrast, .forest, .lavender, .rose, .ocean, .sunset, .midnight)
+  .manuscript-import-dialog.manuscript-import-dialog {
+  --mi-surface: #182334;
+  --mi-panel: #233247;
+  --mi-text: #edf2f8;
+  --mi-muted: #c0cddd;
+  --mi-border: #8094ae;
+  --mi-action: #d4e2f5;
+  --mi-action-hover: #b4cdf0;
+  --mi-action-text: #152339;
+  --mi-error: #ffc0ca;
+  --mi-error-surface: #422535;
+  color-scheme: dark;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog * {
+  color: var(--mi-text) !important;
+  border-color: var(--mi-border) !important;
+  text-shadow: none !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog :is(p, label, summary, li, pre, h2, h3, span) {
+  opacity: 1 !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog :is(.text-muted-foreground, .text-muted-foreground *) {
+  color: var(--mi-muted) !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog :is(.rounded-lg.border, pre) {
+  background: var(--mi-panel) !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog :is(input, select, option) {
+  background: var(--mi-surface) !important;
+  color: var(--mi-text) !important;
+  opacity: 1 !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog input::placeholder {
+  color: var(--mi-muted) !important;
+  opacity: 1 !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog.manuscript-import-dialog.manuscript-import-dialog :is(button, a),
+.manuscript-import-dialog.manuscript-import-dialog input::file-selector-button {
+  background: var(--mi-action) !important;
+  color: var(--mi-action-text) !important;
+  border: 1px solid var(--mi-border) !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog.manuscript-import-dialog.manuscript-import-dialog :is(button, a):hover {
+  background: var(--mi-action-hover) !important;
+  opacity: 1 !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog :is(button, a)::before {
+  display: none !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog :is(button, a) * {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+
+/* currentColor must inherit on the painted shapes, not only the outer SVG. */
+.manuscript-import-dialog.manuscript-import-dialog svg,
+.manuscript-import-dialog.manuscript-import-dialog svg * {
+  color: inherit !important;
+  stroke: currentColor !important;
+  opacity: 1 !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog [role="alert"],
+.manuscript-import-dialog.manuscript-import-dialog [role="alert"] * {
+  background: var(--mi-error-surface) !important;
+  color: var(--mi-error) !important;
+  opacity: 1 !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog :is(button, input, select):disabled {
+  cursor: not-allowed;
+  border-style: dashed !important;
+}
+
+.manuscript-import-dialog.manuscript-import-dialog :is(button, a, input, select, summary):focus-visible {
+  outline: 2px solid var(--mi-text) !important;
+  outline-offset: 3px;
+}

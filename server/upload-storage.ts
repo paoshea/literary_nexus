@@ -34,6 +34,16 @@ export class UploadStorage {
     if (!result.ok) throw new Error("Upload storage unavailable");
     return result.value[0];
   }
+
+  async saveText(userId: string, filename: string, text: string) {
+    const result = await this.client.uploadFromText(this.key(userId, filename), text);
+    if (!result.ok) throw new Error("Durable manuscript storage unavailable");
+  }
+
+  async remove(userId: string, filename: string) {
+    const result = await this.client.delete(this.key(userId, filename));
+    if (!result.ok) throw new Error("Upload cleanup failed");
+  }
 }
 
 export const uploadStorage = new UploadStorage();
