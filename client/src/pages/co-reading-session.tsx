@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { webSocketService } from "@/services/websocket-service";
 import {
   BookOpen,
   ChevronLeft,
@@ -52,7 +53,26 @@ export default function CoReadingSession() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const chatBottomRef = useRef<HTMLDivElement>(null);
   const hasJoined = useRef(false);
+  const [joined, setJoined] = useState(false);
   const lastMessageCount = useRef(0);
+
+  // HTTP remains authoritative; the socket invalidates cached data immediately.
+  // Polling remains a fallback if the connection is interrupted.
+  useEffect(() => {
+    if (!id || !user || !joined) return;
+    const channel = `co_reading_${id}`;
+    const off = webSocketService.onMessage("co_reading_updated", data => {
+      if (data.sessionId === id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/co-reading/sessions", id] });
+      }
+    });
+    webSocketService.connect(user.id);
+    webSocketService.subscribeToChannel(channel);
+    return () => {
+      off();
+      webSocketService.unsubscribeFromChannel(channel);
+    };
+  }, [id, user, joined]);
 
   // Fetch session info
   const { data: session, isLoading: sessionLoading } = useQuery<any>({
@@ -95,7 +115,9 @@ export default function CoReadingSession() {
   useEffect(() => {
     if (!id || hasJoined.current) return;
     hasJoined.current = true;
-    apiRequest('POST', `/api/co-reading/sessions/${id}/join`).catch(() => {});
+    apiRequest('POST', `/api/co-reading/sessions/${id}/join`)
+      .then(() => setJoined(true))
+      .catch(() => { hasJoined.current = false; });
   }, [id]);
 
   // Leave on page unload

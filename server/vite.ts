@@ -5,6 +5,7 @@ import { createServer as createViteServer, createLogger } from "vite";
 import { type Server } from "http";
 import viteConfig from "../vite.config";
 import { nanoid } from "nanoid";
+import { adoptViteUpgrade, VITE_HMR_PATH } from "./websocket-dispatcher";
 
 const viteLogger = createLogger();
 
@@ -20,13 +21,17 @@ export function log(message: string, source = "express") {
 }
 
 export async function setupVite(app: Express, server: Server) {
+  if (process.env.NODE_ENV !== "development") throw new Error("Vite is development-only");
+  const existingUpgrades = new Set(server.listeners("upgrade"));
   const serverOptions: {
     middlewareMode: boolean;
-    hmr: { server: Server };
+    port: number;
+    hmr: { server: Server; path: string };
     allowedHosts: true;
   } = {
     middlewareMode: true,
-    hmr: { server },
+    port: Number(process.env.PORT) || 5000,
+    hmr: { server, path: VITE_HMR_PATH },
     allowedHosts: true,
   };
 
@@ -44,6 +49,7 @@ export async function setupVite(app: Express, server: Server) {
     appType: "custom",
   });
 
+  adoptViteUpgrade(server, server.listeners("upgrade").filter(handler => !existingUpgrades.has(handler)));
   app.use(vite.middlewares);
   app.use("*", async (req, res, next) => {
     const url = req.originalUrl;

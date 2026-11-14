@@ -3,6 +3,7 @@ import { moodEntryInput, readingProgressInput } from "../shared/feature-contract
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
+import { registerWebSocket } from "./websocket-dispatcher";
 import WebSocket from "ws";
 import { uploadStorage } from "./upload-storage";
 
@@ -472,7 +473,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         switch (data.type) {
           case 'join_qa_session':
             currentSessionId = data.sessionId;
-            userId = data.userId;
+            userId = (req as any).verifiedUserId;
             
             // Add to session connections
             if (currentSessionId && !qaSessionConnections.has(currentSessionId)) {
@@ -18835,34 +18836,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const { realTimeAnalyticsEngine } = await import('./real-time-analytics-engine');
   const analyticsWss = new WebSocketServer({ noServer: true });
   
-  // ===== CONSOLIDATED WebSocket Upgrade Handler =====
-  // Single handler that routes to appropriate WebSocket server by path
-  httpServer.on('upgrade', (request, socket, head) => {
-    const url = new URL(request.url || '', `http://${request.headers.host}`);
-    const pathname = url.pathname;
-    
-    console.log(`[WebSocket] Upgrade request for path: ${pathname}`);
-    
-    if (pathname === '/analytics-ws') {
-      analyticsWss.handleUpgrade(request, socket, head, (ws) => {
-        console.log('[WebSocket] Analytics connection established');
-        analyticsWss.emit('connection', ws, request);
-      });
-    } else if (pathname === '/ws') {
-      // Main WebSocket for Q&A sessions and general features
-      wss.handleUpgrade(request, socket, head, (ws) => {
-        console.log('[WebSocket] Main /ws connection established');
-        wss.emit('connection', ws, request);
-      });
-    } else if (pathname === '/main-ws') {
-      // Bullet journal and ping/pong
-      mainWss.handleUpgrade(request, socket, head, (ws) => {
-        console.log('[WebSocket] Main-ws connection established');
-        mainWss.emit('connection', ws, request);
-      });
-    }
-    // Unknown paths are left for Vite HMR to handle (it has its own upgrade listener)
-  });
+  registerWebSocket(httpServer, '/analytics-ws', analyticsWss);
+  registerWebSocket(httpServer, '/ws', wss);
   
   // Store connected analytics clients by user ID
   const analyticsClients = new Map<string, Set<WebSocket>>();
@@ -18877,9 +18852,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const data = JSON.parse(message.toString());
         
         if (data.type === 'authenticate') {
-          userId = data.userId;
-          userTier = data.subscriptionTier || 'free';
+          userId = (req as any).verifiedUserId;
+          userTier = (req as any).verifiedUser.subscriptionTier || 'free';
           dashboardType = data.dashboardType || 'reader';
+          if (dashboardType === 'platform-owner' &&
+              !(req as any).verifiedUser.isPlatformAdmin &&
+              (req as any).verifiedUser.platformRole !== 'platform_owner') {
+            ws.close(1008, 'Forbidden');
+            return;
+          }
           
           const userIdString = userId as string;
           const dashboardTypeString = dashboardType as string;
@@ -18904,7 +18885,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         if (data.type === 'subscribe') {
-          const { dashboard, userId: requestUserId } = data;
+          const { dashboard } = data;
+          const requestUserId = (req as any).verifiedUserId;
+          if (dashboard === 'platform-owner' &&
+              !(req as any).verifiedUser.isPlatformAdmin &&
+              (req as any).verifiedUser.platformRole !== 'platform_owner') {
+            ws.close(1008, 'Forbidden');
+            return;
+          }
           
           // Send real-time analytics based on dashboard type
           if (dashboard === 'platform-owner' && requestUserId) {
@@ -18948,6 +18936,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Main WebSocket server for general use (bullet journal, ping/pong)
   // Note: Upgrade handling is done in the consolidated handler above
   const mainWss = new WebSocketServer({ noServer: true });
+  registerWebSocket(httpServer, '/main-ws', mainWss);
   
   // Main WebSocket connection handler  
   mainWss.on('connection', (ws, req) => {
@@ -20840,6 +20829,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Initialize real-time manager for comprehensive WebSocket features
   const realTimeManager = initializeRealTimeManager(httpServer);
+  const { initializeRealtimeCollaboration } = await import('./realtime-collaboration-service');
+  initializeRealtimeCollaboration(httpServer);
   console.log('Real-time manager initialized with comprehensive WebSocket infrastructure');
 
   // Documentation endpoints - serve markdown files as raw text
@@ -22899,7 +22890,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const data = JSON.parse(message.toString());
         
         if (data.type === 'subscribe' && data.channel === 'analytics') {
-          userId = data.userId;
+          userId = (req as any).verifiedUserId;
           if (userId) {
             activeConnections.set(userId, ws);
             console.log(`📊 User ${userId} subscribed to analytics stream`);
@@ -26957,6 +26948,10 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
     try {
       const { chapter } = req.body;
       await storage.updateCoReadingPosition(Number(req.params.sessionId), req.user.id, Number(chapter) || 1);
+      realTimeManager.broadcastToChannel(`co_reading_${Number(req.params.sessionId)}`, {
+        type: 'co_reading_updated', data: { sessionId: Number(req.params.sessionId) },
+        timestamp: new Date(), messageId: crypto.randomUUID(),
+      });
       res.json({ ok: true });
     } catch (e: any) {
       res.status(500).json({ error: e.message });
@@ -26979,6 +26974,10 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       const { message } = req.body;
       if (!message?.trim()) return res.status(400).json({ error: 'message required' });
       const msg = await storage.sendCoReadingMessage(Number(req.params.sessionId), req.user.id, message.trim());
+      realTimeManager.broadcastToChannel(`co_reading_${Number(req.params.sessionId)}`, {
+        type: 'co_reading_updated', data: { sessionId: Number(req.params.sessionId) },
+        timestamp: new Date(), messageId: crypto.randomUUID(),
+      });
       res.json(msg);
     } catch (e: any) {
       res.status(500).json({ error: e.message });

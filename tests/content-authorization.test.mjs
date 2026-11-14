@@ -272,7 +272,8 @@ test("real socket connection ignores forged identity/role and denies non-founder
     on(event, callback) { this.handlers[event] = callback; }
   }
   const deps = { WebSocketServer: FakeServer, WebSocket: { OPEN: 1 }, storage,
-    socketSessionUser, isFoundingUser, canReadBook, setInterval: () => 0 };
+    registerWebSocket: (_server, path, target) => { assert.equal(path, "/realtime-ws"); assert.equal(target, wsServer); },
+    isFoundingUser, canReadBook, setInterval: () => 0 };
   const Manager = new Function(...Object.keys(deps),
     ts.transpile(text, { target: ts.ScriptTarget.ES2022 }) + ";return RealTimeManager;")(...Object.values(deps));
   new Manager({});
@@ -281,8 +282,9 @@ test("real socket connection ignores forged identity/role and denies non-founder
   }]);
   const req = new IncomingMessage(new Socket());
   try {
-    const accepted = await new Promise(resolve => wsServer.options.verifyClient({ req }, resolve));
-    assert.equal(accepted, true);
+    // The shared dispatcher's signed-cookie handshake is covered by websocket-dispatcher.test.mjs.
+    req.verifiedUserId = (await socketSessionUser(req)).id;
+    assert.equal(wsServer.options.noServer, true);
     const messages = [], handlers = {};
     const ws = { readyState: 1, on: (event, cb) => { handlers[event] = cb; }, send: data => messages.push(JSON.parse(data)) };
     wsServer.handlers.connection(ws, req);
@@ -294,7 +296,7 @@ test("real socket connection ignores forged identity/role and denies non-founder
     await handlers.message(Buffer.from(JSON.stringify({ type: "join_collaboration", data: { documentType: "quote_book", documentId: 12 } })));
     assert.equal(messages.at(-1).type, "error");
     setSocketSessionMiddleware([(r, _res, next) => { r.isAuthenticated = () => false; next(); }]);
-    assert.equal(await new Promise(resolve => wsServer.options.verifyClient({ req }, resolve)), false);
+    assert.equal(await socketSessionUser(req), undefined);
   } finally { setSocketSessionMiddleware([]); }
 });
 
