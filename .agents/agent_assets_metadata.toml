@@ -42,3 +42,59 @@ mtime_ms = 1794581343924
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/3a739b69-a526-4382-b10f-25282dc7e631/6a3fa8b4-3fd4-4408-bee9-fb728df53af8"
 storage_version_token = "1794581344822217"
 content_type = "text/html"
+
+[[outputs]]
+id = "g-O2UkvhO6ahSGN8ice5D"
+uri = "file://attached_assets/testing_screenshot/ma4ool.jpg"
+type = "image"
+title = "Home before — main branch audit"
+description = "Existing before screenshot from the feature reality check on main."
+logical_id = "660b87b7-5591-4941-9cb6-1b688b2b2ca8"
+content_hash = "sha256:d82aa5d026700b384fd036b454d803ddba045d8934869d2d40d12181ba8d9941"
+size = 228960
+mtime_ms = 1794616273951
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/660b87b7-5591-4941-9cb6-1b688b2b2ca8/aa569090-10bb-4c79-87b1-513c8c581d4d"
+storage_version_token = "1794620413874406"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "pYAPfpOnd0rRCKvp-KDIo"
+uri = "file://attached_assets/testing_screenshot/batch4-home-fullpage-light-AFTER-v2.png"
+type = "image"
+title = "Home after — light theme"
+description = "Signed-in normal-user home: honest feature labels, current-challenge empty state and readable Quick Quote subtitle."
+logical_id = "ea46ec5c-4fa1-4ba7-897b-9230060c75e6"
+content_hash = "sha256:11eaa31e7164083b6d824283be0ea313bd047ec54bad4fa98a3d7383a6dfda01"
+size = 1437839
+mtime_ms = 1794619492634
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/ea46ec5c-4fa1-4ba7-897b-9230060c75e6/4f1b9ffe-2585-45e8-97c4-8bcecae00662"
+storage_version_token = "1794620415350796"
+content_type = "image/png"
+
+[[outputs]]
+id = "c2myowVU4ZMls45Mvrjgy"
+uri = "file://attached_assets/testing_screenshot/batch4-home-fullpage-dark-AFTER-v2.png"
+type = "image"
+title = "Home after — dark theme"
+description = "Signed-in normal-user home captured during the development smoke check."
+logical_id = "9c861fe3-f078-4272-ae65-028ac5ba6e4b"
+content_hash = "sha256:d3f3971f71f9e9f8f47ed78f6d24f1e4c366f3e6d4ff5e4a97551dc1d66634c1"
+size = 2039350
+mtime_ms = 1794619478510
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/9c861fe3-f078-4272-ae65-028ac5ba6e4b/a5eaf24e-9b61-40cb-9603-42ac954caec9"
+storage_version_token = "1794620416756585"
+content_type = "image/png"
+
+[[outputs]]
+id = "6kxvqyuEQuaefFkNzogP1"
+uri = "file://attached_assets/testing_screenshot/batch4-home-fullpage-light-AFTER-v3.png"
+type = "image"
+title = "Home after — corrected Quick Quote contrast"
+description = "Updated after capture replacing the earlier contrast screenshots. The subtitle measures 17.22:1 in light and blue-hour, and 16.30:1 in explicit dark."
+logical_id = "efa4cd30-c57b-41c4-829e-1b4df611dc51"
+content_hash = "sha256:17e0dae163671ba44b4e9e739796542e84b987872b2112f28b442ca80e7fb275"
+size = 1334145
+mtime_ms = 1794620726638
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/efa4cd30-c57b-41c4-829e-1b4df611dc51/f8602973-e0c2-4728-b522-51d6b61fb5cb"
+storage_version_token = "1794620840083533"
+content_type = "image/png"

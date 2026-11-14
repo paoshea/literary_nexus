@@ -9,3 +9,4 @@
 - [Audit remediation policies](audit-remediation-policy.md) — Family Book founding access, business contact address, and approval/backup safeguards for seed removal.
 - [Development smoke-test safety](development-smoke-safety.md) — outbound test guards must permit the internal database proxy while blocking email and paid providers.
 - [Development Preview boundary](development-preview-boundary.md) — development auth must stay on the dev host; Preview allowances must not weaken production framing.
+- [Theme contrast](theme-contrast.md) — blue-hour differs from explicit dark; global gray overrides can defeat local contrast fixes.

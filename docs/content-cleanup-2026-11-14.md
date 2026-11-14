@@ -10,7 +10,7 @@ Branch: `content-cleanup`, based on main `2298c816`. Not merged or published.
 | B: working features | Both AI home links and Manage Clubs fixed; session-based goal identity and owner-only edits; real-table writing-goal adapter; Reading Stats driver-result fix and visible error/retry state; friendly empty Discover search; four Bullet Journal request argument fixes. |
 | C: numbers | Hardcoded level removed; Wrapped estimates labeled; founding count queried rather than 750; What's New updated. |
 | D: challenges | Server and client require a future end date; friendly empty/error states. No challenge rows changed. |
-| E: contrast | Quick Quote subtitle uses theme foreground in both themes. |
+| E: contrast | Quick Quote uses opaque background/text pairs. Subtitle measured 17.22:1 in light/blue-hour and 16.30:1 in explicit dark. Heading uses the same safe color pair. |
 
 Co-Reading's sessions 500 was a small fix: four queries used a nonexistent cover-image column. It remains available.
 
@@ -30,7 +30,7 @@ Writing Goals needed more than the login helper: its ORM declaration does not de
 
 ## Browser smoke results
 
-Two disposable normal development accounts were used: initial sweep, then a targeted check of repaired gaps and previously unvisited destinations. No production accounts or data were used.
+Three disposable normal development accounts were used: initial sweep, a targeted check of repaired gaps and previously unvisited destinations, and a narrow contrast measurement. No production accounts or data were used.
 
 Passed: local signup/login; home; Co-Reading (sessions 200); Learning Center Coming soon; Writing Goals create/reload/update (including 24% progress after update); Reading Stats (200, and an injected failure shows an error rather than zeros); Book Clubs/management; CV Studio; sprints; Author Q&A; Wrapped labels; marketplace browsing/disabled purchase; Discover empty search; Bullet Journal create/list/delete; photo-story page; quote books; Connect; achievements; feed; browser narration controls; mobile layout without horizontal overflow; owner navigation hidden and direct owner-page gate.
 
@@ -42,7 +42,8 @@ No paid AI, emails or payments were made. Browser narration controls were checke
 
 - Initial account: user, session and welcome notification removed; journal entry deleted; failed goal insert left no row.
 - Follow-up account: user, session, welcome notification, author notification settings and goal removed.
-- A scan of all 171 public tables found zero references to either disposable account after cleanup.
+- Contrast account: user, session and welcome notification removed.
+- A scan of all 171 public tables found zero references to each disposable account after cleanup.
 - Books 76–78 and all clubs, including James Bond (ID 6), remained untouched.
 - Temporary test tables/sequences were connection-local and removed by rollback/connection close.
 
@@ -52,6 +53,7 @@ No paid AI, emails or payments were made. Browser narration controls were checke
 - An existing empty book reader shows “Chapter 1 of 0,” Infinity progress and NaN reading time.
 - Book Clubs card has low dark-theme contrast; Quick Quote subtitle itself was addressed.
 - Goal deadline display may show the previous local calendar day; observed during smoke, not independently confirmed.
+- The explicit Dark Premium theme selection appears to restore blue-hour after reload; theme persistence was not changed.
 - Existing client type errors listed above remain.
 
 ## Boundaries and evidence
@@ -60,4 +62,4 @@ No paid AI, emails or payments were made. Browser narration controls were checke
 - No seed removal, contact-email change, external branded-link cleanup, production mutation or publication.
 - The development workflow temporarily used the existing no-email/no-paid-provider smoke guard. Its saved command was restored to `npm run dev`; deployment/run settings were not otherwise changed.
 - Before: `attached_assets/testing_screenshot/ma4ool.jpg` from the preceding main-branch audit.
-- After: `attached_assets/testing_screenshot/batch4-home-fullpage-light-AFTER-v2.png` and `batch4-home-fullpage-dark-AFTER-v2.png`.
+- After: `attached_assets/testing_screenshot/batch4-home-fullpage-light-AFTER-v3.png`. Earlier v2 captures predate the final contrast correction. The v3 blue-hour capture verifies subtitle contrast but predates the final heading color alignment; it is not the final dark-theme visual.
