@@ -182,3 +182,17 @@ mtime_ms = 1794632511111
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/a9ba0996-aead-4cdf-99a2-cfaec1947ada/bdb59730-d8ba-4d56-af9e-e78dc57df64e"
 storage_version_token = "1794632562011239"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "H8DwJkKS5elJVebFxLwYW"
+uri = "file://docs/seed-removal/report.md"
+type = "text"
+title = "Seed removal — read-only inventory and proposed plan"
+description = "291 proposed row deletions; protected data and unresolved seed-content decisions are listed. Nothing has been deleted."
+logical_id = "1d8e1f12-4762-442f-81cf-a70f30b8ef9c"
+content_hash = "sha256:afff5641eb4556bf570103e01b6e81efda9bb81020b2ccfa6a6603b53912ca8f"
+size = 12302
+mtime_ms = 1794660691642
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/1d8e1f12-4762-442f-81cf-a70f30b8ef9c/c390beda-7aa2-4d52-b1a6-3dbd6f6b502b"
+storage_version_token = "1794660739923395"
+content_type = "text/markdown"

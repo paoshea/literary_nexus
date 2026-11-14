@@ -50,3 +50,15 @@ The James Bond book club (ID 6) must be kept during seed removal.
 **Why:** the user explicitly identified this club as content to preserve.
 
 **How to apply:** exclude it from seed-removal candidates and deletion plans.
+
+Seed-removal scope also includes seed clubs and distribution test books 76–78.
+Preserve anything owned by or linked to real users, not only their authored
+content. Treat owner-linked seeded clubs/attendance as a policy conflict to
+surface for approval, not permission to delete or to reassign attribution.
+
+**Why:** the user explicitly required real-user ownership/link preservation in
+the dry-run request, alongside the removal targets.
+
+**How to apply:** keep ambiguous records in the proposed counts; use exact
+audited IDs, verify a private per-table export, and never execute the proposal
+without separate approval.

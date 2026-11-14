@@ -1,0 +1,114 @@
+{
+  "manifest": {
+    "key": "user-uploads/production/backups/seed-removal/2026-11-14/manifest.json",
+    "bytes": 25541,
+    "sha256": "687e044f95f4d698d8d44a6330d62b7b0326d8c6fecc616b65bb06244c55883e",
+    "download_verified": true
+  },
+  "files": [
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/activity_logs.json",
+      "bytes": 26393,
+      "sha256": "65f13345ff200af71ee44099a5aa54de9a07626ca5e7eed716de81b85805b5f1",
+      "download_verified": true,
+      "table": "activity_logs",
+      "rows": 96
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/book_distribution_submissions.json",
+      "bytes": 510,
+      "sha256": "e38157304a0462922ae5b4a4048549281eea17262360188078d73202fa6c1058",
+      "download_verified": true,
+      "table": "book_distribution_submissions",
+      "rows": 1
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/books.json",
+      "bytes": 2498,
+      "sha256": "2488901c914bec30ed176e323a9482bafb81029354e7d02415259a5b07283afe",
+      "download_verified": true,
+      "table": "books",
+      "rows": 3
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/bullet_journal_entries.json",
+      "bytes": 1418,
+      "sha256": "9cb7560560f58533d5b44780f99d83c10aa399d5a34c436a4bd41a19c45bf42c",
+      "download_verified": true,
+      "table": "bullet_journal_entries",
+      "rows": 3
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/distribution_partner_credentials.json",
+      "bytes": 1286,
+      "sha256": "1435934c8c124746174202bdef4d495c836de3392733119703c0a006f1128afc",
+      "download_verified": true,
+      "table": "distribution_partner_credentials",
+      "rows": 3
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/family_accounts.json",
+      "bytes": 503,
+      "sha256": "95eb527497528ca0b32d50009f317e2d726231ad346c8ccbbf627a7c70a1e774",
+      "download_verified": true,
+      "table": "family_accounts",
+      "rows": 1
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/family_members.json",
+      "bytes": 712,
+      "sha256": "90d1488e1593226ea7b37c93e42b93a47624ef31365688ef0b97913dffff32e1",
+      "download_verified": true,
+      "table": "family_members",
+      "rows": 2
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/live_sessions.json",
+      "bytes": 1364,
+      "sha256": "548321a17ec87d9005c179ddffa63da725bb9719996d05bb006c0a090931f46b",
+      "download_verified": true,
+      "table": "live_sessions",
+      "rows": 3
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/reading_challenges.json",
+      "bytes": 1511,
+      "sha256": "50f7d5527728ea63b52d1da7cbad2a82a954927ba0cea0f6057d029b84829a39",
+      "download_verified": true,
+      "table": "reading_challenges",
+      "rows": 4
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/user_writing_stats.json",
+      "bytes": 2255,
+      "sha256": "ea9cf1ec694e810b2f4b3dcc3e18c8c3011c3726bbaeb257e01c39a5fe09c64f",
+      "download_verified": true,
+      "table": "user_writing_stats",
+      "rows": 5
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/users.json",
+      "bytes": 144073,
+      "sha256": "958b3ee7edc6137d2477f2e864d0b83df766caac035a0713909a257e8b149152",
+      "download_verified": true,
+      "table": "users",
+      "rows": 162
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/weekly_challenges.json",
+      "bytes": 1705,
+      "sha256": "3351188340815c0616b784e97dd10efb6215ccaa3863ade4b488f156668a1ea1",
+      "download_verified": true,
+      "table": "weekly_challenges",
+      "rows": 5
+    },
+    {
+      "key": "user-uploads/production/backups/seed-removal/2026-11-14/writing_challenges.json",
+      "bytes": 1654,
+      "sha256": "128e492585bd8ae5ce5aa8d683c98f9c4776f0ba9c1275730a1791595424dce3",
+      "download_verified": true,
+      "table": "writing_challenges",
+      "rows": 3
+    }
+  ]
+}
