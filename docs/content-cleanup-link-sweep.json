@@ -1,0 +1,898 @@
+{
+  "title": "Content-cleanup home and sidebar link sweep (manifest)",
+  "scope": "Paths and outcomes only. No account data, IDs, headers, session values, or response bodies.",
+  "totals": {
+    "pageRows": 124,
+    "liveVisibleHomeSidebar": 93,
+    "baselineOnly": 31,
+    "outcomes": {
+      "PASS": 123,
+      "FIXED_AFTER_BROWSER": 1,
+      "FAIL": 0,
+      "CHECK": 0
+    }
+  },
+  "countCorrection": "Sweep 1 reported 101 normal + 20 owner-gated + 2 legacy 404 + 1 crash + 1 alias = 125, which is wrong because it is 124 rows. The correct split is 100 normal + 20 owner-gated + 2 legacy routes (now redirects) + 1 crash + 1 alias = 124.",
+  "breakdown": {
+    "normalRender": 100,
+    "ownerGated": 20,
+    "legacyRedirectNowPassing": 2,
+    "aliasRedirect": 1,
+    "fixedAfterBrowser": 1,
+    "failing": 0
+  },
+  "notCovered": "The 5 /api baseline tokens from 0febd592 were API endpoints, not pages, and were not tested in the sweep. The 104 baseline figure could not be reproduced from git.",
+  "rows": [
+    {
+      "path": "/",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/achievements",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/achievements-dashboard",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/admin-distribution-queue",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/advanced-payment",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/ai-assistant",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/ai-book-generation",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/ai-editing-suggestions",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/ai-personalities",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/ai-testing-zone",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/analytics",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/auth-register",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Targeted re-test: redirects to /auth/register when signed out, and to / when signed in (was 404 in sweep 1).",
+      "updatedBy": "targeted follow-up"
+    },
+    {
+      "path": "/author-books",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/author-dashboard",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/author-gamification",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/author-management",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/author-management-portal",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/author-notification-settings",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/author-qa",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/blog-analytics",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/book-clubs",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/book-clubs?tab=management",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/book-collaboration",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/book-submission",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/books",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/books/76/read",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/books/77/read",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/books/78/read",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/bullet-journal",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/co-reading",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/collaboration-analytics",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/collaboration-hub",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/collaboration-leaderboard",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/collaboration-rewards",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/collaboration-sessions",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/community",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/community-forum",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/community-guide",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/connect",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/content-management",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/create-book",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/custom-reporting-dashboard",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/cv-builder",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/dashboard",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Alias: redirects to / (intentional)."
+    },
+    {
+      "path": "/data-export-center",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/database-monitoring",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/discover",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/docs/features/completed/monetization/PUBLISHER.md",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Document renders (200). The keyword match in sweep 1 was body text, not an error."
+    },
+    {
+      "path": "/docs/features/completed/monetization/SELF_PUBLISHER.md",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Document renders (200). The keyword match in sweep 1 was body text, not an error."
+    },
+    {
+      "path": "/email-broadcast",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/enhanced-publisher-dashboard",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/enterprise-analytics",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/family",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/family/tutor",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/featuring-now",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/feed",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/founding-members",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/journal-library",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/journal-sharing",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/language-settings",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/learning-center",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders Coming soon message."
+    },
+    {
+      "path": "/live-sessions",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/login",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Targeted re-test: redirects to /auth/login when signed out, and to / when signed in (was 404 in sweep 1).",
+      "updatedBy": "targeted follow-up"
+    },
+    {
+      "path": "/marketing",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/marketplace",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/marketplace/creator",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/mobile-reader",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/multimedia-tools",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/nexus-one/customize-persona",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/nexus-one/select-traits",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/offline-library",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/onboarding-showcase",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/organization-dashboard",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/payment-analytics",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/photo-stories",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/photo-story-creation",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/plans",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/platform-owner-analytics",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/platform-settings",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/prediction-reports",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/predictive-analytics",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/profile",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/publisher-dashboard",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/publisher-org-dashboard",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/publisher/dashboard",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/publishing-overview",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/quote-books",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/reader-analytics",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/reader-author-interaction",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/reader-dashboard",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/reader-gamification",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/reader-motivation",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/reading-stats",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/reading-timer",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/reading-wrapped",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/real-time-analytics",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/real-time-collaboration",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/referral-dashboard",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/repository",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/revenue-analytics",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/self-publishing-marketplace",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/self-publishing-workflow",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/social-gamification",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/subscription-management",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/tag-explorer",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/tag-intelligence-dashboard",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "FIXED_AFTER_BROWSER",
+      "detail": "Targeted browser re-test: no crash; all five tabs render. It found a remaining analytics API 400 from route shadowing. That routing error was subsequently fixed and verified by a route regression test and the real read-only analytics query (success, empty dataset). Tier-restricted requests are now disabled for accounts lacking access, with an explanatory notice. The last API-routing change was not followed by another browser sweep.",
+      "updatedBy": "targeted browser follow-up plus route regression and real database read check"
+    },
+    {
+      "path": "/tag-management",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/tag-recommendations",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/theme-settings",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/tier-notification-settings",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/user-management",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/vip-lounge",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Owner-only gate shown (not 404)."
+    },
+    {
+      "path": "/voice-ai",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/whats-new",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/workflow-automation",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/writer-dashboard",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/writer-motivation",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/writing-analytics",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/writing-challenges",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/writing-goals",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/writing-mood",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/writing-productivity",
+      "source": "baseline-only",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/writing-session-timer",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    },
+    {
+      "path": "/writing-sprints",
+      "source": "live",
+      "docStatus": 200,
+      "outcome": "PASS",
+      "detail": "Renders with no JS or API errors."
+    }
+  ]
+}

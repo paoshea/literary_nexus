@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
+import { canShowFeature, canShowAnalytics, featureLabel } from "@/lib/feature-availability";
 
 import { NotificationBell, NotificationToast } from "@/components/notification-center";
 import { Button } from "@/components/ui/button";
@@ -191,6 +192,12 @@ const NAVIGATION_SECTIONS = [
 
 export function BulletproofNavigation() {
   const { user, isAuthenticated } = useAuth();
+  const visibleSections = NAVIGATION_SECTIONS.map(section => ({
+    ...section,
+    items: section.items.filter(item => canShowFeature(user, item.href) && (section.id !== "analytics" || canShowAnalytics(user, item.href))).map(item => ({
+      ...item, label: featureLabel(item.href, item.label),
+    })),
+  })).filter(section => section.href || section.items.length > 0);
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
@@ -257,12 +264,12 @@ export function BulletproofNavigation() {
               <NotificationBell />
             </div>
             <Badge variant="secondary" className="text-xs">
-              {NAVIGATION_SECTIONS.reduce((acc, s) => acc + s.items.length, 0)} items
+              {visibleSections.reduce((acc, s) => acc + s.items.length, 0)} items
             </Badge>
           </div>
 
           <nav className="mt-4 flex-1 overflow-y-auto min-h-0 px-3 pb-4">
-            {NAVIGATION_SECTIONS.map((section) => {
+            {visibleSections.map((section) => {
               const SectionIcon = section.icon;
               const isExpanded = expandedSections.has(section.id);
               
@@ -393,7 +400,7 @@ export function BulletproofNavigation() {
                 <div className="flex items-center">
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Menu</h2>
                   <Badge variant="secondary" className="ml-2 text-xs">
-                    {NAVIGATION_SECTIONS.reduce((acc, s) => acc + s.items.length, 0)} items
+                    {visibleSections.reduce((acc, s) => acc + s.items.length, 0)} items
                   </Badge>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setIsMobileMenuOpen(false)}>
@@ -403,7 +410,7 @@ export function BulletproofNavigation() {
 
               <ScrollArea className="flex-1">
                 <nav className="p-4 space-y-2">
-                  {NAVIGATION_SECTIONS.map((section) => {
+                  {visibleSections.map((section) => {
                     const SectionIcon = section.icon;
                     const isExpanded = expandedSections.has(section.id);
                     

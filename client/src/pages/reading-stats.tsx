@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -27,7 +28,7 @@ const defaultStats: ReadingStatsData & { pagesRead: number; hoursRead: number; a
   currentStreak: 0,
   longestStreak: 0,
   favoriteGenre: null,
-  readingGoal: 24,
+  readingGoal: 0,
   pagesRead: 0,
   hoursRead: 0,
   averagePages: 0,
@@ -36,21 +37,19 @@ const defaultStats: ReadingStatsData & { pagesRead: number; hoursRead: number; a
 export default function ReadingStats() {
   const { user } = useAuth();
 
-  const { data: statsData } = useQuery<ReadingStatsData>({
+  const { data: statsData, isLoading: statsLoading, isError: statsError, refetch: refetchStats } = useQuery<ReadingStatsData>({
     queryKey: ["/api/reading/stats"],
     enabled: !!user,
   });
 
-  const { data: userAchievements = [] } = useQuery<Array<{ id: number; name: string; description: string; iconUrl?: string | null; unlockedAt?: string | null }>>({
+  const { data: userAchievements = [], isLoading: achievementsLoading, isError: achievementsError, refetch: refetchAchievements } = useQuery<Array<{ id: number; name: string; description: string; iconUrl?: string | null; unlockedAt?: string | null }>>({
     queryKey: ["/api/achievements/user"],
-    enabled: !!user,
+    enabled: false, // Legacy achievement response is not verified personal analytics.
   });
 
   const readingStats = {
     ...defaultStats,
     ...(statsData ?? {}),
-    // Approximate "pages read" from chapters (avg 25 pages/chapter) until per-book page counts are tracked
-    pagesRead: (statsData?.chaptersRead ?? 0) * 25,
   };
   const goalProgress = readingStats.readingGoal > 0
     ? (readingStats.booksRead / readingStats.readingGoal) * 100
@@ -78,16 +77,17 @@ export default function ReadingStats() {
   }
 
   // Get user's current reading progress
-  const { data: readingProgress = [], isLoading: progressLoading } = useQuery<ReadingProgress[]>({
+  const { data: readingProgress = [], isLoading: progressLoading, isError: progressError, refetch: refetchProgress } = useQuery<ReadingProgress[]>({
     queryKey: ["/api/reading-progress"],
     enabled: !!user,
   });
 
   const getUserDisplayName = (user: any) => {
-    if (user.firstName || user.lastName) {
+    if (typeof user === "string") return user;
+    if (user?.firstName || user?.lastName) {
       return `${user.firstName || ""} ${user.lastName || ""}`.trim();
     }
-    return user.email.split("@")[0];
+    return "Unknown author";
   };
 
   const getProgressColor = (percentage: number) => {
@@ -105,12 +105,31 @@ export default function ReadingStats() {
     return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
   };
 
+  if (statsLoading || progressLoading) {
+    return <div className="container mx-auto px-4 py-8 space-y-4" aria-label="Loading reading stats">
+      <div className="h-10 w-56 rounded-lg bg-muted animate-pulse" />
+      <div className="h-36 rounded-xl bg-muted animate-pulse" />
+    </div>;
+  }
+
+  if (statsError || progressError || !statsData) {
+    return <div className="max-w-xl mx-auto px-4 py-8">
+      <Card>
+        <CardHeader><CardTitle>Reading stats unavailable</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-foreground">We couldn't load your reading activity. Your progress has not been reset.</p>
+          <Button onClick={() => { void refetchStats(); void refetchProgress(); }}>Try again</Button>
+        </CardContent>
+      </Card>
+    </div>;
+  }
+
   return (
     <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
       <div className="text-center mb-4 sm:mb-8">
         <InspirationalQuote theme="readers" className="mb-2 sm:mb-4" />
         <h1 className="text-xl sm:text-3xl font-bold">Reading Statistics</h1>
-        <p className="text-muted-foreground text-sm sm:text-base">Track your reading progress and achievements</p>
+        <p className="text-muted-foreground text-sm sm:text-base">Your recorded reading activity</p>
       </div>
 
       <div className="grid gap-3 sm:gap-6 grid-cols-2 lg:grid-cols-4">
@@ -127,23 +146,23 @@ export default function ReadingStats() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-3 sm:p-6">
-            <CardTitle className="text-xs sm:text-sm font-medium truncate">Pages Read</CardTitle>
+            <CardTitle className="text-xs sm:text-sm font-medium truncate">Chapters Recorded</CardTitle>
             <Target className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
           <CardContent className="p-3 sm:p-6 pt-0">
-            <div className="text-lg sm:text-2xl font-bold">{readingStats.pagesRead.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">Total pages</p>
+            <div className="text-lg sm:text-2xl font-bold">{readingStats.chaptersRead.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">From your saved reading progress</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-3 sm:p-6">
-            <CardTitle className="text-xs sm:text-sm font-medium truncate">Reading Time</CardTitle>
+            <CardTitle className="text-xs sm:text-sm font-medium truncate">Books In Progress</CardTitle>
             <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
           <CardContent className="p-3 sm:p-6 pt-0">
-            <div className="text-lg sm:text-2xl font-bold">{readingStats.hoursRead}h</div>
-            <p className="text-xs text-muted-foreground">This month</p>
+            <div className="text-lg sm:text-2xl font-bold">{readingStats.inProgress}</div>
+            <p className="text-xs text-muted-foreground">Started but not completed</p>
           </CardContent>
         </Card>
 
@@ -163,8 +182,6 @@ export default function ReadingStats() {
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1 h-auto p-1">
           <TabsTrigger value="overview" className="text-xs sm:text-sm h-9 sm:h-10">Overview</TabsTrigger>
           <TabsTrigger value="progress" className="text-xs sm:text-sm h-9 sm:h-10">Current Reading</TabsTrigger>
-          <TabsTrigger value="achievements" className="text-xs sm:text-sm h-9 sm:h-10">Achievements</TabsTrigger>
-          <TabsTrigger value="goals" className="text-xs sm:text-sm h-9 sm:h-10">Goals</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4 sm:space-y-6">
@@ -172,21 +189,10 @@ export default function ReadingStats() {
             <Card>
               <CardHeader className="p-4 sm:p-6">
                 <CardTitle className="text-base sm:text-lg">Reading Goal Progress</CardTitle>
-                <CardDescription className="text-sm">Track your annual reading target</CardDescription>
+                <CardDescription className="text-sm">Saved annual targets are not available yet.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3 sm:space-y-4 p-4 sm:p-6 pt-0">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs sm:text-sm font-medium">
-                    {readingStats.booksRead} of {readingStats.readingGoal} books
-                  </span>
-                  <span className="text-xs sm:text-sm text-muted-foreground">
-                    {Math.round(goalProgress)}%
-                  </span>
-                </div>
-                <Progress value={goalProgress} className="w-full h-2" />
-                <p className="text-xs text-muted-foreground">
-                  {readingStats.readingGoal - readingStats.booksRead} books remaining
-                </p>
+                <p className="text-sm text-muted-foreground">No saved target. Your recorded reading activity appears below.</p>
               </CardContent>
             </Card>
 
@@ -272,9 +278,9 @@ export default function ReadingStats() {
                       <div className="space-y-2">
                         <div className="flex justify-between items-center text-sm">
                           <span>Chapter {progress.currentChapter} of {progress.totalChapters}</span>
-                          <span className="text-muted-foreground">
+                          {Number.isFinite(progress.timeSpentMinutes) && <span className="text-muted-foreground">
                             {formatReadingTime(progress.timeSpentMinutes)} read
-                          </span>
+                          </span>}
                         </div>
                         <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                           <div 

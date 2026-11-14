@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { canShowFeature } from "@/lib/feature-availability";
+import { challengeEndTime, isCurrentChallenge } from "@/lib/current-challenges";
 import { BookInstructionsExcludedNotice } from "@/components/book-instruction-scope-notice";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -63,10 +65,12 @@ export default function Home() {
     enabled: !!user
   });
 
-  const { data: communityChallenges = [] } = useQuery<any[]>({
+  const { data: communityChallenges = [], isLoading: challengesLoading, isError: challengesError, refetch: refetchChallenges } = useQuery<any[]>({
     queryKey: ['/api/community-challenges'],
     enabled: true
   });
+  const challengeNow = Date.now();
+  const currentChallenges = communityChallenges.filter(challenge => isCurrentChallenge(challenge, challengeNow));
 
   const { data: stories, isLoading: storiesLoading } = useQuery({
     queryKey: ['/api/photo-stories'],
@@ -147,16 +151,16 @@ export default function Home() {
     { icon: Users, label: "Co-Reading Mode", description: "Read live with friends — shared progress and group chat", href: "/co-reading", color: "from-teal-500 to-cyan-600", badge: "New" },
     { icon: Mic, label: "Author Q&A", description: "Live Q&A sessions between authors and their readers", href: "/author-qa", color: "from-pink-500 to-rose-600", badge: "New" },
     { icon: Sparkles, label: "Reading Wrapped", description: "Your year in books — Spotify-style reading review", href: "/reading-wrapped", color: "from-purple-500 to-violet-600", badge: "New" },
-    { icon: GraduationCap, label: "Learning Center", description: "AI reading practice, vocabulary training, and voice AI tutor", href: "/learning-center", color: "from-emerald-500 to-green-600", badge: "New" },
-  ];
+    { icon: GraduationCap, label: "Learning Center", description: "Reading practice and vocabulary tools are not available yet.", href: "/learning-center", color: "from-emerald-500 to-green-600", badge: "Coming soon" },
+   ];
 
   const createFeatures = [
-    { icon: Bot, label: "AI Writing Assistant", description: "Smart writing help, style improvement, and genre suggestions", href: "/ai-writing-assistant", color: "from-purple-400 to-purple-600" },
+    { icon: Bot, label: "AI Writing Assistant", description: "Smart writing help, style improvement, and genre suggestions", href: "/ai-assistant", color: "from-purple-400 to-purple-600" },
     { icon: BookOpen, label: "Create Book", description: "Start a new book with AI-assisted chapter building", href: "/create-book", color: "from-amber-400 to-amber-600" },
     { icon: Target, label: "Bullet Journal", description: "Goals, reflections, and daily prompts with AI insights", href: "/bullet-journal", color: "from-blue-400 to-blue-600" },
     { icon: Camera, label: "Photo Story Book", description: "Multimedia stories with photos, quotes, and rich layouts", href: "/photo-story-creation", color: "from-rose-400 to-rose-600" },
     { icon: ScrollText, label: "Writing Goals", description: "Set targets, track daily words, and build writing habits", href: "/writing-goals", color: "from-green-400 to-green-600" },
-    { icon: Brain, label: "Nexus One AI", description: "Your personal AI literary companion — customise your persona", href: "/nexus-one-customize-persona", color: "from-slate-400 to-slate-700" },
+    { icon: Brain, label: "Nexus One AI", description: "Your personal AI literary companion — customise your persona", href: "/nexus-one/customize-persona", color: "from-slate-400 to-slate-700" },
   ];
 
   const readFeatures = [
@@ -173,7 +177,7 @@ export default function Home() {
     { icon: MessageCircle, label: "Connect", description: "Real-time messaging and collaboration with other writers", href: "/connect", color: "from-teal-400 to-teal-600" },
     { icon: Store, label: "Marketplace", description: "Publish and monetise your writing", href: "/self-publishing-marketplace", color: "from-purple-400 to-purple-600" },
     { icon: Award, label: "Achievements", description: "Badges, streaks, leaderboards, and challenges", href: "/author-gamification", color: "from-orange-400 to-amber-500" },
-    { icon: TrendingUp, label: "Analytics", description: "Platform-wide insights into your writing and reading", href: "/analytics-dashboard", color: "from-cyan-400 to-cyan-600" },
+    { icon: TrendingUp, label: "Analytics", description: "Platform-wide insights into your writing and reading", href: "/analytics", color: "from-cyan-400 to-cyan-600" },
     { icon: Star, label: "VIP Lounge", description: "Exclusive perks, early access, and founding member benefits", href: "/vip-lounge", color: "from-yellow-400 to-amber-600" },
   ];
 
@@ -185,14 +189,14 @@ export default function Home() {
 
         {/* ── Quick Quote for Founding Members ── */}
         {user && isFoundingMember && !storiesLoading && (
-          <section className="relative overflow-hidden rounded-2xl border border-amber-200/40 dark:border-amber-700/30 bg-gradient-to-br from-amber-50/60 to-orange-50/40 dark:from-amber-900/20 dark:to-orange-900/10 p-6">
+          <section className="relative overflow-hidden rounded-2xl border border-amber-200/40 dark:border-amber-700/30 bg-amber-50 dark:bg-slate-900 p-6">
             <div className="flex flex-col sm:flex-row items-center gap-4 justify-between">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100 border-0 text-xs">Founding Member</Badge>
                 </div>
-                <h2 className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">Quick Quote</h2>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Add an inspiring quote to the shared Family Book</p>
+                <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-slate-100">Quick Quote</h2>
+                <p className="text-sm text-slate-900 dark:text-slate-100">Add an inspiring quote to the shared Family Book</p>
               </div>
               <div className="flex gap-3 shrink-0">
                 <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
@@ -381,7 +385,7 @@ export default function Home() {
                         <p className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">{book.reason}</p>
                       </div>
                     </div>
-                    <Link href={`/books/${book.id}`}>
+                    <Link href={`/books/${book.id}/read`}>
                       <Button size="sm" variant="outline" className="w-full h-7 text-xs">Read Now</Button>
                     </Link>
                   </CardContent>
@@ -399,15 +403,27 @@ export default function Home() {
         )}
 
         {/* ── Community Challenges ── */}
-        {communityChallenges.length > 0 && (
           <section>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
               <Target className="w-5 h-5 text-orange-500" />Community Challenges
-              <span className="text-xs font-normal text-gray-500">{communityChallenges.length} active</span>
+              {!challengesLoading && !challengesError && <span className="text-xs font-normal text-gray-500">{currentChallenges.length} active</span>}
             </h2>
+            {challengesLoading ? (
+              <div className="h-28 rounded-xl bg-muted animate-pulse" aria-label="Loading community challenges" />
+            ) : challengesError ? (
+              <Card><CardContent className="p-4 space-y-3">
+                <p className="text-sm text-foreground">We couldn't load community challenges.</p>
+                <Button variant="outline" size="sm" onClick={() => void refetchChallenges()}>Try again</Button>
+              </CardContent></Card>
+            ) : currentChallenges.length === 0 ? (
+              <Card><CardContent className="p-5">
+                <p className="font-medium text-foreground">No current challenges just now</p>
+                <p className="text-sm text-muted-foreground mt-1">Check back soon for a new reading challenge to share with the community.</p>
+              </CardContent></Card>
+            ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {communityChallenges.slice(0, 4).map((challenge: any) => {
-                const daysLeft = Math.max(0, Math.ceil((new Date(challenge.end_date).getTime() - Date.now()) / 86400000));
+              {currentChallenges.slice(0, 4).map((challenge: any) => {
+                const daysLeft = Math.ceil((challengeEndTime(challenge) - challengeNow) / 86400000);
                 return (
                   <Card key={challenge.id} className="hover:shadow-md transition-shadow border-l-4 border-l-orange-400">
                     <CardContent className="p-3">
@@ -428,8 +444,8 @@ export default function Home() {
                 );
               })}
             </div>
+            )}
           </section>
-        )}
 
         {/* ── Platform Spotlight — recently shipped features ── */}
         <section>
@@ -457,7 +473,7 @@ export default function Home() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
                           <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100">{feature.label}</h3>
-                          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100 border-0 text-[10px] px-1.5 py-0">New</Badge>
+                          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100 border-0 text-[10px] px-1.5 py-0">{feature.badge}</Badge>
                         </div>
                         <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{feature.description}</p>
                       </div>
@@ -532,7 +548,7 @@ export default function Home() {
             <Users className="w-5 h-5 text-indigo-500" />Connect &amp; Grow
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {connectFeatures.map((feature) => {
+            {connectFeatures.filter(feature => canShowFeature(user, feature.href)).map((feature) => {
               const Icon = feature.icon;
               return (
                 <Card key={feature.href} className="glass-card group hover:glass-hover-effect">

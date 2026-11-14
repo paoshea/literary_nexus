@@ -308,28 +308,10 @@ export default function LearningCenter() {
         description: data.feedback || "Great pronunciation practice!"
       });
     } catch (error) {
-      // Simulate analysis for demo
-      const score = Math.floor(Math.random() * 30) + 70; // 70-100%
-      const feedback =
-        score > 85 ? "Excellent pronunciation!" :
-        score > 75 ? "Good job! Keep practicing." :
-        "Practice more for better accuracy.";
-
-      const newSession: LearningSession = {
-        id: Date.now().toString(),
-        text: currentText,
-        language: selectedLanguage,
-        difficulty,
-        type: 'pronunciation',
-        score,
-        feedback
-      };
-
-      setSessions(prev => [newSession, ...prev.slice(0, 9)]);
-
       toast({
-        title: `Score: ${score}%`,
-        description: feedback
+        title: "Pronunciation analysis unavailable",
+        description: "No score was recorded. Please try again later.",
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);

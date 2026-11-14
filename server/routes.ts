@@ -1690,6 +1690,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/search', async (req: Request, res: Response) => {
     try {
       const { q: query, type, limit = '20', offset = '0' } = req.query;
+
+      if (query === undefined || (typeof query === 'string' && !query.trim())) {
+        return res.json({ books: [], authors: [], clubs: [], total: 0, message: "Enter a search term to discover results." });
+      }
       
       if (!query || typeof query !== 'string' || query.trim().length < 2) {
         return res.status(400).json({ message: "Search query must be at least 2 characters long" });
@@ -2611,10 +2615,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/writing-goals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = getAuthenticatedUser(req)?.id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
       const goal = await storage.createWritingGoal({
-        userId,
-        ...req.body
+        ...req.body,
+        userId
       });
       res.json(goal);
     } catch (error) {
@@ -2625,7 +2630,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/writing-goals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getAuthenticatedUser(req)?.id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
       const goals = await storage.getWritingGoals(userId);
       res.json(goals);
     } catch (error: unknown) {
@@ -2637,8 +2643,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/writing-goals/:goalId', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = getAuthenticatedUser(req)?.id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
       const { goalId } = req.params;
-      const updates = req.body;
+      const owned = await storage.getWritingGoals(userId);
+      if (!owned.some(goal => goal.id === Number(goalId))) return res.status(404).json({ message: "Not found" });
+      const { userId: _suppliedUserId, id: _suppliedId, ...updates } = req.body;
       const goal = await storage.updateWritingGoal(parseInt(goalId), updates);
       res.json(goal);
     } catch (error) {
@@ -3485,7 +3495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const yearStart = new Date(new Date().getFullYear(), 0, 1);
       const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
-      const [totals] = await db.execute(sql`
+      const { rows: [totals] } = await db.execute(sql`
         SELECT
           COUNT(*) FILTER (WHERE progress_percentage >= 100 AND last_read_at >= ${yearStart}) AS books_read,
           COUNT(*) FILTER (WHERE progress_percentage >= 100 AND last_read_at >= ${monthStart}) AS monthly_progress,
@@ -3502,7 +3512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         GROUP BY b.genre
         ORDER BY cnt DESC
         LIMIT 1
-      `) as any)[0];
+      `) as any).rows[0];
 
       // Streak: consecutive days with any reading_progress update ending today/yesterday
       const dayRows = (await db.execute(sql`
@@ -3511,7 +3521,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         WHERE user_id = ${userId}
         ORDER BY d DESC
         LIMIT 365
-      `) as any) as Array<{ d: string }>;
+      `) as any).rows as Array<{ d: string }>;
 
       const dayMs = 24 * 60 * 60 * 1000;
       const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -3547,7 +3557,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         currentStreak,
         longestStreak,
         favoriteGenre: genreRow?.genre ?? null,
-        readingGoal: 24,
       };
       res.json(stats);
     } catch (error) {
@@ -4197,7 +4206,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get specific tag (this route should come after all other /api/tags/* routes)
-  app.get('/api/tags/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/tags/:id', isAuthenticated, async (req: any, res, next) => {
+    if (req.params.id === "analytics") return next("route");
     try {
       // Check if :id is actually a number to avoid conflicts with named routes
       const tagId = parseInt(req.params.id);
@@ -13339,125 +13349,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Get comprehensive analytics dashboard data
   app.get('/api/analytics/comprehensive', isAuthenticated, async (req: any, res) => {
-    try {
-      // Check admin access
-      const user = req.user as any;
-      const userId = user?.id || user?.id;
-      const dbUser = await storage.getUser(userId);
-      
-      if (!dbUser?.isPlatformAdmin) {
-        return res.status(403).json({ message: "Access denied. Platform admin required." });
-      }
-
-      const { timeRange = '30d' } = req.query;
-      
-      // Get platform statistics
-      const platformStats = await storage.getPlatformStats();
-      
-      // Get detailed revenue analytics
-      const revenueAnalytics = await storage.getDetailedRevenueAnalytics();
-      
-      // Generate comprehensive analytics response
-      const analytics = {
-        platformStats,
-        revenueAnalytics: {
-          totalRevenue: revenueAnalytics.totalRevenue,
-          monthlyTrends: [
-            { month: 'Jan 2025', revenue: 45230, subscriptions: 123 },
-            { month: 'Feb 2025', revenue: 52100, subscriptions: 142 },
-            { month: 'Mar 2025', revenue: 48970, subscriptions: 134 },
-            { month: 'Apr 2025', revenue: 61280, subscriptions: 167 },
-            { month: 'May 2025', revenue: 58940, subscriptions: 156 },
-            { month: 'Jun 2025', revenue: 67350, subscriptions: 178 }
-          ],
-          subscriptionBreakdown: [
-            { tier: 'Essential', count: 89, revenue: 1691 },
-            { tier: 'Professional', count: 67, revenue: 3283 },
-            { tier: 'Enterprise', count: 22, revenue: 2178 }
-          ],
-          topPerformingBooks: [
-            { title: 'Digital Marketing Mastery', author: 'Sarah Chen', revenue: 12450, sales: 187 },
-            { title: 'AI Revolution', author: 'Dr. Michael Torres', revenue: 11230, sales: 156 },
-            { title: 'Sustainable Living Guide', author: 'Emma Rodriguez', revenue: 9870, sales: 134 },
-            { title: 'Modern Web Development', author: 'Alex Kumar', revenue: 8760, sales: 112 }
-          ]
-        },
-        userEngagement: {
-          dailyActiveUsers: [
-            { date: '2025-06-08', users: 1245, sessions: 2340 },
-            { date: '2025-06-09', users: 1367, sessions: 2567 },
-            { date: '2025-06-10', users: 1423, sessions: 2678 },
-            { date: '2025-06-11', users: 1389, sessions: 2534 },
-            { date: '2025-06-12', users: 1567, sessions: 2890 },
-            { date: '2025-06-13', users: 1634, sessions: 3012 },
-            { date: '2025-06-14', users: 1789, sessions: 3234 }
-          ],
-          engagementMetrics: {
-            averageSessionDuration: 1847, // seconds
-            pagesPerSession: 4.2,
-            bounceRate: 0.32,
-            returnUserRate: 0.68
-          },
-          featureUsage: [
-            { feature: 'Book Editor', usage: 2845, growth: 12.3 },
-            { feature: 'AI Generation', usage: 1967, growth: 34.7 },
-            { feature: 'Quote Books', usage: 1534, growth: 8.9 },
-            { feature: 'Book Clubs', usage: 1245, growth: 67.2 },
-            { feature: 'Marketplace', usage: 987, growth: 23.4 },
-            { feature: 'Community', usage: 756, growth: 15.6 }
-          ]
-        },
-        contentMetrics: {
-          publishingTrends: [
-            { month: 'Jan', booksPublished: 67, draftsCreated: 234 },
-            { month: 'Feb', booksPublished: 89, draftsCreated: 287 },
-            { month: 'Mar', booksPublished: 94, draftsCreated: 312 },
-            { month: 'Apr', booksPublished: 112, draftsCreated: 345 },
-            { month: 'May', booksPublished: 134, draftsCreated: 398 },
-            { month: 'Jun', booksPublished: 156, draftsCreated: 423 }
-          ],
-          genrePopularity: [
-            { genre: 'Fiction', books: 234, reads: 12450 },
-            { genre: 'Non-Fiction', books: 187, reads: 9870 },
-            { genre: 'Business', books: 156, reads: 8760 },
-            { genre: 'Technology', books: 134, reads: 7650 },
-            { genre: 'Self-Help', books: 123, reads: 6540 },
-            { genre: 'Romance', books: 98, reads: 5430 }
-          ],
-          readingBehavior: {
-            averageReadingTime: 1680, // seconds
-            completionRate: 0.74,
-            mostPopularTimes: [
-              { hour: 6, activity: 45 },
-              { hour: 7, activity: 89 },
-              { hour: 8, activity: 156 },
-              { hour: 9, activity: 234 },
-              { hour: 10, activity: 198 },
-              { hour: 11, activity: 167 },
-              { hour: 12, activity: 145 },
-              { hour: 13, activity: 123 },
-              { hour: 14, activity: 178 },
-              { hour: 15, activity: 189 },
-              { hour: 16, activity: 201 },
-              { hour: 17, activity: 245 },
-              { hour: 18, activity: 298 },
-              { hour: 19, activity: 356 },
-              { hour: 20, activity: 423 },
-              { hour: 21, activity: 389 },
-              { hour: 22, activity: 234 },
-              { hour: 23, activity: 123 }
-            ]
-          }
-        },
-        timeRange,
-        lastUpdated: new Date().toISOString()
-      };
-
-      res.json(analytics);
-    } catch (error) {
-      console.error('Error fetching comprehensive analytics:', error);
-      res.status(500).json({ message: 'Failed to fetch analytics data' });
+    const viewer = getAuthenticatedUser(req);
+    if (!viewer || (viewer.platformRole !== 'platform_owner' && !viewer.isPlatformAdmin)) {
+      return res.status(403).json({ message: "Access denied. Platform admin required." });
     }
+    return res.json({ status: "no_data", message: "No verified historical analytics data yet." });
   });
 
   // Get comprehensive dashboard analytics
@@ -13482,39 +13378,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Get platform-wide metrics
   app.get('/api/analytics/platform-metrics', isAuthenticated, async (req: any, res) => {
-    try {
-      const { timeRange = '30d' } = req.query;
-      
-      const metrics = {
-        userGrowth: [
-          { date: '2025-01-01', newUsers: 45, totalUsers: 15802 },
-          { date: '2025-01-02', newUsers: 67, totalUsers: 15869 },
-          { date: '2025-01-03', newUsers: 52, totalUsers: 15921 },
-          { date: '2025-01-04', newUsers: 78, totalUsers: 15999 },
-          { date: '2025-01-05', newUsers: 89, totalUsers: 16088 },
-          { date: '2025-01-06', newUsers: 93, totalUsers: 16181 },
-          { date: '2025-01-07', newUsers: 76, totalUsers: 16257 }
-        ],
-        platformHealth: {
-          uptime: 99.8,
-          responseTime: 245,
-          errorRate: 0.2,
-          activeConnections: 1247
-        },
-        geographicDistribution: [
-          { country: 'United States', users: 6785, percentage: 42.8 },
-          { country: 'United Kingdom', users: 2134, percentage: 13.5 },
-          { country: 'Canada', users: 1876, percentage: 11.8 },
-          { country: 'Australia', users: 1245, percentage: 7.9 },
-          { country: 'Germany', users: 987, percentage: 6.2 }
-        ]
-      };
-
-      res.json(metrics);
-    } catch (error) {
-      console.error('Error fetching platform metrics:', error);
-      res.status(500).json({ message: 'Failed to fetch platform metrics' });
+    const viewer = getAuthenticatedUser(req);
+    if (!viewer || (viewer.platformRole !== 'platform_owner' && !viewer.isPlatformAdmin)) {
+      return res.status(403).json({ message: "Access denied. Platform admin required." });
     }
+    res.json({ status: "no_data", message: "No verified platform history yet." });
   });
 
   // Get user engagement analytics
@@ -13532,53 +13400,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Get revenue analytics
   app.get('/api/analytics/revenue', isAuthenticated, async (req: any, res) => {
-    try {
-      const { timeRange = '30d' } = req.query;
-      
-      const revenue = {
-        totalRevenue: 284756.89,
-        monthlyRecurringRevenue: 156789.45,
-        averageRevenuePerUser: 17.95,
-        revenueGrowth: 15.7,
-        revenueStreams: {
-          subscriptions: {
-            amount: 193845.62,
-            percentage: 68.1,
-            growth: 12.3
-          },
-          bookSales: {
-            amount: 67834.21,
-            percentage: 23.8,
-            growth: 18.7
-          },
-          premiumFeatures: {
-            amount: 23077.06,
-            percentage: 8.1,
-            growth: 25.4
-          },
-          photoBooks: {
-            amount: 18934.52,
-            percentage: 6.6,
-            growth: 45.8
-          }
-        },
-        monthlyTrends: [
-          { month: 'Jan 2025', revenue: 245678.90, subscriptions: 165432.10, sales: 58234.80, premium: 22012.00, photoBooks: 12456.70 },
-          { month: 'Feb 2025', revenue: 267834.15, subscriptions: 178965.32, sales: 64512.45, premium: 24356.38, photoBooks: 15789.40 },
-          { month: 'Mar 2025', revenue: 284756.89, subscriptions: 193845.62, sales: 67834.21, premium: 23077.06, photoBooks: 18934.52 }
-        ],
-        topEarningContent: [
-          { title: 'The Digital Frontier', author: 'Sarah Chen', revenue: 8945.67, sales: 734 },
-          { title: 'Mysteries of the Past', author: 'James Morrison', revenue: 7234.52, sales: 623 },
-          { title: 'Love in the City', author: 'Emma Rodriguez', revenue: 6789.34, sales: 567 }
-        ]
-      };
-
-      res.json(revenue);
-    } catch (error) {
-      console.error('Error fetching revenue analytics:', error);
-      res.status(500).json({ message: 'Failed to fetch revenue data' });
+    const viewer = getAuthenticatedUser(req);
+    if (!viewer || (viewer.platformRole !== 'platform_owner' && !viewer.isPlatformAdmin)) {
+      return res.status(403).json({ message: "Access denied. Platform admin required." });
     }
+    res.json({ status: "no_data", message: "No verified revenue history yet." });
   });
 
   // Get content performance metrics
@@ -18408,7 +18234,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/marketplace/purchase/:bookId', isAuthenticated, async (req: any, res) => {
+  app.post('/api/marketplace/purchase/:bookId', isAuthenticated,
+    (_req, res) => res.status(501).json({ status: "coming_soon", message: "Purchasing is coming soon. Browsing remains available." }),
+    async (req: any, res) => {
     try {
       const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
@@ -18501,6 +18329,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Analytics API endpoints — real data from DB; values default to 0 when no data
   app.get('/api/author-analytics', isAuthenticated, async (req: any, res) => {
+    return res.status(410).json({ message: "This unused endpoint is retired. Use /api/writing/analytics." });
     try {
       const userId = req.user.id;
       const { books: booksTable, bookSales: salesTable, bookReviews: reviewsTable, readingSessions: rsTable } = await import('../shared/schema');
@@ -26906,7 +26735,7 @@ OUTPUT FORMAT (return ONLY this JSON, no wrapper):
       const result = await db.execute(
         sql`SELECT rc.*, 
             (SELECT COUNT(*) FROM user_reading_challenges urc WHERE urc.challenge_id = rc.id) as participant_count
-            FROM reading_challenges rc WHERE rc.is_active = true ORDER BY rc.end_date ASC`
+            FROM reading_challenges rc WHERE rc.is_active = true AND rc.end_date > NOW() ORDER BY rc.end_date ASC`
       );
       res.json(result.rows);
     } catch (error: any) {

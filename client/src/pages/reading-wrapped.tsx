@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import { wrappedWordCount } from "@/lib/wrapped-estimates";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +80,8 @@ export default function ReadingWrapped() {
   const booksRead = Array.isArray(readingProgress) ? readingProgress.filter((p: any) => (p.progressPercentage || 0) >= 80).length : 0;
   const booksInProgress = Array.isArray(readingProgress) ? readingProgress.filter((p: any) => (p.progressPercentage || 0) > 0 && (p.progressPercentage || 0) < 80).length : 0;
   const booksWritten = Array.isArray(myBooks) ? myBooks.length : 0;
-  const totalWordsWritten = Array.isArray(myBooks) ? myBooks.reduce((sum: number, b: any) => sum + (b.wordCount || b.chapterCount * 1500 || 0), 0) : 0;
+  const writingWords = wrappedWordCount(Array.isArray(myBooks) ? myBooks : []);
+  const totalWordsWritten = writingWords.total;
   const writingStreak = streakData?.longestStreak || streakData?.currentStreak || 0;
   const readingStreak = streakData?.longestReadingStreak || streakData?.readingStreak || 0;
   const achievementsEarned = achievementStats?.totalEarned || 0;
@@ -144,7 +146,7 @@ export default function ReadingWrapped() {
         <div className="grid grid-cols-2 gap-3 mb-3">
           <StatCard label="Books Read" value={booksRead} icon={BookOpen} gradient={PALETTE[0]} />
           <StatCard label="Books Written" value={booksWritten} icon={PenTool} gradient={PALETTE[1]} />
-          <StatCard label="Reading Hours" value={readingTimeHours} icon={Clock} gradient={PALETTE[2]} />
+          <StatCard label="Estimated Reading Hours" value={readingTimeHours} icon={Clock} gradient={PALETTE[2]} />
           <StatCard label="Achievements" value={achievementsEarned} icon={Trophy} gradient={PALETTE[3]} />
         </div>
         {totalWordsWritten > 0 && (
@@ -153,10 +155,10 @@ export default function ReadingWrapped() {
               <PenTool className="w-5 h-5 text-amber-600 shrink-0" />
               <div>
                 <div className="text-xl font-bold text-amber-700 dark:text-amber-300">
-                  {totalWordsWritten.toLocaleString()} words written
+                  {totalWordsWritten.toLocaleString()} words written{writingWords.estimated ? " (estimated)" : ""}
                 </div>
                 <div className="text-xs text-amber-600 dark:text-amber-400">
-                  Across {booksWritten} book{booksWritten !== 1 ? "s" : ""}
+                  Across {booksWritten} book{booksWritten !== 1 ? "s" : ""}{writingWords.estimated ? " · Missing word counts estimated at 1,500 words per chapter." : ""}
                 </div>
               </div>
             </CardContent>

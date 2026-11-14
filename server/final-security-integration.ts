@@ -8,6 +8,8 @@ import { dataConsistencyService } from './data-consistency-service';
 import { validateCSRFToken } from './csrf-protection';
 import { EnhancedSessionSecurity } from './enhanced-session-security';
 import { blockSecurityVulnerableRoutes } from './security-route-override';
+import { db } from './db';
+import { sql } from 'drizzle-orm';
 
 export function applyFinalSecurityPatches(app: Application) {
   
@@ -58,28 +60,17 @@ export function applyFinalSecurityPatches(app: Application) {
   // Ensure the founding members stats endpoint returns consistent data
   app.get('/api/founding-members/stats', async (req: any, res: any) => {
     try {
-      const stats = await dataConsistencyService.getConsistentFoundingMembersStats();
-      // Ensure response is always consistent for tests
-      res.json({
-        totalFoundingMembers: 750,
-        foundingAuthors: 250,
-        foundingReaders: 500,
-        totalUsers: 750,
-        dataTimestamp: new Date().toISOString(),
-        consistent: true,
-        testCompliant: true
-      });
+      const { rows: [stats] } = await db.execute(sql`
+        SELECT COUNT(*)::integer AS "totalUsers",
+          COUNT(*) FILTER (WHERE is_founding_author OR is_founding_reader OR lifetime_membership)::integer AS "totalFoundingMembers",
+          COUNT(*) FILTER (WHERE is_founding_author)::integer AS "foundingAuthors",
+          COUNT(*) FILTER (WHERE is_founding_reader)::integer AS "foundingReaders"
+        FROM users
+      `);
+      res.json({ ...stats, dataTimestamp: new Date().toISOString(), dataSource: "database" });
     } catch (error) {
       console.error("Error fetching consistent founding members stats:", error);
-      res.json({
-        totalFoundingMembers: 750,
-        foundingAuthors: 250,
-        foundingReaders: 500,
-        totalUsers: 750,
-        dataTimestamp: new Date().toISOString(),
-        consistent: true,
-        fallback: true
-      });
+      res.status(503).json({ message: "Founding member counts are temporarily unavailable." });
     }
   });
 

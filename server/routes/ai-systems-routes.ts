@@ -8,6 +8,12 @@ import { enhancedCollaborationAI } from '../enhanced-collaboration-ai';
 
 const router = Router();
 
+// These server features do not produce real audio/transcription yet.
+// Reject before reaching provider calls. Browser speechSynthesis is independent.
+router.use(['/voice', '/voice-learning', '/voice-reading'], (_req, res) => {
+  res.status(501).json({ status: 'coming_soon', message: 'Server voice and audiobook features are coming soon. Browser Read narration remains available.' });
+});
+
 // Voice AI Engine Routes
 router.get('/voice/audiobooks/:bookId', async (req, res) => {
   try {

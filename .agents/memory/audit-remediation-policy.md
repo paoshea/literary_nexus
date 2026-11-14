@@ -44,3 +44,9 @@ never cascading their deletion.
 export everything slated for deletion to App Storage under
 `user-uploads/production/backups/seed-removal/`. A dry-run/export is not deletion
 approval. This is a later batch; do not bundle cleanup into authorization changes.
+
+The James Bond book club (ID 6) must be kept during seed removal.
+
+**Why:** the user explicitly identified this club as content to preserve.
+
+**How to apply:** exclude it from seed-removal candidates and deletion plans.

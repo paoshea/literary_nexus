@@ -5,6 +5,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/useAuth";
 import { usePublisherAccess } from "@/hooks/usePublisherAccess";
 import { hasAccess, isLocked, getUserTier, getUpgradeInfo } from "@/lib/subscription-utils";
+import { canShowFeature, canShowAnalytics, featureLabel } from "@/lib/feature-availability";
 import { Lock, Sun, Moon } from "lucide-react";
 import { useEnhancedTheme } from "@/components/enhanced-theme-provider";
 import { 
@@ -346,10 +347,12 @@ export function DesktopSidebar() {
               isFoundingReader: user.isFoundingReader || undefined,
               lifetimeMembership: user.lifetimeMembership || undefined,
               foundingMemberNumber: user.foundingMemberNumber || undefined,
-              platformRole: (user as any).platformRole || (user as any).platform_role || undefined
+              platformRole: user.platformRole || undefined
             } as any : null;
             
             const accessibleItems = section.items?.filter(item => {
+              if (section.id === "analytics" && !canShowAnalytics(user, item.href)) return false;
+              if (!canShowFeature(user, item.href)) return false;
               if (item.href === '/publisher/dashboard') return publisherAccess;
               return hasAccess(currentUser, item.href);
             }) || [];
@@ -442,7 +445,7 @@ export function DesktopSidebar() {
                               >
                                 <div className="flex items-center justify-between w-full">
                                   <div className="flex flex-col items-start">
-                                    <span className="font-medium leading-tight">{item.label}</span>
+                                    <span className="font-medium leading-tight">{featureLabel(item.href, item.label)}</span>
                                     <span className="text-xs text-gray-500 dark:text-gray-400 leading-tight">
                                       {item.description}
                                     </span>

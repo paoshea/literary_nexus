@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MARKETPLACE_PURCHASING_ENABLED } from "@/lib/feature-availability";
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useParams, Link } from 'wouter';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -132,10 +133,12 @@ export default function ItemDetail() {
 
   const purchaseMutation = useMutation({
     mutationFn: async (): Promise<PurchaseResponse> => {
+      if (!MARKETPLACE_PURCHASING_ENABLED) throw new Error("Purchasing is coming soon.");
       const res = await apiRequest('POST', `/api/marketplace/items/${item?.id}/purchase`, { purchaseType: item?.accessModel });
       return res.json();
     },
     onSuccess: (data) => {
+      if (!MARKETPLACE_PURCHASING_ENABLED) return;
       if (data.requiresPayment && data.clientSecret) {
         setPaymentClientSecret(data.clientSecret);
         setPaymentAmount(data.amount || 0);
@@ -452,12 +455,12 @@ export default function ItemDetail() {
                     <Button
                       className="w-full"
                       size="lg"
-                      disabled={eligibility && !eligibility.eligible}
+                      disabled={!MARKETPLACE_PURCHASING_ENABLED || (eligibility && !eligibility.eligible)}
                       onClick={() => setPurchaseDialogOpen(true)}
                       data-testid="button-purchase"
                     >
                       <ShoppingCart className="w-4 h-4 mr-2" />
-                      {item.accessModel === 'free_preview' ? 'Get Free Access' : 'Purchase Now'}
+                      Purchasing — Coming soon
                     </Button>
                   </div>
                 )}

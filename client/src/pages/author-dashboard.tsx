@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/useAuth";
+import { canShowFeature } from "@/lib/feature-availability";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { CurrentlyWritingSection } from "@/components/currently-writing-section";
@@ -749,7 +750,7 @@ export default function AuthorDashboard() {
           </h2>
           <p className="text-gray-600 dark:text-gray-400 mb-6">Every writing tool and space available to you</p>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {WRITING_WORKSPACE.map(({ href, label, desc, Icon, cls, icls, tc, sc }) => (
+            {WRITING_WORKSPACE.filter(item => canShowFeature(user, item.href)).map(({ href, label, desc, Icon, cls, icls, tc, sc }) => (
               <Card key={href} className={`bg-gradient-to-br ${cls} hover:shadow-md transition-shadow cursor-pointer glass-card-gradient`}>
                 <Link href={href}>
                   <CardContent className="p-4 gradient-text-enhancement">
@@ -805,7 +806,7 @@ export default function AuthorDashboard() {
           </h2>
           <p className="text-gray-600 dark:text-gray-400 mb-6">AI, voice, automation, CV builder, media processing & more</p>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {POWER_TOOLS.map(({ href, label, desc, Icon, cls, icls, tc, sc }) => (
+            {POWER_TOOLS.filter(item => canShowFeature(user, item.href)).map(({ href, label, desc, Icon, cls, icls, tc, sc }) => (
               <Card key={href} className={`bg-gradient-to-br ${cls} hover:shadow-md transition-shadow cursor-pointer glass-card-gradient`}>
                 <Link href={href}>
                   <CardContent className="p-4 gradient-text-enhancement">
@@ -917,7 +918,7 @@ export default function AuthorDashboard() {
           </h2>
           <p className="text-gray-600 dark:text-gray-400 mb-6">Forums, book clubs, Q&A, co-reading, feeds & social features</p>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {COMMUNITY_HUB.map(({ href, label, desc, Icon, cls, icls, tc, sc }) => (
+            {COMMUNITY_HUB.filter(item => canShowFeature(user, item.href)).map(({ href, label, desc, Icon, cls, icls, tc, sc }) => (
               <Card key={href} className={`bg-gradient-to-br ${cls} hover:shadow-md transition-shadow cursor-pointer glass-card-gradient`}>
                 <Link href={href}>
                   <CardContent className="p-4 gradient-text-enhancement">

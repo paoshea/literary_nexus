@@ -27,11 +27,10 @@ interface WritingGoal {
 
 const goalTypeMeta: Record<string, { label: string; unit: string; icon: typeof PenTool; category: string }> = {
   daily_words: { label: "Daily words", unit: "words", icon: PenTool, category: "word-count" },
-  weekly_words: { label: "Weekly words", unit: "words", icon: PenTool, category: "word-count" },
-  monthly_words: { label: "Monthly words", unit: "words", icon: PenTool, category: "word-count" },
-  total_words: { label: "Total words", unit: "words", icon: PenTool, category: "word-count" },
-  chapters: { label: "Chapters", unit: "chapters", icon: BookOpen, category: "projects" },
-  streak: { label: "Streak", unit: "days", icon: Calendar, category: "streak" },
+  weekly_sessions: { label: "Weekly sessions", unit: "sessions", icon: PenTool, category: "word-count" },
+  monthly_streak: { label: "Monthly streak", unit: "days", icon: Calendar, category: "streak" },
+  project_completion: { label: "Project completion", unit: "projects", icon: BookOpen, category: "projects" },
+  habit_building: { label: "Habit building", unit: "days", icon: Calendar, category: "streak" },
 };
 
 export default function WritingGoals() {
@@ -41,7 +40,7 @@ export default function WritingGoals() {
   const [form, setForm] = useState({
     title: "",
     description: "",
-    goalType: "weekly_words",
+    goalType: "daily_words",
     targetValue: 5000,
     deadline: "",
   });
@@ -66,7 +65,7 @@ export default function WritingGoals() {
       queryClient.invalidateQueries({ queryKey: ["/api/writing-goals"] });
       toast({ title: "Goal created", description: "Your new writing goal is active." });
       setShowCreateModal(false);
-      setForm({ title: "", description: "", goalType: "weekly_words", targetValue: 5000, deadline: "" });
+      setForm({ title: "", description: "", goalType: "daily_words", targetValue: 5000, deadline: "" });
     },
     onError: () => toast({ title: "Could not create goal", variant: "destructive" }),
   });
@@ -296,6 +295,7 @@ export default function WritingGoals() {
             <div>
               <Label>Deadline (optional)</Label>
               <Input type="date" value={form.deadline} onChange={e => setForm({ ...form, deadline: e.target.value })} />
+              <p className="text-sm text-muted-foreground">If left blank, the deadline is 30 days from today.</p>
             </div>
           </div>
           <DialogFooter>

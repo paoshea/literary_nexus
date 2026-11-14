@@ -1,4 +1,5 @@
 import { moodEntryInput, readingProgressInput } from "../shared/feature-contracts";
+import { listGoals, insertGoal, editGoal } from "./writing-goal-store";
 import { writeNotification, readNotification, notificationId as parseNotificationId } from "./notification-writer";
 import {
   users,
@@ -6793,59 +6794,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getWritingGoals(userId: string): Promise<any[]> {
-    try {
-      // Query real writing goals from database
-      const goals = await db.select()
-        .from(writingGoals)
-        .where(and(
-          eq(writingGoals.userId, userId),
-          eq(writingGoals.isActive, true)
-        ))
-        .orderBy(desc(writingGoals.createdAt));
-
-      // Map goal types to display units and periods
-      const goalTypeMap: Record<string, { unit: string; period: string; title: string }> = {
-        'daily_words': { unit: 'words', period: 'daily', title: 'Daily Word Count' },
-        'weekly_words': { unit: 'words', period: 'weekly', title: 'Weekly Word Count' },
-        'monthly_words': { unit: 'words', period: 'monthly', title: 'Monthly Word Count' },
-        'total_words': { unit: 'words', period: 'total', title: 'Total Words Goal' },
-        'chapters': { unit: 'chapters', period: 'total', title: 'Chapter Goal' }
-      };
-
-      return goals.map((goal: WritingGoal) => {
-        const typeInfo = goalTypeMap[goal.goalType] || { unit: 'units', period: 'custom', title: goal.goalType };
-        const progress = goal.targetValue > 0 
-          ? Math.min(100, Math.round((goal.currentProgress || 0) / goal.targetValue * 100))
-          : 0;
-
-        return {
-          id: goal.id,
-          title: typeInfo.title,
-          description: `Reach ${goal.targetValue.toLocaleString()} ${typeInfo.unit}`,
-          targetValue: goal.targetValue,
-          currentValue: goal.currentProgress || 0,
-          unit: typeInfo.unit,
-          period: typeInfo.period,
-          status: goal.isActive ? 'active' : 'inactive',
-          progress,
-          deadline: goal.deadline,
-          createdAt: goal.createdAt
-        };
-      });
-    } catch (error) {
-      console.error('Error fetching writing goals:', error);
-      return [];
-    }
+    return listGoals(userId);
   }
 
   async createWritingGoal(goalData: any): Promise<any> {
-    try {
-      const [goal] = await db.insert(writingGoals).values(goalData).returning();
-      return goal;
-    } catch (error) {
-      console.error('Error creating writing goal:', error);
-      throw error;
-    }
+    return insertGoal(goalData);
   }
 
   async getUsersByTier(tiers: string[]): Promise<User[]> {
@@ -9711,21 +9664,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateWritingGoal(goalId: number, updates: Partial<InsertWritingGoal>): Promise<WritingGoal> {
-    try {
-      const [updatedGoal] = await db
-        .update(writingGoals)
-        .set({
-          ...updates,
-          updatedAt: new Date()
-        })
-        .where(eq(writingGoals.id, goalId))
-        .returning();
-      
-      return updatedGoal;
-    } catch (error) {
-      console.error('Error updating writing goal:', error);
-      throw error;
-    }
+    return editGoal(goalId, updates);
   }
 
   // Email Template Storage Methods
@@ -14043,7 +13982,7 @@ export class DatabaseStorage implements IStorage {
 
   async getCoReadingSession(sessionId: number): Promise<any | null> {
     const result = await db.execute(sql`
-      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image_url as book_cover,
              u.first_name, u.last_name, u.profile_image_url as host_avatar,
              (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
       FROM co_reading_sessions s
@@ -14056,7 +13995,7 @@ export class DatabaseStorage implements IStorage {
 
   async getCoReadingSessionByCode(inviteCode: string): Promise<any | null> {
     const result = await db.execute(sql`
-      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image_url as book_cover,
              u.first_name, u.last_name, u.profile_image_url as host_avatar,
              (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
       FROM co_reading_sessions s
@@ -14069,7 +14008,7 @@ export class DatabaseStorage implements IStorage {
 
   async getActiveCoReadingSessions(): Promise<any[]> {
     const result = await db.execute(sql`
-      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image_url as book_cover,
              u.first_name, u.last_name,
              (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
       FROM co_reading_sessions s
@@ -14084,7 +14023,7 @@ export class DatabaseStorage implements IStorage {
 
   async getUserCoReadingSessions(userId: string): Promise<any[]> {
     const result = await db.execute(sql`
-      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image_url as book_cover,
              u.first_name, u.last_name,
              (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
       FROM co_reading_sessions s
