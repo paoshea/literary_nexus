@@ -53,7 +53,7 @@
     "@types/canvas-confetti": "^1.9.0",
     "@types/markdown-it": "^14.1.2",
     "@types/memoizee": "^0.4.12",
-    "@types/multer": "^1.4.12",
+    "@types/multer": "^2.3.0",
     "@types/nodemailer": "^6.4.17",
     "@types/passport-google-oauth20": "^2.0.16",
     "@types/pdf-parse": "^1.1.5",
@@ -71,7 +71,7 @@
     "drizzle-orm": "^0.39.1",
     "drizzle-zod": "^0.7.0",
     "embla-carousel-react": "^8.6.0",
-    "express": "^4.21.2",
+    "express": "^4.22.3",
     "express-session": "^1.18.1",
     "framer-motion": "^11.18.2",
     "html-pdf-node": "^1.0.8",
@@ -81,13 +81,13 @@
     "jszip": "^3.10.1",
     "lru-cache": "^11.1.0",
     "lucide-react": "^0.453.0",
-    "mammoth": "^1.9.1",
-    "markdown-it": "^14.1.0",
+    "mammoth": "^1.13.0",
+    "markdown-it": "^14.3.3",
     "memoizee": "^0.4.17",
     "memorystore": "^1.6.7",
-    "multer": "^2.0.0",
+    "multer": "^2.5.0",
     "next-themes": "^0.4.6",
-    "nodemailer": "^7.0.3",
+    "nodemailer": "^10.5.0",
     "openai": "^5.5.0",
     "openid-client": "^6.7.1",
     "passport": "^0.7.0",
@@ -110,7 +110,7 @@
     "uuid": "^13.0.0",
     "vaul": "^1.1.2",
     "wouter": "^3.3.5",
-    "ws": "^8.18.0",
+    "ws": "^8.23.0",
     "xlsx": "^0.18.5",
     "zod": "^3.24.2",
     "zod-validation-error": "^3.4.0"
@@ -138,6 +138,10 @@
     "tsx": "^4.19.1",
     "typescript": "5.6.3",
     "vite": "^5.4.14"
+  },
+  "overrides": {
+    "proxy-addr": "2.0.8",
+    "form-data": "4.0.6"
   },
   "optionalDependencies": {
     "bufferutil": "^4.0.8"
