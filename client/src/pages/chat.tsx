@@ -35,20 +35,7 @@ export default function Chat() {
   });
 
   if (!userId) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <Navbar />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <Card>
-            <CardContent className="p-8 text-center">
-              <MessageCircle className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h1 className="text-2xl font-bold text-neutral-900 mb-4">Invalid Chat</h1>
-              <p className="text-gray-600">Please select a valid conversation.</p>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
+    return <div className="container mx-auto px-4 py-8"><EnhancedMessaging /></div>;
   }
 
   const recipientName = recipient ? `${recipient.firstName} ${recipient.lastName}` : "User";

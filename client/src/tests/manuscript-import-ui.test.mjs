@@ -179,7 +179,7 @@ test("private viewer requests owner endpoint with credentials and renders HTML o
   assert.equal(calls.some(call => call.url.endsWith("/compile/html")), false);
   assert.ok(calls.some(call => call.url === "/api/public/books/731/listings"));
   for (const [name, href] of [
-    ["Open private draft HTML", "/api/books/731/preview/html"],
+    ["Open full private draft in a new tab", "/api/books/731/preview/html"],
     ["Open published PDF", "/api/books/731/compile/pdf"],
     ["Open published Astro PDF", "/api/books/731/compile/astro-pdf"],
   ]) {
@@ -189,6 +189,16 @@ test("private viewer requests owner endpoint with credentials and renders HTML o
     assert.equal(link.getAttribute("rel"), "noopener noreferrer");
   }
   assert.ok(screen.getByRole("button", { name: "Private draft HTML" }));
+  assert.ok(screen.getByText("Scroll inside the manuscript"));
+  assert.equal(frame.getAttribute("aria-describedby"), "manuscript-scroll-hint");
+});
+
+test("legacy book-viewer URL uses the same owner-authorized preview, without modifying chapters", async () => {
+  window.history.replaceState(null, "", "/book-viewer/731");
+  mount(h(BookViewer));
+  await waitFor(() => assert.ok(document.querySelector("iframe")));
+  assert.ok(calls.some(call => call.url === "/api/books/731/preview/html"));
+  assert.equal(calls.some(call => call.body), false);
 });
 
 test("private viewer has actionable no-chapters state with actual server message", async () => {

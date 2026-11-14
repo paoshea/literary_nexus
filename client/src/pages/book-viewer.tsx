@@ -14,7 +14,8 @@ class PreviewError extends Error {
 
 export default function BookViewer() {
   const [, params] = useRoute("/book/:bookId/view");
-  const bookId = params?.bookId;
+  const [, legacyParams] = useRoute("/book-viewer/:bookId");
+  const bookId = params?.bookId ?? legacyParams?.bookId;
   const { toast } = useToast();
   const [downloading, setDownloading] = useState<string | null>(null);
   const downloadLock = useRef(false);
@@ -89,9 +90,9 @@ export default function BookViewer() {
                   <Download className="h-4 w-4 mr-2" />{downloading === "html" ? "Preparing HTML..." : "Private draft HTML"}
                 </Button>
                 {preview && !error && (
-                  <Button asChild variant="ghost" size="sm">
+                  <Button asChild variant="outline" className="min-h-11 h-auto whitespace-normal text-left">
                     <a href={`/api/books/${bookId}/preview/html`} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="h-4 w-4 mr-2" />Open private draft HTML
+                      <ExternalLink className="h-4 w-4 mr-2 shrink-0" />Open full private draft in a new tab
                     </a>
                   </Button>
                 )}
@@ -138,13 +139,20 @@ export default function BookViewer() {
             <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </div>
         ) : preview ? (
+          <section aria-label="Manuscript preview">
+          <p id="manuscript-scroll-hint" className="mb-3 rounded-md border bg-muted p-3 text-sm text-foreground">
+            <strong>Scroll inside the manuscript</strong> to continue reading. For normal page scrolling, use
+            {" "}“Open full private draft in a new tab” above. The full draft includes all unpublished chapters.
+          </p>
           <iframe
+            aria-describedby="manuscript-scroll-hint"
             title="Full manuscript — private owner preview including drafts"
             sandbox=""
             referrerPolicy="no-referrer"
             srcDoc={preview.html}
             className="w-full min-h-[75dvh] rounded-lg border bg-white"
           />
+          </section>
         ) : null}
       </main>
     </div>

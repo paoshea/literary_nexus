@@ -84,7 +84,7 @@ export default function Books() {
   const categories = ["all", "Technology", "Fiction", "Science", "Business", "Education", "Health"];
 
   // Combine all books (published + user's drafts)
-  const allBooks: Book[] = [...books, ...userOwnedBooks];
+  const allBooks: Book[] = Array.from(new Map([...books, ...userOwnedBooks].map(book => [book.id, book])).values());
 
   // Filter books based on search and category
   const filteredBooks: Book[] = allBooks.filter((book) => {

@@ -38,6 +38,7 @@ import AdminDistributionQueue from "@/pages/admin-distribution-queue";
 import BookVerification from "@/pages/book-verification";
 import BookEditor from "@/pages/book-editor";
 import BookViewer from "@/pages/book-viewer";
+import { legacyAppDestination } from "@/lib/legacy-app-links";
 import BookReader from "@/pages/book-reader";
 import Narration from "@/pages/narration";
 import Profile from "@/pages/profile";
@@ -225,6 +226,10 @@ function Router() {
   }
 
   // Do not mount paused/owner-only screens: their effects and queries must not run.
+  const legacyDestination = legacyAppDestination(path);
+  if (legacyDestination) {
+    return <Redirect to={`${legacyDestination}${window.location.search}${window.location.hash}`} />;
+  }
   if (path === "/login" || path === "/auth-register") {
     return <Redirect to={isAuthenticated ? "/" : path === "/login" ? "/auth/login" : "/auth/register"} />;
   }
@@ -355,7 +360,8 @@ function Router() {
         <Route path="/reader-gamification" component={ReaderGamification} />
         <Route path="/author-gamification" component={AuthorGamification} />
         <Route path="/chat" component={Chat} />
-        <Route path="/chat/:chatId" component={Chat} />
+        <Route path="/chat/:userId/:bookId" component={Chat} />
+        <Route path="/chat/:userId" component={Chat} />
         <Route path="/community-forum" component={CommunityForum} />
         <Route path="/book-submission" component={BookSubmission} />
         <Route path="/submissions" component={BookSubmission} />
@@ -408,6 +414,7 @@ function Router() {
         <Route path="/photo-story-gallery" component={PhotoStoryGallery} />
         <Route path="/multimedia-tools" component={MultimediaTools} />
         <Route path="/mobile-reader" component={MobileReader} />
+        <Route path="/mobile-reader/:bookId" component={MobileReader} />
         <Route path="/offline-library" component={OfflineLibrary} />
         <Route path="/book-clubs" component={BookClubsPage} />
         <Route path="/book-clubs/:id" component={BookClubDetailPage} />

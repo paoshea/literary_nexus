@@ -13,3 +13,9 @@ Manuscript import must preview chapter splits before confirmation, append unpubl
 **Why:** The user accepted this workflow after a production book was created without its selected manuscript being imported. Publishing chapters is not a workaround for private preview.
 
 **How to apply:** Keep original source files private with environment-separated App Storage keys, preserve front matter and content through splitting, and never import or publish an existing production manuscript without authorization.
+
+For full-page draft reading, prefer opening the owner-authorized HTML in a new tab rather than weakening the embedded preview's sandbox to measure its height.
+
+**Why:** The user approved either full-height reading or an explicit new-tab button and scrolling hint. The latter preserves script isolation while removing the need for nested scrolling.
+
+**How to apply:** Keep the preview sandbox and owner checks intact; do not add script execution or same-origin privileges merely to auto-resize imported manuscripts.
