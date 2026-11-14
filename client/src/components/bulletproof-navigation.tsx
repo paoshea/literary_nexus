@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
-import { canShowFeature, featureLabel } from "@/lib/feature-availability";
+import { canShowFeature, canShowAnalytics, featureLabel } from "@/lib/feature-availability";
 
 import { NotificationBell, NotificationToast } from "@/components/notification-center";
 import { Button } from "@/components/ui/button";
@@ -194,7 +194,7 @@ export function BulletproofNavigation() {
   const { user, isAuthenticated } = useAuth();
   const visibleSections = NAVIGATION_SECTIONS.map(section => ({
     ...section,
-    items: section.items.filter(item => canShowFeature(user, item.href)).map(item => ({
+    items: section.items.filter(item => canShowFeature(user, item.href) && (section.id !== "analytics" || canShowAnalytics(user, item.href))).map(item => ({
       ...item, label: featureLabel(item.href, item.label),
     })),
   })).filter(section => section.href || section.items.length > 0);

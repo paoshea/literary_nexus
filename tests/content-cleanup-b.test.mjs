@@ -53,3 +53,26 @@ test("Empty Discover search returns a friendly empty result without querying", a
   assert.deepEqual(res.body.books, []);
   assert.match(res.body.message, /search term/);
 });
+test("Reading Analytics ignores supplied identities and queries only the session owner", async () => {
+  const bindings = [];
+  const results = [{ rows: [{}] }, { rows: [] }, { rows: [] }];
+  const req = { user: { id: "session-owner" }, query: { userId: "other-user" }, body: { userId: "other-user" } };
+  const res = response();
+  await handler("/api/reading/stats", "GET", {
+    db: { execute: async () => results.shift() },
+    sql: (_strings, ...values) => { bindings.push(values); return {}; },
+  })(req, res);
+  assert.equal(res.code, 200);
+  assert.equal(bindings.length, 3);
+  for (const values of bindings) {
+    assert.ok(values.includes("session-owner"));
+    assert.ok(!values.includes("other-user"));
+  }
+  assert.equal(res.body.readingGoal, undefined);
+  await handler("/api/reading-progress", "GET", {
+    storage: { getUserReadingProgress: async id => {
+      assert.equal(id, "session-owner");
+      return [];
+    } },
+  })(req, response());
+});

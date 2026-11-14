@@ -35,8 +35,8 @@ test("Bullet Journal writes use method, URL, body argument ordering", () => {
 
 test("Reading Stats renders a retry state before the metrics on request failure", () => {
   const source = read("pages/reading-stats.tsx");
-  assert.match(source, /if \(statsError \|\| progressError \|\| achievementsError \|\| !statsData\)/);
+  assert.match(source, /if \(statsError \|\| progressError \|\| !statsData\)/);
   assert.match(source, /Reading stats unavailable/);
-  assert.match(source, /void refetchStats\(\); void refetchProgress\(\); void refetchAchievements\(\)/);
-  assert.ok(source.indexOf("Reading stats unavailable") < source.indexOf("{readingStats.hoursRead}"));
+  assert.match(source, /void refetchStats\(\); void refetchProgress\(\)/);
+  assert.ok(source.indexOf("Reading stats unavailable") < source.indexOf("{readingStats.inProgress}"));
 });

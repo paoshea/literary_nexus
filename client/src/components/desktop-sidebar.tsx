@@ -5,7 +5,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/useAuth";
 import { usePublisherAccess } from "@/hooks/usePublisherAccess";
 import { hasAccess, isLocked, getUserTier, getUpgradeInfo } from "@/lib/subscription-utils";
-import { canShowFeature, featureLabel } from "@/lib/feature-availability";
+import { canShowFeature, canShowAnalytics, featureLabel } from "@/lib/feature-availability";
 import { Lock, Sun, Moon } from "lucide-react";
 import { useEnhancedTheme } from "@/components/enhanced-theme-provider";
 import { 
@@ -351,6 +351,7 @@ export function DesktopSidebar() {
             } as any : null;
             
             const accessibleItems = section.items?.filter(item => {
+              if (section.id === "analytics" && !canShowAnalytics(user, item.href)) return false;
               if (!canShowFeature(user, item.href)) return false;
               if (item.href === '/publisher/dashboard') return publisherAccess;
               return hasAccess(currentUser, item.href);

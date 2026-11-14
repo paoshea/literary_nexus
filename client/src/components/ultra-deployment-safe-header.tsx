@@ -5,7 +5,7 @@ import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight, Targe
 import { useAuth } from "@/hooks/useAuth";
 import { usePublisherAccess } from "@/hooks/usePublisherAccess";
 import { hasAccess, getUserTier, getUpgradeInfo, TIER_NAMES, TIER_COLORS, TIER_ICONS, TIER_MESSAGES } from "@/lib/subscription-utils";
-import { canShowFeature, featureLabel } from "@/lib/feature-availability";
+import { canShowFeature, canShowAnalytics, featureLabel } from "@/lib/feature-availability";
 import { Lock } from "lucide-react";
 import { useEnhancedTheme } from "@/components/enhanced-theme-provider";
 
@@ -470,7 +470,7 @@ export function UltraDeploymentSafeHeader() {
                   {expandedSections[section.key] && (
                     <div className="ml-4 space-y-1">
                       {section.items
-                        .filter((item) => canShowFeature(user, item.path) && (item.path !== '/publisher/dashboard' || publisherAccess))
+                        .filter((item) => canShowFeature(user, item.path) && (section.key !== "analytics" || canShowAnalytics(user, item.path)) && (item.path !== '/publisher/dashboard' || publisherAccess))
                         .map((item, itemIndex) => {
                         const hasAccessToFeature = item.path === '/publisher/dashboard'
                           ? publisherAccess

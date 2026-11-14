@@ -473,7 +473,7 @@ export default function Home() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
                           <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100">{feature.label}</h3>
-                          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100 border-0 text-[10px] px-1.5 py-0">New</Badge>
+                          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100 border-0 text-[10px] px-1.5 py-0">{feature.badge}</Badge>
                         </div>
                         <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{feature.description}</p>
                       </div>
