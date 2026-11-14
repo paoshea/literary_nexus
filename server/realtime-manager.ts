@@ -1,7 +1,7 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import type { Server } from 'http';
 import { storage } from './storage';
-import { socketSessionUser } from './security/socket-session';
+import { registerWebSocket } from './websocket-dispatcher';
 import { isFoundingUser, canReadBook } from './security/content-authorization';
 
 export interface RealTimeClient {
@@ -53,16 +53,8 @@ export class RealTimeManager {
   private channels = new Map<string, Set<string>>(); // channel -> userIds
   
   constructor(server: Server) {
-    this.wss = new WebSocketServer({ 
-      server, 
-      path: '/realtime-ws',
-      verifyClient: (info: { origin: string; secure: boolean; req: any }, done) => {
-        socketSessionUser(info.req).then(user => {
-          info.req.verifiedUserId = user?.id ?? user?.claims?.sub;
-          done(!!info.req.verifiedUserId, 401, 'Unauthorized');
-        }).catch(() => done(false, 401, 'Unauthorized'));
-      }
-    });
+    this.wss = new WebSocketServer({ noServer: true });
+    registerWebSocket(server, '/realtime-ws', this.wss);
     
     this.setupWebSocketServer();
     this.startCleanupInterval();
@@ -220,6 +212,11 @@ export class RealTimeManager {
   private async canAccessDocumentChannel(channel: string, userId: string): Promise<boolean> {
     const user = await storage.getUser(userId);
     if (channel === 'family_book') return isFoundingUser(user);
+    const coReading = channel.match(/^co_reading_(\d+)$/);
+    if (coReading) {
+      const participants = await storage.getCoReadingParticipants(Number(coReading[1]));
+      return participants.some(p => p.user_id === userId && !p.left_at);
+    }
     const match = channel.match(/^(quote_book|photo_book|book)_(\d+)$/);
     if (!match) return channel === `user_${userId}`;
     const id = Number(match[2]);

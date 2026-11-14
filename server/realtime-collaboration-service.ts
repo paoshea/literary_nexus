@@ -1,4 +1,5 @@
 import { WebSocketServer, WebSocket } from "ws";
+import { registerWebSocket } from "./websocket-dispatcher";
 import { Server } from "http";
 import { storage } from "./storage";
 import { z } from "zod";
@@ -91,15 +92,12 @@ export class RealtimeCollaborationService {
   private typingUsers = new Map<string, Set<string>>(); // roomId -> Set of userIds
   private rateLimitMap = new Map<string, { count: number; lastReset: number }>(); // IP -> rate limit data
   private failedAuthAttempts = new Map<string, { count: number; lastAttempt: number }>(); // IP -> failed attempts
-  private sessionStore: any; // Express session store reference
-
-  constructor(server: Server, sessionStore?: any) {
-    this.sessionStore = sessionStore;
+  constructor(server: Server) {
     this.wss = new WebSocketServer({ 
-      server, 
-      path: '/ws/collaboration',
+      noServer: true,
       perMessageDeflate: false
     });
+    registerWebSocket(server, '/ws/collaboration', this.wss);
 
     this.setupWebSocketServer();
     this.startCleanupInterval();
@@ -150,7 +148,12 @@ export class RealtimeCollaborationService {
             return;
           }
           
-          await this.handleMessage(connectionId, ws, message);
+          // Never let a message token, cookie, or userId replace the handshake identity.
+          if (message.type === 'authenticate') {
+            await this.handleAuthentication(connectionId, ws, { verifiedUserId: (request as any).verifiedUserId });
+          } else {
+            await this.handleMessage(connectionId, ws, message);
+          }
         } catch (error) {
           console.error('Error handling WebSocket message:', error);
           this.logSecurityEvent('MESSAGE_PARSE_ERROR', { connectionId, error: error instanceof Error ? error.message : 'Unknown error' });
@@ -182,10 +185,26 @@ export class RealtimeCollaborationService {
   }
 
   private async handleMessage(connectionId: string, ws: WebSocket, message: any) {
+    const client = this.clients.get(connectionId);
+    const documentCommands = ['join_document', 'leave_document', 'collaborative_edit', 'cursor_position', 'typing_status', 'document_comment'];
+    if (!client?.isAuthenticated || !documentCommands.includes(message.type) ||
+        !Number.isInteger(message.documentId) ||
+        !await this.validateDocumentAccess(client.userId, message.documentId)) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Document access denied' }));
+      return;
+    }
+    const document = await storage.getCollaborativeDocument(message.documentId);
+    if (document?.ownerId !== client.userId && ['collaborative_edit', 'document_comment'].includes(message.type)) {
+      const collaborator = (await storage.getDocumentCollaborators(message.documentId)).find(c => c.userId === client.userId);
+      const permission = message.type === 'collaborative_edit' ? 'canEdit' : 'canComment';
+      if (!(collaborator?.permissions as any)?.[permission] ||
+          (message.type === 'collaborative_edit' && collaborator?.role !== 'editor' && collaborator?.role !== 'owner')) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Document permission denied' }));
+        return;
+      }
+    }
+    message.userId = client.userId;
     switch (message.type) {
-      case 'authenticate':
-        await this.handleAuthentication(connectionId, ws, message);
-        break;
       case 'join_document':
         await this.handleJoinDocument(connectionId, message);
         break;
@@ -230,7 +249,7 @@ export class RealtimeCollaborationService {
     
     try {
       // Validate required authentication fields
-      if (!message.sessionToken && !message.sessionId) {
+      if (!message.verifiedUserId) {
         this.handleAuthFailure(connectionId, client.ipAddress, 'Missing session credentials');
         return;
       }
@@ -248,7 +267,7 @@ export class RealtimeCollaborationService {
       }
       
       // Validate session token/cookie
-      const validatedUser = await this.validateSessionAuthentication(message);
+      const validatedUser = { userId: message.verifiedUserId };
       if (!validatedUser) {
         this.handleAuthFailure(connectionId, client.ipAddress, 'Invalid session');
         return;
@@ -834,102 +853,6 @@ export class RealtimeCollaborationService {
     return client ? client.isAuthenticated : false;
   }
   
-  private async validateSessionAuthentication(message: any): Promise<{ userId: string } | null> {
-    try {
-      // Method 1: Validate session cookie if provided
-      if (message.sessionCookie) {
-        const sessionData = await this.parseSessionCookie(message.sessionCookie);
-        if (sessionData && sessionData.user) {
-          return { userId: sessionData.user.id };
-        }
-      }
-      
-      // Method 2: Validate session ID if provided
-      if (message.sessionId && this.sessionStore) {
-        const sessionData = await this.getSessionData(message.sessionId);
-        if (sessionData && sessionData.user) {
-          return { userId: sessionData.user.id };
-        }
-      }
-      
-      // Method 3: Validate JWT token if provided
-      if (message.sessionToken) {
-        const tokenData = await this.validateJWTToken(message.sessionToken);
-        if (tokenData && tokenData.userId) {
-          return { userId: tokenData.userId };
-        }
-      }
-      
-      return null;
-    } catch (error) {
-      console.error('Session validation error:', error);
-      return null;
-    }
-  }
-  
-  private async parseSessionCookie(cookieHeader: string): Promise<any> {
-    try {
-      // Parse express session cookie
-      const cookies = cookieHeader.split(';').reduce((acc, cookie) => {
-        const [key, value] = cookie.trim().split('=');
-        acc[key] = value;
-        return acc;
-      }, {} as any);
-      
-      const sessionId = cookies['connect.sid'];
-      if (!sessionId) return null;
-      
-      // Decode session ID (remove s: prefix and signature)
-      const decodedSessionId = sessionId.startsWith('s:') ? 
-        sessionId.slice(2).split('.')[0] : sessionId;
-      
-      return await this.getSessionData(decodedSessionId);
-    } catch (error) {
-      console.error('Cookie parsing error:', error);
-      return null;
-    }
-  }
-  
-  private async getSessionData(sessionId: string): Promise<any> {
-    try {
-      if (!this.sessionStore) return null;
-      
-      return new Promise((resolve) => {
-        this.sessionStore.get(sessionId, (err: any, session: any) => {
-          if (err || !session) {
-            resolve(null);
-          } else {
-            resolve(session);
-          }
-        });
-      });
-    } catch (error) {
-      console.error('Session data retrieval error:', error);
-      return null;
-    }
-  }
-  
-  private async validateJWTToken(token: string): Promise<{ userId: string } | null> {
-    try {
-      // Simple JWT validation - in production, use proper JWT library
-      const parts = token.split('.');
-      if (parts.length !== 3) return null;
-      
-      const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString());
-      
-      // Check expiration
-      if (payload.exp && Date.now() >= payload.exp * 1000) {
-        return null;
-      }
-      
-      // Return user ID if valid
-      return payload.sub ? { userId: payload.sub } : null;
-    } catch (error) {
-      console.error('JWT validation error:', error);
-      return null;
-    }
-  }
-  
   private async validateDocumentAccess(userId: string, documentId: number): Promise<boolean> {
     try {
       // Check if user has access to the document
@@ -999,7 +922,7 @@ export class RealtimeCollaborationService {
 
 export let realtimeCollaboration: RealtimeCollaborationService;
 
-export function initializeRealtimeCollaboration(server: Server, sessionStore?: any) {
-  realtimeCollaboration = new RealtimeCollaborationService(server, sessionStore);
+export function initializeRealtimeCollaboration(server: Server) {
+  realtimeCollaboration = new RealtimeCollaborationService(server);
   return realtimeCollaboration;
 }

@@ -264,6 +264,7 @@ class WebSocketService {
       case 'instant_message':
       case 'book_club_activity':
       case 'notification':
+      case 'co_reading_updated':
         const handler = this.messageHandlers.get(message.type);
         if (handler) {
           handler(message.data);
