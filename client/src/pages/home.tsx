@@ -192,7 +192,7 @@ export default function Home() {
                   <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100 border-0 text-xs">Founding Member</Badge>
                 </div>
                 <h2 className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">Quick Quote</h2>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Add an inspiring quote to the shared Family Book</p>
+                <p className="text-sm text-foreground">Add an inspiring quote to the shared Family Book</p>
               </div>
               <div className="flex gap-3 shrink-0">
                 <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
