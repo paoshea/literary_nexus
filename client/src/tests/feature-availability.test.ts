@@ -7,6 +7,9 @@ import { getUserTier } from "../lib/subscription-utils";
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
 test("owner tools are hidden from normal users, irrespective of email or subscription", () => {
+  for (const path of ["/enterprise-analytics", "/organization-dashboard"]) {
+    assert.equal(canShowFeature({ platformRole: "user" }, path), false);
+  }
   const spoofedOwner = { email: "philip.a.oshea@gmail.com", subscriptionTier: "platform_owner", platformRole: "reader" };
   assert.equal(isPlatformOwner(spoofedOwner), false);
   assert.equal(getUserTier(spoofedOwner as any), "free");

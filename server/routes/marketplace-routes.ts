@@ -424,7 +424,9 @@ router.post('/creators/:id/follow', isAuthenticated, async (req: Request, res: R
   }
 });
 
-router.post('/items/:id/purchase', isAuthenticated, async (req: Request, res: Response) => {
+router.post('/items/:id/purchase', isAuthenticated,
+  (_req, res) => res.status(501).json({ status: 'coming_soon', message: 'Purchasing is coming soon. Browsing remains available.' }),
+  async (req: Request, res: Response) => {
   try {
     const userId = (req.user as any).id;
     const user = req.user as any;

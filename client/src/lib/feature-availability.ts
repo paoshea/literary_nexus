@@ -14,6 +14,7 @@ export function comingSoonFeature(path: string): string | null {
 }
 
 export function isOwnerFeature(path: string): boolean {
+  if (["/enterprise-analytics", "/organization-dashboard"].includes(path.split(/[?#]/)[0])) return true;
   return path === "/nexus-one/select-traits" || /^\/(?:vip-lounge|admin|platform-admin|platform-owner|platform-settings|user-management|author-management|database-monitoring|content-management|email-broadcast|email-templates|tier-debug|debug|ai-testing-zone|api-key-testing|enhanced-predictive-analytics)(?:\/|$|-)/.test(path.split(/[?#]/)[0]);
 }
 

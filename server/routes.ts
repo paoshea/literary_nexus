@@ -13378,39 +13378,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Get platform-wide metrics
   app.get('/api/analytics/platform-metrics', isAuthenticated, async (req: any, res) => {
-    try {
-      const { timeRange = '30d' } = req.query;
-      
-      const metrics = {
-        userGrowth: [
-          { date: '2025-01-01', newUsers: 45, totalUsers: 15802 },
-          { date: '2025-01-02', newUsers: 67, totalUsers: 15869 },
-          { date: '2025-01-03', newUsers: 52, totalUsers: 15921 },
-          { date: '2025-01-04', newUsers: 78, totalUsers: 15999 },
-          { date: '2025-01-05', newUsers: 89, totalUsers: 16088 },
-          { date: '2025-01-06', newUsers: 93, totalUsers: 16181 },
-          { date: '2025-01-07', newUsers: 76, totalUsers: 16257 }
-        ],
-        platformHealth: {
-          uptime: 99.8,
-          responseTime: 245,
-          errorRate: 0.2,
-          activeConnections: 1247
-        },
-        geographicDistribution: [
-          { country: 'United States', users: 6785, percentage: 42.8 },
-          { country: 'United Kingdom', users: 2134, percentage: 13.5 },
-          { country: 'Canada', users: 1876, percentage: 11.8 },
-          { country: 'Australia', users: 1245, percentage: 7.9 },
-          { country: 'Germany', users: 987, percentage: 6.2 }
-        ]
-      };
-
-      res.json(metrics);
-    } catch (error) {
-      console.error('Error fetching platform metrics:', error);
-      res.status(500).json({ message: 'Failed to fetch platform metrics' });
+    const viewer = getAuthenticatedUser(req);
+    if (!viewer || (viewer.platformRole !== 'platform_owner' && !viewer.isPlatformAdmin)) {
+      return res.status(403).json({ message: "Access denied. Platform admin required." });
     }
+    res.json({ status: "no_data", message: "No verified platform history yet." });
   });
 
   // Get user engagement analytics
@@ -13428,53 +13400,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Get revenue analytics
   app.get('/api/analytics/revenue', isAuthenticated, async (req: any, res) => {
-    try {
-      const { timeRange = '30d' } = req.query;
-      
-      const revenue = {
-        totalRevenue: 284756.89,
-        monthlyRecurringRevenue: 156789.45,
-        averageRevenuePerUser: 17.95,
-        revenueGrowth: 15.7,
-        revenueStreams: {
-          subscriptions: {
-            amount: 193845.62,
-            percentage: 68.1,
-            growth: 12.3
-          },
-          bookSales: {
-            amount: 67834.21,
-            percentage: 23.8,
-            growth: 18.7
-          },
-          premiumFeatures: {
-            amount: 23077.06,
-            percentage: 8.1,
-            growth: 25.4
-          },
-          photoBooks: {
-            amount: 18934.52,
-            percentage: 6.6,
-            growth: 45.8
-          }
-        },
-        monthlyTrends: [
-          { month: 'Jan 2025', revenue: 245678.90, subscriptions: 165432.10, sales: 58234.80, premium: 22012.00, photoBooks: 12456.70 },
-          { month: 'Feb 2025', revenue: 267834.15, subscriptions: 178965.32, sales: 64512.45, premium: 24356.38, photoBooks: 15789.40 },
-          { month: 'Mar 2025', revenue: 284756.89, subscriptions: 193845.62, sales: 67834.21, premium: 23077.06, photoBooks: 18934.52 }
-        ],
-        topEarningContent: [
-          { title: 'The Digital Frontier', author: 'Sarah Chen', revenue: 8945.67, sales: 734 },
-          { title: 'Mysteries of the Past', author: 'James Morrison', revenue: 7234.52, sales: 623 },
-          { title: 'Love in the City', author: 'Emma Rodriguez', revenue: 6789.34, sales: 567 }
-        ]
-      };
-
-      res.json(revenue);
-    } catch (error) {
-      console.error('Error fetching revenue analytics:', error);
-      res.status(500).json({ message: 'Failed to fetch revenue data' });
+    const viewer = getAuthenticatedUser(req);
+    if (!viewer || (viewer.platformRole !== 'platform_owner' && !viewer.isPlatformAdmin)) {
+      return res.status(403).json({ message: "Access denied. Platform admin required." });
     }
+    res.json({ status: "no_data", message: "No verified revenue history yet." });
   });
 
   // Get content performance metrics
