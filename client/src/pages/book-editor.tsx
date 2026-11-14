@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { BookInstructionSettings } from "@/components/book-instruction-settings";
+import { ManuscriptImport } from "@/components/manuscript-import";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useParams, Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -93,7 +94,7 @@ export default function BookEditor() {
     mutationFn: ({ id, data }: { id: number; data: any }) => 
       apiRequest("PUT", `/api/chapters/${id}`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/books/${bookId}/chapters`] });
       setEditingChapter(null);
       toast({ title: "Success", description: "Chapter updated successfully!" });
     },
@@ -127,7 +128,7 @@ export default function BookEditor() {
   const deleteChapterMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/chapters/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/books/${bookId}/chapters`] });
       toast({ title: "Success", description: "Chapter deleted successfully!" });
     },
     onError: (error: any) => {
@@ -139,7 +140,7 @@ export default function BookEditor() {
   const publishChapterMutation = useMutation({
     mutationFn: (id: number) => apiRequest("POST", `/api/chapters/${id}/publish`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/books/${bookId}/chapters`] });
       toast({ title: "Success", description: "Chapter published successfully!" });
     },
     onError: (error: any) => {
@@ -425,6 +426,7 @@ export default function BookEditor() {
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
+              {bookId && <ManuscriptImport key={bookId} bookId={bookId} />}
               <Button
                 onClick={() => {
                   setUploadForm({ title: "", chapterNumber: chapters.length + 1, file: null });
@@ -446,8 +448,7 @@ export default function BookEditor() {
                 className="w-full sm:w-auto"
               >
                 <Download className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Download</span>
-                <span className="sm:hidden">MD</span>
+                <span>Published MD</span>
               </Button>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -500,23 +501,17 @@ export default function BookEditor() {
 
           {/* Book Compilation Section */}
           <div className="mt-4 md:mt-6 p-3 md:p-4 bg-white dark:bg-gray-800 rounded-lg border">
-            <h3 className="text-base md:text-lg font-semibold mb-2 md:mb-3">Compile Complete Book</h3>
+            <h3 className="text-base md:text-lg font-semibold mb-2 md:mb-3">Preview and export</h3>
             <p className="text-xs md:text-sm text-gray-600 dark:text-gray-400 mb-3 md:mb-4">
-              Generate your complete book in different formats from all published chapters.
+              Private preview includes every chapter, including unpublished drafts. PDF, HTML, and Markdown exports include published chapters only.
             </p>
             <div className="grid grid-cols-2 md:flex md:flex-wrap gap-2">
-              <Link href={`/book/${bookId}/view`} className="col-span-2 md:col-span-1">
-                <Button
-                  variant="default"
-                  disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0}
-                  className="w-full md:w-auto"
-                  size="sm"
-                >
+              <Button asChild className="col-span-2 md:col-span-1 w-full md:w-auto" size="sm">
+                <Link href={`/book/${bookId}/view`}>
                   <Eye className="h-4 w-4 mr-2" />
-                  <span className="hidden sm:inline">View Book</span>
-                  <span className="sm:hidden">View</span>
-                </Button>
-              </Link>
+                  View private draft
+                </Link>
+              </Button>
               <Button
                 onClick={() => handleCompileBook('pdf')}
                 variant="outline"
@@ -525,7 +520,7 @@ export default function BookEditor() {
                 size="sm"
               >
                 <FileDown className="h-4 w-4 mr-2" />
-                PDF
+                Published PDF
               </Button>
               <Button
                 onClick={() => handleCompileBook('astro-pdf')}
@@ -535,8 +530,7 @@ export default function BookEditor() {
                 size="sm"
               >
                 <BookOpen className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Astro PDF</span>
-                <span className="sm:hidden">Astro</span>
+                <span>Published Astro PDF</span>
               </Button>
               <Button
                 onClick={() => handleCompileBook('html')}
@@ -546,7 +540,7 @@ export default function BookEditor() {
                 size="sm"
               >
                 <FileText className="h-4 w-4 mr-2" />
-                HTML
+                Published HTML
               </Button>
             </div>
           </div>
@@ -608,6 +602,7 @@ export default function BookEditor() {
                               Published
                             </Badge>
                           )}
+                          {!chapter.isPublished && <Badge variant="outline" className="text-xs">Private draft</Badge>}
                         </div>
                       </div>
                       
@@ -653,7 +648,7 @@ export default function BookEditor() {
                     <div className="p-8 text-center text-gray-500 dark:text-gray-400">
                       <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
                       <p>No chapters yet</p>
-                      <p className="text-sm">Create your first chapter to get started</p>
+                      <p className="text-sm">Use Import Manuscript above or create your first chapter.</p>
                     </div>
                   )}
                 </div>

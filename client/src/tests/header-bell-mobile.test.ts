@@ -199,9 +199,12 @@ test("light, dark and blue-hour keep opaque contrasting 44px account targets", a
 test("mobile book format and notifications/home action rows wrap rather than clip", async () => {
   const read = (file: string) => readFile(path.join(root, "client/src/pages", file), "utf8");
   const viewer = await read("book-viewer.tsx");
-  assert.equal((viewer.match(/flex flex-wrap items-center justify-between gap-3 p-3/g) || []).length, 3);
-  assert.equal((viewer.match(/className="flex flex-wrap gap-2"/g) || []).length, 3);
-  assert.match(viewer, /className="min-w-0 space-y-3"/);
+  // Private HTML and published-only PDF exports now occupy two responsive
+  // groups. Each stacks on mobile and wraps on wider viewports.
+  assert.equal((viewer.match(/className="flex flex-col sm:flex-row flex-wrap gap-2"/g) || []).length, 2);
+  assert.match(viewer, /Private draft HTML/);
+  assert.match(viewer, /Published chapters PDF/);
+  assert.match(viewer, /Published chapters Astro PDF/);
   const notifications = await read("notifications.tsx");
   assert.match(notifications, /flex flex-wrap items-center justify-between gap-4/);
   assert.match(notifications, /flex flex-wrap items-center gap-2/);

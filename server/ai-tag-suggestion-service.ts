@@ -57,6 +57,8 @@ class AITagSuggestionService {
     if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY !== 'ant-test-key') {
       this.anthropicClient = new Anthropic({
         apiKey: process.env.ANTHROPIC_API_KEY,
+        timeout: 10000,
+        maxRetries: 0,
       });
     }
   }
@@ -81,7 +83,7 @@ class AITagSuggestionService {
     const userApiKey = await this.getUserAPIKey(userId);
     if (userApiKey) {
       try {
-        return new Anthropic({ apiKey: userApiKey });
+        return new Anthropic({ apiKey: userApiKey, timeout: 10000, maxRetries: 0 });
       } catch (error) {
         console.error('Failed to create user Anthropic client:', error);
       }
@@ -350,16 +352,16 @@ Please analyze this ${request.contentType} content and suggest ${isShortContent 
       if (suggestions.length >= 3) break;
     }
 
-    // Ensure we have 3 suggestions
-    while (suggestions.length < 3) {
-      const fallbacks = [
+    // Iterate candidates, not output length: an already-selected tag must never
+    // leave the event loop spinning. Fewer than three suggestions is valid.
+    const fallbacks = [
         { tag: 'content', category: 'general' },
         { tag: 'writing', category: 'activity' },
         { tag: 'creative', category: 'style' }
       ];
-
-      const fallback = fallbacks[suggestions.length];
-      if (!request.currentTags.includes(fallback.tag)) {
+    for (const fallback of fallbacks) {
+      if (suggestions.length >= 3) break;
+      if (!request.currentTags.includes(fallback.tag) && !suggestions.some(s => s.tag === fallback.tag)) {
         suggestions.push({
           tag: fallback.tag,
           confidence: 50,
@@ -373,6 +375,9 @@ Please analyze this ${request.contentType} content and suggest ${isShortContent 
   }
 
   async autoSaveTags(request: AutoSaveTagRequest): Promise<boolean> {
+    if (!Number.isInteger(request.contentId) || request.contentId <= 0) {
+      throw new Error('Save the content before persisting tags');
+    }
     try {
       console.log('🏷️ AutoSaveTags called with:', {
         contentType: request.contentType,

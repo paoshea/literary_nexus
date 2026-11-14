@@ -1,308 +1,150 @@
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useRoute } from "wouter";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, Download, ExternalLink, FileText, FileDown, BookOpen, CheckCircle } from "lucide-react";
-import { Link } from "wouter";
-import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
+import { Link, useRoute } from "wouter";
+import { ArrowLeft, Download, ExternalLink, Lock, BookOpen } from "lucide-react";
 import { BookListingBadges } from "@/components/book-listing-badges";
+import { Button } from "@/components/ui/button";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
-// Simple Book interface for typing
-interface Book {
-  id: string;
-  title: string;
-  [key: string]: any; // Allow other properties
+class PreviewError extends Error {
+  constructor(message: string, public status: number, public code?: string) { super(message); }
 }
 
 export default function BookViewer() {
   const [, params] = useRoute("/book/:bookId/view");
   const bookId = params?.bookId;
-  const [format, setFormat] = useState<'html' | 'pdf' | 'astro-pdf'>('html');
-  const [downloading, setDownloading] = useState<string | null>(null);
   const { toast } = useToast();
-
-  const { data: bookHtml, isLoading: htmlLoading, error: htmlError } = useQuery({
-    queryKey: [`/api/books/${bookId}/compile/html`],
-    queryFn: async () => {
-      const response = await fetch(`/api/books/${bookId}/compile/html`);
+  const [downloading, setDownloading] = useState<string | null>(null);
+  const downloadLock = useRef(false);
+  const { data: preview, isLoading, error, refetch } = useQuery({
+    queryKey: [`/api/books/${bookId}/preview/html`],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(`/api/books/${bookId}/preview/html`, {
+        credentials: "include", cache: "no-store", signal,
+      });
       if (!response.ok) {
-        throw new Error('Failed to fetch book HTML');
+        const body = await response.text();
+        let message = body || response.statusText;
+        let code: string | undefined;
+        try { const data = JSON.parse(body); message = data.message || message; code = data.code; } catch { /* Preserve server error. */ }
+        throw new PreviewError(message, response.status, code);
       }
-      return response.text();
+      return { html: await response.text(), draftCount: Number(response.headers.get("X-Book-Draft-Count") || 0) };
     },
-    enabled: !!bookId && format === 'html',
-  });
-
-  const { data: book } = useQuery<Book>({
-    queryKey: [`/api/books/${bookId}`],
     enabled: !!bookId,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
   });
-
-  const handleDownload = async (downloadFormat: 'html' | 'pdf' | 'astro-pdf') => {
-    if (!book || !bookId) return;
-
-    setDownloading(downloadFormat);
+  const { data: book } = useQuery<{ title: string }>({
+    queryKey: [`/api/books/${bookId}`], enabled: !!bookId,
+  });
+  const downloadFormat = async (format: "html" | "pdf" | "astro-pdf") => {
+    if (!bookId || downloadLock.current || (format === "html" && !preview)) return;
+    downloadLock.current = true; setDownloading(format);
     try {
-      if (downloadFormat === 'html') {
-        if (bookHtml) {
-          const blob = new Blob([bookHtml], { type: 'text/html' });
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${book.title || 'book'}.html`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          window.URL.revokeObjectURL(url);
-        }
-      } else {
-        // For PDF and Astro PDF, use POST endpoints for forced download
-        const response = await fetch(`/api/books/${bookId}/compile/${downloadFormat}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-        
-        if (!response.ok) {
-          throw new Error(`Failed to generate ${downloadFormat.toUpperCase()}`);
-        }
-        
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${book.title || 'book'}${downloadFormat === 'astro-pdf' ? '-astro' : ''}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-      }
-      
-      // Show success notification
-      toast({
-        title: "Download Complete",
-        description: `${book.title || 'Book'} downloaded as ${downloadFormat.toUpperCase()}`,
-        duration: 3000,
-      });
-    } catch (error) {
-      console.error(`Failed to download ${downloadFormat}:`, error);
-      toast({
-        title: "Download Failed",
-        description: `Failed to download ${downloadFormat.toUpperCase()}. Please try again.`,
-        variant: "destructive",
-        duration: 5000,
-      });
-    } finally {
-      setDownloading(null);
-    }
+      const blob = format === "html"
+        ? new Blob([preview!.html], { type: "text/html;charset=utf-8" })
+        : await (await apiRequest("POST", `/api/books/${bookId}/compile/${format}`)).blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = format === "html"
+        ? `${book?.title || "book"}-private-draft.html`
+        : `${book?.title || "book"}-published${format === "astro-pdf" ? "-astro" : ""}.pdf`;
+      document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(format === "html"
+        ? { title: "Private draft HTML downloaded", description: "Includes unpublished drafts. Keep this file private." }
+        : { title: "Published chapters downloaded", description: "This PDF does not include unpublished drafts." });
+    } catch (cause) {
+      toast({ title: "Download failed", description: cause instanceof Error ? cause.message : "Please try again.", variant: "destructive" });
+    } finally { setDownloading(null); downloadLock.current = false; }
   };
-
-  const openInNewTab = async (openFormat: 'html' | 'pdf' | 'astro-pdf') => {
-    if (!bookId) return;
-
-    try {
-      if (openFormat === 'html' && bookHtml) {
-        const blob = new Blob([bookHtml], { type: 'text/html' });
-        const url = window.URL.createObjectURL(blob);
-        window.open(url, '_blank');
-        window.URL.revokeObjectURL(url);
-      } else {
-        // For PDF and Astro PDF, use GET endpoints for viewing in browser
-        const url = `/api/books/${bookId}/compile/${openFormat}`;
-        window.open(url, '_blank');
-      }
-    } catch (error) {
-      console.error(`Failed to open ${openFormat}:`, error);
-      alert(`Failed to open ${openFormat.toUpperCase()}. Please try again.`);
-    }
-  };
-
-  const isLoading = htmlLoading;
-  const error = htmlError;
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
-        <div className="max-w-4xl mx-auto px-4">
-          <div className="animate-pulse">
-            <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3 mb-4"></div>
-            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-full mb-2"></div>
-            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-2"></div>
-            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2"></div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
-        <div className="max-w-4xl mx-auto px-4">
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-            <h2 className="text-lg font-semibold text-red-800 dark:text-red-200 mb-2">
-              Unable to load book
-            </h2>
-            <p className="text-red-600 dark:text-red-300">
-              {error.message || "Failed to load the compiled book."}
-            </p>
-            <Link href={`/book-editor/${bookId}`}>
-              <Button className="mt-4" variant="outline">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Editor
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  const empty = error instanceof PreviewError && error.status === 422 && error.code === "NO_CHAPTERS";
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 sm:gap-4">
-              <Link href={`/book-editor/${bookId}`}>
-                <Button variant="ghost" size="sm">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  <span className="hidden xs:inline">Back to Editor</span>
-                  <span className="xs:hidden">Back</span>
+    <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-900">
+      <div className="bg-white dark:bg-gray-800 border-b">
+        <div className="max-w-5xl mx-auto px-4 py-5 space-y-4">
+          <Button asChild variant="ghost" size="sm">
+            <Link href={`/book-editor/${bookId}`}><ArrowLeft className="h-4 w-4 mr-2" />Back to Editor</Link>
+          </Button>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-semibold break-words">{book?.title || "Private book preview"}</h1>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
+              <Lock className="h-4 w-4 shrink-0" />Private owner preview · Includes unpublished drafts
+            </p>
+            {preview && <p className="text-sm text-muted-foreground mt-1">{preview.draftCount} unpublished draft chapters · Only you can access this preview.</p>}
+            {bookId && Number.isFinite(Number(bookId)) && (
+              <BookListingBadges bookId={Number(bookId)} publicMode className="mt-2" />
+            )}
+          </div>
+          <div className="border-t pt-4">
+            <p className="text-sm text-muted-foreground mb-3">HTML includes the full private draft. PDF exports contain published chapters only.</p>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col sm:flex-row flex-wrap gap-2">
+                <Button variant="outline" size="sm" disabled={!!downloading || !preview || !!error || isLoading} onClick={() => void downloadFormat("html")}>
+                  <Download className="h-4 w-4 mr-2" />{downloading === "html" ? "Preparing HTML..." : "Private draft HTML"}
                 </Button>
-              </Link>
-              <div className="min-w-0 flex-1">
-                <h1 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white truncate">
-                  {book?.title || "Book Preview"}
-                </h1>
-                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                  Compiled {format.toUpperCase()} Version
-                </p>
-                {bookId && Number.isFinite(Number(bookId)) && (
-                  <BookListingBadges
-                    bookId={Number(bookId)}
-                    publicMode
-                    className="mt-2"
-                  />
+                {preview && !error && (
+                  <Button asChild variant="ghost" size="sm">
+                    <a href={`/api/books/${bookId}/preview/html`} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="h-4 w-4 mr-2" />Open private draft HTML
+                    </a>
+                  </Button>
                 )}
               </div>
-            </div>
-            
-            {/* Format Actions */}
-            <div className="min-w-0 space-y-3">
-              <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Available Formats</h3>
-              
-              {/* HTML Format */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <div className="flex items-center">
-                  <FileText className="h-5 w-5 mr-3 text-blue-600" />
-                  <div>
-                    <p className="font-medium text-gray-900 dark:text-white">HTML</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Web-friendly format</p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => openInNewTab('html')} variant="outline" size="sm">
-                    <ExternalLink className="h-4 w-4 mr-1" />
-                    Open
-                  </Button>
-                  <Button 
-                    onClick={() => handleDownload('html')} 
-                    variant="outline" 
-                    size="sm"
-                    disabled={downloading === 'html'}
-                  >
-                    {downloading === 'html' ? (
-                      <div className="h-4 w-4 mr-1 animate-spin border-2 border-current border-t-transparent rounded-full" />
-                    ) : (
-                      <Download className="h-4 w-4 mr-1" />
-                    )}
-                    {downloading === 'html' ? 'Downloading...' : 'Download'}
-                  </Button>
-                </div>
-              </div>
-
-              {/* PDF Format */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <div className="flex items-center">
-                  <FileDown className="h-5 w-5 mr-3 text-red-600" />
-                  <div>
-                    <p className="font-medium text-gray-900 dark:text-white">Standard PDF</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Classic PDF format</p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => openInNewTab('pdf')} variant="outline" size="sm">
-                    <ExternalLink className="h-4 w-4 mr-1" />
-                    Open
-                  </Button>
-                  <Button 
-                    onClick={() => handleDownload('pdf')} 
-                    variant="outline" 
-                    size="sm"
-                    disabled={downloading === 'pdf'}
-                  >
-                    {downloading === 'pdf' ? (
-                      <div className="h-4 w-4 mr-1 animate-spin border-2 border-current border-t-transparent rounded-full" />
-                    ) : (
-                      <Download className="h-4 w-4 mr-1" />
-                    )}
-                    {downloading === 'pdf' ? 'Downloading...' : 'Download'}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Astro PDF Format */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <div className="flex items-center">
-                  <BookOpen className="h-5 w-5 mr-3 text-purple-600" />
-                  <div>
-                    <p className="font-medium text-gray-900 dark:text-white">Astro PDF</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Enhanced PDF with styling</p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => openInNewTab('astro-pdf')} variant="outline" size="sm">
-                    <ExternalLink className="h-4 w-4 mr-1" />
-                    Open
-                  </Button>
-                  <Button 
-                    onClick={() => handleDownload('astro-pdf')} 
-                    variant="outline" 
-                    size="sm"
-                    disabled={downloading === 'astro-pdf'}
-                  >
-                    {downloading === 'astro-pdf' ? (
-                      <div className="h-4 w-4 mr-1 animate-spin border-2 border-current border-t-transparent rounded-full" />
-                    ) : (
-                      <Download className="h-4 w-4 mr-1" />
-                    )}
-                    {downloading === 'astro-pdf' ? 'Downloading...' : 'Download'}
-                  </Button>
-                </div>
+              <div className="flex flex-col sm:flex-row flex-wrap gap-2">
+              <Button variant="outline" size="sm" disabled={!!downloading || !!error || isLoading} onClick={() => void downloadFormat("pdf")}>
+                <Download className="h-4 w-4 mr-2" />{downloading === "pdf" ? "Preparing PDF..." : "Published chapters PDF"}
+              </Button>
+              <Button asChild variant="ghost" size="sm">
+                <a href={`/api/books/${bookId}/compile/pdf`} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-4 w-4 mr-2" />Open published PDF
+                </a>
+              </Button>
+              <Button variant="outline" size="sm" disabled={!!downloading || !!error || isLoading} onClick={() => void downloadFormat("astro-pdf")}>
+                <Download className="h-4 w-4 mr-2" />{downloading === "astro-pdf" ? "Preparing PDF..." : "Published chapters Astro PDF"}
+              </Button>
+              <Button asChild variant="ghost" size="sm">
+                <a href={`/api/books/${bookId}/compile/astro-pdf`} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-4 w-4 mr-2" />Open published Astro PDF
+                </a>
+              </Button>
               </div>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Book Content */}
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border min-h-96">
-          {bookHtml ? (
-            <div 
-              className="prose dark:prose-invert max-w-none p-8"
-              dangerouslySetInnerHTML={{ __html: bookHtml }}
-            />
-          ) : (
-            <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-              <p>No content available. Make sure you have published chapters.</p>
-            </div>
-          )}
-        </div>
-      </div>
+      <main className="max-w-5xl mx-auto px-4 py-6">
+        {isLoading ? (
+          <div role="status" aria-label="Loading private manuscript" className="rounded-lg border bg-card p-8 space-y-5 animate-pulse">
+            <div className="h-8 w-2/3 rounded bg-muted" /><div className="h-4 rounded bg-muted" /><div className="h-4 rounded bg-muted" /><div className="h-64 rounded bg-muted" />
+          </div>
+        ) : empty ? (
+          <div className="rounded-lg border bg-card p-8 sm:p-12 text-center space-y-4">
+            <BookOpen className="h-12 w-12 mx-auto text-muted-foreground" />
+            <h2 className="text-xl font-semibold">Your manuscript starts here</h2>
+            <p className="text-muted-foreground">{error.message}</p>
+            <Button asChild><Link href={`/book-editor/${bookId}`}>Go to editor to import a manuscript</Link></Button>
+          </div>
+        ) : error ? (
+          <div role="alert" className="rounded-lg border border-destructive/40 bg-card p-6 space-y-4">
+            <h2 className="text-lg font-semibold">Unable to load private preview</h2>
+            <p className="text-destructive whitespace-pre-wrap">{error.message}</p>
+            <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
+          </div>
+        ) : preview ? (
+          <iframe
+            title="Full manuscript — private owner preview including drafts"
+            sandbox=""
+            referrerPolicy="no-referrer"
+            srcDoc={preview.html}
+            className="w-full min-h-[75dvh] rounded-lg border bg-white"
+          />
+        ) : null}
+      </main>
     </div>
   );
 }

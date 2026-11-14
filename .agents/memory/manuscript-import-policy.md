@@ -1,0 +1,15 @@
+---
+name: Manuscript import policy
+description: Approved scope and preservation rules for importing entire manuscripts.
+---
+The first whole-manuscript importer supports Markdown and TXT only.
+
+**Why:** The user selected Markdown and TXT when offered broader DOCX/PDF support.
+
+**How to apply:** Do not silently treat DOCX/PDF as supported whole-manuscript imports; existing single-chapter upload capabilities are separate.
+
+Manuscript import must preview chapter splits before confirmation, append unpublished drafts without replacing existing chapters, and allow the owner to read the complete draft privately.
+
+**Why:** The user accepted this workflow after a production book was created without its selected manuscript being imported. Publishing chapters is not a workaround for private preview.
+
+**How to apply:** Keep original source files private with environment-separated App Storage keys, preserve front matter and content through splitting, and never import or publish an existing production manuscript without authorization.
