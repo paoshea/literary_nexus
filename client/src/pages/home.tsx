@@ -166,6 +166,7 @@ export default function Home() {
   ];
 
   const readFeatures = [
+    { icon: BookOpen, label: "Narration", description: "Listen to your library and private manuscripts with your device voice. No AI credits.", href: "/narration", color: "from-teal-500 to-cyan-600" },
     { icon: Library, label: "Library", description: "Browse all books with enhanced reading experience", href: "/books", color: "from-emerald-400 to-emerald-600" },
     { icon: Compass, label: "Discover", description: "Find books, authors, and clubs tailored to your taste", href: "/discover", color: "from-sky-400 to-sky-600" },
     { icon: Quote, label: "Quote Collection", description: "Capture and organise your favourite literary quotes", href: "/quote-books", color: "from-amber-400 to-yellow-600" },

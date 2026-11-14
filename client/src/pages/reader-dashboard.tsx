@@ -39,6 +39,7 @@ const READER_ACHIEVEMENTS: RNavItem[] = [
 ];
 
 const READER_AI_TOOLS: RNavItem[] = [
+  { href: '/narration', label: 'Narration', desc: 'Listen to your library & private manuscripts. No AI credits.', Icon: BookOpen, cls: 'from-teal-50 to-teal-100 border-teal-200', icls: 'bg-teal-600', tc: 'text-teal-900', sc: 'text-teal-700' },
   { href: '/voice-ai', label: 'Voice AI', desc: 'Text-to-speech & voice commands', Icon: Mic, cls: 'from-violet-50 to-violet-100 border-violet-200', icls: 'bg-violet-500', tc: 'text-violet-900', sc: 'text-violet-700' },
   { href: '/ai-personalities', label: 'AI Personalities', desc: 'AI persona reading companions', Icon: Brain, cls: 'from-purple-50 to-purple-100 border-purple-200', icls: 'bg-purple-500', tc: 'text-purple-900', sc: 'text-purple-700' },
   { href: '/tag-recommendations', label: 'Tag Discovery', desc: 'Find books by relevant tags', Icon: Tag, cls: 'from-blue-50 to-blue-100 border-blue-200', icls: 'bg-blue-500', tc: 'text-blue-900', sc: 'text-blue-700' },

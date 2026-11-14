@@ -334,6 +334,7 @@ export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
   '/bullet-journal': 'author',
   
   // 4. Tools Section (8 items)
+  '/narration': 'free', // Device speech is available to every reader and author, without AI credits.
   '/ai-assistant': 'author',
   '/reading-timer': 'author', // Session Timer
   '/tag-recommendations': 'author', // Tag Discovery

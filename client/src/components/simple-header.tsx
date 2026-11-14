@@ -20,6 +20,7 @@ import {
 const navLinks = [
   { href: "/home", label: "Home", icon: Home },
   { href: "/books", label: "Library", icon: Library },
+  { href: "/narration", label: "Narration", icon: BookOpen },
   { href: "/book-editor", label: "Write", icon: Edit3 },
   { href: "/community-forum", label: "Community", icon: Users },
   { href: "/messaging", label: "Messages", icon: MessageSquare },
