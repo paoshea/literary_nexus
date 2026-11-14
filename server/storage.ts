@@ -14043,7 +14043,7 @@ export class DatabaseStorage implements IStorage {
 
   async getCoReadingSession(sessionId: number): Promise<any | null> {
     const result = await db.execute(sql`
-      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image_url as book_cover,
              u.first_name, u.last_name, u.profile_image_url as host_avatar,
              (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
       FROM co_reading_sessions s
@@ -14056,7 +14056,7 @@ export class DatabaseStorage implements IStorage {
 
   async getCoReadingSessionByCode(inviteCode: string): Promise<any | null> {
     const result = await db.execute(sql`
-      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image_url as book_cover,
              u.first_name, u.last_name, u.profile_image_url as host_avatar,
              (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
       FROM co_reading_sessions s
@@ -14069,7 +14069,7 @@ export class DatabaseStorage implements IStorage {
 
   async getActiveCoReadingSessions(): Promise<any[]> {
     const result = await db.execute(sql`
-      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image_url as book_cover,
              u.first_name, u.last_name,
              (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
       FROM co_reading_sessions s
@@ -14084,7 +14084,7 @@ export class DatabaseStorage implements IStorage {
 
   async getUserCoReadingSessions(userId: string): Promise<any[]> {
     const result = await db.execute(sql`
-      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image as book_cover,
+      SELECT s.*, b.title as book_title, b.author as book_author, b.cover_image_url as book_cover,
              u.first_name, u.last_name,
              (SELECT COUNT(*) FROM co_reading_participants p WHERE p.session_id = s.id) as participant_count
       FROM co_reading_sessions s
