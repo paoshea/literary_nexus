@@ -9,6 +9,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { webSocketService } from "@/services/websocket-service";
+import { fetchCoReadingSession, fetchCoReadingList } from "@/lib/co-reading-query";
 import {
   BookOpen,
   ChevronLeft,
@@ -77,7 +78,12 @@ export default function CoReadingSession() {
   // Fetch session info
   const { data: session, isLoading: sessionLoading } = useQuery<any>({
     queryKey: ['/api/co-reading/sessions', id],
-    queryFn: () => fetch(`/api/co-reading/sessions/${id}`).then(r => r.json()),
+    queryFn: async () => {
+      const data = await fetchCoReadingSession(id);
+      if (!data) setJoined(false);
+      return data;
+    },
+    retry: false,
     refetchInterval: 10000,
   });
 
@@ -91,14 +97,16 @@ export default function CoReadingSession() {
   // Poll participants every 5s
   const { data: participants } = useQuery<any[]>({
     queryKey: ['/api/co-reading/sessions', id, 'participants'],
-    queryFn: () => fetch(`/api/co-reading/sessions/${id}/participants`).then(r => r.json()),
+    queryFn: () => fetchCoReadingList(`/api/co-reading/sessions/${id}/participants`),
+    enabled: !!session?.book_id,
     refetchInterval: 5000,
   });
 
   // Poll messages every 3s
   const { data: messages } = useQuery<any[]>({
     queryKey: ['/api/co-reading/sessions', id, 'messages'],
-    queryFn: () => fetch(`/api/co-reading/sessions/${id}/messages`).then(r => r.json()),
+    queryFn: () => fetchCoReadingList(`/api/co-reading/sessions/${id}/messages`),
+    enabled: !!session?.book_id,
     refetchInterval: 3000,
   });
 
@@ -113,21 +121,15 @@ export default function CoReadingSession() {
 
   // Join session on mount
   useEffect(() => {
-    if (!id || hasJoined.current) return;
+    if (!id || !session?.book_id || hasJoined.current) return;
     hasJoined.current = true;
     apiRequest('POST', `/api/co-reading/sessions/${id}/join`)
       .then(() => setJoined(true))
       .catch(() => { hasJoined.current = false; });
-  }, [id]);
+  }, [id, session?.book_id]);
 
-  // Leave on page unload
-  useEffect(() => {
-    const handleUnload = () => {
-      navigator.sendBeacon(`/api/co-reading/sessions/${id}/leave`);
-    };
-    window.addEventListener('beforeunload', handleUnload);
-    return () => window.removeEventListener('beforeunload', handleUnload);
-  }, [id]);
+  // Membership survives reloads and navigation. Only the explicit Leave action
+  // removes it; unload cannot distinguish leaving from refreshing the page.
 
   // Update position when chapter changes
   const positionMutation = useMutation({

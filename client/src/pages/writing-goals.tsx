@@ -13,6 +13,7 @@ import { Target, Calendar, BookOpen, PenTool, Plus, Edit } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { localCalendarDate, formatCalendarDate, calendarDaysUntil } from "@shared/calendar-date";
 
 interface WritingGoal {
   id: number;
@@ -52,11 +53,13 @@ export default function WritingGoals() {
 
   const createGoal = useMutation({
     mutationFn: async () => {
+      const defaultDeadline = new Date();
+      defaultDeadline.setDate(defaultDeadline.getDate() + 30);
       return apiRequest("POST", "/api/writing-goals", {
         goalType: form.goalType,
         targetValue: Number(form.targetValue),
         currentProgress: 0,
-        deadline: form.deadline ? new Date(form.deadline).toISOString() : null,
+        deadline: form.deadline || localCalendarDate(defaultDeadline),
         isActive: true,
         metadata: { title: form.title, description: form.description },
       });
@@ -78,7 +81,7 @@ export default function WritingGoals() {
     const IconComponent = meta.icon;
     const progress = goal.targetValue > 0 ? (goal.currentProgress / goal.targetValue) * 100 : 0;
     const daysUntilDeadline = goal.deadline
-      ? Math.ceil((new Date(goal.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+      ? calendarDaysUntil(goal.deadline)
       : null;
     const title = goal.metadata?.title || meta.label;
     const description = goal.metadata?.description || `Target: ${goal.targetValue.toLocaleString()} ${meta.unit}`;
@@ -115,7 +118,7 @@ export default function WritingGoals() {
           <div className="flex items-center justify-between">
             {goal.deadline && (
               <Badge variant={daysUntilDeadline! > 30 ? "secondary" : daysUntilDeadline! > 7 ? "default" : "destructive"}>
-                Due {new Date(goal.deadline).toLocaleDateString()}
+                Due {formatCalendarDate(goal.deadline)}
               </Badge>
             )}
             <Badge variant="outline" className="capitalize">{meta.category.replace('-', ' ')}</Badge>

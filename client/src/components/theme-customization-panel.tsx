@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Palette, Sun, Moon, Eye, Type, Zap, Clock, Star, Lock, CheckCircle, Sparkles } from 'lucide-react';
 
 export function ThemeCustomizationPanel() {
-  const { settings, updateSettings, previewTheme, resetPreview, currentTheme } = useEnhancedTheme();
+  const { settings, updateSettings, resetPreview, currentTheme } = useEnhancedTheme();
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<'themes' | 'personalization' | 'accessibility' | 'advanced'>('themes');
@@ -55,7 +55,6 @@ export function ThemeCustomizationPanel() {
             // Disable time-adaptive when user makes manual selection
             timeAdaptive: 'manual'
           });
-          previewTheme(theme.id);
         }
       })}
     >
@@ -166,8 +165,7 @@ export function ThemeCustomizationPanel() {
                         theme={theme} 
                         onClick={() => {
                           if (hasAccess(theme.tier || 'free')) {
-                            console.log('Theme preview clicked:', theme.id);
-                            previewTheme(theme.id);
+                            updateSettings({ baseTheme: theme.id as ThemeSettings['baseTheme'], timeAdaptive: 'manual' });
                           }
                         }}
                         className={hasAccess(theme.tier || 'free') ? 'cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all' : 'cursor-not-allowed opacity-50'}
@@ -427,30 +425,15 @@ export function ThemeCustomizationPanel() {
               ...settings, 
               timeAdaptive: 'manual'
             };
+            // Use the active provider for classes, variables and durable local
+            // selection. A failed account save must not undo the local choice.
+            resetPreview();
+            updateSettings(settingsToApply);
             
             try {
-              // First, force apply theme immediately with current settings
-              const root = document.documentElement;
-              
-              // Remove all existing theme classes
-              root.classList.remove('light', 'dark', 'warm', 'contrast', 'blue-hour');
-              root.classList.remove('text-compact', 'text-comfortable', 'text-large');
-              root.classList.remove('motion-reduced', 'motion-standard', 'motion-enhanced');
-              root.classList.remove('colors-subtle', 'colors-vibrant', 'colors-high-contrast');
-              
               const effectiveTheme = settingsToApply.baseTheme === 'system' 
                 ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
                 : settingsToApply.baseTheme;
-              
-              root.classList.add(effectiveTheme);
-              root.classList.add(`text-${settingsToApply.fontSize}`);
-              root.classList.add(`motion-${settingsToApply.animationLevel}`);
-              root.classList.add(`colors-${settingsToApply.colorIntensity}`);
-              
-              console.log('Theme applied immediately:', effectiveTheme, 'All themes equally savable:', true);
-              
-              // Save to localStorage immediately (with manual mode)
-              localStorage.setItem('enhanced-theme-settings', JSON.stringify(settingsToApply));
               
               // Save to backend database (with manual mode)
               const response = await fetch('/api/user/theme-preferences', {
@@ -468,9 +451,6 @@ export function ThemeCustomizationPanel() {
                 throw new Error('Failed to save theme preferences');
               }
               
-              // Trigger context update to sync with provider (using manual mode settings)
-              updateSettings(settingsToApply);
-              
               // Dispatch custom event for any listeners
               window.dispatchEvent(new CustomEvent('theme-applied', { 
                 detail: { theme: effectiveTheme, settings: settingsToApply } 
@@ -481,20 +461,16 @@ export function ThemeCustomizationPanel() {
               // Show success notification
               toast({
                 title: "Theme Settings Applied",
-                description: `${effectiveTheme} theme applied successfully and saved to your account.`,
+                description: `${effectiveTheme} theme applied and saved in this browser.`,
                 duration: 3000,
               });
               
             } catch (error) {
               console.error('Failed to save theme settings:', error);
               
-              // Still apply locally even if backend fails (with manual mode)
-              localStorage.setItem('enhanced-theme-settings', JSON.stringify(settingsToApply));
-              updateSettings(settingsToApply);
-              
               toast({
                 title: "Theme Applied Locally",
-                description: "Theme changes applied but couldn't save to your account. Changes may not persist across sessions.",
+                description: "Your selection is saved in this browser, but couldn't be saved to your account.",
                 duration: 5000,
                 variant: "destructive",
               });
