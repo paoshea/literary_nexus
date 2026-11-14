@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { inventory, compileHandler } from "./security-route-inventory.mjs";
 const routes = inventory();
+test("What's New has a registered signed-in route", () => {
+  assert.match(fs.readFileSync("client/src/App.tsx", "utf8"), /<Route path="\/whats-new" component=\{WhatsNew\}/);
+});
 const response = () => ({ code: 200, status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } });
 function handler(path, method, deps) {
   return compileHandler(routes.find(r => r.path === path && r.method === method).handlers.at(-1), deps);
