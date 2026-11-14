@@ -21898,6 +21898,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('❌ Missing required fields:', { contentType, contentId, suggestedTags });
         return res.status(400).json({ error: "Missing required fields" });
       }
+      if (!Number.isInteger(contentId) || contentId <= 0) {
+        return res.status(400).json({ error: "Save the content before persisting tags" });
+      }
 
       console.log('✅ All required fields present, calling autoSaveTags...');
       const success = await aiTagSuggestionService.autoSaveTags({

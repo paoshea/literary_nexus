@@ -18,6 +18,7 @@ interface AITagSuggestionsProps {
   onTagsAccepted?: (tags: string[]) => void;
   className?: string;
   autoSaveMode?: boolean;
+  manualOnly?: boolean;
   onAutoSaveModeChange?: (enabled: boolean) => void;
 }
 
@@ -29,6 +30,7 @@ function AITagSuggestions({
   onTagsAccepted,
   className = '',
   autoSaveMode = false,
+  manualOnly = false,
   onAutoSaveModeChange
 }: AITagSuggestionsProps) {
   const [selectedSuggestions, setSelectedSuggestions] = useState<string[]>([]);
@@ -56,6 +58,7 @@ function AITagSuggestions({
     text,
     currentTags,
     enabled: true,
+    manualOnly,
     autoSaveMode
   });
 
@@ -131,8 +134,8 @@ function AITagSuggestions({
           <BookInstructionsExcludedNotice />
           <div className="text-center text-sm text-gray-500">
             <Lightbulb className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-            Start writing to get AI-powered tag suggestions
-            <div className="text-xs mt-1">Suggestions appear after 10+ characters</div>
+            Optional Nexus Tag Suggestions
+            <div className="text-xs mt-1">Add a description to request suggestions. You can save without them.</div>
           </div>
         </CardContent>
       </Card>
@@ -179,20 +182,29 @@ function AITagSuggestions({
         </CardHeader>
 
         <CardContent className="space-y-4">
+          {manualOnly && (
+            <div className="space-y-2">
+              <p className="text-sm">Optional: save your book without suggestions, or request tags separately.</p>
+              <Button type="button" variant="outline" onClick={generateSuggestions} disabled={isGenerating}>
+                {isGenerating ? 'Requesting suggestions…' : 'Suggest tags (optional)'}
+              </Button>
+            </div>
+          )}
           {/* Error Handling */}
           {(suggestionError || autoSaveError) && (
             <Alert variant="destructive">
               <X className="h-4 w-4" />
               <AlertDescription>
                 <div className="flex items-center justify-between">
-                  <span>{suggestionError?.message || autoSaveError?.message}</span>
+                  <span>{manualOnly ? 'Tag suggestions are unavailable. You can still save your book without them.' : suggestionError?.message || autoSaveError?.message}</span>
                   <Button 
+                    type="button"
                     variant="outline" 
                     size="sm" 
                     onClick={clearError}
                     className="ml-2"
                   >
-                    Retry
+                    Dismiss
                   </Button>
                 </div>
               </AlertDescription>
@@ -266,6 +278,7 @@ function AITagSuggestions({
               {!autoSaveMode && (
                 <div className="flex gap-2 pt-2">
                   <Button
+                    type="button"
                     onClick={handleAcceptSelected}
                     disabled={selectedSuggestions.length === 0 || isAutoSaving}
                     size="sm"
@@ -275,6 +288,7 @@ function AITagSuggestions({
                   </Button>
                   
                   <Button
+                    type="button"
                     variant="outline"
                     onClick={handleAcceptAll}
                     disabled={isAutoSaving}
@@ -284,6 +298,7 @@ function AITagSuggestions({
                   </Button>
                   
                   <Button
+                    type="button"
                     variant="ghost"
                     onClick={generateSuggestions}
                     disabled={isGenerating}
@@ -300,6 +315,7 @@ function AITagSuggestions({
           {stats && (
             <div className="pt-3 border-t border-gray-200">
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowAnalysisDetails(!showAnalysisDetails)}

@@ -22,6 +22,7 @@ interface UseAITagSuggestionsProps {
   text: string;
   currentTags: string[];
   enabled?: boolean;
+  manualOnly?: boolean;
   autoSaveMode?: boolean;
   userId?: string;
 }
@@ -65,6 +66,7 @@ export function useAITagSuggestions({
   text,
   currentTags,
   enabled = true,
+  manualOnly = false,
   autoSaveMode = false,
   userId = ''
   }: UseAITagSuggestionsProps): UseAITagSuggestionsReturn {
@@ -104,6 +106,7 @@ export function useAITagSuggestions({
       analysisPhase: string;
     }) => {
       const response = await fetch('/api/tags/ai-suggestions', {
+        signal: AbortSignal.timeout(15000),
         method: 'POST',
         body: JSON.stringify(requestData),
         headers: {
@@ -149,12 +152,12 @@ export function useAITagSuggestions({
   // Get tag suggestion statistics
   const { data: suggestionStats } = useQuery({
     queryKey: ['/api/tags/suggestion-stats'],
-    enabled: enabled
+    enabled: enabled && !manualOnly
   });
 
   // Trigger suggestions when conditions are met
   useEffect(() => {
-    if (!enabled || !debouncedText.trim()) {
+    if (!enabled || manualOnly || !debouncedText.trim()) {
       console.log('❌ AI Tag Suggestions disabled or no text');
       return;
     }
@@ -188,7 +191,7 @@ export function useAITagSuggestions({
         analysisPhase
       });
     }
-  }, [debouncedText, analysisPhase, lastUpdateThreshold, currentTags, enabled, contentType]);
+  }, [debouncedText, analysisPhase, lastUpdateThreshold, currentTags, enabled, contentType, manualOnly]);
 
   // Update threshold when suggestions are received
   useEffect(() => {
@@ -199,7 +202,7 @@ export function useAITagSuggestions({
 
   // Auto-save tags if in auto-save mode
   const handleAutoSaveTags = useCallback((tags: string[]) => {
-    if (autoSaveMode && tags.length > 0) {
+    if (contentId > 0 && autoSaveMode && tags.length > 0) {
       autoSaveTags.mutate({
         contentType,
         contentId,
@@ -212,6 +215,8 @@ export function useAITagSuggestions({
 
   // Accept suggestions (manual mode)
   const acceptSuggestions = useCallback(async (selectedTags: string[]) => {
+    // Unsaved content keeps accepted tags in its parent form until creation.
+    if (contentId <= 0) return;
     autoSaveTags.mutate({
       contentType,
       contentId,
@@ -252,7 +257,7 @@ export function useAITagSuggestions({
       generateSuggestions.mutate({
         contentType,
         contentId,
-        text: debouncedText,
+        text,
         currentTags,
         analysisPhase
       });

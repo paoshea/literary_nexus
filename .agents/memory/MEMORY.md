@@ -12,3 +12,4 @@
 - [Theme contrast](theme-contrast.md) — blue-hour differs from explicit dark; global gray overrides can defeat local contrast fixes.
 - [Collaboration readiness](collaboration-readiness.md) — a 101 handshake is not a working editor; verify actual tables and browser protocol, not just mocked storage.
 - [Calendar deadlines](calendar-deadlines.md) — writing goals are calendar days; preserve Costa Rica dates without UTC-midnight shifts.
+- [Optional book tags](optional-book-tags.md) — saving a book must never depend on Nexus Tag Suggestions.

@@ -335,12 +335,13 @@ export default function CreateBook() {
                       {formData.description && formData.description.length > 50 && (
                         <div className="mt-3">
                           <AITagSuggestions
+                            manualOnly
                             contentType="book"
                             contentId={0}
                             text={formData.description}
                             currentTags={formData.tags || []}
                             onTagsAccepted={(tags: string[]) => {
-                              handleInputChange("tags", [...(formData.tags || []), ...tags]);
+                              handleInputChange("tags", [...new Set([...(formData.tags || []), ...tags])]);
                             }}
                             autoSaveMode={false}
                           />
