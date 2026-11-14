@@ -1,6 +1,6 @@
-# Exact production inventory
+# Production inventory at 2026-11-14T13:11:39.545373+00:00
 
-Snapshot: 2026-11-14T12:59:08.620766+00:00. KEEP includes all unaffected records; REASSIGN is zero.
+Whole-table counts are informational, NOT drift gates. Reassignments: zero.
 
 | Table | Before | Delete | Keep | Reassign |
 |---|---:|---:|---:|---:|
@@ -72,7 +72,7 @@ Snapshot: 2026-11-14T12:59:08.620766+00:00. KEEP includes all unaffected records
 | content_tags | 12 | 0 | 12 | 0 |
 | custom_dashboards | 0 | 0 | 0 | 0 |
 | cv_compile_events | 9 | 0 | 9 | 0 |
-| cv_documents | 2 | 0 | 2 | 0 |
+| cv_documents | 2 | 1 | 1 | 0 |
 | cv_generation_logs | 2 | 0 | 2 | 0 |
 | cv_saves | 0 | 0 | 0 | 0 |
 | cv_templates | 6 | 0 | 6 | 0 |
@@ -163,7 +163,7 @@ Snapshot: 2026-11-14T12:59:08.620766+00:00. KEEP includes all unaffected records
 | user_weekly_challenges | 0 | 0 | 0 | 0 |
 | user_writing_rewards | 2 | 0 | 2 | 0 |
 | user_writing_stats | 5 | 5 | 0 | 0 |
-| users | 186 | 171 | 15 | 0 |
+| users | 186 | 178 | 8 | 0 |
 | weekly_challenges | 5 | 5 | 0 | 0 |
 | word_count_snapshots | 0 | 0 | 0 | 0 |
 | workflow_definitions | 0 | 0 | 0 | 0 |

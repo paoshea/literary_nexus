@@ -1,228 +1,172 @@
-// Explicit one-time export to private App Storage. No database connection.
-// Requires the private read-only snapshot; never reads workspace secrets.
+// One-time private export and offline SQL generation. Never connects to a database.
 import fs from "node:fs";
 import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import { Client } from "@replit/object-storage";
-const dir = "generated-artifacts/seed-removal";
-const snapshot = JSON.parse(fs.readFileSync(`${dir}/snapshot.json`));
-const plan = JSON.parse(fs.readFileSync(`${dir}/plan.json`));
-const catalog = JSON.parse(fs.readFileSync(`${dir}/catalog.json`));
-const remaining = JSON.parse(fs.readFileSync(`${dir}/remaining.json`));
-const data = JSON.parse(fs.readFileSync(`${dir}/metadata.json`));
-const prefix = `user-uploads/production/backups/seed-removal/${snapshot.captured_at.slice(0,10)}/${snapshot.captured_at.replace(/[^0-9]/g,"")}/`;
-const client = new Client();
-const sha = text => crypto.createHash("sha256").update(text).digest("hex");
-const literal = value => "'" + String(value).replaceAll("'", "''") + "'";
-const predicate = table => `id::text IN (${plan.targets[table].map(literal).join(",")})`;
-const fingerprint = table => `(SELECT md5(coalesce(string_agg(md5(to_jsonb(r)::text),'' ORDER BY md5(to_jsonb(r)::text)),'')) FROM public.${table} r)`;
-const manifest = {captured_at: snapshot.captured_at, prefix, private: true, database: "production",
-  purpose: "One-time SELECT export before separately approved deletion; not a database recovery service",
-  counts: plan.counts, files: []};
-// Validate FK ordering and preservation before producing anything.
-const order = Object.keys(plan.targets);
-for (const fk of catalog.fks) {
-  if (!plan.targets[fk.parent]) continue;
-  const match = fk.definition.match(/FOREIGN KEY \(([^)]+)\) REFERENCES \w+\(([^)]+)\)/);
-  assert(match, `Unsupported FK: ${fk.conname}`);
-  for (const row of data[fk.child] || []) {
-    if (!plan.targets[fk.parent].includes(row[match[1]])) continue;
-    assert(plan.targets[fk.child]?.includes(row.id), `Protected child: ${fk.child}/${row.id}`);
-    assert(order.indexOf(fk.child) < order.indexOf(fk.parent), `Invalid delete order: ${fk.conname}`);
-  }
-}
-assert.equal(plan.targets.users.length,171);
+import {buildScope,literal,ident} from "./scope.mjs";
+const dir="generated-artifacts/seed-removal", out="docs/seed-removal";
+const read=n=>JSON.parse(fs.readFileSync(`${dir}/${n}.json`));
+const snapshot=read("snapshot"), plan=read("plan"), catalog=read("catalog"), data=read("metadata");
+const scope=buildScope(plan,catalog,data), order=Object.keys(plan.targets);
+const total=Object.values(plan.targets).reduce((n,ids)=>n+ids.length,0);
+assert.equal(total,354);
+assert.equal(plan.targets.users.length,178);
+assert.deepEqual(plan.targets.cv_documents,[1]);
 assert(!plan.targets.users.includes("9023199"));
-assert(!plan.targets.book_clubs.includes(6) && !plan.targets.photo_stories && !plan.targets.chapters);
-assert(plan.keptSeeds.every(id=>!plan.targets.users.includes(id)));
-assert.equal(plan.counts.reduce((n,r)=>n+r.delete,0),346);
-for (const table of snapshot.tables) {
-  const expected = plan.counts.find(r=>r.table===table.table_name);
-  assert.equal(table.n,expected.before,`Snapshot count drift: ${table.table_name}`);
-  assert.equal(table.rows.length,expected.delete,`Export count mismatch: ${table.table_name}`);
-}
-async function saveVerified(name, text) {
-  const key = prefix+name;
-  // Never overwrite an earlier audit export.
-  const exists = await client.exists(key);
-  if (!exists.ok) throw Error(`Cannot check ${name}`);
-  if (exists.value) {
-    const old = await client.downloadAsText(key);
-    if (!old.ok || sha(old.value)!==sha(text)) throw Error(`Different object already exists: ${name}`);
-  } else {
-    const uploaded = await client.uploadFromText(key,text);
-    if (!uploaded.ok) throw Error(`Upload failed: ${name}`);
+assert(!plan.targets.books.includes(22)&&!plan.targets.book_clubs.includes(6));
+for(const fk of scope.relevantFks){
+  if(!plan.targets[fk.parent])continue;
+  const [,column]=fk.definition.match(/FOREIGN KEY \((\w+)\)/);
+  for(const row of data[fk.child]||[]){
+    if(!plan.targets[fk.parent].includes(row[column]))continue;
+    assert(plan.targets[fk.child]?.includes(row.id),`Unplanned dependent: ${fk.child}/${row.id}`);
+    assert(order.indexOf(fk.child)<order.indexOf(fk.parent),`Order: ${fk.conname}`);
   }
-  const downloaded = await client.downloadAsText(key);
-  assert(downloaded.ok,`Download failed: ${name}`);
-  assert.equal(sha(downloaded.value),sha(text),`Checksum mismatch: ${name}`);
+}
+for(const table of snapshot.tables){
+  assert.equal(table.rows.length,plan.targets[table.table_name]?.length||0);
+  const count=plan.counts.find(c=>c.table===table.table_name);
+  count.before=table.n;count.keep=table.n-count.delete;
+}
+for(const g of scope.guards){
+  const result=snapshot.guards.find(r=>r.key===g.key);
+  assert(result,`Missing guard ${g.key}`);
+  if(g.kind==="inbound")assert.equal(result.after_n,0,`Unplanned dependent at ${g.key}`);
+}
+for(const [key,n]of Object.entries({"protected:owner":1,"protected:books":5,"protected:chapters":9,"protected:quotes":2,"protected:JamesBond":1}))
+  assert.equal(snapshot.guards.find(g=>g.key===key).n,n,`Protected row absent: ${key}`);
+const prefix=`user-uploads/production/backups/seed-removal/${snapshot.captured_at.slice(0,10)}/${snapshot.captured_at.replace(/[^0-9]/g,"")}/`;
+const client=new Client();
+const sha=text=>crypto.createHash("sha256").update(text).digest("hex");
+async function saveVerified(name,text){
+  const key=prefix+name, exists=await client.exists(key);
+  assert(exists.ok,`Existence check failed: ${name}`);
+  if(exists.value){
+    const old=await client.downloadAsText(key);
+    assert(old.ok&&sha(old.value)===sha(text),`Refusing overwrite: ${name}`);
+  }else{assert((await client.uploadFromText(key,text)).ok,`Upload failed: ${name}`);}
+  const downloaded=await client.downloadAsText(key);
+  assert(downloaded.ok&&sha(downloaded.value)===sha(text),`Download verification failed: ${name}`);
   return {key,bytes:Buffer.byteLength(text),sha256:sha(text),download_verified:true};
 }
-for (const table of snapshot.tables.filter(t=>t.rows.length)) {
-  const entry = await saveVerified(`${table.table_name}.json`,JSON.stringify(table.rows,null,2)+"\n");
-  manifest.files.push({...entry,table:table.table_name,rows:table.rows.length});
-}
-const manifestText=JSON.stringify(manifest,null,2)+"\n";
-const receipt=await saveVerified("manifest.json",manifestText);
-fs.mkdirSync("docs/seed-removal",{recursive:true});
-fs.writeFileSync("docs/seed-removal/backup-receipt.json",JSON.stringify({manifest:receipt,files:manifest.files},null,2)+"\n");
-const tableRows=plan.counts.map(r=>`| ${r.table} | ${r.before} | ${r.delete} | ${r.keep} | 0 |`).join("\n");
-fs.writeFileSync("docs/seed-removal/counts.md",
-  `# Exact production inventory\n\nSnapshot: ${snapshot.captured_at}. KEEP includes all unaffected records; REASSIGN is zero.\n\n`+
-  "| Table | Before | Delete | Keep | Reassign |\n|---|---:|---:|---:|---:|\n"+tableRows+"\n");
-// IDs only; never put account values, password hashes, tokens or credentials in Git.
-fs.writeFileSync("docs/seed-removal/candidate-ids.json",JSON.stringify(plan.targets,null,2)+"\n");
-const assertions = (after=false) => snapshot.tables.map(t=>{
-  const expected=after ? (remaining.find(r=>r.table_name===t.table_name)?.remaining_fingerprint||t.fingerprint) : t.fingerprint;
-  return `  IF ${fingerprint(t.table_name)} <> ${literal(expected)} THEN RAISE EXCEPTION 'Data drift or unexpected change: ${t.table_name}'; END IF;`;
+const files=[];
+for(const t of snapshot.tables.filter(t=>t.rows.length))
+  files.push({...await saveVerified(`${t.table_name}.json`,JSON.stringify(t.rows,null,2)+"\n"),table:t.table_name,rows:t.rows.length});
+const manifest={captured_at:snapshot.captured_at,prefix,private:true,counts:plan.counts,files,
+  guards:snapshot.guards,purpose:"One-time private SELECT export before user-executed cleanup"};
+const receipt=await saveVerified("manifest.json",JSON.stringify(manifest,null,2)+"\n");
+fs.writeFileSync(`${out}/backup-receipt.json`,JSON.stringify({manifest:receipt,files},null,2)+"\n");
+fs.writeFileSync(`${out}/candidate-ids.json`,JSON.stringify(plan.targets,null,2)+"\n");
+fs.writeFileSync(`${out}/guard-scope.json`,JSON.stringify(scope.guards,null,2)+"\n");
+const hash=(t,w)=>`(SELECT md5(coalesce(string_agg(md5(to_jsonb(r)::text),'' ORDER BY md5(to_jsonb(r)::text)),'')) FROM public.${ident(t)} r WHERE ${w})`;
+const count=(t,w)=>`(SELECT count(*) FROM public.${ident(t)} WHERE ${w})`;
+const assertions=after=>scope.guards.map(g=>{
+  const r=snapshot.guards.find(r=>r.key===g.key), w=after?g.afterWhere:g.where;
+  const n=after?r.after_n:r.n, h=after?r.after_fingerprint:r.fingerprint;
+  return ` IF ${count(g.table,w)} <> ${n} OR ${hash(g.table,w)} <> '${h}' THEN RAISE EXCEPTION 'Drift/preservation failure: ${g.key}'; END IF;`;
 }).join("\n");
-const fkSignature = catalog.fks.map(f=>`${f.conname}:${f.definition}`).sort().join("\n");
-const fkMd5=crypto.createHash("md5").update(fkSignature).digest("hex");
-const dryCounts=plan.counts.map(r=>`SELECT '${r.table}' AS table_name,count(*) AS actual_before,${plan.targets[r.table] ? `count(*) FILTER (WHERE ${predicate(r.table)})` : "0"} AS actual_candidates,${r.delete} AS planned_delete,${r.keep} AS planned_keep,0 AS planned_reassign FROM public.${r.table}`).join("\nUNION ALL\n");
-const sql=`-- PROPOSAL ONLY. Never executed by the agent.
--- Snapshot ${snapshot.captured_at}; ${prefix}manifest.json
--- Default is fail-closed AND ROLLBACK. Obtain separate approval first.
--- To execute after approval: uncomment SET LOCAL below and replace final ROLLBACK
--- with COMMIT only after reviewing the verification results in the same session.
--- Any drift requires a refreshed audit/export, not bypassing assertions.
--- First block is read-only and can be run by itself.
-${dryCounts};
-
-BEGIN;
-SET LOCAL lock_timeout = '5s';
-SET LOCAL statement_timeout = '120s';
--- SET LOCAL bookbridge.seed_removal_approved = '291-row-reviewed-plan';
-DO $approval$
-BEGIN
- IF current_setting('bookbridge.seed_removal_approved',true) IS DISTINCT FROM '291-row-reviewed-plan'
- THEN RAISE EXCEPTION 'Deletion is NOT approved. This script is a dry-run proposal.'; END IF;
-END $approval$;
--- Short maintenance window: block concurrent writes while checking and deleting.
-LOCK TABLE ${snapshot.tables.map(t=>'public.'+t.table_name).join(",")} IN SHARE ROW EXCLUSIVE MODE;
-DO $preflight$
-BEGIN
- IF (SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE') <> 171
- THEN RAISE EXCEPTION 'Table inventory changed'; END IF;
- IF (SELECT md5(string_agg(conname||':'||pg_get_constraintdef(oid),E'\\n' ORDER BY conname COLLATE "C")) FROM pg_constraint WHERE connamespace='public'::regnamespace AND contype='f') <> '${fkMd5}'
- THEN RAISE EXCEPTION 'Foreign keys changed'; END IF;
- IF EXISTS (SELECT 1 FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN (SELECT oid FROM pg_class WHERE relnamespace='public'::regnamespace))
- THEN RAISE EXCEPTION 'Unexpected user triggers'; END IF;
-${assertions()}
-END $preflight$;
-
-${order.map(t=>`-- ${plan.targets[t].length} rows; explicit audited IDs only\nDELETE FROM public.${t} WHERE ${predicate(t)};`).join("\n\n")}
-
-DO $verify$
-BEGIN
-${assertions(true)}
-END $verify$;
--- Human-readable verification block; assertions above also preserve every kept row.
-${plan.counts.map(r=>`SELECT '${r.table}' AS table_name,count(*) AS actual_remaining,${r.keep} AS expected_remaining FROM public.${r.table}`).join("\nUNION ALL\n")};
-SELECT id,jsonb_array_length(story_data->'quotes') AS preserved_quotes FROM public.photo_stories WHERE id IN (12,14);
+const config=`(SELECT ${literal(JSON.stringify(plan.targets))}::jsonb AS cleanup_plan) config`;
+const preview=(after=false)=>`SELECT check_name,actual_count,expected_count,count_matches,fingerprint_matches FROM ${config} CROSS JOIN LATERAL (\n`+
+  scope.guards.map(g=>{
+    const r=snapshot.guards.find(r=>r.key===g.key),w=after?g.afterWhere:g.where;
+    const n=after?r.after_n:r.n,h=after?r.after_fingerprint:r.fingerprint;
+    return `SELECT ${literal(g.key)} AS check_name,${count(g.table,w)} AS actual_count,${n} AS expected_count,${count(g.table,w)}=${n} AS count_matches,${hash(g.table,w)}='${h}' AS fingerprint_matches`;
+  }).join("\nUNION ALL\n")+"\n) checks ORDER BY check_name;\n";
+const human=`SELECT id,jsonb_array_length(story_data->'quotes') AS quotes FROM public.photo_stories WHERE id IN (12,14);
 SELECT id,name FROM public.book_clubs WHERE id=6;
-ROLLBACK;
+SELECT id FROM public.users WHERE id='9023199';
+SELECT id,title FROM public.books WHERE id IN (13,22,25,26,27) ORDER BY id;
+SELECT id,book_id FROM public.chapters ORDER BY id;
 `;
-fs.writeFileSync("docs/seed-removal/proposed-delete.sql",sql);
-// One indivisible SQL statement: cursor-only execution cannot skip its checks.
-const preflightBody=sql.split("DO $preflight$\nBEGIN\n")[1].split("\nEND $preflight$;")[0];
-const verification=plan.counts.map(r=>`SELECT '${r.table}' AS table_name,count(*) AS actual_remaining,${r.keep} AS expected_remaining FROM public.${r.table}`).join("\nUNION ALL\n")+";\n"+
- "SELECT id,jsonb_array_length(story_data->'quotes') AS preserved_quotes FROM public.photo_stories WHERE id IN (12,14);\nSELECT id,name FROM public.book_clubs WHERE id=6;\nSELECT id FROM public.users WHERE id='9023199';\nSELECT id,title FROM public.books WHERE id IN (13,22,25,26,27) ORDER BY id;\n";
-const batch=`-- DESTRUCTIVE PROPOSAL: NOT EXECUTED. Select this entire file in the console.
--- Console provides the transaction. BEGIN/END inside DO are procedural, not transaction commands.
--- Export: ${prefix}manifest.json
+fs.writeFileSync(`${out}/preview.sql`,"-- READ ONLY. All count_matches/fingerprint_matches must be true.\n"+preview()+human);
+fs.writeFileSync(`${out}/verification.sql`,"-- READ ONLY, run after successful deletion. All checks must be true.\n"+preview(true)+human);
+const fkMd5=crypto.createHash("md5").update(scope.relevantFks.map(f=>`${f.conname}:${f.definition}`).sort().join("\n")).digest("hex");
+const targetTableNames=order.map(literal).join(",");
+const quoteAssert=` IF (SELECT jsonb_array_length(story_data->'quotes') FROM public.photo_stories WHERE id=12) IS DISTINCT FROM 213
+ OR (SELECT jsonb_array_length(story_data->'quotes') FROM public.photo_stories WHERE id=14) IS DISTINCT FROM 2
+ THEN RAISE EXCEPTION 'Protected quote count changed'; END IF;`;
+const sql=`-- USER-EXECUTED DESTRUCTIVE PROPOSAL. Agent did not execute it.
+-- SELECT ALL in the production console. Its transaction wraps this ONE statement.
+-- Snapshot ${snapshot.captured_at}; backup ${prefix}manifest.json
 DO $seed_removal$
+DECLARE cleanup_plan constant jsonb := ${literal(JSON.stringify(plan.targets))}::jsonb;
 BEGIN
  PERFORM set_config('lock_timeout','5s',true);
- -- Lock before checking to prevent changes between the check and deletion.
- LOCK TABLE ${snapshot.tables.map(t=>'public.'+t.table_name).join(",")} IN SHARE ROW EXCLUSIVE MODE;
-${preflightBody}
-${plan.counts.map(r=>` IF (SELECT count(*) FROM public.${r.table}) <> ${r.before} THEN RAISE EXCEPTION 'Count drift: ${r.table}'; END IF;`).join("\n")}
-${order.map(t=>` DELETE FROM public.${t} WHERE ${predicate(t)};`).join("\n")}
+ LOCK TABLE ${scope.lockTables.map(t=>"public."+ident(t)).join(",")} IN SHARE ROW EXCLUSIVE MODE;
+ IF (SELECT md5(string_agg(conname||':'||pg_get_constraintdef(oid),E'\\n' ORDER BY conname COLLATE "C")) FROM pg_constraint WHERE connamespace='public'::regnamespace AND contype='f' AND (conrelid::regclass::text IN (${targetTableNames}) OR confrelid::regclass::text IN (${targetTableNames}))) IS DISTINCT FROM '${fkMd5}'
+ THEN RAISE EXCEPTION 'Relevant foreign keys changed'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_trigger WHERE NOT tgisinternal AND tgrelid::regclass::text IN (${targetTableNames})) THEN RAISE EXCEPTION 'Unexpected target-table triggers'; END IF;
+${assertions(false)}
+${quoteAssert}
+${order.map(t=>` DELETE FROM public.${ident(t)} WHERE id::text IN (${plan.targets[t].map(literal).join(",")});`).join("\n")}
 ${assertions(true)}
+${quoteAssert}
 END;
 $seed_removal$;
 `;
-fs.writeFileSync("docs/seed-removal/preview.sql",dryCounts+";\n");
-fs.writeFileSync("docs/seed-removal/proposed-delete.sql",batch);
-fs.writeFileSync("docs/seed-removal/verification.sql",verification);
-const held=JSON.parse(fs.readFileSync(`${dir}/held-accounts.json`));
-const heldRows=held.map(u=>{
- const linked=Object.entries(data).filter(([t])=>t!=="users").flatMap(([t,rows])=>rows.filter(r=>Object.values(r).includes(u.id)).flatMap(r=>Object.entries(r).filter(([k,v])=>/(created_at|updated_at|last_.*at|completed_at|session_date)$/.test(k)&&typeof v==="string").map(([k,v])=>({table:t,column:k,date:v}))));
- linked.sort((a,b)=>b.date.localeCompare(a.date));
- return {...u,last_recorded_activity:linked[0]||null};
-});
-fs.writeFileSync("docs/seed-removal/held-accounts.json",JSON.stringify(heldRows,null,2)+"\n");
-const report=`# Revised seed-removal proposal — NOT EXECUTED
+fs.writeFileSync(`${out}/proposed-delete.sql`,sql);
+fs.writeFileSync(`${out}/counts.md`,`# Production inventory at ${snapshot.captured_at}\n\nWhole-table counts are informational, NOT drift gates. Reassignments: zero.\n\n| Table | Before | Delete | Keep | Reassign |\n|---|---:|---:|---:|---:|\n`+plan.counts.map(r=>`| ${r.table} | ${r.before} | ${r.delete} | ${r.keep} | 0 |`).join("\n")+"\n");
+const report=`# Final seed-removal dry run — ready for user execution
 
-Snapshot: ${snapshot.captured_at}. 346 proposed deletions in 20 tables, zero reassignments.
-See counts.md for all 171 tables and candidate-ids.json for every explicit target.
+Snapshot: ${snapshot.captured_at}. **354 deletions in 21 tables, zero reassignments.**
+All seven formerly held accounts are now deletion targets. The UUID account's CV document
+is cv_documents 1. CV document 4, all nine compile events and both generation logs belong
+to the real owner and remain. There are no CV child records owned by the UUID account.
+All 163 seeds and 15 confirmed test accounts (178 users) are targeted; eight users remain.
+James Bond 6 and all its children, book 22, owner 9023199 and books 13/25/26/27, all nine
+chapters, Family Book 12 (213 quotes), and Wisdom Collection 14 (two quotes) are protected.
 
-## Approved scope exceptions
-Delete clubs 1–5 and their synthetic children, including owner-linked fixture rows.
-Keep James Bond (6) and its children. Delete all 163 seed accounts, the three distribution
-accounts, and the five newly confirmed accounts. Delete organizations 4–6 and 9,
-publisher_organizations 1. Keep book 22 and all seven held accounts. Family Book remains
-213 quotes; Wisdom Collection remains two. Owner 9023199 and books 13,25,26,27 remain.
+## Updated affected-table counts
+| Table | Delete | Keep |
+|---|---:|---:|
+${plan.counts.filter(r=>r.delete).map(r=>`| ${r.table} | ${r.delete} | ${r.keep} |`).join("\n")}
 
-## Exact changed-table counts
-| Table | Delete | Keep | Reassign |
-|---|---:|---:|---:|
-${plan.counts.filter(r=>r.delete).map(r=>`| ${r.table} | ${r.delete} | ${r.keep} | 0 |`).join("\n")}
-
-## Seven held accounts
-All seven have zero owned books, chapters, photo-story collections, forum posts and club memberships.
-No embedded photo-story reference to these user IDs was found. This does not attribute literary
-quote-source names to account identities. All quotes remain untouched regardless.
-Dates below are stored timestamp values (without timezone); do not infer a timezone.
-| ID | Created | Email domain only | Last recorded associated activity |
-|---|---|---|---|
-${heldRows.map(u=>`| ${u.id} | ${u.created_at} | ${u.email_domain} | ${u.last_recorded_activity?`${u.last_recorded_activity.date} (${u.last_recorded_activity.table}.${u.last_recorded_activity.column})`:"No activity timestamp found"} |`).join("\n")}
-
-Last activity means the latest timestamp found on associated persisted records, not a verified
-last login. Creation/update of the user row and session expiry are not treated as activity.
-Logs were not used to infer login history. held-accounts.json contains the per-account counts.
-
-## Fresh private backup
+## Fresh private export
 ${prefix}
 
-20 full-row JSON files plus manifest.json, 346 rows. Every file and manifest re-downloaded and
-SHA-256 verified. Manifest checksum: ${receipt.sha256}. Earlier exports remain untouched.
-Full rows are private and excluded from Git/deployment. No public download links.
-Before/after fingerprints and exports were captured in a single SELECT snapshot.
+21 full-row JSON files plus manifest.json, all re-downloaded and SHA-256 verified.
+Manifest checksum: ${receipt.sha256}. Previous exports untouched. Raw rows/credentials
+are not in Git or publicly linked. Counts and fingerprints were captured alongside
+the export in one read-only SELECT snapshot. Full counts: counts.md.
 
-## Console instructions — read carefully
-1. Recommended quiet window: 02:00–03:00 Costa Rica time (08:00–09:00 UTC), provided nobody
-   is actively editing/signing in. This is a recommendation, not a measured lowest-traffic period.
-   Do not publish or run other maintenance concurrently. Obtain a fresh audit/export near that
-   window: whole-table fingerprints deliberately reject even unrelated changes, including sessions.
-2. Open the PRODUCTION database console and confirm the correct project/environment.
-3. Paste preview.sql alone. SELECT ALL text, then Run. It is read-only. Check actual_before,
-   actual_candidates and planned counts against counts.md. Stop on any mismatch.
-4. Only when ready to delete, paste proposed-delete.sql into a cleared editor. SELECT ALL
-   text from DO through its final semicolon and Run ONCE. There are no SQL transaction commands.
-   The one DO statement contains the lock, checks, every delete, and preservation assertions.
-   Its procedural BEGIN/END is PL/pgSQL structure, NOT a transaction BEGIN/COMMIT.
-   The console supplies the transaction; any exception aborts the entire statement/batch.
-   Success commits the removal under the console's transaction behavior; there is no later
-   rollback step. Never run extracted DELETE statements separately.
-5. On count/fingerprint drift, lock timeout, syntax error or other failure, STOP. Do not remove
-   guards or change expected hashes. Refresh the audit/export and regenerate the plan.
-6. Paste verification.sql alone; SELECT ALL, Run. Counts must equal expected_remaining;
-   Family Book 12 must show 213 quotes, Wisdom Collection 14 two, James Bond 6 must exist,
-   owner 9023199 must exist and books 13,22,25,26,27 must remain.
-7. Do not rerun the deletion after success. A repeat is expected to fail the original fingerprints.
+## Narrow drift checks
+No global table-count or whole-database fingerprint gate remains. There are
+${scope.guards.length} row-scoped checks: exact deletion IDs, linked rows across incoming/outgoing
+FKs, known identity/business references without FKs, and the explicit protected records.
+The guard scope is in guard-scope.json. Relevant FK definitions and target-table triggers
+are checked. New or modified dependent records require a fresh audit, not a cascade.
 
-Short write-blocking locks protect the check/delete boundary; readers can continue. No new
-schema objects or triggers are installed. No database writes/deletions were performed by the agent.
-SQL has not been executed against a database: validation is offline plus read-only catalog checks,
-not a claim of a console-tested deletion. Use production recovery tooling if recovery is needed;
-this private row export is not a substitute for point-in-time recovery.
+Unrelated sessions, notifications, analytics and log rows are excluded from fingerprints.
+For example, notification checks select ONLY rows associated with target user IDs,
+not owner notifications or the rest of the table. No new-target session or reset token
+existed at capture; if one appears before execution, the preflight aborts rather than
+silently leaving it behind. Normal unrelated sign-ins do not cause fingerprint drift.
+Changes to your explicitly protected user row itself still abort, as requested.
 
-## Expected UI
-Book Clubs leaves only James Bond; seed club posts/events/activity disappear. Discover and
-recommendations lose books 76–78; books 13 and 22 remain published candidates and personal drafts
-remain intact. Home retains its empty challenge state and real-user content. Source inspection
-found empty-array handling; no after-deletion browser simulation has been run.
+Short table-level locks on targets/adjacent reference tables/protected tables keep checks
+and deletes race-free; a concurrent long-running write may cause a 5-second lock timeout.
+Such a timeout changes nothing. This is separate from unrelated data fingerprint drift.
+Post-deletion hashes also verify preserved parents and protected records before commit.
+
+## Run now/within the next hour
+No 02:00 window is required. Avoid using the app or publishing during the operation.
+1. Open the correct production database console.
+2. Paste preview.sql, SELECT ALL, Run. Every count_matches and fingerprint_matches must
+   be true. Inspect the protected rows and quote counts. If false, stop and refresh.
+3. Replace the editor with proposed-delete.sql, SELECT ALL and Run ONCE.
+   This is one DO statement; the console supplies its transaction. Internal procedural
+   BEGIN/END is not transaction control. There is no COMMIT/ROLLBACK statement or
+   separate unchecked delete to accidentally run with the cursor.
+   Success commits; any exception aborts all deletes. Never extract individual DELETEs.
+4. Replace the editor with verification.sql, SELECT ALL, Run. All checks must be true;
+   Family Book must remain 213, Wisdom Collection two, James Bond and your account/books/
+   chapters must remain. Do not rerun the delete after success.
+5. On any drift/error/lock timeout, stop. Do not bypass guards or change expected hashes.
+
+No production database writes, deletions, schema changes, emails or paid calls were made.
+The delete statement has NOT been executed or transaction-tested in a database.
+Validation is offline regression checks plus read-only production preview.
+The export is a private row export, not a replacement for production recovery tooling.
 `;
-fs.writeFileSync("docs/seed-removal/report.md",report);
-console.log(JSON.stringify({exportedRows:346,tableFiles:manifest.files.length,manifest:receipt,offlineAssertions:"passed"},null,2));
+fs.writeFileSync(`${out}/report.md`,report);
+console.log(JSON.stringify({rows:total,tables:files.length,guards:scope.guards.length,receipt},null,2));

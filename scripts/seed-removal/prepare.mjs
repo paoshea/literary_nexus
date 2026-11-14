@@ -5,6 +5,7 @@ const data = JSON.parse(fs.readFileSync(`${dir}/metadata.json`));
 const catalog = JSON.parse(fs.readFileSync(`${dir}/catalog.json`));
 const keptSeeds = [];
 const targets = {
+  cv_documents: [1],
   book_club_event_attendees: data.book_club_event_attendees.filter(r=>data.book_club_events.some(e=>e.id===r.event_id&&e.club_id<=5)).map(r=>r.id),
   book_club_activities: data.book_club_activities.filter(r=>r.club_id<=5).map(r=>r.id),
   book_club_discussions: data.book_club_discussions.filter(r=>r.club_id<=5).map(r=>r.id),
@@ -26,7 +27,8 @@ const targets = {
   publisher_organizations: [1],
   users: data.users.filter(r =>
     (r.id.startsWith("seed_") && !keptSeeds.includes(r.id)) ||
-    ["dist-test-76z0aw", "dist-test-ljsxxm", "dist-test-5o7jrw","trend-test-jao7cw","trend-test-tu4qpe","trend-test-001","intruder-001","test-user-email-1750207452.261500"].includes(r.id)
+    ["dist-test-76z0aw", "dist-test-ljsxxm", "dist-test-5o7jrw","trend-test-jao7cw","trend-test-tu4qpe","trend-test-001","intruder-001","test-user-email-1750207452.261500",
+     "user_1750091503443_xkriy791g","user_1758676020534_ur161vs55","user_1758676637257_agfwmaywk","user_1758679705334_bmu0chxun","user_1758682881485_kmr92cmfr","user_1758683220583_ubp2l2g0f","47254b3c-70a5-48ab-b66e-c41fccbd1367"].includes(r.id)
   ).map(r => r.id).sort(),
   organizations: [4,5,6,9],
 };
