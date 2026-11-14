@@ -22,7 +22,7 @@ import {
 const RECENT_RELEASES = [
   {
     title: "AI CV Studio",
-    href: "/cv-studio",
+    href: "/cv-builder",
     description: "Generate polished LaTeX CVs from a single prompt — review panel, save library, and one-page sacrifice log.",
     icon: FileText,
     shippedOn: "April 2026",
@@ -43,7 +43,7 @@ const RECENT_RELEASES = [
   {
     title: "Co-Reading Mode",
     href: "/co-reading",
-    description: "Create or join shared live reading sessions with chat, participants, and synced book reader.",
+    description: "Create or join shared reading sessions with participants and chat.",
     icon: Users,
     shippedOn: "April 2026",
     border: "border-blue-200 dark:border-blue-800",
@@ -63,7 +63,7 @@ const RECENT_RELEASES = [
   {
     title: "Reading Wrapped",
     href: "/reading-wrapped",
-    description: "A Spotify-style year-in-review of your reading habits, top genres, and standout moments.",
+    description: "A reading and writing overview from your activity. Reading hours and fallback word counts are estimates.",
     icon: PartyPopper,
     shippedOn: "April 2026",
     border: "border-pink-200 dark:border-pink-800",
@@ -73,9 +73,9 @@ const RECENT_RELEASES = [
   {
     title: "Learning Center",
     href: "/learning-center",
-    description: "AI-powered Reading Practice and Vocabulary Training modules with adaptive difficulty.",
+    description: "Coming soon. Reading practice and vocabulary tools are not available yet.",
     icon: GraduationCap,
-    shippedOn: "April 2026",
+    shippedOn: "Coming soon",
     border: "border-indigo-200 dark:border-indigo-800",
     bg: "bg-indigo-100 dark:bg-indigo-900",
     iconColor: "text-indigo-600 dark:text-indigo-400",
@@ -175,7 +175,7 @@ export default function WhatsNew() {
         {/* Recently Shipped */}
         <div className="mb-8 md:mb-12">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6 text-center">
-            Recently Shipped
+            Feature Updates
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

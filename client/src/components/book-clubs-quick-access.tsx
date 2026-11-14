@@ -24,7 +24,7 @@ export function BookClubsQuickAccess() {
     {
       name: "Family Book of Quotes",
       description: "Exclusive founding member community",
-      members: 750,
+      members: null,
       isSpecial: true,
       category: "Special"
     },
@@ -91,7 +91,7 @@ export function BookClubsQuickAccess() {
                 <p className="text-xs text-muted-foreground">{club.description}</p>
                 <div className="flex items-center gap-2 mt-1">
                   <Users className="h-3 w-3 text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground">{club.members} members</span>
+                  <span className="text-xs text-muted-foreground">{club.members === null ? "Founding member community" : `${club.members} members`}</span>
                 </div>
               </div>
             </div>

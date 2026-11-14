@@ -22,7 +22,6 @@ import {
   TrendingUp,
   Award,
   CheckCircle,
-  BarChart3,
   Loader2,
   Shield,
   Snowflake
@@ -188,7 +187,7 @@ export default function AuthorGamification() {
       </div>
 
       {/* Stats Overview - Mobile Responsive Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         <Card>
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center space-x-2">
@@ -225,17 +224,6 @@ export default function AuthorGamification() {
           </CardContent>
         </Card>
         
-        <Card>
-          <CardContent className="p-3 sm:p-4">
-            <div className="flex items-center space-x-2">
-              <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 flex-shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-lg sm:text-2xl font-bold truncate">Level 3</p>
-                <p className="text-xs sm:text-sm text-gray-500 truncate">Author Level</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       <Tabs defaultValue="mood" className="w-full">
