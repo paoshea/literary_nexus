@@ -62,15 +62,6 @@ const vipFeatures: VIPFeature[] = [
     category: "app_enhancements"
   },
   {
-    id: "ai_experiments",
-    title: "AI Experimental Features",
-    description: "Beta AI features including voice learning and workflow automation",
-    icon: Zap,
-    status: "beta",
-    route: "/voice-ai",
-    category: "experimental"
-  },
-  {
     id: "internationalization",
     title: "Multi-Language Support",
     description: "Set your preferred display language and track translation progress for all supported locales",

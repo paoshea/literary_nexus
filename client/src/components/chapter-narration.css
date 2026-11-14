@@ -1,0 +1,36 @@
+/* Radix's display:table content wrapper otherwise sizes the entire chapter to
+   its widest row, clipping the narration card on narrow phones. Scoped here. */
+.book-reader-scroll [data-radix-scroll-area-viewport] > div {
+  display: block !important;
+}
+
+/* Reading preferences select their own paper/ink colors independently of the
+   app theme. Global blue-hour text overrides must not recolor white paper. */
+#book-reader-content > h1,
+#book-reader-content .book-reader-prose,
+#book-reader-content .book-reader-prose * {
+  color: var(--reader-ink) !important;
+}
+
+#book-reader-content .book-reader-prose {
+  overflow-wrap: anywhere;
+}
+
+#book-reader-content .book-reader-prose :is(img, video, table, pre) {
+  max-width: 100%;
+}
+
+/* Outlined footer buttons sit on reading paper, not the app background. Give
+   them an explicit opaque theme pair instead of blue-hour blue on white. */
+#book-reader-content .reader-secondary-control {
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--card-foreground)) !important;
+}
+
+#book-reader-content .reader-secondary-control * {
+  color: hsl(var(--card-foreground)) !important;
+}
+
+#book-reader-content .reader-paper-note {
+  color: var(--reader-ink) !important;
+}
