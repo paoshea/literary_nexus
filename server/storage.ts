@@ -1,5 +1,6 @@
 import { moodEntryInput, readingProgressInput } from "../shared/feature-contracts";
 import { listGoals, insertGoal, editGoal } from "./writing-goal-store";
+import { joinCoReadingMembership } from "./co-reading-membership";
 import { writeNotification, readNotification, notificationId as parseNotificationId } from "./notification-writer";
 import {
   users,
@@ -14041,15 +14042,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async joinCoReadingSession(sessionId: number, userId: string): Promise<void> {
-    await db.execute(sql`
-      INSERT INTO co_reading_participants (session_id, user_id)
-      VALUES (${sessionId}, ${userId})
-      ON CONFLICT (session_id, user_id) DO UPDATE SET last_seen_at = NOW()
-    `);
-    await db.execute(sql`
-      INSERT INTO co_reading_messages (session_id, user_id, message, message_type)
-      VALUES (${sessionId}, ${userId}, 'joined the session', 'system')
-    `);
+    await joinCoReadingMembership(db, sessionId, userId);
   }
 
   async leaveCoReadingSession(sessionId: number, userId: string): Promise<void> {

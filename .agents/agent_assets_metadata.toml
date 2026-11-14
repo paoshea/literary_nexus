@@ -196,3 +196,31 @@ mtime_ms = 1794662226022
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/1d8e1f12-4762-442f-81cf-a70f30b8ef9c/fabc6eff-d8ff-4fb6-b647-58e18384bbfd"
 storage_version_token = "1794662233633767"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "bVVLM3RYTcGqMd4ne1Nv_"
+uri = "file://generated-artifacts/t1-smoke/01-reader-empty-dark.jpeg"
+type = "image"
+title = "Empty reader — dark theme"
+description = "Signed-in development smoke test: no chapters yet, without invalid numbers."
+logical_id = "21c328b2-09a1-4b4d-8006-e9601763e511"
+content_hash = "sha256:1b9195a491514a1336d92989f545b4945dab767661c2cfe8f6d2f3a535e3c370"
+size = 115404
+mtime_ms = 1794673184820
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/21c328b2-09a1-4b4d-8006-e9601763e511/fd4527b4-cdc5-4668-aa11-c8b2b824ec3e"
+storage_version_token = "1794673748605294"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "9ZkkKbTrn8dB0ogMp0CGi"
+uri = "file://generated-artifacts/t1-smoke/10-writing-goal-light.jpeg"
+type = "image"
+title = "Writing deadline — light theme"
+description = "The November 20 deadline stays November 20 after save and reload."
+logical_id = "632c8527-ab77-447c-aa10-f84f16e9381c"
+content_hash = "sha256:57036d78ff0179a72047809bc0de1d59fa766ace52237aa0086aead8a4a091e7"
+size = 134185
+mtime_ms = 1794673184857
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/632c8527-ab77-447c-aa10-f84f16e9381c/86149d11-5899-48af-82ab-644128bfa6b4"
+storage_version_token = "1794673750476908"
+content_type = "image/jpeg"

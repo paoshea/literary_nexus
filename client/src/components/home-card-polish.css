@@ -1,0 +1,161 @@
+/* Keep the existing glass layout, but give home cards an opaque, predictable
+   reading surface. Scoped specificity beats the global gray/glass overrides. */
+.home-workspace .bg-card,
+.book-clubs-summary {
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--card-foreground)) !important;
+}
+
+.home-workspace .bg-card :is(h3, .font-semibold, .font-medium, .font-bold),
+.book-clubs-summary :is(h4, h5, .font-bold, .tracking-tight) {
+  color: hsl(var(--card-foreground)) !important;
+  opacity: 1;
+}
+
+.home-workspace .bg-card :is(p, span, .text-muted-foreground, .text-gray-400, .text-gray-500, .text-gray-600),
+.book-clubs-summary :is(p, span, .text-muted-foreground) {
+  color: hsl(var(--card-foreground)) !important;
+  opacity: 1;
+  text-shadow: none;
+}
+
+/* Insets used to be white even when the enclosing theme supplied light text. */
+.book-clubs-summary .club-stat-surface {
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--card-foreground)) !important;
+}
+
+.home-workspace .bg-card button,
+.home-workspace .bg-card button *,
+.book-clubs-summary button,
+.book-clubs-summary button * {
+  background-color: transparent;
+  color: hsl(var(--card-foreground)) !important;
+  opacity: 1;
+  text-shadow: none;
+}
+
+.home-workspace .bg-card button,
+.book-clubs-summary button {
+  background: hsl(var(--card)) !important;
+  border: 1px solid hsl(var(--border));
+}
+
+/* The universal * color rule also affects painted SVG descendants. */
+.home-workspace .bg-card button svg *,
+.book-clubs-summary button svg * {
+  color: inherit !important;
+  stroke: currentColor;
+}
+
+.home-workspace .bg-card .bg-emerald-100,
+.home-workspace .bg-card .bg-emerald-100 * {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+}
+
+.book-clubs-summary.bg-card .bg-blue-100,
+.book-clubs-summary.bg-card .bg-blue-100 * {
+  background: #dbeafe !important;
+  color: #1e40af !important;
+}
+
+/* Home banners are not Cards. Their surfaces and every painted label/icon
+   need explicit pairs too, especially Blue Hour's cream Quick Quote banner. */
+.home-workspace .home-quick-quote {
+  background: #fffbeb !important;
+}
+
+.home-workspace .home-quick-quote :is(h2, p) {
+  color: #0f172a !important;
+  opacity: 1;
+}
+
+.dark .home-workspace .home-quick-quote {
+  background: #0f172a !important;
+}
+
+.dark .home-workspace .home-quick-quote :is(h2, p) {
+  color: #f1f5f9 !important;
+}
+
+.home-workspace .home-quick-quote .bg-amber-100,
+.home-workspace .home-quick-quote .bg-amber-100 * {
+  background: #fef3c7 !important;
+  color: #78350f !important;
+  opacity: 1;
+}
+
+.home-workspace .home-quick-quote button {
+  background: #fff7d6 !important;
+  color: #78350f !important;
+}
+
+.home-workspace .home-quick-quote button:hover {
+  background: #fef3c7 !important;
+}
+
+.home-workspace .home-quick-quote .home-banner-primary {
+  background: linear-gradient(135deg, #92400e, #9a3412) !important;
+  color: #f8fafc !important;
+}
+
+.home-workspace .home-quick-quote .home-banner-primary:hover {
+  background: linear-gradient(135deg, #78350f, #7c2d12) !important;
+}
+
+.home-workspace .home-welcome {
+  background: linear-gradient(135deg, hsl(var(--card)), hsl(var(--muted))) !important;
+}
+
+.home-workspace .home-welcome > .glass-bg {
+  display: none;
+}
+
+.home-workspace .home-welcome :is(h1, p) {
+  color: hsl(var(--card-foreground)) !important;
+  opacity: 1;
+}
+
+.home-workspace .home-welcome .home-welcome-brand {
+  background: none !important;
+  color: #1d4ed8 !important;
+}
+
+:is(.dark, .contrast, .blue-hour, .forest, .lavender, .rose, .ocean, .sunset, .midnight)
+  .home-workspace .home-welcome .home-welcome-brand {
+  color: #bfdbfe !important;
+}
+
+.home-workspace .home-welcome .glass-button {
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--card-foreground)) !important;
+}
+
+.home-workspace .home-welcome .glass-button:hover {
+  background: hsl(var(--muted)) !important;
+}
+
+.home-workspace .home-welcome .home-banner-primary {
+  background: linear-gradient(135deg, #1d4ed8, #6b21a8) !important;
+  color: #f8fafc !important;
+}
+
+.home-workspace .home-welcome .home-banner-primary:hover {
+  background: linear-gradient(135deg, #1e40af, #581c87) !important;
+}
+
+.home-workspace :is(.home-quick-quote, .home-welcome) .glass-button,
+.home-workspace :is(.home-quick-quote, .home-welcome) .glass-button:hover,
+.home-workspace :is(.home-quick-quote, .home-welcome) .glass-button * {
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+.home-workspace :is(.home-quick-quote, .home-welcome) .glass-button * {
+  color: inherit !important;
+}
+
+.home-workspace :is(.home-quick-quote, .home-welcome) .glass-button::before {
+  display: none;
+}

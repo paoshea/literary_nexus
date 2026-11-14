@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { getReaderState, nonNegativeFinite } from "@/lib/reader-state";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -128,7 +129,7 @@ export default function BookReader() {
   const showAnalytics = isAuthor || isPublisher; // Authors and Publishers see additional analytics
 
   // Reading state
-  const [currentChapter, setCurrentChapter] = useState(0);
+  const [requestedChapter, setCurrentChapter] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedText, setSelectedText] = useState("");
   const [selectionRange, setSelectionRange] = useState<Range | null>(null);
@@ -157,8 +158,12 @@ export default function BookReader() {
       ]);
       if (!bookRes.ok) throw new Error(`Book not found: ${bookRes.status}`);
       const bookData = await bookRes.json();
-      const chapters = chaptersRes.ok ? await chaptersRes.json() : [];
-      const totalWordCount = chapters.reduce((sum: number, ch: any) => sum + (ch.wordCount || 0), 0);
+      if (!chaptersRes.ok) throw new Error(`Could not load chapters: ${chaptersRes.status}`);
+      const chapterData = await chaptersRes.json();
+      const chapters = Array.isArray(chapterData)
+        ? chapterData.map(chapter => ({ ...chapter, wordCount: nonNegativeFinite(chapter.wordCount) }))
+        : [];
+      const totalWordCount = chapters.reduce((sum: number, ch: any) => sum + ch.wordCount, 0);
       return {
         ...bookData,
         chapters: Array.isArray(chapters) ? chapters : [],
@@ -168,6 +173,9 @@ export default function BookReader() {
     },
     enabled: !!bookId && isAuthenticated,
   });
+
+  const { currentChapter, hasChapters, progressPercentage, wordsRead } = getReaderState(book?.chapters, requestedChapter);
+  const canRead = isAuthenticated && Number.isSafeInteger(Number(bookId)) && Number(bookId) > 0 && hasChapters;
 
   // Fetch reading progress
   const { data: readingProgress } = useQuery({
@@ -191,7 +199,7 @@ export default function BookReader() {
       const url = `/api/annotations/public?bookId=${bookId}${currentChapterId ? `&chapterId=${currentChapterId}` : ''}&sortBy=${communitySort}`;
       return fetch(url).then(r => r.json());
     },
-    enabled: !!bookId,
+    enabled: !!bookId && hasChapters,
   });
 
   // Fetch reading preferences
@@ -309,40 +317,46 @@ export default function BookReader() {
 
   const currentPreferences = preferences || defaultPreferences;
 
-  // Initialize reading session
-  useEffect(() => {
-    if (isAuthenticated && bookId && !readingStartTime) {
-      setReadingStartTime(new Date());
-      startSessionMutation.mutate();
-    }
+  // Keep cleanup data fresh without restarting a session on chapter changes.
+  const sessionSnapshot = useRef({ currentPage, wordsRead, annotationCount: annotations.length });
+  sessionSnapshot.current = { currentPage, wordsRead, annotationCount: annotations.length };
+  const startSession = useRef(startSessionMutation.mutate);
+  startSession.current = startSessionMutation.mutate;
+  const endSession = useRef(endSessionMutation.mutate);
+  endSession.current = endSessionMutation.mutate;
 
+  // An empty/loading book must never start or finish a reading session.
+  useEffect(() => {
+    if (!canRead) return;
+    const startedAt = new Date();
+    setReadingStartTime(startedAt);
+    startSession.current();
     return () => {
-      if (readingStartTime) {
-        const duration = Math.floor((new Date().getTime() - readingStartTime.getTime()) / 1000);
-        endSessionMutation.mutate({
-          bookId: parseInt(bookId!),
-          duration,
-          pagesRead: currentPage,
-          wordsRead: calculateWordsRead(),
-          annotationsCreated: (annotations as any[])?.length || 0,
-        });
-      }
+      const snapshot = sessionSnapshot.current;
+      endSession.current({
+        bookId: Number(bookId),
+        duration: Math.max(0, Math.floor((Date.now() - startedAt.getTime()) / 1000)),
+        pagesRead: snapshot.currentPage,
+        wordsRead: snapshot.wordsRead,
+        annotationsCreated: snapshot.annotationCount,
+      });
     };
-  }, [isAuthenticated, bookId]);
+  }, [canRead, bookId]);
 
   // Load saved reading progress
+  const progressInitializedFor = useRef<string>();
   useEffect(() => {
-    if (readingProgress) {
-      setCurrentChapter((readingProgress as any).currentChapter - 1 || 0);
-      setCurrentPage((readingProgress as any).currentPage || 1);
+    if (readingProgress && hasChapters && progressInitializedFor.current !== bookId) {
+      progressInitializedFor.current = bookId;
+      setCurrentChapter(getReaderState(book.chapters, nonNegativeFinite(readingProgress.currentChapter) - 1).currentChapter);
+      setCurrentPage(Math.max(1, Math.floor(nonNegativeFinite(readingProgress.currentPage))));
     }
-  }, [readingProgress]);
+  }, [readingProgress, hasChapters, bookId, book]);
 
   // Auto-save reading progress
   useEffect(() => {
-    if (isAuthenticated && bookId && book) {
+    if (canRead) {
       const saveProgress = () => {
-        const progressPercentage = ((currentChapter + 1) / book.chapters.length) * 100;
         updateProgressMutation.mutate({
           currentChapter: currentChapter + 1,
           totalChapters: book.chapters.length,
@@ -353,7 +367,7 @@ export default function BookReader() {
       const interval = setInterval(saveProgress, 30000); // Save every 30 seconds
       return () => clearInterval(interval);
     }
-  }, [currentChapter, currentPage, isAuthenticated, bookId, book]);
+  }, [currentChapter, currentPage, canRead, bookId, book, progressPercentage]);
 
   // Text selection handling
   const handleTextSelection = useCallback(() => {
@@ -371,7 +385,7 @@ export default function BookReader() {
 
   // Create highlight
   const createHighlight = (color: string = currentPreferences.defaultHighlightColor) => {
-    if (!selectedText || !selectionRange) return;
+    if (!canRead || !selectedText || !selectionRange) return;
 
     const annotation = {
       bookId: parseInt(bookId!),
@@ -397,7 +411,7 @@ export default function BookReader() {
 
   // Create note
   const createNote = (content: string) => {
-    if (!selectedText || !content.trim()) return;
+    if (!canRead || !selectedText || !content.trim()) return;
 
     const annotation = {
       bookId: parseInt(bookId!),
@@ -423,6 +437,7 @@ export default function BookReader() {
 
   // Create bookmark
   const createBookmark = () => {
+    if (!canRead) return;
     const annotation = {
       bookId: parseInt(bookId!),
       chapterId: book?.chapters[currentChapter]?.id,
@@ -484,8 +499,7 @@ export default function BookReader() {
   };
 
   const calculateWordsRead = () => {
-    if (!book) return 0;
-    return (book as any).chapters.slice(0, currentChapter + 1).reduce((total: any, chapter: any) => total + chapter.wordCount, 0);
+    return wordsRead;
   };
 
   const formatReadingTime = (seconds: number) => {
@@ -544,6 +558,23 @@ export default function BookReader() {
         <BookOpen className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
         <h1 className="text-2xl font-bold mb-2">Book not found</h1>
         <p className="text-muted-foreground">The requested book could not be found.</p>
+      </div>
+    );
+  }
+
+  if (!hasChapters) {
+    return (
+      <div className="container mx-auto px-4 py-12">
+        <Card className="mx-auto max-w-lg text-center">
+          <CardContent className="p-8">
+            <BookOpen className="mx-auto mb-4 h-12 w-12 text-muted-foreground" aria-hidden="true" />
+            <h1 className="mb-2 text-2xl font-semibold">No chapters yet</h1>
+            <p className="mb-6 text-muted-foreground">
+              {book.title} doesn't have any chapters to read yet. Check back when the author adds one.
+            </p>
+            <Button variant="outline" onClick={() => navigate("/books")}>Back to Library</Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -1024,7 +1055,7 @@ export default function BookReader() {
           <div className="flex items-center gap-2">
             {/* Reading Progress */}
             <div className="text-sm text-muted-foreground">
-              {Math.round(((currentChapter + 1) / book.chapters.length) * 100)}% complete
+              {progressPercentage}% complete
             </div>
 
             {/* Quick Actions */}

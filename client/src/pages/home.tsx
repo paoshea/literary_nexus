@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import "@/components/home-card-polish.css";
+import { nonNegativeFinite } from "@/lib/reader-state";
 import { canShowFeature } from "@/lib/feature-availability";
 import { challengeEndTime, isCurrentChallenge } from "@/lib/current-challenges";
 import { BookInstructionsExcludedNotice } from "@/components/book-instruction-scope-notice";
@@ -182,14 +184,14 @@ export default function Home() {
   ];
 
   return (
-    <div className="min-h-screen glass-bg">
+    <div className="home-workspace min-h-screen glass-bg">
       <div style={{ display: 'none' }} data-component="authenticated-home-2025-06-17" data-user-role={user?.platformRole} />
 
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-10">
 
         {/* ── Quick Quote for Founding Members ── */}
         {user && isFoundingMember && !storiesLoading && (
-          <section className="relative overflow-hidden rounded-2xl border border-amber-200/40 dark:border-amber-700/30 bg-amber-50 dark:bg-slate-900 p-6">
+          <section className="home-quick-quote relative overflow-hidden rounded-2xl border border-amber-200/40 dark:border-amber-700/30 bg-amber-50 dark:bg-slate-900 p-6">
             <div className="flex flex-col sm:flex-row items-center gap-4 justify-between">
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -201,7 +203,7 @@ export default function Home() {
               <div className="flex min-w-0 max-w-full flex-wrap gap-3">
                 <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
                   <DialogTrigger asChild>
-                    <Button className="glass-button bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white border-0 shadow-lg font-semibold">
+                    <Button className="home-banner-primary glass-button bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white border-0 shadow-lg font-semibold">
                       <Plus className="mr-2 w-4 h-4" />Add Quote<Sparkles className="ml-2 w-4 h-4" />
                     </Button>
                   </DialogTrigger>
@@ -266,19 +268,19 @@ export default function Home() {
         )}
 
         {/* ── Hero ── */}
-        <section className="relative overflow-hidden rounded-2xl py-10 px-6 text-center" style={{ background: 'linear-gradient(135deg, rgba(59,130,246,0.12) 0%, rgba(139,92,246,0.12) 50%, rgba(236,72,153,0.08) 100%)' }}>
+        <section className="home-welcome relative overflow-hidden rounded-2xl py-10 px-6 text-center" style={{ background: 'linear-gradient(135deg, rgba(59,130,246,0.12) 0%, rgba(139,92,246,0.12) 50%, rgba(236,72,153,0.08) 100%)' }}>
           <div className="absolute inset-0 glass-bg opacity-40 rounded-2xl" />
           <div className="relative z-10 max-w-3xl mx-auto">
             {user ? (
               <div className="space-y-4">
                 <h1 className="text-3xl sm:text-4xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
-                  Welcome back to <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
+                  Welcome back to <span className="home-welcome-brand bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
                 </h1>
                 <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
                   Your AI-powered literary platform — write, read, connect, and grow.
                 </p>
                 <div className="flex flex-wrap gap-3 justify-center">
-                  <Button size="lg" className="glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold" asChild>
+                  <Button size="lg" className="home-banner-primary glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold" asChild>
                     <Link href="/dashboard"><BookOpen className="mr-2 w-5 h-5" />Go to Dashboard</Link>
                   </Button>
                   <Button size="lg" variant="outline" className="glass-button backdrop-blur-md font-semibold" asChild>
@@ -292,13 +294,13 @@ export default function Home() {
             ) : (
               <div className="space-y-4">
                 <h1 className="text-3xl sm:text-4xl font-serif font-bold text-gray-900 dark:text-gray-100">
-                  Welcome to <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
+                  Welcome to <span className="home-welcome-brand bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
                 </h1>
                 <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
                   The AI-enhanced literary platform for authors, readers, and publishers. Write better. Read deeper. Connect wider.
                 </p>
                 <div className="flex flex-wrap gap-3 justify-center">
-                  <Button size="lg" className="glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold" asChild>
+                  <Button size="lg" className="home-banner-primary glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold" asChild>
                     <Link href="/onboarding-showcase"><Play className="mr-2 w-5 h-5" />Explore the Platform</Link>
                   </Button>
                   <Button size="lg" variant="outline" className="glass-button backdrop-blur-md font-semibold" asChild>
@@ -344,13 +346,17 @@ export default function Home() {
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex-1 min-w-0 pr-2">
                             <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 truncate">{item.book?.title || 'Untitled Book'}</h3>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">Chapter {item.currentChapter || 1} of {item.totalChapters || '?'}</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                              {item.totalChapters != null && nonNegativeFinite(item.totalChapters) === 0
+                                ? "No chapters yet"
+                                : `Chapter ${Math.max(1, Math.floor(nonNegativeFinite(item.currentChapter)))} of ${nonNegativeFinite(item.totalChapters) || '?'}`}
+                            </p>
                           </div>
                           <BookOpen className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
                         </div>
-                        <Progress value={item.progressPercentage || 0} className="h-1.5 mb-3" />
+                        <Progress value={Math.min(100, nonNegativeFinite(item.progressPercentage))} className="h-1.5 mb-3" />
                         <div className="flex items-center justify-between">
-                          <span className="text-xs text-gray-500">{Math.round(item.progressPercentage || 0)}% complete</span>
+                          <span className="text-xs text-gray-500">{Math.round(Math.min(100, nonNegativeFinite(item.progressPercentage)))}% complete</span>
                           <Link href={`/books/${item.bookId}/read`}>
                             <Button size="sm" className="h-7 text-xs px-3">Continue</Button>
                           </Link>

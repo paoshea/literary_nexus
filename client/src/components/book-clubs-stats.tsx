@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import "./home-card-polish.css";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,7 @@ export function BookClubsStats() {
 
   if (clubsLoading) {
     return (
-      <Card className="bg-gradient-to-br from-blue-50 to-purple-50 border-blue-200">
+      <Card className="book-clubs-summary border-blue-200">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-blue-600" />
@@ -92,7 +93,7 @@ export function BookClubsStats() {
   }
 
   return (
-    <Card className="bg-gradient-to-br from-blue-50 to-purple-50 border-blue-200">
+    <Card className="book-clubs-summary border-blue-200">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Users className="h-5 w-5 text-blue-600" />
@@ -112,7 +113,7 @@ export function BookClubsStats() {
           {quickStatsData.slice(0, 2).map((stat, index) => {
             const IconComponent = stat.icon;
             return (
-              <div key={index} className="text-center p-3 bg-white rounded-lg border">
+              <div key={index} className="club-stat-surface text-center p-3 rounded-lg border">
                 <IconComponent className={`h-5 w-5 mx-auto mb-1 text-${stat.color}-600`} />
                 <div className="text-lg font-bold">{stat.value}</div>
                 <div className="text-xs text-muted-foreground">{stat.label}</div>
@@ -126,7 +127,7 @@ export function BookClubsStats() {
           <div className="space-y-2">
             <h4 className="text-sm font-medium">Popular Categories</h4>
             {stats.popularCategories.slice(0, 2).map((category, index) => (
-              <div key={index} className="p-3 bg-white rounded-lg border flex items-center justify-between">
+              <div key={index} className="club-stat-surface p-3 rounded-lg border flex items-center justify-between">
                 <div className="flex-1">
                   <h5 className="text-sm font-medium capitalize">{category.category}</h5>
                   <div className="flex items-center gap-2 mt-1">

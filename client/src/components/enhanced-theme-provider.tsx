@@ -1,17 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-
-type BaseTheme = 'light' | 'dark' | 'warm' | 'contrast' | 'blue-hour' | 'forest' | 'lavender' | 'rose' | 'ocean' | 'sunset' | 'midnight' | 'system';
-type TierTheme = 'tier-personalized' | 'none';
-type TimeBasedTheme = 'time-adaptive' | 'manual';
-
-export interface ThemeSettings {
-  baseTheme: BaseTheme;
-  tierTheme: TierTheme;
-  timeAdaptive: TimeBasedTheme;
-  animationLevel: 'reduced' | 'standard' | 'enhanced';
-  fontSize: 'compact' | 'comfortable' | 'large';
-  colorIntensity: 'subtle' | 'vibrant' | 'high-contrast';
-}
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { loadThemeSettings, persistThemeSettings, THEME_CLASSES } from '@/lib/theme-settings';
+import type { ThemeSettings } from '@/lib/theme-settings';
+export type { ThemeSettings } from '@/lib/theme-settings';
 
 interface EnhancedThemeContextType {
   settings: ThemeSettings;
@@ -121,52 +111,16 @@ const THEME_OPTIONS: ThemeOption[] = [
 const EnhancedThemeContext = createContext<EnhancedThemeContextType | undefined>(undefined);
 
 export function EnhancedThemeProvider({ children }: { children: React.ReactNode }) {
-  const [settings, setSettings] = useState<ThemeSettings>({
-    baseTheme: 'blue-hour',
-    tierTheme: 'tier-personalized',
-    timeAdaptive: 'manual',
-    animationLevel: 'standard',
-    fontSize: 'comfortable',
-    colorIntensity: 'vibrant'
-  });
+  // Read before the first render; a mount-time save must never overwrite the
+  // user's saved selection with defaults (including under StrictMode).
+  const [settings, setSettings] = useState<ThemeSettings>(loadThemeSettings);
   const [previewingTheme, setPreviewingTheme] = useState<string | null>(null);
-  
-  // Apply initial theme immediately (but check if already set by script in HTML)
-  useEffect(() => {
-    const root = document.documentElement;
-    if (!root.classList.contains('blue-hour') && !root.classList.contains('dark') && !root.classList.contains('light') && !root.classList.contains('warm') && !root.classList.contains('contrast')) {
-      root.classList.add('blue-hour');
-    }
-  }, []);
-
-  // Load settings from localStorage
-  useEffect(() => {
-    const savedSettings = localStorage.getItem('enhanced-theme-settings');
-    if (savedSettings) {
-      try {
-        const parsed = JSON.parse(savedSettings);
-        setSettings(prev => ({ ...prev, ...parsed }));
-      } catch (error) {
-        console.error('Failed to parse theme settings:', error);
-      }
-    } else {
-      // First time users get blue-hour (dark) theme by default
-      const defaultSettings = {
-        baseTheme: 'blue-hour' as BaseTheme,
-        tierTheme: 'tier-personalized' as TierTheme,
-        timeAdaptive: 'manual' as TimeBasedTheme,
-        animationLevel: 'standard' as const,
-        fontSize: 'comfortable' as const,
-        colorIntensity: 'vibrant' as const
-      };
-      setSettings(defaultSettings);
-      localStorage.setItem('enhanced-theme-settings', JSON.stringify(defaultSettings));
-    }
-  }, []);
+  const previewTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const [, refreshEffectiveTheme] = useState(0);
 
   // Save settings to localStorage
   useEffect(() => {
-    localStorage.setItem('enhanced-theme-settings', JSON.stringify(settings));
+    persistThemeSettings(settings);
   }, [settings]);
 
   // Get current effective theme
@@ -195,10 +149,8 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
       const currentTheme = getCurrentTheme();
       const root = document.documentElement;
       
-      console.log('Applying theme:', currentTheme, 'Settings:', settings);
-      
       // Remove all theme classes (including premium themes)
-      root.classList.remove('light', 'dark', 'warm', 'contrast', 'blue-hour', 'forest', 'lavender', 'rose', 'ocean', 'sunset', 'midnight');
+      root.classList.remove(...THEME_CLASSES, 'system');
       
       // Apply current theme
       root.classList.add(currentTheme);
@@ -220,20 +172,32 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
       Object.entries(themeVars).forEach(([property, value]) => {
         root.style.setProperty(property, value);
       });
+      root.style.backgroundColor = 'hsl(var(--background))';
+      root.style.color = 'hsl(var(--foreground))';
+      root.style.colorScheme = ['light', 'warm'].includes(currentTheme) ? 'light' : 'dark';
     };
 
     applyTheme();
     
-    // Listen for manual theme refresh events
+    // Every effective-theme change follows the same path: classes AND variables.
     const handleThemeRefresh = () => {
-      console.log('Manual theme refresh triggered');
       applyTheme();
+      refreshEffectiveTheme(value => value + 1);
     };
-    
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSystemChange = () => {
+      if (settings.baseTheme === 'system') handleThemeRefresh();
+    };
+    mediaQuery.addEventListener('change', handleSystemChange);
+    const interval = settings.timeAdaptive === 'time-adaptive'
+      ? setInterval(handleThemeRefresh, 60 * 1000)
+      : undefined;
     window.addEventListener('theme-refresh', handleThemeRefresh);
     
     return () => {
       window.removeEventListener('theme-refresh', handleThemeRefresh);
+      mediaQuery.removeEventListener('change', handleSystemChange);
+      if (interval) clearInterval(interval);
     };
   }, [settings, previewingTheme]);
 
@@ -368,51 +332,14 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
     return themeVars;
   };
 
-  // Listen for system theme changes
-  useEffect(() => {
-    if (settings.baseTheme !== 'system') return;
-    
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => {
-      const currentTheme = getCurrentTheme();
-      document.documentElement.classList.remove('light', 'dark', 'warm', 'contrast', 'blue-hour');
-      document.documentElement.classList.add(currentTheme);
-    };
-    
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [settings.baseTheme]);
-
-  // Time-based theme updates
-  useEffect(() => {
-    if (settings.timeAdaptive !== 'time-adaptive') return;
-    
-    const checkTime = () => {
-      const currentTheme = getCurrentTheme();
-      document.documentElement.classList.remove('light', 'dark', 'warm', 'contrast', 'blue-hour');
-      document.documentElement.classList.add(currentTheme);
-    };
-    
-    // Check every hour
-    const interval = setInterval(checkTime, 60 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, [settings.timeAdaptive]);
-
   const updateSettings = (newSettings: Partial<ThemeSettings>) => {
-    console.log('Updating settings:', newSettings);
+    clearTimeout(previewTimeout.current);
+    setPreviewingTheme(null);
     setSettings(prev => {
       const updated = { ...prev, ...newSettings };
-      console.log('New settings state:', updated);
+      persistThemeSettings(updated);
       return updated;
     });
-    
-    // Gentle theme application without forced events
-    if (Object.keys(newSettings).length > 0) {
-      setTimeout(() => {
-        const event = new CustomEvent('theme-refresh');
-        window.dispatchEvent(event);
-      }, 50);
-    }
   };
 
   const getAvailableThemes = (): ThemeOption[] => {
@@ -421,22 +348,22 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
   };
 
   const previewTheme = (themeId: string) => {
-    console.log('Previewing theme:', themeId);
+    if (!(THEME_CLASSES as readonly string[]).includes(themeId)) return;
+    clearTimeout(previewTimeout.current);
     setPreviewingTheme(themeId);
     
     // Auto-reset preview after 8 seconds (shorter duration)
-    setTimeout(() => {
-      console.log('Auto-resetting preview');
+    previewTimeout.current = setTimeout(() => {
       setPreviewingTheme(null);
     }, 8000);
   };
 
   const resetPreview = () => {
-    console.log('Resetting preview');
+    clearTimeout(previewTimeout.current);
     setPreviewingTheme(null);
   };
 
-
+  useEffect(() => () => clearTimeout(previewTimeout.current), []);
 
   const value: EnhancedThemeContextType = {
     settings,
@@ -460,7 +387,7 @@ export const useEnhancedTheme = () => {
     console.error('useEnhancedTheme hook called outside of EnhancedThemeProvider');
     // Provide fallback values to prevent crashes
     return {
-      currentTheme: THEME_OPTIONS[0],
+      currentTheme: 'dark',
       settings: {
         baseTheme: 'dark',
         tierTheme: 'none',
