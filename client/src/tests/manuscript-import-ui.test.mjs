@@ -7,6 +7,7 @@ import path from "node:path";
 import { installDom, root } from "./book-instructions-ui-helpers.mjs";
 
 const dom = installDom();
+globalThis.DOMParser = window.DOMParser;
 const React = await import("react");
 const { render, screen, fireEvent, waitFor, cleanup } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
@@ -23,6 +24,9 @@ await build({
   plugins: [{
     name: "inline-dialog-for-unit-tests",
     setup(b) {
+      b.onLoad({ filter: /\/hooks\/useAuth\.ts$/ }, () => ({
+        loader: "ts", contents: "export function useAuth(){ return {user:{id:'fixture-owner'}}; }",
+      }));
       b.onLoad({ filter: /components\/ui\/dialog\.tsx$/ }, () => ({
         loader: "tsx", contents: `
           import { createContext, useContext } from "react";
