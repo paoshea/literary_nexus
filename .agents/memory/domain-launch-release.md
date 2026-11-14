@@ -14,3 +14,7 @@ Fact: production uses Replit-managed Postgres (dev DATABASE_URL is the Replit de
 Fact: Replit Auth strategies exist only for REPLIT_DOMAINS hosts; a linked custom domain is added there after a republish. Google OAuth callback is host-derived, so the custom domain's /auth/google/callback must be registered in Google Cloud Console.
 
 Finding: production users have no Stripe customer/subscription IDs (2026-10-22) — tiers are DB-only; STRIPE_SECRET_KEY must stay set because server startup throws without it.
+
+After merging a release, prune its fully merged feature branches locally and on origin as part of release housekeeping.
+**Why:** the user explicitly corrected retaining merged branches after a release.
+**How to apply:** verify both local and remote tips are ancestors of main before deleting; use safe local deletion, never force-delete unmerged work, and leave unrelated branches alone.
