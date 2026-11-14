@@ -114,7 +114,7 @@ export default function BulletJournal() {
   useEffect(() => {
     const generateDailyThought = async () => {
       try {
-        const response = await apiRequest('/api/bullet-journal/daily-thought', 'POST', {}) as any;
+        const response = await apiRequest('POST', '/api/bullet-journal/daily-thought', {}) as any;
         setThoughtOfTheDay(response.thought);
       } catch (error) {
         // Fallback to inspirational quotes if AI fails
@@ -138,7 +138,7 @@ export default function BulletJournal() {
   const createEntryMutation = useMutation({
     mutationFn: (data: any) => {
       console.log('Creating entry:', data);
-      return apiRequest('/api/bullet-journal/entries', 'POST', data);
+      return apiRequest('POST', '/api/bullet-journal/entries', data);
     },
     onSuccess: async (response) => {
       console.log('Entry created successfully:', response);
@@ -169,7 +169,7 @@ export default function BulletJournal() {
   const deleteEntryMutation = useMutation({
     mutationFn: (entryId: number) => {
       console.log('Deleting entry:', entryId);
-      return apiRequest(`/api/bullet-journal/entries/${entryId}`, 'DELETE');
+      return apiRequest('DELETE', `/api/bullet-journal/entries/${entryId}`);
     },
     onSuccess: () => {
       console.log('Entry deleted successfully');
@@ -183,7 +183,7 @@ export default function BulletJournal() {
   const toggleEntryFavoriteMutation = useMutation({
     mutationFn: (data: { entryId: number; isFavorite: boolean }) => {
       console.log('Toggling entry favorite:', data);
-      return apiRequest(`/api/bullet-journal/entries/${data.entryId}`, 'PATCH', { isFavorite: data.isFavorite });
+      return apiRequest('PATCH', `/api/bullet-journal/entries/${data.entryId}`, { isFavorite: data.isFavorite });
     },
     onSuccess: () => {
       console.log('Entry favorite toggled successfully');

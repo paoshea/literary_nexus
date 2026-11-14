@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -36,12 +37,12 @@ const defaultStats: ReadingStatsData & { pagesRead: number; hoursRead: number; a
 export default function ReadingStats() {
   const { user } = useAuth();
 
-  const { data: statsData } = useQuery<ReadingStatsData>({
+  const { data: statsData, isLoading: statsLoading, isError: statsError, refetch: refetchStats } = useQuery<ReadingStatsData>({
     queryKey: ["/api/reading/stats"],
     enabled: !!user,
   });
 
-  const { data: userAchievements = [] } = useQuery<Array<{ id: number; name: string; description: string; iconUrl?: string | null; unlockedAt?: string | null }>>({
+  const { data: userAchievements = [], isLoading: achievementsLoading, isError: achievementsError, refetch: refetchAchievements } = useQuery<Array<{ id: number; name: string; description: string; iconUrl?: string | null; unlockedAt?: string | null }>>({
     queryKey: ["/api/achievements/user"],
     enabled: !!user,
   });
@@ -78,7 +79,7 @@ export default function ReadingStats() {
   }
 
   // Get user's current reading progress
-  const { data: readingProgress = [], isLoading: progressLoading } = useQuery<ReadingProgress[]>({
+  const { data: readingProgress = [], isLoading: progressLoading, isError: progressError, refetch: refetchProgress } = useQuery<ReadingProgress[]>({
     queryKey: ["/api/reading-progress"],
     enabled: !!user,
   });
@@ -104,6 +105,25 @@ export default function ReadingStats() {
     const remainingMinutes = minutes % 60;
     return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
   };
+
+  if (statsLoading || progressLoading || achievementsLoading) {
+    return <div className="container mx-auto px-4 py-8 space-y-4" aria-label="Loading reading stats">
+      <div className="h-10 w-56 rounded-lg bg-muted animate-pulse" />
+      <div className="h-36 rounded-xl bg-muted animate-pulse" />
+    </div>;
+  }
+
+  if (statsError || progressError || achievementsError || !statsData) {
+    return <div className="max-w-xl mx-auto px-4 py-8">
+      <Card>
+        <CardHeader><CardTitle>Reading stats unavailable</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-foreground">We couldn't load your reading activity. Your progress has not been reset.</p>
+          <Button onClick={() => { void refetchStats(); void refetchProgress(); void refetchAchievements(); }}>Try again</Button>
+        </CardContent>
+      </Card>
+    </div>;
+  }
 
   return (
     <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">

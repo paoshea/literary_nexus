@@ -107,7 +107,7 @@ export function BookClubsQuickAccess() {
               <ArrowRight className="h-4 w-4 ml-auto" />
             </Button>
           </Link>
-          <Link href="/book-clubs?tab=management">
+          <Link href="/book-clubs?tab=my-clubs">
             <Button className="w-full" variant="outline">
               <Calendar className="h-4 w-4 mr-2" />
               Create New Club

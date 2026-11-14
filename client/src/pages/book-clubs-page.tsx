@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearch } from "wouter";
+import { bookClubsTabFromSearch } from "@/lib/book-clubs-navigation";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -47,7 +49,9 @@ interface BookClub {
 }
 
 export default function BookClubsPage() {
-  const [activeTab, setActiveTab] = useState("browse");
+  const search = useSearch();
+  const [activeTab, setActiveTab] = useState(() => bookClubsTabFromSearch(search));
+  useEffect(() => setActiveTab(bookClubsTabFromSearch(search)), [search]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedPrivacy, setSelectedPrivacy] = useState("all");

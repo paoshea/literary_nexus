@@ -152,12 +152,12 @@ export default function Home() {
    ];
 
   const createFeatures = [
-    { icon: Bot, label: "AI Writing Assistant", description: "Smart writing help, style improvement, and genre suggestions", href: "/ai-writing-assistant", color: "from-purple-400 to-purple-600" },
+    { icon: Bot, label: "AI Writing Assistant", description: "Smart writing help, style improvement, and genre suggestions", href: "/ai-assistant", color: "from-purple-400 to-purple-600" },
     { icon: BookOpen, label: "Create Book", description: "Start a new book with AI-assisted chapter building", href: "/create-book", color: "from-amber-400 to-amber-600" },
     { icon: Target, label: "Bullet Journal", description: "Goals, reflections, and daily prompts with AI insights", href: "/bullet-journal", color: "from-blue-400 to-blue-600" },
     { icon: Camera, label: "Photo Story Book", description: "Multimedia stories with photos, quotes, and rich layouts", href: "/photo-story-creation", color: "from-rose-400 to-rose-600" },
     { icon: ScrollText, label: "Writing Goals", description: "Set targets, track daily words, and build writing habits", href: "/writing-goals", color: "from-green-400 to-green-600" },
-    { icon: Brain, label: "Nexus One AI", description: "Your personal AI literary companion — customise your persona", href: "/nexus-one-customize-persona", color: "from-slate-400 to-slate-700" },
+    { icon: Brain, label: "Nexus One AI", description: "Your personal AI literary companion — customise your persona", href: "/nexus-one/customize-persona", color: "from-slate-400 to-slate-700" },
   ];
 
   const readFeatures = [
