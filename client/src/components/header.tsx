@@ -127,6 +127,12 @@ export function Header() {
                     <span>Notifications</span>
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/narration" className="flex items-center">
+                    <BookOpen className="mr-2 h-4 w-4" aria-hidden="true" />
+                    <span>Narration</span>
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem>
                   <Settings className="mr-2 h-4 w-4" />
                   <span>Settings</span>

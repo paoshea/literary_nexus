@@ -11,8 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/hooks/useAuth";
 import { Search, BookOpen, Users, Star, TrendingUp, Globe, Library, ShoppingBag, Compass } from "lucide-react";
 
-function BookCard({ book }: { book: any }) {
-  const authorName = book.author
+export function BookCard({ book }: { book: any }) {
+  const bookId = Number(book.bookId ?? book.id);
+  const readable = Number.isSafeInteger(bookId) && bookId > 0;
+  const authorName = typeof book.author === "string" ? book.author : book.author
     ? (book.author.firstName && book.author.lastName ? `${book.author.firstName} ${book.author.lastName}` : book.author.email?.split('@')[0])
     : book.authorName || "Unknown Author";
 
@@ -41,9 +43,11 @@ function BookCard({ book }: { book: any }) {
           {book.source && (
             <Badge variant="secondary" className="text-xs capitalize">{book.source}</Badge>
           )}
-          <Link href={book.bookId ? `/books/${book.bookId}` : book.id ? `/books/${book.id}` : "#"}>
-            <Button size="sm" variant="outline" className="text-xs ml-auto">Read</Button>
-          </Link>
+          {readable ? (
+            <Button asChild size="sm" variant="outline" className="text-xs ml-auto">
+              <Link href={`/book-reader/${bookId}`}>Read</Link>
+            </Button>
+          ) : <Button disabled size="sm" variant="outline" className="text-xs ml-auto">Unavailable</Button>}
         </div>
       </CardContent>
     </Card>

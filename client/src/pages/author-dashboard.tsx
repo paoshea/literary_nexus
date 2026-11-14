@@ -46,6 +46,7 @@ const GOALS_GROWTH: NavItem[] = [
 
 const POWER_TOOLS: NavItem[] = [
   { href: '/voice-ai', label: 'Voice AI', desc: 'Text-to-speech & commands', Icon: Mic, cls: 'from-violet-50 to-violet-100 border-violet-200', icls: 'bg-violet-500', tc: 'text-violet-900', sc: 'text-violet-700' },
+  { href: '/narration', label: 'Narration', desc: 'Listen to your library & private drafts. No AI credits.', Icon: Mic, cls: 'from-teal-50 to-teal-100 border-teal-200', icls: 'bg-teal-600', tc: 'text-teal-900', sc: 'text-teal-700' },
   { href: '/ai-personalities', label: 'AI Personalities', desc: 'Create AI persona characters', Icon: Brain, cls: 'from-purple-50 to-purple-100 border-purple-200', icls: 'bg-purple-500', tc: 'text-purple-900', sc: 'text-purple-700' },
   { href: '/ai-book-generation', label: 'AI Book Generation', desc: 'Generate complete books with AI', Icon: Sparkles, cls: 'from-indigo-50 to-indigo-100 border-indigo-200', icls: 'bg-indigo-500', tc: 'text-indigo-900', sc: 'text-indigo-700' },
   { href: '/ai-editing-suggestions', label: 'AI Editing', desc: 'AI-powered editing recommendations', Icon: Wand2, cls: 'from-cyan-50 to-cyan-100 border-cyan-200', icls: 'bg-cyan-500', tc: 'text-cyan-900', sc: 'text-cyan-700' },

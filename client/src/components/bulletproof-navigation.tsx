@@ -64,6 +64,7 @@ const NAVIGATION_SECTIONS = [
     items: [
       { href: '/ai-assistant', label: 'AI Writing Assistant', icon: Bot },
       { href: '/voice-ai', label: 'Voice AI', icon: Volume2 },
+      { href: '/narration', label: 'Narration', icon: Volume2 },
       { href: '/ai-personalities', label: 'AI Personalities', icon: Sparkles },
       { href: '/ai-book-generation', label: 'AI Book Generation', icon: Wand2 },
       { href: '/ai-editing-suggestions', label: 'AI Editing', icon: Edit },

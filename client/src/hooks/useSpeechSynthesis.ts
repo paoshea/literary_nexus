@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { BrowserNarrator, narrationRate, preferredVoice, type NarrationOptions, type NarrationStatus } from "@/lib/browser-narration";
 
 export interface VoiceProfile {
   id: string;
@@ -22,7 +23,7 @@ export interface SpeechState {
   volume: number;
 }
 
-export function useSpeechSynthesis() {
+export function useSpeechSynthesis({ userId, scopeKey }: { userId?: string; scopeKey?: string } = {}) {
   const [state, setState] = useState<SpeechState>({
     isSpeaking: false,
     isPaused: false,
@@ -34,102 +35,78 @@ export function useSpeechSynthesis() {
     volume: 1,
   });
 
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const [playback, setPlayback] = useState<NarrationStatus>({
+    isSpeaking: false, isPaused: false, error: null, segmentIndex: 0, totalSegments: 0,
+  });
+  const narrator = useRef<BrowserNarrator | null>(null);
+  const saved = useRef<{ voiceURI?: string; rate: number }>({ rate: 1 });
+  const storageKey = userId ? `bookbridge:narration:${encodeURIComponent(userId)}` : null;
 
   useEffect(() => {
     if (!state.isSupported) return;
-
+    try {
+      const value = storageKey ? JSON.parse(localStorage.getItem(storageKey) || "{}") : {};
+      saved.current = { voiceURI: typeof value?.voiceURI === "string" ? value.voiceURI : undefined, rate: narrationRate(value?.rate ?? 1) };
+    } catch {
+      saved.current = { rate: 1 };
+    }
     const loadVoices = () => {
       const availableVoices = window.speechSynthesis.getVoices();
-      if (availableVoices.length > 0) {
-        setState(prev => ({
-          ...prev,
-          voices: availableVoices,
-          currentVoice: prev.currentVoice || availableVoices.find(v => v.default) || availableVoices[0],
-        }));
-      }
+      setState(prev => ({
+        ...prev, voices: availableVoices, rate: saved.current.rate,
+        currentVoice: preferredVoice(availableVoices, saved.current.voiceURI, navigator.language),
+      }));
     };
-
     loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
-
+    window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
     return () => {
-      window.speechSynthesis.onvoiceschanged = null;
+      window.speechSynthesis.removeEventListener("voiceschanged", loadVoices);
+    };
+  }, [state.isSupported, storageKey]);
+
+  useEffect(() => {
+    if (!state.isSupported) return;
+    const session = new BrowserNarrator(window.speechSynthesis, setPlayback);
+    narrator.current = session;
+    const stop = () => session.stop();
+    window.addEventListener("pagehide", stop);
+    window.addEventListener("beforeunload", stop);
+    return () => {
+      window.removeEventListener("pagehide", stop);
+      window.removeEventListener("beforeunload", stop);
+      session.stop(false);
+      narrator.current = null;
     };
   }, [state.isSupported]);
 
-  const speak = useCallback((text: string, options?: Partial<{
-    voice: SpeechSynthesisVoice;
-    rate: number;
-    pitch: number;
-    volume: number;
-    onEnd: () => void;
-    onError: (error: SpeechSynthesisErrorEvent) => void;
-    onBoundary: (event: SpeechSynthesisEvent) => void;
-  }>) => {
-    if (!state.isSupported) return;
+  const cancel = useCallback(() => narrator.current?.stop(), []);
+  useEffect(() => { cancel(); }, [scopeKey, userId, cancel]);
 
-    window.speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.voice = options?.voice || state.currentVoice;
-    utterance.rate = options?.rate ?? state.rate;
-    utterance.pitch = options?.pitch ?? state.pitch;
-    utterance.volume = options?.volume ?? state.volume;
-
-    utterance.onstart = () => {
-      setState(prev => ({ ...prev, isSpeaking: true, isPaused: false }));
-    };
-
-    utterance.onend = () => {
-      setState(prev => ({ ...prev, isSpeaking: false, isPaused: false }));
-      options?.onEnd?.();
-    };
-
-    utterance.onerror = (event) => {
-      setState(prev => ({ ...prev, isSpeaking: false, isPaused: false }));
-      options?.onError?.(event);
-    };
-
-    utterance.onpause = () => {
-      setState(prev => ({ ...prev, isPaused: true }));
-    };
-
-    utterance.onresume = () => {
-      setState(prev => ({ ...prev, isPaused: false }));
-    };
-
-    if (options?.onBoundary) {
-      utterance.onboundary = options.onBoundary;
+  const speak = useCallback((text: string, options?: NarrationOptions) => {
+    narrator.current?.speak(text, {
+      voice: state.currentVoice, rate: state.rate, pitch: state.pitch, volume: state.volume, ...options,
+    });
+  }, [state.currentVoice, state.rate, state.pitch, state.volume]);
+  const pause = useCallback(() => narrator.current?.pause(), []);
+  const resume = useCallback(() => narrator.current?.resume(), []);
+  const persist = useCallback(() => {
+    if (storageKey) {
+      try { localStorage.setItem(storageKey, JSON.stringify(saved.current)); } catch { /* Browser storage may be disabled. */ }
     }
-
-    utteranceRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
-  }, [state.isSupported, state.currentVoice, state.rate, state.pitch, state.volume]);
-
-  const pause = useCallback(() => {
-    if (!state.isSupported) return;
-    window.speechSynthesis.pause();
-  }, [state.isSupported]);
-
-  const resume = useCallback(() => {
-    if (!state.isSupported) return;
-    window.speechSynthesis.resume();
-  }, [state.isSupported]);
-
-  const cancel = useCallback(() => {
-    if (!state.isSupported) return;
-    window.speechSynthesis.cancel();
-    setState(prev => ({ ...prev, isSpeaking: false, isPaused: false }));
-  }, [state.isSupported]);
-
+  }, [storageKey]);
   const setVoice = useCallback((voice: SpeechSynthesisVoice) => {
+    cancel();
+    saved.current.voiceURI = voice.voiceURI;
+    persist();
     setState(prev => ({ ...prev, currentVoice: voice }));
-  }, []);
+  }, [cancel, persist]);
 
   const setRate = useCallback((rate: number) => {
-    setState(prev => ({ ...prev, rate: Math.max(0.1, Math.min(10, rate)) }));
-  }, []);
+    cancel();
+    saved.current.rate = narrationRate(rate);
+    persist();
+    setState(prev => ({ ...prev, rate: saved.current.rate }));
+  }, [cancel, persist]);
 
   const setPitch = useCallback((pitch: number) => {
     setState(prev => ({ ...prev, pitch: Math.max(0, Math.min(2, pitch)) }));
@@ -141,6 +118,7 @@ export function useSpeechSynthesis() {
 
   return {
     ...state,
+    ...playback,
     speak,
     pause,
     resume,
@@ -151,6 +129,8 @@ export function useSpeechSynthesis() {
     setVolume,
   };
 }
+
+export type SpeechController = ReturnType<typeof useSpeechSynthesis>;
 
 export function useSpeechRecognition() {
   const [isListening, setIsListening] = useState(false);

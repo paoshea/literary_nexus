@@ -39,6 +39,7 @@ import BookVerification from "@/pages/book-verification";
 import BookEditor from "@/pages/book-editor";
 import BookViewer from "@/pages/book-viewer";
 import BookReader from "@/pages/book-reader";
+import Narration from "@/pages/narration";
 import Profile from "@/pages/profile";
 import Settings from "@/pages/settings";
 import Chat from "@/pages/chat";
@@ -318,6 +319,7 @@ function Router() {
         <Route path="/feed" component={ActivityFeed} />
         <Route path="/activity-feed" component={ActivityFeed} />
         <Route path="/discover" component={Discover} />
+        <Route path="/narration" component={Narration} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/live-sessions" component={LiveSessionsPage} />
         <Route path="/sessions" component={LiveSessionsPage} />
@@ -365,6 +367,7 @@ function Router() {
         <Route path="/book-reader" component={BookReader} />
         <Route path="/book-reader/:bookId" component={BookReader} />
         <Route path="/books/:bookId/read" component={BookReader} />
+        <Route path="/books/:bookId" component={BookReader} />
         <Route path="/forum" component={Forum} />
         <Route path="/enhanced-publisher-dashboard" component={EnhancedPublisherDashboard} />
         <Route path="/publisher-organizations" component={PublisherOrganizations} />

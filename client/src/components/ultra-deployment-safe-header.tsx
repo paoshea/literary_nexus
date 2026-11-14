@@ -126,6 +126,7 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/ai-assistant", label: "AI Writing Assistant", desc: "AI-powered writing help and content generation" },
         { path: "/voice-ai", label: "Voice AI", desc: "Text-to-speech, voice commands, and audiobook generation" },
+        { path: "/narration", label: "Narration", desc: "Listen to your library and private manuscripts with your device voice" },
         { path: "/ai-personalities", label: "AI Personalities", desc: "Create and manage AI persona characters" },
         { path: "/ai-book-generation", label: "AI Book Generation", desc: "Generate complete books with AI assistance" },
         { path: "/ai-editing-suggestions", label: "AI Editing", desc: "AI-powered editing recommendations" },

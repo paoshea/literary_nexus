@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, type CSSProperties } from "react";
+import "@/components/chapter-narration.css";
 import { getReaderState, nonNegativeFinite } from "@/lib/reader-state";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -51,6 +52,8 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { VoiceReaderControls } from "@/components/VoiceReaderControls";
+import { ChapterNarrationControls } from "@/components/chapter-narration-controls";
+import { useSpeechSynthesis } from "@/hooks/useSpeechSynthesis";
 
 interface BookContent {
   id: number;
@@ -143,6 +146,7 @@ export default function BookReader() {
   const [annotationTab, setAnnotationTab] = useState<'mine' | 'community'>('mine');
   const [communitySort, setCommunitySort] = useState<'recent' | 'liked'>('recent');
   const [likedAnnotationIds, setLikedAnnotationIds] = useState<Set<number>>(new Set());
+  const [showMobileContents, setShowMobileContents] = useState(false);
 
   // Refs
   const contentRef = useRef<HTMLDivElement>(null);
@@ -193,6 +197,7 @@ export default function BookReader() {
 
   // Fetch public annotations for the current chapter
   const currentChapterId = (book as any)?.chapters?.[currentChapter]?.id;
+  const narration = useSpeechSynthesis({ userId: user?.id, scopeKey: `${bookId}:${currentChapterId ?? "none"}` });
   const { data: publicAnnotations = [] } = useQuery<PublicAnnotation[]>({
     queryKey: ['/api/annotations/public', bookId, currentChapterId, communitySort],
     queryFn: () => {
@@ -582,9 +587,10 @@ export default function BookReader() {
   const currentChapterData = book.chapters[currentChapter];
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="relative flex h-screen min-w-0 bg-background">
       {/* Sidebar - Navigation & Annotations */}
-      <div className="w-80 border-r bg-card flex flex-col">
+      <div className={`${showMobileContents ? "flex absolute inset-y-0 left-0 z-20 w-[min(20rem,100%)]" : "hidden"} lg:static lg:flex lg:w-80 shrink-0 border-r bg-card flex-col`}>
+        <Button variant="ghost" className="min-h-11 lg:hidden" onClick={() => setShowMobileContents(false)}>Close contents</Button>
         <div className="p-4 border-b">
           <h2 className="font-semibold text-lg truncate">{book.title}</h2>
           <p className="text-sm text-muted-foreground">by {book.author}</p>
@@ -1025,9 +1031,10 @@ export default function BookReader() {
       </div>
 
       {/* Main Reading Area */}
-      <div className="flex-1 flex flex-col">
+      <div className="min-w-0 flex-1 flex flex-col">
         {/* Toolbar */}
-        <div className="border-b bg-card px-4 py-2 flex items-center justify-between">
+        <div className="border-b bg-card px-3 py-2 flex flex-wrap gap-2 items-center justify-between">
+          <Button variant="outline" className="min-h-11 lg:hidden" onClick={() => setShowMobileContents(true)}>Contents</Button>
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -1038,7 +1045,7 @@ export default function BookReader() {
               <ChevronLeft className="w-4 h-4" />
             </Button>
             
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm text-foreground">
               Chapter {currentChapter + 1} of {book.chapters.length}
             </span>
             
@@ -1138,24 +1145,27 @@ export default function BookReader() {
         </div>
 
         {/* Reading Content */}
-        <ScrollArea className="flex-1">
+        <ScrollArea className="book-reader-scroll min-w-0 flex-1">
           <div
+            id="book-reader-content"
             ref={contentRef}
-            className="mx-auto p-8"
+              className="mx-auto w-full min-w-0 p-4 sm:p-8"
             style={{
               maxWidth: `${currentPreferences.pageWidth}px`,
               fontFamily: currentPreferences.fontFamily,
               fontSize: `${currentPreferences.fontSize}px`,
               lineHeight: currentPreferences.lineHeight,
               ...getThemeStyles(),
-            }}
+              "--reader-ink": getThemeStyles().color,
+            } as CSSProperties}
             onMouseUp={handleTextSelection}
             onTouchEnd={handleTextSelection}
           >
             <h1 className="text-3xl font-bold mb-6">{currentChapterData?.title}</h1>
+            <ChapterNarrationControls speech={narration} content={currentChapterData?.content || ""} />
             
             <div
-              className="prose prose-lg max-w-none"
+              className="book-reader-prose prose prose-lg max-w-none"
               dangerouslySetInnerHTML={{
                 __html: currentChapterData?.content?.replace(/\n/g, '<br />') || ''
               }}
@@ -1204,8 +1214,10 @@ export default function BookReader() {
             )}
 
             {/* Voice Reader Controls */}
-            <div className="mt-8">
+            <div className="mt-8 rounded-lg bg-card p-3 text-card-foreground">
               <VoiceReaderControls
+                speech={narration}
+                key={`${bookId}:${currentChapterId}`}
                 content={currentChapterData?.content || ''}
                 onNavigate={(action) => {
                   if (action === 'next_page' || action === 'next_chapter') {
@@ -1228,9 +1240,10 @@ export default function BookReader() {
             </div>
 
             {/* Chapter Navigation */}
-            <div className="flex justify-between items-center mt-12 pt-8 border-t">
+            <div className="flex flex-wrap gap-3 justify-between items-center mt-12 pt-8 border-t">
               <Button
                 variant="outline"
+                className="reader-secondary-control"
                 onClick={() => setCurrentChapter(Math.max(0, currentChapter - 1))}
                 disabled={currentChapter === 0}
               >
@@ -1238,12 +1251,13 @@ export default function BookReader() {
                 Previous Chapter
               </Button>
 
-              <div className="text-sm text-muted-foreground">
+              <div className="reader-paper-note text-sm">
                 {currentChapterData?.wordCount} words • {Math.ceil(currentChapterData?.wordCount / 250)} min read
               </div>
 
               <Button
                 variant="outline"
+                className="reader-secondary-control"
                 onClick={() => setCurrentChapter(Math.min(book.chapters.length - 1, currentChapter + 1))}
                 disabled={currentChapter === book.chapters.length - 1}
               >
@@ -1256,8 +1270,8 @@ export default function BookReader() {
 
         {/* Reading Stats Footer */}
         <div className="border-t bg-card px-4 py-2 text-sm text-muted-foreground">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-wrap gap-2 items-center justify-between">
+            <div className="flex flex-wrap items-center gap-4">
               <span>📖 {calculateWordsRead()} words read</span>
               {readingStartTime && (
                 <span>⏱️ {formatReadingTime(Math.floor((new Date().getTime() - readingStartTime.getTime()) / 1000))}</span>

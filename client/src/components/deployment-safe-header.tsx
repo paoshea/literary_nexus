@@ -11,6 +11,7 @@ export function DeploymentSafeHeader() {
   const navigationItems = [
     { href: "/", label: "Home", description: "Dashboard overview" },
     { href: "/books", label: "Reader Dashboard", description: "Your reading workspace" },
+    { href: "/narration", label: "Narration", description: "Listen to your library and private manuscripts" },
     { href: "/author-books", label: "Create & Edit Books", description: "Write and manage books" },
     { href: "/bullet-journal", label: "Bullet Journal", description: "Daily journal, goals, and AI prompts" },
     { href: "/self-publishing-marketplace", label: "Marketplace", description: "Publish and sell" },

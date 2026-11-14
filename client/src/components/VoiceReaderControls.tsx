@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { BookInstructionsExcludedNotice } from "@/components/book-instruction-scope-notice";
-import { useSpeechSynthesis, useSpeechRecognition } from "@/hooks/useSpeechSynthesis";
+import { useSpeechRecognition, type SpeechController } from "@/hooks/useSpeechSynthesis";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 interface VoiceReaderControlsProps {
+  speech: SpeechController;
   content: string;
   onNavigate?: (action: 'next_page' | 'prev_page' | 'next_chapter' | 'prev_chapter') => void;
   onBookmark?: () => void;
@@ -27,6 +28,7 @@ interface VoiceReaderControlsProps {
 }
 
 export function VoiceReaderControls({
+  speech,
   content,
   onNavigate,
   onBookmark,
@@ -47,7 +49,7 @@ export function VoiceReaderControls({
     cancel,
     rate,
     setRate,
-  } = useSpeechSynthesis();
+  } = speech;
 
   const {
     isListening,
@@ -92,11 +94,13 @@ export function VoiceReaderControls({
       onBookmark?.();
       toast({ title: "Bookmark", description: "Bookmark created." });
     } else if (lowerCommand.includes('faster')) {
-      setRate(Math.min(rate + 0.25, 2));
-      toast({ title: "Speed", description: `Speed increased to ${(rate + 0.25).toFixed(2)}x` });
+      const nextRate = Math.min(rate + 0.25, 1.5);
+      setRate(nextRate);
+      toast({ title: "Speed", description: `Speed set to ${nextRate}x. Press Read to start again.` });
     } else if (lowerCommand.includes('slower')) {
-      setRate(Math.max(rate - 0.25, 0.5));
-      toast({ title: "Speed", description: `Speed decreased to ${(rate - 0.25).toFixed(2)}x` });
+      const nextRate = Math.max(rate - 0.25, 0.75);
+      setRate(nextRate);
+      toast({ title: "Speed", description: `Speed set to ${nextRate}x. Press Read to start again.` });
     } else if (lowerCommand.includes('search')) {
       const searchQuery = lowerCommand.replace(/search\s*(for)?/i, '').trim();
       if (searchQuery) {
@@ -146,7 +150,7 @@ export function VoiceReaderControls({
         variant="outline"
         size="sm"
         onClick={() => setIsActive(true)}
-        className={`gap-2 ${className}`}
+        className={`reader-secondary-control gap-2 ${className}`}
       >
         <Volume2 className="h-4 w-4" />
         Voice Controls
@@ -188,12 +192,12 @@ export function VoiceReaderControls({
             {isListening ? (
               <>
                 <MicOff className="h-4 w-4" />
-                Stop
+                Stop voice commands
               </>
             ) : (
               <>
                 <Mic className="h-4 w-4" />
-                Listen
+                Voice commands
               </>
             )}
           </Button>

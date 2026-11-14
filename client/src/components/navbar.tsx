@@ -29,6 +29,7 @@ export function Navbar() {
     { href: "/", label: "Dashboard", active: location === "/" },
     { href: "/book-generation", label: "Create", active: location.includes("/create") || location.includes("/book-generation") || location.includes("/ai-assistant") },
     { href: "/books", label: "Library", active: location.includes("/books") || location.includes("/library") },
+    { href: "/narration", label: "Narration", active: location === "/narration" },
     { href: "/book-clubs", label: "Book Clubs", active: location.includes("/book-clubs") },
     { href: "/marketplace", label: "Marketplace", active: location.includes("/marketplace") || location.includes("/self-publishing") },
     { href: "/community-forum", label: "Community", active: location.includes("/community") || location.includes("/messages") || location.includes("/collaboration") }

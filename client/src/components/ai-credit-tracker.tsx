@@ -131,11 +131,7 @@ export default function AICreditTracker({ className = "", showUpgradePrompt = tr
                 />
           </div>
           
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div className="text-center p-2 bg-muted rounded-lg">
-              <div className="font-medium text-blue-600">{quotas.voiceAISessions}</div>
-              <div className="text-xs text-muted-foreground">Voice AI Sessions</div>
-            </div>
+          <div className="grid grid-cols-1 gap-3 text-sm">
             <div className="text-center p-2 bg-muted rounded-lg">
               <div className="font-medium text-purple-600">{quotas.aiPersonalities}</div>
               <div className="text-xs text-muted-foreground">AI Personalities</div>

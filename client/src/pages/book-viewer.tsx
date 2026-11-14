@@ -6,6 +6,7 @@ import { BookListingBadges } from "@/components/book-listing-badges";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { PrivatePreviewNarration } from "@/components/private-preview-narration";
 
 class PreviewError extends Error {
   constructor(message: string, public status: number, public code?: string) { super(message); }
@@ -118,6 +119,7 @@ export default function BookViewer() {
         </div>
       </div>
       <main className="max-w-5xl mx-auto px-4 py-6">
+        {preview && !error && bookId && <PrivatePreviewNarration key={bookId} html={preview.html} bookId={bookId} />}
         {isLoading ? (
           <div role="status" aria-label="Loading private manuscript" className="rounded-lg border bg-card p-8 space-y-5 animate-pulse">
             <div className="h-8 w-2/3 rounded bg-muted" /><div className="h-4 rounded bg-muted" /><div className="h-4 rounded bg-muted" /><div className="h-64 rounded bg-muted" />

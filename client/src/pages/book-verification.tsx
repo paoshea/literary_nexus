@@ -23,6 +23,7 @@ import {
   ExternalLink
 } from "lucide-react";
 import { Link } from "wouter";
+import { AuthoredBookFinder } from "@/components/authored-book-finder";
 
 export default function BookVerification() {
   const { toast } = useToast();
@@ -35,8 +36,10 @@ export default function BookVerification() {
   const [digitalLink, setDigitalLink] = useState("");
 
   const searchMutation = useMutation({
-    mutationFn: (query: string) => 
-      apiRequest("GET", `/api/books/search?q=${encodeURIComponent(query)}`),
+    mutationFn: async (query: string) => {
+      const response = await apiRequest("GET", `/api/books/search?q=${encodeURIComponent(query)}`);
+      return await response.json();
+    },
     onSuccess: (response: any) => {
       if (response.length === 0) {
         toast({
@@ -200,6 +203,7 @@ export default function BookVerification() {
 
         {step === "search" && (
           <div className="space-y-8">
+            <AuthoredBookFinder />
             {/* Search by Title/Author */}
             <Card>
               <CardHeader>

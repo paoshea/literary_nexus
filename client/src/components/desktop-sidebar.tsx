@@ -89,6 +89,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/ai-assistant", label: "AI Writing Assistant", description: "AI-powered writing help and content generation" },
       { href: "/voice-ai", label: "Voice AI", description: "Text-to-speech, voice commands, and audiobook generation" },
+      { href: "/narration", label: "Narration", description: "Listen to your library and private manuscripts with your device voice" },
       { href: "/ai-personalities", label: "AI Personalities", description: "Create and manage AI persona characters" },
       { href: "/ai-book-generation", label: "AI Book Generation", description: "Generate complete books with AI assistance" },
       { href: "/ai-editing-suggestions", label: "AI Editing", description: "AI-powered editing recommendations" },
