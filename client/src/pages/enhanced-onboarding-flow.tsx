@@ -162,10 +162,10 @@ const platformHighlights = [
   },
   {
     icon: MessageSquare,
-    title: "Real-Time Collaboration",
-    description: "Live editing, messaging, and collaborative features",
+    title: "Live document editing — Coming soon",
+    description: "Document editing is not available yet; co-reading remains available.",
     tier: "Author+",
-    badge: "ACTIVE"
+    badge: "COMING SOON"
   }
 ];
 
@@ -181,7 +181,7 @@ const roleBasedFeatures = {
   author: [
     { icon: PenTool, title: "AI Writing Assistant", description: "Get intelligent writing help and feedback" },
     { icon: Camera, title: "Photo Story Books", description: "Create multimedia content with collaboration" },
-    { icon: Activity, title: "Real-Time Collaboration", description: "Work with others in real-time" },
+    { icon: Activity, title: "Live document editing — Coming soon", description: "Not available yet; co-reading remains available" },
     { icon: BarChart3, title: "Author Analytics", description: "Track writing progress and reader engagement" },
     { icon: Crown, title: "Achievement System", description: "Unlock writing milestones and rewards" },
     { icon: Globe, title: "Publishing Tools", description: "Share and monetize your content" }

@@ -17,3 +17,10 @@ on them in future work.
 repair. Verify real owner/editor updates and readback, not just socket connection
 or fail-closed responses for unknown documents. Do not silently provision missing
 tables to make a smoke test pass.
+
+The user confirmed that the legacy live document editor is not functional and
+should be described as coming soon. Co-reading is a separate, working feature
+and must not be disabled with that editor.
+
+**Why:** The user explicitly requested that distinction; a broad “collaboration”
+feature gate would incorrectly hide working co-reading.

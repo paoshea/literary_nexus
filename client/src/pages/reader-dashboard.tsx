@@ -126,13 +126,13 @@ export default function ReaderDashboard() {
     <div className="min-h-screen bg-literary pt-20 lg:pt-16">
       <div className="container mx-auto px-6 py-8">
       {/* Enhanced Header with Literary Glassmorphic Styling */}
-      <div className="flex justify-between items-center mb-8 content-reveal">
-        <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center mb-8 content-reveal">
+        <div className="min-w-0">
           <h1 className="font-display text-3xl font-bold text-primary-amber">Welcome back, {user?.firstName || 'Reader'}!</h1>
           <p className="font-body text-text-secondary">Continue your learning journey</p>
         </div>
         <Button 
-          className="glass-button touch-target font-body font-semibold"
+          className="glass-button touch-target font-body font-semibold self-start shrink-0"
           onClick={() => setLocation("/verify-book")}
         >
           <Plus className="h-4 w-4 mr-2" />
@@ -152,8 +152,10 @@ export default function ReaderDashboard() {
 
       {/* Enhanced Quick Stats with Glassmorphic Styling */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-          <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+        <Card className="relative min-w-0 glass-card group hover:glass-hover-effect content-reveal swipeable">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden="true">
+            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+          </div>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
             <CardTitle className="font-body text-sm font-medium text-text-primary">Books Owned</CardTitle>
             <div className="w-8 h-8 glass-widget bg-gradient-to-br from-blue-100/80 to-blue-200/60 rounded-lg flex items-center justify-center">
@@ -166,8 +168,10 @@ export default function ReaderDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-          <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+        <Card className="relative min-w-0 glass-card group hover:glass-hover-effect content-reveal swipeable">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden="true">
+            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+          </div>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
             <CardTitle className="font-body text-sm font-medium text-text-primary">Reading Progress</CardTitle>
             <div className="w-8 h-8 glass-widget bg-gradient-to-br from-green-100/80 to-green-200/60 rounded-lg flex items-center justify-center">
@@ -180,8 +184,10 @@ export default function ReaderDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-          <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+        <Card className="relative min-w-0 glass-card group hover:glass-hover-effect content-reveal swipeable">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden="true">
+            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+          </div>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
             <CardTitle className="font-body text-sm font-medium text-text-primary">Author Chats</CardTitle>
             <div className="w-8 h-8 glass-widget bg-gradient-to-br from-purple-100/80 to-purple-200/60 rounded-lg flex items-center justify-center">
@@ -194,8 +200,10 @@ export default function ReaderDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-          <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+        <Card className="relative min-w-0 glass-card group hover:glass-hover-effect content-reveal swipeable">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden="true">
+            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+          </div>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
             <CardTitle className="font-body text-sm font-medium text-text-primary">Community Points</CardTitle>
             <div className="w-8 h-8 glass-widget bg-gradient-to-br from-amber-100/80 to-amber-200/60 rounded-lg flex items-center justify-center">
@@ -210,7 +218,7 @@ export default function ReaderDashboard() {
       </div>
 
       <Tabs defaultValue="library" className="space-y-6">
-        <TabsList className="glass-card">
+        <TabsList className="glass-card grid h-auto w-full grid-cols-2 sm:inline-flex sm:w-auto">
           <TabsTrigger value="library" className="font-body touch-target">My Library</TabsTrigger>
           <TabsTrigger value="progress" className="font-body touch-target">Reading Progress</TabsTrigger>
           <TabsTrigger value="messages" className="font-body touch-target">Messages</TabsTrigger>
@@ -229,14 +237,16 @@ export default function ReaderDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {(ownedBooks?.length ?? 0) > 0 ? (
               (ownedBooks ?? []).map((ownership: OwnedBook) => (
-                <Card key={ownership.id} className="glass-card group hover:glass-hover-effect content-reveal swipeable">
-                  <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+                <Card key={ownership.id} className="relative min-w-0 glass-card group hover:glass-hover-effect content-reveal swipeable">
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden="true">
+                    <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+                  </div>
                   <CardContent className="p-6 relative z-10">
                     <div className="flex items-start gap-4">
-                      <div className="w-16 h-20 glass-widget bg-gradient-to-br from-blue-100/80 to-purple-200/60 rounded-lg flex items-center justify-center shadow-lg">
+                      <div className="w-16 h-20 shrink-0 glass-widget bg-gradient-to-br from-blue-100/80 to-purple-200/60 rounded-lg flex items-center justify-center shadow-lg">
                         <BookOpen className="h-8 w-8 text-blue-600" />
                       </div>
-                      <div className="flex-1">
+                      <div className="min-w-0 flex-1 break-words">
                         <h3 className="font-display font-semibold mb-1 text-primary-amber">{ownership.book?.title}</h3>
                         <p className="font-body text-sm text-text-secondary mb-2">{ownership.book?.author}</p>
                         <Badge variant="secondary" className="glass-widget bg-primary-amber/20 text-primary-amber border-primary-amber/30 font-body mb-3">

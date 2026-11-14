@@ -198,7 +198,7 @@ export default function Home() {
                 <h2 className="text-xl font-serif font-bold text-slate-900 dark:text-slate-100">Quick Quote</h2>
                 <p className="text-sm text-slate-900 dark:text-slate-100">Add an inspiring quote to the shared Family Book</p>
               </div>
-              <div className="flex gap-3 shrink-0">
+              <div className="flex min-w-0 max-w-full flex-wrap gap-3">
                 <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
                   <DialogTrigger asChild>
                     <Button className="glass-button bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white border-0 shadow-lg font-semibold">

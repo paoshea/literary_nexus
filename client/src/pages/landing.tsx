@@ -211,7 +211,7 @@ export default function Landing() {
               </div>
               <div className="flex items-center space-x-2">
                 <CheckCircle className="w-4 h-4 text-green-500" />
-                <span>Real-Time Collaboration</span>
+                <span>Live document editing — Coming soon</span>
               </div>
             </div>
           </div>
@@ -362,9 +362,9 @@ export default function Landing() {
               },
               {
                 icon: Users,
-                title: "Real-Time Collaboration",
-                description: "Live editing, instant messaging, collaborative book creation, and community engagement tools.",
-                badge: "LIVE"
+                title: "Live document editing",
+                description: "Coming soon. Live document editing is not available yet. Co-reading remains available.",
+                badge: "COMING SOON"
               },
               {
                 icon: BarChart3,

@@ -191,11 +191,11 @@ export default function BookViewer() {
             </div>
             
             {/* Format Actions */}
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Available Formats</h3>
               
               {/* HTML Format */}
-              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                 <div className="flex items-center">
                   <FileText className="h-5 w-5 mr-3 text-blue-600" />
                   <div>
@@ -203,7 +203,7 @@ export default function BookViewer() {
                     <p className="text-sm text-gray-500 dark:text-gray-400">Web-friendly format</p>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button onClick={() => openInNewTab('html')} variant="outline" size="sm">
                     <ExternalLink className="h-4 w-4 mr-1" />
                     Open
@@ -225,7 +225,7 @@ export default function BookViewer() {
               </div>
 
               {/* PDF Format */}
-              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                 <div className="flex items-center">
                   <FileDown className="h-5 w-5 mr-3 text-red-600" />
                   <div>
@@ -233,7 +233,7 @@ export default function BookViewer() {
                     <p className="text-sm text-gray-500 dark:text-gray-400">Classic PDF format</p>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button onClick={() => openInNewTab('pdf')} variant="outline" size="sm">
                     <ExternalLink className="h-4 w-4 mr-1" />
                     Open
@@ -255,7 +255,7 @@ export default function BookViewer() {
               </div>
 
               {/* Astro PDF Format */}
-              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                 <div className="flex items-center">
                   <BookOpen className="h-5 w-5 mr-3 text-purple-600" />
                   <div>
@@ -263,7 +263,7 @@ export default function BookViewer() {
                     <p className="text-sm text-gray-500 dark:text-gray-400">Enhanced PDF with styling</p>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button onClick={() => openInNewTab('astro-pdf')} variant="outline" size="sm">
                     <ExternalLink className="h-4 w-4 mr-1" />
                     Open
