@@ -8,6 +8,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TrendingUp, TrendingDown, Users, BookOpen, DollarSign, Activity, Eye, Clock, Download, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { isPlatformOwner } from "@/lib/feature-availability";
 import { useLocation } from "wouter";
 
 interface AnalyticsData {
@@ -104,9 +105,9 @@ export default function AnalyticsDashboard() {
     return 'Comprehensive platform insights and performance metrics';
   };
 
-  const { data: analyticsData, isLoading, refetch } = useQuery<AnalyticsData>({
+  const { data: analyticsData, isLoading, isError, refetch } = useQuery<AnalyticsData | { status: "no_data"; message: string }>({
     queryKey: ['/api/analytics/comprehensive', timeRange],
-    enabled: Boolean(isAuthenticated && user?.isPlatformAdmin),
+    enabled: Boolean(isAuthenticated && isPlatformOwner(user)),
   });
 
   const handleRefresh = async () => {
@@ -115,7 +116,7 @@ export default function AnalyticsDashboard() {
     setRefreshing(false);
   };
 
-  if (!isAuthenticated || !user?.isPlatformAdmin) {
+  if (!isAuthenticated || !isPlatformOwner(user)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Card className="w-96">
@@ -142,6 +143,20 @@ export default function AnalyticsDashboard() {
   const revenueData = (analyticsData as any)?.revenueAnalytics;
   const engagementData = (analyticsData as any)?.userEngagement;
   const contentData = (analyticsData as any)?.contentMetrics;
+
+  if (isError || !platformStats || !revenueData || !engagementData || !contentData) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-10">
+        <Card>
+          <CardHeader>
+            <CardTitle>Platform Analytics</CardTitle>
+            <CardDescription>{isError ? "Analytics could not be loaded." : "No verified historical analytics data yet."}</CardDescription>
+          </CardHeader>
+          <CardContent><Button onClick={() => void refetch()}>{isError ? "Try again" : "Refresh"}</Button></CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-literary px-4 sm:px-6 py-4 sm:py-8 pt-20 sm:pt-16">

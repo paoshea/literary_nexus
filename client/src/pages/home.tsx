@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { canShowFeature } from "@/lib/feature-availability";
 import { BookInstructionsExcludedNotice } from "@/components/book-instruction-scope-notice";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -147,8 +148,8 @@ export default function Home() {
     { icon: Users, label: "Co-Reading Mode", description: "Read live with friends — shared progress and group chat", href: "/co-reading", color: "from-teal-500 to-cyan-600", badge: "New" },
     { icon: Mic, label: "Author Q&A", description: "Live Q&A sessions between authors and their readers", href: "/author-qa", color: "from-pink-500 to-rose-600", badge: "New" },
     { icon: Sparkles, label: "Reading Wrapped", description: "Your year in books — Spotify-style reading review", href: "/reading-wrapped", color: "from-purple-500 to-violet-600", badge: "New" },
-    { icon: GraduationCap, label: "Learning Center", description: "AI reading practice, vocabulary training, and voice AI tutor", href: "/learning-center", color: "from-emerald-500 to-green-600", badge: "New" },
-  ];
+    { icon: GraduationCap, label: "Learning Center", description: "Reading practice and vocabulary tools are not available yet.", href: "/learning-center", color: "from-emerald-500 to-green-600", badge: "Coming soon" },
+   ];
 
   const createFeatures = [
     { icon: Bot, label: "AI Writing Assistant", description: "Smart writing help, style improvement, and genre suggestions", href: "/ai-writing-assistant", color: "from-purple-400 to-purple-600" },
@@ -173,7 +174,7 @@ export default function Home() {
     { icon: MessageCircle, label: "Connect", description: "Real-time messaging and collaboration with other writers", href: "/connect", color: "from-teal-400 to-teal-600" },
     { icon: Store, label: "Marketplace", description: "Publish and monetise your writing", href: "/self-publishing-marketplace", color: "from-purple-400 to-purple-600" },
     { icon: Award, label: "Achievements", description: "Badges, streaks, leaderboards, and challenges", href: "/author-gamification", color: "from-orange-400 to-amber-500" },
-    { icon: TrendingUp, label: "Analytics", description: "Platform-wide insights into your writing and reading", href: "/analytics-dashboard", color: "from-cyan-400 to-cyan-600" },
+    { icon: TrendingUp, label: "Analytics", description: "Platform-wide insights into your writing and reading", href: "/analytics", color: "from-cyan-400 to-cyan-600" },
     { icon: Star, label: "VIP Lounge", description: "Exclusive perks, early access, and founding member benefits", href: "/vip-lounge", color: "from-yellow-400 to-amber-600" },
   ];
 
@@ -532,7 +533,7 @@ export default function Home() {
             <Users className="w-5 h-5 text-indigo-500" />Connect &amp; Grow
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {connectFeatures.map((feature) => {
+            {connectFeatures.filter(feature => canShowFeature(user, feature.href)).map((feature) => {
               const Icon = feature.icon;
               return (
                 <Card key={feature.href} className="glass-card group hover:glass-hover-effect">

@@ -11,6 +11,7 @@ import { BookOpen, MessageCircle, Users, TrendingUp, Plus, Star, Clock, ArrowRig
   Download, Bookmark, Target, Heart, Share2, Activity, BarChart3, Layers, Radio
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { canShowFeature } from "@/lib/feature-availability";
 import { useLocation } from "wouter";
 import { Link } from "wouter";
 import SubscriptionStatusCard from "@/components/subscription-status-card";
@@ -25,7 +26,7 @@ const READING_HUB: RNavItem[] = [
   { href: '/reading-timer', label: 'Session Timer', desc: 'Track your reading time', Icon: Clock, cls: 'from-amber-50 to-amber-100 border-amber-200', icls: 'bg-amber-500', tc: 'text-amber-900', sc: 'text-amber-700' },
   { href: '/reader-analytics', label: 'Reader Analytics', desc: 'Detailed reading patterns & habits', Icon: BarChart3, cls: 'from-indigo-50 to-indigo-100 border-indigo-200', icls: 'bg-indigo-500', tc: 'text-indigo-900', sc: 'text-indigo-700' },
   { href: '/reader-author-interaction', label: 'Author Interactions', desc: 'Message & engage with authors', Icon: MessageCircle, cls: 'from-sky-50 to-sky-100 border-sky-200', icls: 'bg-sky-500', tc: 'text-sky-900', sc: 'text-sky-700' },
-  { href: '/learning-center', label: 'Learning Center', desc: 'AI reading practice & vocabulary', Icon: GraduationCap, cls: 'from-teal-50 to-teal-100 border-teal-200', icls: 'bg-teal-500', tc: 'text-teal-900', sc: 'text-teal-700' },
+  { href: '/learning-center', label: 'Learning Center — Coming soon', desc: 'Reading practice is not available yet', Icon: GraduationCap, cls: 'from-teal-50 to-teal-100 border-teal-200', icls: 'bg-teal-500', tc: 'text-teal-900', sc: 'text-teal-700' },
   { href: '/reader-motivation', label: 'Reader Motivation', desc: 'Engagement & motivation tools', Icon: Lightbulb, cls: 'from-rose-50 to-rose-100 border-rose-200', icls: 'bg-rose-500', tc: 'text-rose-900', sc: 'text-rose-700' },
 ];
 
@@ -445,7 +446,7 @@ export default function ReaderDashboard() {
         </h2>
         <p className="font-body text-text-secondary mb-6">Voice reading, AI companions, tag discovery & smart recommendations</p>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {READER_AI_TOOLS.map(({ href, label, desc, Icon, cls, icls, tc, sc }) => (
+          {READER_AI_TOOLS.filter(item => canShowFeature(user, item.href)).map(({ href, label, desc, Icon, cls, icls, tc, sc }) => (
             <Card key={href} className={`bg-gradient-to-br ${cls} hover:shadow-md transition-shadow cursor-pointer glass-card-gradient`}>
               <Link href={href}>
                 <CardContent className="p-4 gradient-text-enhancement">

@@ -4,6 +4,7 @@ import { DistributionChannelsPanel } from "@/components/distribution-channels-pa
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
+import { MARKETPLACE_PURCHASING_ENABLED } from "@/lib/feature-availability";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -179,9 +180,11 @@ export default function SelfPublishingMarketplace() {
   // Mutations
   const purchaseBookMutation = useMutation({
     mutationFn: async (bookId: number) => {
+      if (!MARKETPLACE_PURCHASING_ENABLED) throw new Error("Purchasing is coming soon.");
       return apiRequest("POST", `/api/marketplace/purchase/${bookId}`);
     },
     onSuccess: () => {
+      if (!MARKETPLACE_PURCHASING_ENABLED) return;
       toast({
         title: "Purchase Successful",
         description: "Book has been added to your library!",
@@ -379,6 +382,7 @@ export default function SelfPublishingMarketplace() {
   };
 
   const simulateTestPurchase = async () => {
+    if (!MARKETPLACE_PURCHASING_ENABLED) return;
     if (!user) {
       logTestResult('Test Purchase', 'error', 'User must be logged in to simulate purchase');
       return;
@@ -415,6 +419,7 @@ export default function SelfPublishingMarketplace() {
   };
 
   const testCompletePurchaseFlow = async (book: any) => {
+    if (!MARKETPLACE_PURCHASING_ENABLED) return;
     if (!user) {
       logTestResult('Complete Flow', 'error', 'User must be logged in');
       return;
@@ -529,11 +534,11 @@ export default function SelfPublishingMarketplace() {
               <Button
                 size="sm"
                 onClick={() => purchaseBookMutation.mutate(book.id)}
-                disabled={purchaseBookMutation.isPending}
+                disabled={!MARKETPLACE_PURCHASING_ENABLED || purchaseBookMutation.isPending}
                 className="flex-1 h-8 sm:h-9"
               >
                 <ShoppingCart className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-                <span className="text-xs sm:text-sm">Buy Now</span>
+                <span className="text-xs sm:text-sm">Purchasing — Coming soon</span>
               </Button>
               <Button
                 size="sm"
@@ -683,14 +688,14 @@ export default function SelfPublishingMarketplace() {
 
       {/* Enhanced Main Content Tabs with Glassmorphic Styling */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4 sm:space-y-6">
-          <TabsList className={`glass-card grid w-full ${user?.email === 'philip.a.oshea@gmail.com' ? 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-7' : 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-6'} gap-0.5 sm:gap-1 p-1`}>
+          <TabsList className="glass-card grid w-full grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-0.5 sm:gap-1 p-1">
             <TabsTrigger value="browse" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Browse</TabsTrigger>
             <TabsTrigger value="my-books" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">My Books</TabsTrigger>
             <TabsTrigger value="library" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Library</TabsTrigger>
             <TabsTrigger value="wishlist" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Wishlist</TabsTrigger>
             <TabsTrigger value="analytics" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Analytics</TabsTrigger>
             <TabsTrigger value="distribution" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target" data-testid="tab-distribute">Distribution</TabsTrigger>
-            {user?.email === 'philip.a.oshea@gmail.com' && (
+            {Boolean(false) && (
               <TabsTrigger value="tests" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Tests</TabsTrigger>
             )}
           </TabsList>
@@ -990,7 +995,7 @@ export default function SelfPublishingMarketplace() {
           </Card>
         </TabsContent>
 
-        {user?.email === 'philip.a.oshea@gmail.com' && (
+        {Boolean(false) && (
           <TabsContent value="tests" className="space-y-4 sm:space-y-6">
             <div className="px-2 sm:px-0">
               <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">

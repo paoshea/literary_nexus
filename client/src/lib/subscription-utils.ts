@@ -402,12 +402,9 @@ export function getUserTier(user: User | null | undefined): SubscriptionTier {
   if (!user) return 'free';
   
   // Platform Owner check from database platform_role field
-  if ((user as any).platformRole === 'platform_owner' || (user as any).platform_role === 'platform_owner') {
+  if ((user as any).platformRole === 'platform_owner') {
     return 'platform_owner';
   }
-  
-  // Legacy email-based Platform Owner check
-  if (user.email === 'philip.a.oshea@gmail.com') return 'platform_owner';
   
   // Founding Member override (only if not platform owner)
   if ((user.isFoundingAuthor || user.isFoundingReader) && user.lifetimeMembership) {
@@ -416,7 +413,6 @@ export function getUserTier(user: User | null | undefined): SubscriptionTier {
   
   // Map subscription tier string to enum
   switch (user.subscriptionTier) {
-    case 'platform_owner': return 'platform_owner';
     case 'publisher': return 'publisher';
     case 'self_publisher': return 'self_publisher';
     case 'author': return 'author';
