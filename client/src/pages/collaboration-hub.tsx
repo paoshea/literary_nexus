@@ -261,7 +261,7 @@ export default function CollaborationHub() {
                   <Link href="/real-time-collaboration">
                     <Button className="w-full justify-start" variant="outline">
                       <PenTool className="h-4 w-4 mr-2" />
-                      Real-Time Writing
+                      Live document editing — Coming soon
                     </Button>
                   </Link>
                   <Link href="/collaboration-leaderboard">

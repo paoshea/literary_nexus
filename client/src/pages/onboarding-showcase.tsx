@@ -444,7 +444,7 @@ const featureHighlights = [
   { icon: BarChart3, title: "Custom Reporting Dashboard", description: "Visual report builder with drag-and-drop widgets and collaborative analytics", tier: "Publisher", badge: "NEW", color: "purple" },
   { icon: Database, title: "Predictive Analytics Module", description: "AI-powered sales forecasting, reader behavior analysis, and market insights", tier: "Publisher", badge: "AI-Powered", color: "indigo" },
   { icon: Smartphone, title: "Mobile PWA Experience", description: "Offline reading with Progressive Web App features and touch optimization", tier: "All Tiers", badge: "LIVE", color: "blue" },
-  { icon: MessageSquare, title: "Real-Time Collaboration", description: "Live editing, messaging, and collaborative features across all content types", tier: "Author+", badge: "ACTIVE", color: "emerald" }
+  { icon: MessageSquare, title: "Live document editing", description: "Coming soon. Document editing is not available yet; co-reading remains available.", tier: "Author+", badge: "COMING SOON", color: "emerald" }
 ];
 
 const subscriptionTiers = [

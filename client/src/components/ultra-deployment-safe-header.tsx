@@ -1,7 +1,9 @@
 // DEPLOYMENT VERSION: 2025-06-15-v4 - Safari mobile navigation fix
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
-import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight, Target, Sun, Moon } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { BookOpen, Search, LogOut, User, Menu, X, ChevronDown, ChevronRight, Target, Sun, Moon } from "lucide-react";
+import { HeaderNotificationBell } from "./header-notification-bell";
+import "./header-account-actions.css";
 import { useAuth } from "@/hooks/useAuth";
 import { usePublisherAccess } from "@/hooks/usePublisherAccess";
 import { hasAccess, getUserTier, getUpgradeInfo, TIER_NAMES, TIER_COLORS, TIER_ICONS, TIER_MESSAGES } from "@/lib/subscription-utils";
@@ -299,34 +301,42 @@ export function UltraDeploymentSafeHeader() {
         data-force-render={forceRender}
         key={`header-${forceRender}`}
       >
-        <div className="flex items-center justify-between px-4 py-3">
+        <div className="bookbridge-header-row flex items-center justify-between px-3 sm:px-4 py-2">
           {/* Logo - Direct navigation */}
           <div 
             onClick={() => {
               console.log('🏠 Navigating to home page...');
               navigateToPage("/");
             }}
-            className="flex items-center gap-2 cursor-pointer"
+            className="flex items-center gap-2 cursor-pointer min-w-0"
           >
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+            <div className="w-8 h-8 shrink-0 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
               <BookOpen className="text-white text-lg" />
             </div>
-            <span className="text-xl font-serif font-bold text-white drop-shadow-lg">BookBridge</span>
+            <span className="truncate text-lg sm:text-xl font-serif font-bold text-white drop-shadow-lg">BookBridge</span>
           </div>
 
           {/* Authentication Buttons - Sign In/Sign Out */}
-          <div className="flex items-center space-x-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {user ? (
-              <button 
+              <>
+              <HeaderNotificationBell />
+              <Link href="/profile" className="header-account-action" aria-label="Profile" title="Profile">
+                <User className="h-5 w-5" aria-hidden="true" />
+              </Link>
+              <button
                 onClick={() => {
                   console.log('🚪 Logging out from header...');
                   window.location.href = "/api/logout";
                 }}
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-red-600/20 hover:text-red-300 h-8 px-3 py-1 text-red-300 border border-red-400/50 bg-red-600/10 backdrop-blur-sm"
+                 className="header-account-action gap-2 sm:px-3 text-xs font-medium"
+                 aria-label="Sign out"
                 title="Sign Out"
               >
-                SIGN OUT
+                 <LogOut className="h-5 w-5" aria-hidden="true" />
+                 <span className="hidden sm:inline">SIGN OUT</span>
               </button>
+              </>
             ) : (
               <>
                 <button 
@@ -354,7 +364,7 @@ export function UltraDeploymentSafeHeader() {
         className="fixed top-16 left-0 right-0 z-40 lg:hidden backdrop-blur-md bg-slate-800/90 border-b border-slate-600/50"
         data-deployment-version="2025-06-30-glassmorphic-v1"
       >
-        <div className="flex items-center justify-between px-4 py-2">
+        <div className="header-mobile-quick-actions flex h-12 min-w-0 items-center gap-2 px-3">
           {/* Enhanced Menu Button - More Visible */}
           <button 
             onClick={(e) => {
@@ -365,60 +375,43 @@ export function UltraDeploymentSafeHeader() {
             }}
             className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-bold ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-200 hover:text-blue-800 hover:scale-105 h-12 w-12 bg-blue-600 text-white border-2 border-blue-700 shadow-lg"
             title={isMobileMenuOpen ? "Close Menu" : "Open Menu"}
+            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="header-mobile-navigation"
             type="button"
           >
             {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
 
           {/* Reader-Focused Quick Access - Center */}
-          <div className="flex items-center space-x-2 flex-1 justify-center">
+          <div className="flex min-w-0 flex-1 justify-center">
             <button 
               onClick={() => navigateToPage("/reading-now")}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-green-600 hover:text-white hover:scale-105 h-10 px-4 bg-green-500 text-white border border-green-600 shadow-md"
+              className="header-reading-action inline-flex min-w-0 min-h-[44px] items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 h-11 px-2 bg-green-700 hover:bg-green-800 text-white border border-green-600 shadow-md"
               title="Continue Reading Your Current Book"
             >
-              <BookOpen className="h-4 w-4 mr-2" />
+              <BookOpen className="h-4 w-4 mr-2 shrink-0" />
               Reading Now
-            </button>
-            <button 
-              onClick={() => navigateToPage("/reading-stats")}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-600 hover:text-white hover:scale-105 h-10 px-3 bg-blue-500 text-white border border-blue-600 shadow-md"
-              title="View Reading Goals & Streaks"
-            >
-              <Target className="h-4 w-4 mr-1" />
-              Goals
             </button>
           </div>
 
           {/* Quick Access Buttons - Right Side */}
-          <div className="flex items-center space-x-2">
+          <div className="flex shrink-0 items-center gap-1">
             <button 
               onClick={toggleTheme}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-600 dark:hover:text-gray-300 h-8 w-8 bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-slate-100 text-slate-900 border border-slate-400 focus-visible:ring-2 focus-visible:ring-blue-400"
               title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
             <button 
               onClick={() => navigateToPage("/search")}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-gray-100 hover:text-gray-600 h-8 w-8 bg-gray-50 text-gray-600 border border-gray-200"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-slate-100 text-slate-900 border border-slate-400 focus-visible:ring-2 focus-visible:ring-blue-400"
               title="Search"
+              aria-label="Search"
             >
               <Search className="h-4 w-4" />
-            </button>
-            <button 
-              onClick={() => navigateToPage("/notifications")}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-gray-100 hover:text-gray-600 h-8 w-8 bg-gray-50 text-gray-600 border border-gray-200"
-              title="Notifications"
-            >
-              <Bell className="h-4 w-4" />
-            </button>
-            <button 
-              onClick={() => navigateToPage("/profile")}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-gray-100 hover:text-gray-600 h-8 w-8 bg-gray-50 text-gray-600 border border-gray-200"
-              title="Profile"
-            >
-              <User className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -432,18 +425,24 @@ export function UltraDeploymentSafeHeader() {
           key={`mobile-menu-${forceRender}`}
         >
           <div className="fixed inset-0 bg-black bg-opacity-50" onClick={closeMobileMenu}></div>
-          <div className="fixed left-0 top-0 h-full w-[320px] bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto border-r border-gray-200 dark:border-gray-700 pt-28">
+          <div id="header-mobile-navigation" className="fixed left-0 top-0 h-full w-[320px] max-w-full bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto border-r border-gray-200 dark:border-gray-700 pt-28">
             <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Navigation</h2>
               <button 
                 onClick={closeMobileMenu} 
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors text-gray-900 dark:text-gray-100"
+                className="min-h-[44px] min-w-[44px] p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors text-gray-900 dark:text-gray-100"
                 title="Close menu"
+                aria-label="Close menu"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="p-4 space-y-1 max-h-[80vh] overflow-y-auto" data-menu-timestamp={forceRender}>
+              <button onClick={() => navigateToPage("/reading-stats")}
+                className="flex min-h-[44px] w-full items-center gap-2 rounded-lg p-3 text-left text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800">
+                <Target className="h-4 w-4" aria-hidden="true" />
+                Reading goals &amp; streaks
+              </button>
               {navigationSections.filter(section => section.items.some(item => canShowFeature(user, item.path))).map((section) => (
                 <div key={`${section.key}-${forceRender}`} className="border-b border-gray-200 dark:border-gray-700 last:border-b-0">
                   {/* Section Header */}

@@ -228,9 +228,12 @@ function Router() {
     return <Redirect to={isAuthenticated ? "/" : path === "/login" ? "/auth/login" : "/auth/register"} />;
   }
   const pausedFeature = comingSoonFeature(path);
-  if (pausedFeature) return <FeatureUnavailable title={pausedFeature} />;
+  if (pausedFeature) {
+    const notice = <FeatureUnavailable title={pausedFeature} />;
+    return isAuthenticated ? <AppLayout>{notice}</AppLayout> : notice;
+  }
   if (isAuthenticated && !canShowFeature(user, path)) {
-    return <FeatureUnavailable title="Owner access only" restricted />;
+    return <AppLayout><FeatureUnavailable title="Owner access only" restricted /></AppLayout>;
   }
 
   // Show landing page for unauthenticated users
@@ -271,10 +274,12 @@ function Router() {
   
   if (needsOnboarding) {
     return (
+      <AppLayout>
       <Switch>
         <Route path="/" component={EnhancedOnboardingFlow} />
         <Route component={EnhancedOnboardingFlow} />
       </Switch>
+      </AppLayout>
     );
   }
 

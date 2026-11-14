@@ -98,3 +98,87 @@ mtime_ms = 1794620726638
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/efa4cd30-c57b-41c4-829e-1b4df611dc51/f8602973-e0c2-4728-b522-51d6b61fb5cb"
 storage_version_token = "1794620840083533"
 content_type = "image/png"
+
+[[outputs]]
+id = "Zc9hPl5kerchVjKU2LwZQ"
+uri = "file://attached_assets/testing_screenshot/awpct9.jpg"
+type = "image"
+title = "Header verification — Desktop · light"
+description = "Signed-in development screenshot after the final contrast and layout fixes. The disposable account was cleaned up."
+logical_id = "41255390-d3ec-4414-a1ae-d479808d75df"
+content_hash = "sha256:7f3e75534269639cd9d2abd6400a1cbc5aca584d044f8d95881757dc1672e5e4"
+size = 115650
+mtime_ms = 1794632511106
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/41255390-d3ec-4414-a1ae-d479808d75df/4674560d-6e51-4efc-81d0-0f6e041ac836"
+storage_version_token = "1794632558124467"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "KVW4dxA_P4O-2qq8lvutd"
+uri = "file://attached_assets/testing_screenshot/cj1ruh.jpg"
+type = "image"
+title = "Header verification — Desktop · dark"
+description = "Signed-in development screenshot after the final contrast and layout fixes. The disposable account was cleaned up."
+logical_id = "ad134a6d-5889-400f-ad59-8e3750337b86"
+content_hash = "sha256:a37bb30409c917b2fb66e7f6b6381308d712891a46d281be68015cbe7189f874"
+size = 111281
+mtime_ms = 1794632511106
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/ad134a6d-5889-400f-ad59-8e3750337b86/7e29b5bd-1fa7-4cb9-b7a5-73c3d253eff7"
+storage_version_token = "1794632558919201"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "EW3KMYkmCPMmjExrgedEz"
+uri = "file://attached_assets/testing_screenshot/ukxb6o.jpg"
+type = "image"
+title = "Header verification — 390px · light"
+description = "Signed-in development screenshot after the final contrast and layout fixes. The disposable account was cleaned up."
+logical_id = "0adce4f0-f42c-43da-9ffe-f3939da92495"
+content_hash = "sha256:8214aa7dd4c5e8f5ca7c3761d0a89fc468d5e074bee6531e5cc864af6893a40f"
+size = 38697
+mtime_ms = 1794632511106
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/0adce4f0-f42c-43da-9ffe-f3939da92495/234c29ef-b41e-4ea4-8e62-5314d1d4bcf5"
+storage_version_token = "1794632559678071"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "_CbTlGeCQDB4Ay9nW1MlN"
+uri = "file://attached_assets/testing_screenshot/q1czgh.jpg"
+type = "image"
+title = "Header verification — 390px · dark"
+description = "Signed-in development screenshot after the final contrast and layout fixes. The disposable account was cleaned up."
+logical_id = "caf8ac99-5e04-419e-b2dc-b814dfc6f87e"
+content_hash = "sha256:66750331e10ad7a7191db3dfe96e57edf57716168d41cfc06f8b5863654e221f"
+size = 39591
+mtime_ms = 1794632511111
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/caf8ac99-5e04-419e-b2dc-b814dfc6f87e/4a3c8569-f125-46de-b566-5c73ba9f4d40"
+storage_version_token = "1794632560625011"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "NcmxGCJIraa6wjtrZTdUy"
+uri = "file://attached_assets/testing_screenshot/26k4vw.jpg"
+type = "image"
+title = "Header verification — 360px · light"
+description = "Signed-in development screenshot after the final contrast and layout fixes. The disposable account was cleaned up."
+logical_id = "957dbd73-0d03-44ea-acc3-67b3c0528def"
+content_hash = "sha256:8691fc01d75344c2eff18b721de278fb25f7d0934a1c794fb2be75c764696374"
+size = 41154
+mtime_ms = 1794632511106
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/957dbd73-0d03-44ea-acc3-67b3c0528def/aefbbef8-2111-4ba9-954f-63569171b149"
+storage_version_token = "1794632561310484"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "asadvNLvF3A60BrmiihaW"
+uri = "file://attached_assets/testing_screenshot/lidr0m.jpg"
+type = "image"
+title = "Header verification — 360px · dark"
+description = "Signed-in development screenshot after the final contrast and layout fixes. The disposable account was cleaned up."
+logical_id = "a9ba0996-aead-4cdf-99a2-cfaec1947ada"
+content_hash = "sha256:db24bc0c9611268c3c2015a75162fc0f78d391875aefcc5376a9a0716cd05bd7"
+size = 35818
+mtime_ms = 1794632511111
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/a9ba0996-aead-4cdf-99a2-cfaec1947ada/bdb59730-d8ba-4d56-af9e-e78dc57df64e"
+storage_version_token = "1794632562011239"
+content_type = "image/jpeg"

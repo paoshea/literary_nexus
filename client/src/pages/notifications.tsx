@@ -186,14 +186,14 @@ export default function NotificationsPage() {
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       {/* Page Header */}
       <div className="mb-8">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
             <h1 className="text-3xl font-bold">Notifications</h1>
             <p className="text-gray-600 dark:text-gray-400 mt-2">
               Stay updated with your platform activity
             </p>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             {totalUnread > 0 && (
               <Badge variant="destructive" className="mr-2">
                 {totalUnread} unread
