@@ -8,6 +8,7 @@ import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { referralSummary } from '@/lib/referral-summary';
 import { 
   Share2, 
   Users, 
@@ -27,9 +28,9 @@ interface ReferralDashboardData {
   totalPoints: number;
   referralCode: string;
   totalReferrals: number;
-  conversions: number;
-  conversionRate: number;
-  revenueGenerated: number;
+  conversions: number | null;
+  conversionRate: number | null;
+  revenueGenerated: number | null;
   nextTierRequirement: number;
   pointsToNextTier: number;
   recentReferrals: Array<{
@@ -106,7 +107,7 @@ export default function ReferralDashboard() {
       setLoading(true);
       const response = await apiRequest('GET', '/api/referrals/dashboard');
       const data = await response.json();
-      setDashboardData(data);
+      setDashboardData(referralSummary(data));
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error);
       toast({
@@ -254,7 +255,7 @@ export default function ReferralDashboard() {
               <Target className="h-5 w-5 text-green-600" />
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Conversion Rate</p>
-                <p className="text-2xl font-bold">{dashboardData.conversionRate.toFixed(1)}%</p>
+                <p className="text-sm text-muted-foreground">Not tracked yet</p>
               </div>
             </div>
           </CardContent>
@@ -266,7 +267,7 @@ export default function ReferralDashboard() {
               <TrendingUp className="h-5 w-5 text-purple-600" />
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Revenue Generated</p>
-                <p className="text-2xl font-bold">${dashboardData.revenueGenerated.toLocaleString()}</p>
+                <p className="text-sm text-muted-foreground">Not tracked yet</p>
               </div>
             </div>
           </CardContent>
@@ -363,7 +364,7 @@ export default function ReferralDashboard() {
               </div>
               <h3 className="font-semibold">{dashboardData.currentTier}</h3>
               <p className="text-sm text-muted-foreground">
-                {currentTierConfig.multiplier} Points • {currentTierConfig.commission} Commission
+                Commission payments are not available
               </p>
             </div>
             

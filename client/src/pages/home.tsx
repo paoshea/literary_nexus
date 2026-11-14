@@ -385,7 +385,7 @@ export default function Home() {
                         <p className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">{book.reason}</p>
                       </div>
                     </div>
-                    <Link href={`/books/${book.id}`}>
+                    <Link href={`/books/${book.id}/read`}>
                       <Button size="sm" variant="outline" className="w-full h-7 text-xs">Read Now</Button>
                     </Link>
                   </CardContent>

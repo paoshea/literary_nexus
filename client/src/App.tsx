@@ -284,6 +284,7 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/home" component={Home} />
         <Route path="/whats-new" component={WhatsNew} />
+        <Route path="/tag-intelligence-dashboard" component={TagIntelligenceDashboard} />
         <Route path="/dashboard" component={DashboardRedirect} />
         <Route path="/author-dashboard" component={AuthorDashboard} />
         <Route path="/reader-dashboard" component={ReaderDashboard} />
