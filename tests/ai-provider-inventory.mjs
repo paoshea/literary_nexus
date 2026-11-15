@@ -3,6 +3,12 @@
 const include = (purpose) => ({ policy: "include-if-authorized-project-selected", purpose });
 const skip = (purpose) => ({ policy: "deliberate-skip", purpose });
 export const providerInventory = {
+  "scripts/claude-migration.live.mjs": [
+    skip("Manually approved, budget-capped synthetic JSON acceptance check; no user manuscript"),
+  ],
+  "server/anthropic-provider.ts": [
+    skip("Shared transport preserves caller-supplied system prompt; never injects private project instructions into unscoped features"),
+  ],
   "server/ai-service.ts": [
     include("makeAICall: OpenAI/DeepSeek writing and multi-stage generation"),
     include("makeAICall: Anthropic writing and multi-stage generation"),

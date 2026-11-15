@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Anthropic from "@anthropic-ai/sdk";
+import { ANTHROPIC_MODEL } from "../server/anthropic-provider.ts";
 import { aiService as generation } from "../server/ai-service.ts";
 import { aiService as writing } from "../server/aiService.ts";
 import {
@@ -39,11 +40,11 @@ test("Anthropic disabled instructions: full before/after payload differs only by
   const guidance = "You are a professional writing assistant specializing in content expansion and improvement. Expand the given text with rich details, sensory descriptions, and deeper context while maintaining the original tone and style.";
   const userText = "User request: A gull circled.\n\nExpansion type: detailed\nTarget length: brief";
   const before = {
-    model: "claude-test-model", max_tokens: 100,
+    model: ANTHROPIC_MODEL, max_tokens: 8192,
     messages: [{ role: "user", content: `${guidance}\n\n${userText}` }],
   };
   const after = {
-    model: "claude-test-model", max_tokens: 100, system: guidance,
+    model: ANTHROPIC_MODEL, max_tokens: 8192, system: guidance,
     messages: [{ role: "user", content: userText }],
   };
   try {

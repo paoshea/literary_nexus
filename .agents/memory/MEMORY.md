@@ -13,4 +13,5 @@
 - [Collaboration readiness](collaboration-readiness.md) — a 101 handshake is not a working editor; verify actual tables and browser protocol, not just mocked storage.
 - [Calendar deadlines](calendar-deadlines.md) — writing goals are calendar days; preserve Costa Rica dates without UTC-midnight shifts.
 - [Optional book tags](optional-book-tags.md) — saving a book must never depend on Nexus Tag Suggestions.
+- [Claude migration boundaries](claude-migration-policy.md) — verify fast-model thinking support; keep legacy voice/predictive calls disabled and live checks budgeted.
 - [Manuscript import policy](manuscript-import-policy.md) — Markdown/TXT first; preview splits, append drafts, and keep full-draft reading private.

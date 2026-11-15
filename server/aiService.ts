@@ -1,12 +1,13 @@
 import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
+import { ANTHROPIC_MODEL, ANTHROPIC_MODEL_FAST, callClaude, claudeCost, ClaudeResponseError } from "./anthropic-provider";
 import { User } from "../shared/schema";
 import { storage } from "./storage";
 import { UsageLimitService } from "./usageLimits";
 import { applyBookInstructions, safeProviderCall } from "./book-instruction-context";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-// the newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025
+// Anthropic models are centrally configured.
 
 export interface AiProvider {
   name: string;
@@ -156,7 +157,7 @@ export class AiService {
       },
       {
         name: 'anthropic',
-        models: ['claude-3-7-sonnet-20250219', 'claude-3-5-haiku-20241022', 'claude-3-opus-20240229'],
+        models: Array.from(new Set([ANTHROPIC_MODEL, ANTHROPIC_MODEL_FAST])),
         isConfigured: !!(user.anthropicApiKey || process.env.ANTHROPIC_API_KEY)
       }
     ];
@@ -234,7 +235,7 @@ export class AiService {
           response = await this.callOpenAI(enhancedMessages, selectedModel);
           break;
         case 'anthropic':
-          response = await this.callAnthropic(enhancedMessages, selectedModel);
+          response = await this.callAnthropic(enhancedMessages, selectedModel, "chat");
           break;
         default:
           throw new Error(`Unsupported provider: ${selectedProvider}`);
@@ -245,13 +246,14 @@ export class AiService {
 
       return response;
     } catch (error) {
+      if (error instanceof ClaudeResponseError) throw error;
       console.error('AI service error:', error);
       
       // Try fallback to other provider if available
       if (selectedProvider === 'openai' && this.anthropicClient) {
         console.log('OpenAI failed, trying Anthropic fallback...');
         try {
-          response = await this.callAnthropic(messages, 'claude-3-7-sonnet-20250219');
+          response = await this.callAnthropic(messages, ANTHROPIC_MODEL);
           await UsageLimitService.recordAIQuery(user.id, 1);
           return response;
         } catch (fallbackError) {
@@ -297,7 +299,7 @@ export class AiService {
       if (this.openaiClient) {
         response = await this.callOpenAI(messages, 'gpt-4o');
       } else if (this.anthropicClient) {
-        response = await this.callAnthropic(messages, 'claude-3-7-sonnet-20250219');
+        response = await this.callAnthropic(messages, ANTHROPIC_MODEL);
       } else {
         throw new Error('No AI provider configured');
       }
@@ -336,7 +338,7 @@ export class AiService {
       if (this.openaiClient) {
         response = await this.callOpenAI(messages, 'gpt-4o');
       } else if (this.anthropicClient) {
-        response = await this.callAnthropic(messages, 'claude-3-7-sonnet-20250219');
+        response = await this.callAnthropic(messages, ANTHROPIC_MODEL);
       } else {
         throw new Error('No AI provider configured');
       }
@@ -384,7 +386,7 @@ export class AiService {
   /**
    * Anthropic API call
    */
-  private async callAnthropic(messages: ChatMessage[], model: string): Promise<AiResponse> {
+  private async callAnthropic(messages: ChatMessage[], model: string, task: "chat" | "writing" = "writing"): Promise<AiResponse> {
     messages = applyBookInstructions(messages);
     if (!this.anthropicClient) {
       throw new Error('Anthropic client not initialized');
@@ -394,7 +396,7 @@ export class AiService {
     const systemMessage = messages.find(m => m.role === 'system');
     const userMessages = messages.filter(m => m.role !== 'system');
 
-    const response = await safeProviderCall(this.anthropicClient.messages.create({
+    const response = await safeProviderCall(callClaude(this.anthropicClient, {
       model,
       max_tokens: 4000,
       system: systemMessage?.content || '',
@@ -402,18 +404,18 @@ export class AiService {
         role: m.role as 'user' | 'assistant',
         content: m.content
       }))
-    }));
+    }, task));
 
     const responseTime = Date.now() - startTime;
     const tokensUsed = response.usage.input_tokens + response.usage.output_tokens;
-    const content = response.content[0]?.type === 'text' ? response.content[0].text : '';
+    const content = response.text;
 
     return {
       content,
       tokensUsed,
-      cost: this.calculateAnthropicCost(model, response.usage.input_tokens, response.usage.output_tokens),
+      cost: this.calculateAnthropicCost(response.model, response.usage.input_tokens, response.usage.output_tokens),
       responseTime,
-      model,
+      model: response.model,
       provider: 'anthropic'
     };
   }
@@ -426,7 +428,7 @@ export class AiService {
       case 'openai':
         return 'gpt-4o';
       case 'anthropic':
-        return 'claude-3-7-sonnet-20250219';
+        return ANTHROPIC_MODEL;
       default:
         return 'gpt-4o';
     }
@@ -573,14 +575,7 @@ Do not include any text outside the JSON response.`;
    * Calculate Anthropic costs
    */
   private calculateAnthropicCost(model: string, inputTokens: number, outputTokens: number): number {
-    const costs = {
-      'claude-3-7-sonnet-20250219': { input: 0.003, output: 0.015 },
-      'claude-3-5-haiku-20241022': { input: 0.00025, output: 0.00125 },
-      'claude-3-opus-20240229': { input: 0.015, output: 0.075 }
-    };
-
-    const modelCost = costs[model as keyof typeof costs] || costs['claude-3-7-sonnet-20250219'];
-    return (inputTokens * modelCost.input + outputTokens * modelCost.output) / 1000;
+    return claudeCost(model, inputTokens, outputTokens);
   }
 
   /**

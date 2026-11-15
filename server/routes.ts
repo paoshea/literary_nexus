@@ -1,4 +1,5 @@
 import { ensureFoundingWelcome } from "./founding-welcome";
+import { ANTHROPIC_MODEL, ANTHROPIC_MODEL_FAST, callClaude } from "./anthropic-provider";
 import { moodEntryInput, readingProgressInput } from "../shared/feature-contracts";
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
@@ -622,6 +623,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app = securedRegistration(app, isAuthenticated, platformAdminGuard(isAuthenticated, id => storage.getUser(id)));
   registerManuscriptRoutes(app, isAuthenticated, new ManuscriptImport(() => pool.connect(), uploadStorage));
   app.use(contentAuthorization(storage));
+  app.use('/api/predictive-analytics', (_req, res) => {
+    res.status(503).json({ message: "Predictive analytics is paused: its forecasts and validation include sample data. No AI request was made." });
+  });
 
   // Organization management routes (multi-tenant architecture)
   const organizationRoutes = (await import('./routes/organizationRoutes')).default;
@@ -10033,7 +10037,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
         {
           name: "Anthropic", 
-          models: ["claude-3-7-sonnet-20250219", "claude-3-haiku-20240307"],
+          models: Array.from(new Set([ANTHROPIC_MODEL, ANTHROPIC_MODEL_FAST])),
           isConfigured: !!(user.anthropicApiKey),
         }
       ];
@@ -16099,16 +16103,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (keyInfo.name.includes('ANTHROPIC')) {
           const Anthropic = (await import('@anthropic-ai/sdk')).default;
           client = new Anthropic({ apiKey: keyInfo.value });
-          const response = await client.messages.create({
-            model: 'claude-3-5-sonnet-20241022',
+          const response = await callClaude(client, {
+            model: ANTHROPIC_MODEL_FAST,
             max_tokens: 10,
             messages: [{ role: 'user', content: testPrompt }]
-          });
+          }, "short");
           
           (testResults.keys as any[]).push({
             name: keyInfo.name,
             status: 'working',
-            response: (response as any).content?.[0]?.text?.substring(0, 50)
+            response: response.text.substring(0, 50)
           });
           
           if (!testResults.workingKey) {
@@ -16202,16 +16206,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           const Anthropic = (await import('@anthropic-ai/sdk')).default;
           const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-          const response = await anthropic.messages.create({
-            model: 'claude-3-5-sonnet-20241022',
+          const response = await callClaude(anthropic, {
+            model: ANTHROPIC_MODEL_FAST,
             max_tokens: 10,
             messages: [{ role: 'user', content: 'Test message for API validation. Respond with: API_WORKING' }]
-          });
+          }, "short");
 
           keys.push({
             name: 'Anthropic (ANTHROPIC_API_KEY)',
             status: 'working',
-            response: response.content[0].type === 'text' ? response.content[0].text : ''
+            response: response.text
           });
           
           if (!workingKey) workingKey = 'ANTHROPIC_API_KEY';
@@ -21769,24 +21773,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Use user's Anthropic API if available, otherwise use platform default
           const anthropicApiKey = user?.anthropicApiKey || process.env.ANTHROPIC_API_KEY;
           if (anthropicApiKey) {
-            const Anthropic = require('@anthropic-ai/sdk');
+            const Anthropic = (await import('@anthropic-ai/sdk')).default;
             const anthropic = new Anthropic({ apiKey: anthropicApiKey });
             
-            const response = await anthropic.messages.create({
-              model: 'claude-3-5-sonnet-20241022',
+            const response = await callClaude(anthropic, {
+              model: ANTHROPIC_MODEL_FAST,
               max_tokens: 100,
               messages: [{ role: 'user', content: aiPrompt }]
-            });
+            }, "short");
             
-            const first = response.content[0];
-            newQuote.reflection = (first && 'text' in first) ? first.text.trim() : '';
+            newQuote.reflection = response.text.trim();
             console.log('🤖 Generated Nexus One reflection for founding member');
           }
         } catch (aiError) {
           console.log('AI reflection generation failed, continuing without reflection:', aiError);
           // Add a flag to indicate AI failure for frontend handling
           newQuote.aiReflectionFailed = true;
-          newQuote.aiFailureMessage = "Our AI assistant is currently taking a mental health break 🧘‍♂️. Consider adding your own personal reflection to make this quote truly yours!";
+          newQuote.aiFailureMessage = aiError instanceof Error ? aiError.message : "AI reflection unavailable. You can add your own reflection.";
         }
       }
       

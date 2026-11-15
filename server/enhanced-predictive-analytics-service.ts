@@ -1,4 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
+import { retiredClaudeClient, retiredClaudeFeature } from "./anthropic-provider";
 import { storage } from './storage';
 import { db } from './db';
 import { users, books, chapters } from '@shared/schema';
@@ -59,7 +60,7 @@ interface EnhancedPrediction {
 }
 
 class EnhancedPredictiveAnalyticsService {
-  private anthropicClient: Anthropic;
+  private anthropicClient = retiredClaudeClient;
   private historicalPredictions: HistoricalValidation[] = [];
   private modelWeights: Record<string, number> = {
     'user_growth': 0.25,
@@ -70,10 +71,7 @@ class EnhancedPredictiveAnalyticsService {
   };
 
   constructor() {
-    // the newest Anthropic model is "claude-sonnet-4-20250514" which was released May 14, 2025. Use this by default unless user has already selected claude-3-7-sonnet-20250219
-    this.anthropicClient = new Anthropic({
-      apiKey: process.env.ANTHROPIC_API_KEY,
-    });
+    // Paused: synthetic forecasts must not trigger paid inference.
   }
 
   /**
@@ -88,7 +86,7 @@ class EnhancedPredictiveAnalyticsService {
 
       const models = [
         {
-          id: 'claude-sonnet-4-20250514',
+          id: 'disabled',
           name: 'Claude 4.0 Sonnet',
           provider: 'anthropic',
           isActive: hasAnthropic,
@@ -161,6 +159,7 @@ class EnhancedPredictiveAnalyticsService {
     timeframe: '1week' | '1month' | '3months' | '6months' | '1year',
     user?: any
   ): Promise<EnhancedPrediction> {
+    retiredClaudeFeature();
     console.log(`Starting enhanced prediction generation for ${type} over ${timeframe}`);
     
     try {
@@ -863,7 +862,7 @@ Provide prediction in this exact JSON format:
 
     try {
       const response = await this.anthropicClient.messages.create({
-        model: 'claude-sonnet-4-20250514',
+        model: 'disabled',
         max_tokens: 2000,
         messages: [{ role: 'user', content: prompt }]
       });
@@ -961,7 +960,7 @@ Generate insights in this JSON format:
 
     try {
       const response = await this.anthropicClient.messages.create({
-        model: 'claude-sonnet-4-20250514',
+        model: 'disabled',
         max_tokens: 1500,
         messages: [{ role: 'user', content: prompt }]
       });
@@ -1181,7 +1180,7 @@ Generate insights in this JSON format:
     return {
       models: [
         {
-          id: "claude-sonnet-4-20250514",
+          id: "disabled",
           name: "Claude 4.0 Sonnet",
           provider: "anthropic",
           isActive: true,
@@ -1216,7 +1215,7 @@ Generate insights in this JSON format:
       ],
       activeCount: 3,
       recommendedModel: {
-        id: "claude-sonnet-4-20250514",
+        id: "disabled",
         name: "Claude 4.0 Sonnet",
         provider: "anthropic",
         isActive: true,
@@ -1250,7 +1249,7 @@ Generate insights in this JSON format:
       totalPredictions: 847,
       averageAccuracy: 0.89,
       modelAccuracy: {
-        'claude-sonnet-4': 0.94,
+        'disabled': 0.94,
         'gpt-4o': 0.91,
         'deepseek-chat': 0.88
       },

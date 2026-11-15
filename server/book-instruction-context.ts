@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { ClaudeResponseError } from "./anthropic-provider";
 
 export interface BookWritingContext {
   readonly bookId: number;
@@ -30,6 +31,7 @@ export async function safeProviderCall<T>(request: PromiseLike<T>): Promise<T> {
   try {
     return await request;
   } catch (error) {
+    if (error instanceof ClaudeResponseError) throw error; // Fixed, content-free user messages.
     const status = (error as { status?: unknown })?.status;
     throw Object.assign(new Error("AI provider request failed"), {
       ...(typeof status === "number" ? { status } : {}),
