@@ -10698,6 +10698,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/chapters/:id/unpublish", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ message: "Invalid chapter ID" });
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ message: "User not authenticated" });
+      const chapter = await storage.getChapter(id);
+      if (!chapter) return res.status(404).json({ message: "Chapter not found" });
+      const book = await storage.getBook(chapter.bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to unpublish this chapter" });
+      }
+      const draft = await storage.updateChapter(id, { isPublished: false });
+      res.json(draft);
+    } catch (error) {
+      console.error("Error unpublishing chapter:", error);
+      res.status(500).json({ message: "Failed to return chapter to draft" });
+    }
+  });
+
   app.get("/api/books/:bookId/markdown", async (req, res) => {
     try {
       const bookId = parseInt(req.params.bookId);
