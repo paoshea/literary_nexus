@@ -980,12 +980,12 @@ export default function BookCollaboration() {
             Collaboration Performance
           </CardTitle>
           <CardDescription>
-            Click on metrics to drill down into detailed analytics
+            Summary metrics. Detailed drill-down reports are coming soon.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => setLocation(`/analytics/collaboration/${bookId}`)}>
+            <div className="p-4 border rounded-lg">
               <div className="flex items-center gap-2 mb-2">
                 <Star className="h-4 w-4 text-yellow-500" />
                 <span className="text-sm font-medium">Quality Score</span>
@@ -993,7 +993,7 @@ export default function BookCollaboration() {
               <div className="text-2xl font-bold">{(collaborationStats as any)?.qualityScore || 0}/100</div>
               <div className="text-xs text-muted-foreground">Based on reviews & feedback</div>
             </div>
-            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => setLocation(`/analytics/timeline/${bookId}`)}>
+            <div className="p-4 border rounded-lg">
               <div className="flex items-center gap-2 mb-2">
                 <Clock className="h-4 w-4 text-blue-500" />
                 <span className="text-sm font-medium">Avg Response Time</span>
@@ -1001,7 +1001,7 @@ export default function BookCollaboration() {
               <div className="text-2xl font-bold">{(collaborationStats as any)?.avgResponseTime || 0}h</div>
               <div className="text-xs text-muted-foreground">For invitations & feedback</div>
             </div>
-            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => setLocation(`/analytics/revenue/${bookId}`)}>
+            <div className="p-4 border rounded-lg">
               <div className="flex items-center gap-2 mb-2">
                 <DollarSign className="h-4 w-4 text-green-500" />
                 <span className="text-sm font-medium">Revenue Split</span>
@@ -1009,7 +1009,7 @@ export default function BookCollaboration() {
               <div className="text-2xl font-bold">${(collaborationStats as any)?.totalRevenue || 0}</div>
               <div className="text-xs text-muted-foreground">Total collaborative earnings</div>
             </div>
-            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => setLocation(`/analytics/engagement/${bookId}`)}>
+            <div className="p-4 border rounded-lg">
               <div className="flex items-center gap-2 mb-2">
                 <Target className="h-4 w-4 text-purple-500" />
                 <span className="text-sm font-medium">Engagement Rate</span>

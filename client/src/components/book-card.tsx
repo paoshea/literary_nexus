@@ -89,7 +89,7 @@ export function BookCard({ book, showActions = true, className = "" }: BookCardP
           {/* Actions */}
           {showActions && (
             <div className="flex items-center space-x-2 pt-4">
-              <Link href={`/community/${book.id}`}>
+              <Link href="/community-forum">
                 <Button variant="outline" size="sm" className="flex-1">
                   <Users className="w-3 h-3 mr-1" />
                   Community

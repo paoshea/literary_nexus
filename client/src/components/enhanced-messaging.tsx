@@ -183,12 +183,12 @@ export function EnhancedMessaging({ initialUserId, initialBookId }: EnhancedMess
     });
   };
 
-  const getUserDisplayName = (user: any) => {
+  function getUserDisplayName(user: any) {
     if (user.firstName || user.lastName) {
       return `${user.firstName || ""} ${user.lastName || ""}`.trim();
     }
     return user.email.split("@")[0];
-  };
+  }
 
   const getUserInitials = (user: any) => {
     if (user.firstName || user.lastName) {

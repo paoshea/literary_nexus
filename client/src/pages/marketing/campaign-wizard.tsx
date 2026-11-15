@@ -193,7 +193,7 @@ export default function CampaignWizard() {
       queryClient.invalidateQueries({ queryKey: ["/api/marketing/campaigns"] });
       queryClient.invalidateQueries({ queryKey: ["/api/marketing/dashboard"] });
       toast({ title: "Campaign created!", description: "Your campaign is ready as a draft." });
-      setLocation(`/marketing/campaigns/${campaign.id}`);
+      setLocation("/marketing");
     },
     onError: (error: Error) => {
       toast({ title: "Failed to create campaign", description: error.message, variant: "destructive" });

@@ -331,15 +331,15 @@ export default function MarketingDashboard() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => setLocation(`/marketing/campaigns/${campaign.id}`)}>
+                              <DropdownMenuItem disabled>
                                 <Eye className="h-4 w-4 mr-2" />
-                                View Details
+                                Details — Coming soon
                               </DropdownMenuItem>
                               {campaign.status === "draft" && (
                                 <>
-                                  <DropdownMenuItem onClick={() => setLocation(`/marketing/campaigns/${campaign.id}/edit`)}>
+                                  <DropdownMenuItem disabled>
                                     <Edit className="h-4 w-4 mr-2" />
-                                    Edit
+                                    Edit — Coming soon
                                   </DropdownMenuItem>
                                   <DropdownMenuItem onClick={() => sendMutation.mutate(campaign.id)}>
                                     <Send className="h-4 w-4 mr-2" />

@@ -277,18 +277,8 @@ export default function CollaborationSessionsPage() {
                 {/* Action Buttons */}
                 <div className="flex gap-2 pt-2">
                   <Button asChild className="flex-1">
-                    <Link href={`/collaboration/${session.id}`}>
-                      {session.status === 'active' ? (
-                        <>
-                          <Edit3 className="h-4 w-4 mr-2" />
-                          Join Session
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="h-4 w-4 mr-2" />
-                          View Session
-                        </>
-                      )}
+                    <Link href={`/real-time-collaboration/${session.id}`}>
+                      Live editing — Coming soon
                     </Link>
                   </Button>
                   

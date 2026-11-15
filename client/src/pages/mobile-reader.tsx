@@ -23,7 +23,18 @@ export default function MobileReader(props: any) {
 
   // Fetch book data
   const { data: bookData, isLoading, error } = useQuery({
-    queryKey: ["/api/books", bookId],
+    queryKey: ["/api/books", bookId, "mobile-content"],
+    queryFn: async () => {
+      const [bookResponse, chaptersResponse] = await Promise.all([
+        fetch(`/api/books/${bookId}`, { credentials: "include" }),
+        fetch(`/api/books/${bookId}/chapters`, { credentials: "include" }),
+      ]);
+      if (!bookResponse.ok || !chaptersResponse.ok) throw new Error("Unable to load this book.");
+      const book = await bookResponse.json();
+      const chapters = await chaptersResponse.json();
+      if (!Array.isArray(chapters)) throw new Error("Unable to load this book's chapters.");
+      return { ...book, chapters };
+    },
     enabled: !!bookId,
     retry: false
   });

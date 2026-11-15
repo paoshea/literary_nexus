@@ -524,8 +524,8 @@ export default function Landing() {
                 <Crown className="w-4 h-4" />
                 Founding Member Benefits
               </a>
-              <a href="/pricing-details" className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">
-                Compare All Features
+              <a href="/about" className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">
+                Explore BookBridge Features
               </a>
             </div>
           </div>
