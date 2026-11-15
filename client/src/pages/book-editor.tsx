@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { bookLoadError } from "@/lib/book-load-error";
 import { PlusCircle, Edit, Trash2, Eye, FileText, Save, Download, Upload, FileDown, BookOpen } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { InspirationalQuote } from "@/components/inspirational-quote";
@@ -62,7 +63,7 @@ export default function BookEditor() {
   const [showUploadModal, setShowUploadModal] = useState(false);
 
   // Fetch book details
-  const { data: book, isLoading: bookLoading, error: bookError } = useQuery<any>({
+  const { data: book, isLoading: bookLoading, error: bookError, refetch: refetchBook, isFetching: bookFetching } = useQuery<any>({
     queryKey: [`/api/books/${bookId}`],
     enabled: !!bookId,
     retry: false,
@@ -392,17 +393,16 @@ export default function BookEditor() {
   }
 
   if (!book) {
-    console.log("Book query error:", bookError);
-    console.log("Book ID:", bookId);
-    console.log("Book loading:", bookLoading);
+    const failure = bookLoadError(bookError);
     return (
       <div className="h-screen flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-xl font-semibold mb-2">Book not found</h2>
+          <h2 className="text-xl font-semibold mb-2">{failure.title}</h2>
           <p className="text-gray-600 mb-2">Book ID: {bookId}</p>
-          {bookError && (
-            <p className="text-red-600 mb-4">Error: {bookError.message}</p>
-          )}
+          <p role="alert" className="mb-4">{failure.message}</p>
+          <Button className="mr-2" disabled={bookFetching} onClick={() => { void refetchBook(); }}>
+            {bookFetching ? "Retrying…" : "Retry"}
+          </Button>
           <Button onClick={() => setLocation("/author-dashboard")}>
             Back to Dashboard
           </Button>

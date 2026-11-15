@@ -1845,7 +1845,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const isFoundingMember = user.isFoundingAuthor || user.isFoundingReader || user.lifetimeMembership;
       
       // Only check publishing limits for non-founding members
-      if (!isFoundingMember) {
+      if (!isFoundingMember && user.platformRole !== 'platform_owner') {
         const limitCheck = await UsageLimitService.checkBookPublishingLimit(userId);
         if (!limitCheck.allowed) {
           return res.status(403).json({ 
