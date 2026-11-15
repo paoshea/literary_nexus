@@ -22,15 +22,21 @@ export const moodEntryInput = z.object({
 });
 
 export interface PublishingLimitsView {
+  unlimited?: boolean;
   canPublish: boolean;
   remainingPublications: number;
   planName: string;
   message?: string;
 }
 export function remainingPublicationsLabel(limits: PublishingLimitsView): string {
+  if (limits.unlimited) return "Unlimited publishing";
   return Number.isFinite(limits.remainingPublications)
     ? `${Math.max(0, Math.floor(limits.remainingPublications))} books remaining`
     : "Publishing allowance unavailable";
+}
+
+export function isPlatformOwner(user: { platformRole?: string | null } | null | undefined): boolean {
+  return user?.platformRole === "platform_owner";
 }
 
 export const readingProgressInput = z.object({

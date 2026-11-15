@@ -2,8 +2,10 @@ import { db } from "./db";
 import { books, users, bookSales, selfPublishingPlans, selfPublishingSubscriptions, distributionPartnerCredentials, chapters } from "../shared/schema";
 import { eq, and, sql, desc, count, asc, inArray } from "drizzle-orm";
 import JSZip from "jszip";
+import { isPlatformOwner } from "../shared/feature-contracts";
 
 export interface SelfPublishingLimits {
+  unlimited?: boolean;
   planName: string;
   monthlyPublishLimit: number;
   booksPublishedThisMonth: number;
@@ -107,6 +109,8 @@ export class SelfPublishingService {
    */
   static async checkPublishingLimits(userId: string): Promise<SelfPublishingLimits> {
     try {
+      const [user] = await db.select({ platformRole: users.platformRole })
+        .from(users).where(eq(users.id, userId));
       // Get user's subscription (default to free tier if none)
       const [subscription] = await db
         .select()
@@ -149,6 +153,14 @@ export class SelfPublishingService {
         ));
 
       const booksPublishedThisMonth = publishedThisMonth?.count || 0;
+      if (isPlatformOwner(user)) {
+        return {
+          planName: "Platform Owner", unlimited: true,
+          monthlyPublishLimit: -1, remainingPublications: -1,
+          booksPublishedThisMonth, canPublish: true,
+          nextResetDate: "", features: ["Unlimited publishing"],
+        };
+      }
       const remainingPublications = Math.max(0, currentLimits.monthlyPublishLimit - booksPublishedThisMonth);
 
       // Calculate next reset date (first day of next month)
