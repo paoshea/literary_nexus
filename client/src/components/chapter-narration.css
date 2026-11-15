@@ -4,6 +4,19 @@
   display: block !important;
 }
 
+.narration-mini-player {
+  position: fixed;
+  z-index: 50;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min( calc(100% - 1.5rem), 28rem);
+}
+
+#book-reader-content {
+  padding-bottom: 7rem;
+}
+
 /* Reading preferences select their own paper/ink colors independently of the
    app theme. Global blue-hour text overrides must not recolor white paper. */
 #book-reader-content > h1,

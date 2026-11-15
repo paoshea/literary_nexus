@@ -29,7 +29,7 @@ test("private preview extracts every authorized section and lets the owner selec
   render(React.createElement(ui.PrivatePreviewNarration, {
     bookId: "79", html: "<body><section><h2>Front matter</h2>Intro</section><section><h2>CHAPTER 1</h2>First chapter</section><section><h2>Postscript</h2>THE END</section></body>",
   }));
-  const picker = screen.getByLabelText("Choose a chapter to listen to");
+  const picker = screen.getByLabelText("Choose a section to listen to");
   assert.equal(picker.options.length, 3);
   fireEvent.change(picker, { target: { value: "1" } });
   assert.equal(picker.value, "1");

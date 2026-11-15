@@ -30,7 +30,7 @@ test("paused features cannot mount; repaired Co-Reading remains available", () =
   const app = read("App.tsx");
   assert.ok(app.indexOf("const pausedFeature =") < app.indexOf('path="/learning-center"'));
   assert.match(app, /!canShowFeature\(user, path\)/);
-  assert.match(read("pages/book-reader.tsx"), /<VoiceReaderControls/);
+  assert.match(read("pages/book-reader.tsx"), /<ChapterNarrationControls/);
 });
 
 test("desktop/mobile menus, home and reader/author hubs use the common visibility policy", () => {
