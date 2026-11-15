@@ -71,7 +71,25 @@ All five returned `end_turn`; all used the configured Sonnet default.
 
 Worst-case reserved ceiling was $0.225872, below the $0.50 cap. The actual usage estimate is $0.018410; billing is owned by Anthropic.
 
-The instructions test required the output to end exactly with `LANTERN`. The API succeeded but this assertion failed. The output itself was not retained, so punctuation versus substantive noncompliance cannot be distinguished. Mock tests establish that the saved rule reaches the system prompt, but this does **not** establish live compliance. No sixth paid call was made. A further focused live check requires approval; do not present this as an all-green live acceptance result.
+The instructions test required the output to end exactly with `LANTERN`. The API succeeded but this assertion failed. The output itself was not retained, so punctuation versus substantive noncompliance cannot be distinguished. Mock tests establish that the saved rule reaches the system prompt, but this alone does **not** establish live compliance. Work stopped at five paid calls pending separate approval; do not present the original five as an all-green acceptance result.
+
+### Separately approved additional instruction check
+
+The user subsequently authorized exactly one additional check capped at $0.10.
+It repeated the original instruction and user request through the same generation
+service, retaining only the harmless synthetic response for diagnosis.
+
+- Model: configured Sonnet default.
+- Rule confirmed in the system prompt, not in user messages.
+- Input tokens: 159; output tokens: 357; stop reason: `end_turn`.
+- Estimated cost: **$0.003888**; pre-request worst-case reservation: $0.083154.
+- Exact suffix assertion: **passed**.
+- Response: “Waves folded softly onto the empty sand while the last light faded and a single glow burned from a distant LANTERN”
+
+Six authorized calls in total now cost an estimated **$0.022298**. The additional
+check establishes one live success for instruction compliance; it does not
+retroactively explain the earlier failure or guarantee deterministic compliance.
+No application code changed for this check, and no other live checks were rerun.
 
 ## Other provider review (read-only)
 
