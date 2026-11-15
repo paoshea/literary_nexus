@@ -149,6 +149,19 @@ export default function BookEditor() {
     }
   });
 
+  const unpublishChapterMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/chapters/${id}/unpublish`),
+    onSuccess: (_response, id) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/books/${bookId}/chapters`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/chapters/${id}`] });
+      setEditingChapter(current => current?.id === id ? { ...current, isPublished: false } : current);
+      toast({ title: "Chapter returned to draft", description: "Your text is preserved. The chapter is excluded from reader access and published-chapter exports." });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Could not return chapter to draft", description: error.message, variant: "destructive" });
+    },
+  });
+
   // Upload chapter mutation
   const uploadChapterMutation = useMutation({
     mutationFn: async (formData: FormData) => {
@@ -621,6 +634,16 @@ export default function BookEditor() {
                           <span className="hidden sm:inline">Edit</span>
                         </Button>
                         
+                        {chapter.isPublished && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={unpublishChapterMutation.isPending}
+                            onClick={() => unpublishChapterMutation.mutate(chapter.id)}
+                          >
+                            Return to draft
+                          </Button>
+                        )}
                         {!chapter.isPublished && (
                           <Button
                             size="sm"
