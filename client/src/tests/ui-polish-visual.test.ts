@@ -146,7 +146,7 @@ test("empty reader has an intentional state, no impossible numbers and no readin
   const view = mountReader();
   await screen.findByRole("heading", { name: "No chapters yet" });
   assert.doesNotMatch(document.body.textContent || "", /Chapter 1 of 0|Infinity|NaN/);
-  assert.equal(screen.queryByRole("button", { name: /Next Chapter|Previous Chapter/ }), null);
+  assert.equal(screen.queryByRole("button", { name: /Next Section|Previous Section/ }), null);
   assert.equal(screen.queryByRole("button", { name: /Bookmark/ }), null);
   assert.equal(timers.length, 0, "empty books must not schedule progress writes");
   assert.equal(calls.some(call => call.url.startsWith("/api/annotations/public")), false);
@@ -164,7 +164,7 @@ test("reader clamps corrupt saved chapters and word counts, saves finite progres
   progress = { currentChapter: 98, currentPage: "Infinity" };
   const view = mountReader();
   await screen.findByRole("heading", { name: "High Tide" });
-  assert.match(document.body.textContent || "", /Chapter 2 of 2/);
+  assert.match(document.body.textContent || "", /Section 2 of 2/);
   assert.doesNotMatch(document.body.textContent || "", /Infinity|NaN/);
   await act(async () => { for (const tick of timers.slice(-1)) tick(); });
   await waitFor(() => assert.ok(writes().some(call => call.url === "/api/reading-progress")));

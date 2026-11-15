@@ -19,3 +19,9 @@ For full-page draft reading, prefer opening the owner-authorized HTML in a new t
 **Why:** The user approved either full-height reading or an explicit new-tab button and scrolling hint. The latter preserves script isolation while removing the need for nested scrolling.
 
 **How to apply:** Keep the preview sandbox and owner checks intact; do not add script execution or same-origin privileges merely to auto-resize imported manuscripts.
+
+Reader cleanup must preserve stored manuscript text: render Markdown and suppress an exact repeated opening title only for display. Count navigation as sections when front matter is included.
+
+**Why:** The user wants readable imported manuscripts without editing their original chapters, and front matter must not make “Chapter 2” appear to be chapter 3.
+
+**How to apply:** Preserve export/source text and distinguish section position from the author's chapter titles.

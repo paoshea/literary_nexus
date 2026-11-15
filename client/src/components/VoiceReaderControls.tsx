@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 interface VoiceReaderControlsProps {
+  commandsOnly?: boolean;
   speech: SpeechController;
   content: string;
   onNavigate?: (action: 'next_page' | 'prev_page' | 'next_chapter' | 'prev_chapter') => void;
@@ -28,6 +29,7 @@ interface VoiceReaderControlsProps {
 }
 
 export function VoiceReaderControls({
+  commandsOnly = false,
   speech,
   content,
   onNavigate,
@@ -60,6 +62,10 @@ export function VoiceReaderControls({
     resetTranscript,
   } = useSpeechRecognition();
 
+  useEffect(() => {
+    stopListening();
+  }, [content, stopListening]);
+
   const processCommand = useCallback((command: string) => {
     const lowerCommand = command.toLowerCase().trim();
     setLastCommand(command);
@@ -84,10 +90,10 @@ export function VoiceReaderControls({
     } else if (lowerCommand.includes('previous page') || lowerCommand.includes('back')) {
       onNavigate?.('prev_page');
       toast({ title: "Navigation", description: "Going to previous page." });
-    } else if (lowerCommand.includes('next chapter')) {
+    } else if (lowerCommand.includes('next chapter') || lowerCommand.includes('next section')) {
       onNavigate?.('next_chapter');
       toast({ title: "Navigation", description: "Going to next chapter." });
-    } else if (lowerCommand.includes('previous chapter')) {
+    } else if (lowerCommand.includes('previous chapter') || lowerCommand.includes('previous section')) {
       onNavigate?.('prev_chapter');
       toast({ title: "Navigation", description: "Going to previous chapter." });
     } else if (lowerCommand.includes('bookmark')) {
@@ -140,6 +146,20 @@ export function VoiceReaderControls({
 
   if (!ttsSupported && !sttSupported) {
     return null;
+  }
+
+  if (commandsOnly) {
+    if (!sttSupported) return null;
+    return (
+      <div className="mt-3 space-y-2">
+        <Button variant="outline" className="min-h-11 gap-2" onClick={toggleListening}>
+          {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          {isListening ? "Stop voice commands" : "Voice commands"}
+        </Button>
+        <p className="text-xs text-muted-foreground">Say “read”, “pause”, “resume”, “stop”, “previous section”, “next section”, “faster” or “slower”.</p>
+        {isListening && <p role="status" className="text-xs text-muted-foreground">Listening for commands… {transcript}</p>}
+      </div>
+    );
   }
 
   if (!isActive) {

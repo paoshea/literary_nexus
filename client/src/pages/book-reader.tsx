@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, type CSSProperties } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, type CSSProperties } from "react";
 import "@/components/chapter-narration.css";
 import { getReaderState, nonNegativeFinite } from "@/lib/reader-state";
 import { useParams, useLocation } from "wouter";
@@ -51,7 +51,7 @@ import {
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { VoiceReaderControls } from "@/components/VoiceReaderControls";
+import { renderReaderContent } from "@/lib/reader-content";
 import { ChapterNarrationControls } from "@/components/chapter-narration-controls";
 import { useSpeechSynthesis } from "@/hooks/useSpeechSynthesis";
 
@@ -198,6 +198,10 @@ export default function BookReader() {
   // Fetch public annotations for the current chapter
   const currentChapterId = (book as any)?.chapters?.[currentChapter]?.id;
   const narration = useSpeechSynthesis({ userId: user?.id, scopeKey: `${bookId}:${currentChapterId ?? "none"}` });
+  const displayedContent = useMemo(() => renderReaderContent(
+    book?.chapters?.[currentChapter]?.content || "",
+    book?.chapters?.[currentChapter]?.title,
+  ), [book, currentChapter]);
   const { data: publicAnnotations = [] } = useQuery<PublicAnnotation[]>({
     queryKey: ['/api/annotations/public', bookId, currentChapterId, communitySort],
     queryFn: () => {
@@ -1046,7 +1050,7 @@ export default function BookReader() {
             </Button>
             
             <span className="text-sm text-foreground">
-              Chapter {currentChapter + 1} of {book.chapters.length}
+              Section {currentChapter + 1} of {book.chapters.length}
             </span>
             
             <Button
@@ -1162,12 +1166,15 @@ export default function BookReader() {
             onTouchEnd={handleTextSelection}
           >
             <h1 className="text-3xl font-bold mb-6">{currentChapterData?.title}</h1>
-            <ChapterNarrationControls speech={narration} content={currentChapterData?.content || ""} />
+            <ChapterNarrationControls speech={narration} content={displayedContent} title={currentChapterData?.title}
+              onPrevious={currentChapter > 0 ? () => setCurrentChapter(currentChapter - 1) : undefined}
+              onNext={currentChapter < book.chapters.length - 1 ? () => setCurrentChapter(currentChapter + 1) : undefined}
+              onBookmark={createBookmark} onSearch={searchInBook} />
             
             <div
               className="book-reader-prose prose prose-lg max-w-none"
               dangerouslySetInnerHTML={{
-                __html: currentChapterData?.content?.replace(/\n/g, '<br />') || ''
+                __html: displayedContent
               }}
             />
 
@@ -1213,32 +1220,6 @@ export default function BookReader() {
               </div>
             )}
 
-            {/* Voice Reader Controls */}
-            <div className="mt-8 rounded-lg bg-card p-3 text-card-foreground">
-              <VoiceReaderControls
-                speech={narration}
-                key={`${bookId}:${currentChapterId}`}
-                content={currentChapterData?.content || ''}
-                onNavigate={(action) => {
-                  if (action === 'next_page' || action === 'next_chapter') {
-                    setCurrentChapter(Math.min(book.chapters.length - 1, currentChapter + 1));
-                  } else if (action === 'prev_page' || action === 'prev_chapter') {
-                    setCurrentChapter(Math.max(0, currentChapter - 1));
-                  }
-                }}
-                onBookmark={() => {
-                  const annotation = {
-                    bookId: parseInt(bookId!),
-                    chapterId: currentChapterData?.id,
-                    annotationType: 'bookmark',
-                    color: '#f59e0b',
-                    position: { chapter: currentChapter, offset: 0 }
-                  };
-                  createAnnotationMutation.mutate(annotation as any);
-                }}
-              />
-            </div>
-
             {/* Chapter Navigation */}
             <div className="flex flex-wrap gap-3 justify-between items-center mt-12 pt-8 border-t">
               <Button
@@ -1248,7 +1229,7 @@ export default function BookReader() {
                 disabled={currentChapter === 0}
               >
                 <ChevronLeft className="w-4 h-4 mr-2" />
-                Previous Chapter
+                Previous Section
               </Button>
 
               <div className="reader-paper-note text-sm">
@@ -1261,7 +1242,7 @@ export default function BookReader() {
                 onClick={() => setCurrentChapter(Math.min(book.chapters.length - 1, currentChapter + 1))}
                 disabled={currentChapter === book.chapters.length - 1}
               >
-                Next Chapter
+                Next Section
                 <ChevronRight className="w-4 h-4 ml-2" />
               </Button>
             </div>

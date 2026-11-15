@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRoute } from "wouter";
 import { ArrowLeft, Download, ExternalLink, Lock, BookOpen } from "lucide-react";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PrivatePreviewNarration } from "@/components/private-preview-narration";
+import { preparePrivatePreviewHtml } from "@/lib/reader-content";
 
 class PreviewError extends Error {
   constructor(message: string, public status: number, public code?: string) { super(message); }
@@ -42,6 +43,7 @@ export default function BookViewer() {
   const { data: book } = useQuery<{ title: string }>({
     queryKey: [`/api/books/${bookId}`], enabled: !!bookId,
   });
+  const displayedPreviewHtml = useMemo(() => preview ? preparePrivatePreviewHtml(preview.html) : "", [preview?.html]);
   const downloadFormat = async (format: "html" | "pdf" | "astro-pdf") => {
     if (!bookId || downloadLock.current || (format === "html" && !preview)) return;
     downloadLock.current = true; setDownloading(format);
@@ -120,7 +122,7 @@ export default function BookViewer() {
         </div>
       </div>
       <main className="max-w-5xl mx-auto px-4 py-6">
-        {preview && !error && bookId && <PrivatePreviewNarration key={bookId} html={preview.html} bookId={bookId} />}
+        {preview && !error && bookId && <PrivatePreviewNarration key={bookId} html={displayedPreviewHtml} bookId={bookId} />}
         {isLoading ? (
           <div role="status" aria-label="Loading private manuscript" className="rounded-lg border bg-card p-8 space-y-5 animate-pulse">
             <div className="h-8 w-2/3 rounded bg-muted" /><div className="h-4 rounded bg-muted" /><div className="h-4 rounded bg-muted" /><div className="h-64 rounded bg-muted" />
@@ -149,7 +151,7 @@ export default function BookViewer() {
             title="Full manuscript — private owner preview including drafts"
             sandbox=""
             referrerPolicy="no-referrer"
-            srcDoc={preview.html}
+            srcDoc={displayedPreviewHtml}
             className="w-full min-h-[75dvh] rounded-lg border bg-white"
           />
           </section>

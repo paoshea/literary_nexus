@@ -171,28 +171,26 @@ test("chapter/user changes, unmount, pagehide and beforeunload cancel speech", (
   assert.equal(synth.spoken.length, count);
 });
 
-test("top narration and bottom Read share one session; voice commands is not labelled Listen", () => {
+test("top narration and mini-player share one session; voice commands is not labelled Listen", () => {
   const synth = setupHook([voice("Natural")]);
   window.SpeechRecognition = class { abort() {} stop() {} start() {} };
   function Reader() {
     const speech = useSpeechSynthesis({ userId: "alice", scopeKey: "1" });
-    return React.createElement(React.Fragment, null,
-      React.createElement(ChapterNarrationControls, { speech, content: "Hello\nWorld" }),
-      React.createElement(VoiceReaderControls, { speech, content: "Hello\nWorld" }));
+    return React.createElement(ChapterNarrationControls, { speech, content: "Hello\nWorld" });
   }
   render(React.createElement(Reader));
-  fireEvent.click(screen.getByRole("button", { name: "Voice Controls" }));
+  fireEvent.click(screen.getByText("Settings"));
   assert.ok(screen.getByRole("button", { name: "Voice commands" }));
-  assert.equal(screen.queryByRole("button", { name: "Listen", exact: true }), null);
-  fireEvent.click(screen.getByRole("button", { name: "Listen to this chapter" }));
+  assert.equal(screen.queryByRole("button", { name: "Voice Controls", exact: true }), null);
+  fireEvent.click(screen.getByRole("button", { name: "Listen", exact: true }));
   assert.equal(synth.spoken.length, 1);
   assert.ok(screen.getByRole("button", { name: "Pause", exact: true }));
   fireEvent.click(screen.getByRole("button", { name: "Pause", exact: true }));
   assert.ok(screen.getByRole("button", { name: "Resume narration" }));
   fireEvent.click(screen.getByRole("button", { name: "Stop narration" }));
-  assert.ok(screen.getByRole("button", { name: "Read", exact: true }));
+  assert.ok(screen.getByRole("button", { name: "Listen", exact: true }));
   fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "1.5" } });
-  fireEvent.click(screen.getByRole("button", { name: "Read", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Listen", exact: true }));
   assert.equal(synth.spoken.at(-1).rate, 1.5);
 });
 
@@ -207,7 +205,7 @@ test("unsupported speech is explained, and obsolete voice promotions are removed
   assert.doesNotMatch(vip, /voice learning|\/voice-ai/);
   const reader = await readFile("client/src/pages/book-reader.tsx", "utf8");
   assert.ok(reader.indexOf("<ChapterNarrationControls") < reader.indexOf("dangerouslySetInnerHTML"));
-  assert.match(reader, /<VoiceReaderControls\s+speech=\{narration\}/);
+  assert.doesNotMatch(reader, /<VoiceReaderControls/);
   assert.match(reader, /book-reader-scroll min-w-0/);
   assert.match(reader, /"--reader-ink": getThemeStyles\(\)\.color/);
   const css = await readFile("client/src/components/chapter-narration.css", "utf8");
