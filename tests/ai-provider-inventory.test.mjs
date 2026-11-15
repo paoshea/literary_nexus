@@ -16,7 +16,7 @@ test("every direct AI SDK call has an explicit instruction policy", () => {
       function visit(node) {
         if (ts.isCallExpression(node)) {
           const callee = node.expression.getText(source);
-          if (/(?:chat\.completions|messages|responses|embeddings|images|audio\.(?:speech|transcriptions))\.(?:create|generate)$/.test(callee)) {
+          if (callee === "callClaude" || /(?:chat\.completions|messages|responses|embeddings|images|audio\.(?:speech|transcriptions))\.(?:create|generate)$/.test(callee)) {
             (observed[path] ??= []).push(callee);
           }
         }

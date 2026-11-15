@@ -16,6 +16,7 @@ export function comingSoonFeature(path: string): string | null {
   if (pathname === "/learning-center") return "Learning Center";
   if (pathname === "/real-time-collaboration" || pathname.startsWith("/real-time-collaboration/")) return "Live document editing";
   if (pathname === "/voice-ai") return "Server voice and audiobooks";
+  if (["/predictive-analytics", "/enhanced-predictive-analytics", "/prediction-reports"].includes(pathname)) return "Predictive analytics — paused pending real-data validation";
   return null;
 }
 

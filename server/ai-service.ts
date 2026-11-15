@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
+import { ANTHROPIC_MODEL, callClaude, claudeCost, ClaudeResponseError } from "./anthropic-provider";
 import { type User } from "../shared/schema";
 import { storage } from "./storage";
 import { applyBookInstructions, withBookInstructions, safeProviderCall } from "./book-instruction-context";
@@ -47,7 +48,7 @@ export interface AnthropicResponse {
 }
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-// the newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025
+// Anthropic model selection is centralized in anthropic-provider.
 
 export interface BookGenerationRequest {
   prompt: string;
@@ -588,7 +589,7 @@ class AIService {
       return {
         client: new Anthropic({ apiKey: user.anthropicApiKey! }),
         provider: 'anthropic',
-        model: 'claude-3-5-sonnet-20241022'
+        model: ANTHROPIC_MODEL
       };
     }
 
@@ -616,7 +617,7 @@ class AIService {
       return {
         client: new Anthropic({ apiKey: user.anthropicApiKey! }),
         provider: 'anthropic',
-        model: 'claude-3-5-sonnet-20241022'
+        model: ANTHROPIC_MODEL
       };
     }
 
@@ -657,7 +658,7 @@ class AIService {
           return { 
             client: testClient, 
             provider: 'anthropic', 
-            model: 'claude-3-5-sonnet-20241022'
+            model: ANTHROPIC_MODEL
           };
         } catch (error) {
           // Fall through to next provider
@@ -735,7 +736,7 @@ class AIService {
             role: "user",
             content: `Write Chapter ${i + 1}: "${chapter.title}".\nOriginal brief: ${request.prompt}\nSetting: ${request.settingDetails || ''}\nCharacters: ${request.characterNotes || ''}\nThemes: ${request.thematicElements || ''}\nOutline: ${JSON.stringify(outline)}\nChapter plan: ${JSON.stringify(chapter)}`
           }
-        ], Math.min(4000, request.wordsPerChapter * 2), false);
+        ], provider === "anthropic" ? Math.min(64000, request.wordsPerChapter * 2 + 8192) : Math.min(4000, request.wordsPerChapter * 2), false);
 
         const chapterContent = chapterResponse.content || `Chapter ${i + 1} content here...`;
         
@@ -841,7 +842,7 @@ class AIService {
           content: m.content
         }));
 
-      const response = await safeProviderCall(client.messages.create({
+      const response = await safeProviderCall(callClaude(client, {
         model,
         max_tokens: maxTokens,
         messages: anthropicMessages,
@@ -849,10 +850,10 @@ class AIService {
       }));
       
       const tokensUsed = response.usage.input_tokens + response.usage.output_tokens;
-      const cost = this.calculateAnthropicCost(model, response.usage.input_tokens, response.usage.output_tokens);
+      const cost = this.calculateAnthropicCost(response.model, response.usage.input_tokens, response.usage.output_tokens);
       
       return {
-        content: response.content[0].type === 'text' ? response.content[0].text : '',
+        content: response.text,
         tokensUsed,
         cost
       };
@@ -873,13 +874,7 @@ class AIService {
   }
 
   private calculateAnthropicCost(model: string, inputTokens: number, outputTokens: number): number {
-    const rates = {
-      'claude-3-7-sonnet-20250219': { input: 0.003, output: 0.015 },
-      'claude-3-haiku-20240307': { input: 0.00025, output: 0.00125 }
-    };
-    
-    const rate = rates[model as keyof typeof rates] || rates['claude-3-7-sonnet-20250219'];
-    return (inputTokens * rate.input + outputTokens * rate.output) / 1000;
+    return claudeCost(model, inputTokens, outputTokens);
   }
 
   // Simple grammar check function for route compatibility
@@ -889,8 +884,8 @@ class AIService {
         apiKey: process.env.ANTHROPIC_API_KEY,
       });
 
-      const response = await safeProviderCall(anthropicClient.messages.create({
-        model: "claude-sonnet-4-20250514",
+      const response = await safeProviderCall(callClaude(anthropicClient, {
+        model: ANTHROPIC_MODEL,
         max_tokens: 1000,
         system: withBookInstructions("You are a grammar and style checker. Analyze text and provide corrections, suggestions, and scores in JSON format."),
         messages: [
@@ -905,10 +900,10 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
         ]
       }));
 
-      const content = response.content[0];
-      if (content.type === 'text') {
+      const content = response.text;
+      if (content) {
         try {
-          return JSON.parse(content.text);
+          return JSON.parse(content);
         } catch {
           return {
             corrections: [],
@@ -924,6 +919,7 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
         overall: { score: 85, readability: 80, clarity: 85 }
       };
     } catch (error) {
+      if (error instanceof ClaudeResponseError) throw error;
       console.error('Grammar check error:', error);
       return {
         corrections: [],
@@ -946,7 +942,7 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
       
       if (provider === 'anthropic') {
         const anthropicClient = aiClient as Anthropic;
-        const response = await safeProviderCall(anthropicClient.messages.create({
+        const response = await safeProviderCall(callClaude(anthropicClient, {
           model: model,
           max_tokens: this.calculateMaxTokensForLength(request.targetLength),
           system: systemPrompt,
@@ -961,9 +957,9 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
         return {
           id: `content-${Date.now()}`,
           originalText: request.draftText,
-          generatedContent: response.content[0].type === 'text' ? response.content[0].text : '',
+          generatedContent: response.text,
           expansionType: request.expansionType,
-          wordCount: response.content[0].type === 'text' ? response.content[0].text.split(' ').length : 0,
+          wordCount: response.text.trim().split(/\s+/).length,
           quality: {
             score: 85,
             readability: 90,
@@ -971,9 +967,9 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
             engagement: 82
           },
           metadata: {
-            aiModel: model,
-            tokensUsed: response.usage?.input_tokens || 0,
-            cost: this.calculateAnthropicCost(model, response.usage?.input_tokens || 0, response.usage?.output_tokens || 0),
+            aiModel: response.model,
+            tokensUsed: response.usage.input_tokens + response.usage.output_tokens,
+            cost: this.calculateAnthropicCost(response.model, response.usage.input_tokens, response.usage.output_tokens),
             processingTime: Date.now() - startTime
           },
           suggestions: [
@@ -1096,12 +1092,12 @@ Format: {"corrections": [], "suggestions": [], "overall": {"score": 85, "readabi
           role: "user",
           content: `Write chapter titled "${chapterTitle}" for a ${request.genre} book. Chapter summary: ${chapterSummary}. Book context: ${JSON.stringify(bookContext)}. Character development focus: ${request.characterDevelopment || 'balanced'}. Plot complexity: ${request.plotComplexity || 'moderate'}.`
         }
-      ], Math.min(4000, request.wordsPerChapter * 2));
+      ], provider === "anthropic" ? Math.min(64000, request.wordsPerChapter * 2 + 8192) : Math.min(4000, request.wordsPerChapter * 2));
 
       return response.content || '';
     } catch (error) {
       console.error('Error generating chapter content:', error);
-      return 'Error generating chapter content';
+      throw error;
     }
   }
 
