@@ -11,6 +11,25 @@ export const isContentAdmin = (user?: RecordData) =>
   !!user && (user.isPlatformAdmin === true || user.platformRole === "platform_owner");
 export const sessionUserId = (req: any): string | undefined => req.user?.id ?? req.user?.claims?.sub;
 
+export type ContributionAction = "read" | "add" | "edit" | "moderate" | "manage";
+/** Stored membership only: caller-supplied roles, public flags and admin flags grant nothing. */
+export function canContribute(story: RecordData | undefined, user: RecordData | undefined,
+  action: ContributionAction, entry?: RecordData): boolean {
+  if (!story || !user) return false;
+  if (isFamilyBook(story)) {
+    if (!isFoundingUser(user)) return false;
+    return story.userId === user.id || action === "read" || action === "add";
+  }
+  if (story.userId === user.id) return true;
+  const role = story.storyData?.collaborators?.find((c: RecordData) => c.id === user.id)?.role;
+  if (!["editor", "contributor", "viewer"].includes(role)) return false;
+  if (action === "read") return true;
+  if (action === "manage" || action === "moderate") return false;
+  if (role === "viewer") return false;
+  return action === "add" || role === "editor" ||
+    !!entry && (entry.addedBy === user.id || entry.contributor?.id === user.id);
+}
+
 export interface ContentStore {
   getUser(id: string): Promise<any>;
   getBook(id: number): Promise<any>;
@@ -129,4 +148,36 @@ export function familyAppendPatch(story: RecordData, body: RecordData, user: Rec
     contributor: { id: user.id, name: [user.firstName, user.lastName].filter(Boolean).join(" ") },
   }));
   return { storyData: { ...story.storyData, quotes: [...previous, ...additions] } };
+}
+
+/** Whole-story UI saves and per-quote APIs enforce the same edit/ownership policy. */
+export function collaboratorStoryPatch(story: RecordData, body: RecordData, user: RecordData) {
+  if (isFamilyBook(story)) return familyAppendPatch(story, body, user);
+  if (!canContribute(story, user, "add") || Object.keys(body).some(k => k !== "storyData") ||
+    !body.storyData || !Array.isArray(body.storyData.quotes) ||
+    Object.keys(body.storyData).some(k => k !== "quotes" && !isDeepStrictEqual(body.storyData[k], story.storyData?.[k])))
+    throw new Error("Only permitted quote changes are allowed");
+  const previous = story.storyData?.quotes ?? [];
+  const incoming = body.storyData.quotes;
+  const seen = new Set<string>();
+  const fields = new Set(["text", "quoteText", "author", "source", "theme", "reflection", "tags"]);
+  const quotes = incoming.map((quote: RecordData) => {
+    const id = String(quote.id);
+    if (seen.has(id)) throw new Error("Duplicate quote ID");
+    seen.add(id);
+    const old = previous.find((q: RecordData) => String(q.id) === id);
+    if (!old) {
+      const patch = familyAppendPatch({ storyData: { quotes: [] } }, { storyData: { quotes: [quote] } }, user);
+      return patch.storyData.quotes[0];
+    }
+    if (isDeepStrictEqual(old, quote)) return old;
+    if (!canContribute(story, user, "edit", old) ||
+      [...new Set([...Object.keys(old), ...Object.keys(quote)])]
+        .some(k => !fields.has(k) && !isDeepStrictEqual(old[k], quote[k])))
+      throw new Error("Quote ownership or protected fields cannot be changed");
+    return { ...old, ...quote };
+  });
+  if (previous.some((q: RecordData) => !seen.has(String(q.id)) && !canContribute(story, user, "edit", q)))
+    throw new Error("Other contributors' quotes must be kept");
+  return { storyData: { ...story.storyData, quotes } };
 }

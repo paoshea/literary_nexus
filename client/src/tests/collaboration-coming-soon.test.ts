@@ -21,3 +21,11 @@ test("legacy editor promotional links no longer claim availability", () => {
   for (const file of ["landing", "onboarding-showcase", "enhanced-onboarding-flow"])
     assert.match(readFileSync(`client/src/pages/${file}.tsx`, "utf8"), /COMING SOON/);
 });
+
+test("unimplemented chapter invitation and assignment screens are unavailable, including deep links", () => {
+  for (const path of ["/book-collaborate", "/book-collaborate/79", "/chapter-collaborate",
+    "/chapter-collaborate/32?tab=history"]) {
+    assert.equal(comingSoonFeature(path), "Chapter invitations and assignments");
+    assert.match(featureLabel(path, "Collaborate"), /Coming soon/);
+  }
+});

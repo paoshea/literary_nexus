@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { inventory, compileHandler } from "./security-route-inventory.mjs";
 import {
   contentAuthorization, canReadBook, isFoundingUser, isFamilyBook,
-  familyAppendPatch, sessionUserId, hasProtectedFields,
+  familyAppendPatch, collaboratorStoryPatch, sessionUserId, hasProtectedFields, canContribute,
 } from "../server/security/content-authorization.ts";
 import { setSocketSessionMiddleware, socketSessionUser } from "../server/security/socket-session.ts";
 import { IncomingMessage } from "node:http";
@@ -38,6 +38,7 @@ const books = {
 const original = { id: "old", text: "Keep me", author: "Original", addedBy: "owner" };
 const story = { id: 12, userId: "owner", title: "Renamed Family Book", storyData: { quotes: [original], settings: { private: true } } };
 const storage = {
+  getCollaboratingPhotoStories: async () => [],
   getUser: async id => users[id], getUserById: async id => users[id],
   getBook: async id => books[id], getBookByISBN: async isbn => books[Number(isbn)],
   getChapter: async id => ({ id, bookId: id, content: "secret" }),
@@ -47,7 +48,7 @@ const storage = {
 };
 const authenticate = (req, res, next) => req.user ? next() : res.sendStatus(401);
 const dependencies = {
-  storage, isFoundingUser, isFamilyStory: isFamilyBook, familyAppendPatch, sessionUserId, hasProtectedFields, canReadBook,
+  storage, isFoundingUser, isFamilyStory: isFamilyBook, familyAppendPatch, collaboratorStoryPatch, sessionUserId, hasProtectedFields, canReadBook, canContribute,
   getAuthenticatedUser: req => req.user,
 };
 async function fixture(identity, register) {
