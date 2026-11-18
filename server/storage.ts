@@ -7362,12 +7362,38 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Photo Books operations
+  async getPhotoBookForAuthorization(id: number): Promise<any> {
+    const [book] = await db.select().from(photoBooks).where(eq(photoBooks.id, id));
+    return book;
+  }
+
+  async getCollaboratingPhotoStories(userId: string): Promise<any[]> {
+    return db.select().from(photoStories).where(
+      sql`${photoStories.storyData}->'collaborators' @> ${JSON.stringify([{ id: userId }])}::jsonb`
+    );
+  }
+
+  async getPhotoForAuthorization(id: number): Promise<any> {
+    const [photo] = await db.select().from(photos).where(eq(photos.id, id));
+    return photo;
+  }
+
+  async getPhotoMembersForAuthorization(id: number): Promise<any[]> {
+    // Do not use the display-list helper, which swallows errors and omits permissions.
+    return db.select().from(photoBookCollaborators).where(eq(photoBookCollaborators.photoBookId, id));
+  }
+
   async getUserPhotoBooks(userId: string): Promise<any[]> {
     try {
       const userPhotoBooks = await db
         .select()
         .from(photoBooks)
-        .where(eq(photoBooks.ownerId, userId))
+        .where(or(eq(photoBooks.ownerId, userId), sql`exists (
+          select 1 from ${photoBookCollaborators}
+          where ${photoBookCollaborators.photoBookId} = ${photoBooks.id}
+          and ${photoBookCollaborators.userId} = ${userId}
+          and ${photoBookCollaborators.role} in ('editor', 'contributor', 'viewer')
+        )`))
         .orderBy(desc(photoBooks.createdAt));
       
       return userPhotoBooks || [];
@@ -7788,7 +7814,7 @@ export class DatabaseStorage implements IStorage {
   // Quote Reactions operations
   async getQuoteReactions(storyType: 'photo-story' | 'published-story', storyId: number, quoteIndex: number): Promise<any> {
     try {
-      // For now, treat all reactions as photo story reactions to match existing schema
+      // Never let the published-story alias expose a same-numbered private photo story.
       const reactions = await db
         .select({
           id: quoteReactions.id,
@@ -7802,7 +7828,7 @@ export class DatabaseStorage implements IStorage {
         .leftJoin(users, eq(quoteReactions.userId, users.id))
         .where(
           and(
-            eq(quoteReactions.photoStoryId, storyId),
+            eq(storyType === 'photo-story' ? quoteReactions.photoStoryId : quoteReactions.publishedStoryId, storyId),
             eq(quoteReactions.quoteIndex, quoteIndex)
           )
         )

@@ -82,7 +82,8 @@ import { SelfPublishingService } from "./selfPublishing";
 import { aiService } from "./aiService";
 import { emailService } from "./email-service";
 import { platformAdminGuard, securedRegistration } from "./security/route-policy";
-import { contentAuthorization, canReadBook, isFoundingUser, isFamilyBook as isFamilyStory, familyAppendPatch, sessionUserId, hasProtectedFields } from "./security/content-authorization";
+import { contentAuthorization, canReadBook, canContribute, collaboratorStoryPatch, isFoundingUser, isFamilyBook as isFamilyStory, familyAppendPatch, sessionUserId, hasProtectedFields } from "./security/content-authorization";
+import { collaborationAuthorization } from "./security/collaboration-authorization";
 import { exportService } from "./export-service";
 import { achievementService } from "./achievement-service";
 import { readingAchievementService } from "./reading-achievement-service";
@@ -623,6 +624,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app = securedRegistration(app, isAuthenticated, platformAdminGuard(isAuthenticated, id => storage.getUser(id)));
   registerManuscriptRoutes(app, isAuthenticated, new ManuscriptImport(() => pool.connect(), uploadStorage));
   app.use(contentAuthorization(storage));
+  app.use(collaborationAuthorization({
+    getUser: id => storage.getUser(id),
+    getPhotoStory: id => storage.getPhotoStory(id),
+    getPhotoBookForAuthorization: id => storage.getPhotoBookForAuthorization(id),
+    getPhotoForAuthorization: id => storage.getPhotoForAuthorization(id),
+    getPhotoBookCollaborators: id => storage.getPhotoMembersForAuthorization(id),
+    getBook: id => storage.getBook(id),
+    getOrganizationMembers: id => storage.getOrganizationMembers(id),
+  }));
   app.use('/api/predictive-analytics', (_req, res) => {
     res.status(503).json({ message: "Predictive analytics is paused: its forecasts and validation include sample data. No AI request was made." });
   });
@@ -5439,17 +5449,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Quote content is private; do not log it.
       
       // Get the current book
-      const bookResponse = await fetch(`http://localhost:${process.env.PORT || 3000}/api/photo-stories/${bookId}`, {
-        headers: {
-          'Cookie': req.headers.cookie || ''
-        }
-      });
-      
-      if (!bookResponse.ok) {
-        throw new Error('Book not found');
-      }
-      
-      const book = await bookResponse.json();
+      const book = await storage.getPhotoStory(Number(bookId));
+      const verifiedUser = await storage.getUser(userId);
+      if (!book) return res.status(404).json({ message: "Book not found" });
+      if (!canContribute(book, verifiedUser, "add")) return res.status(403).json({ message: "Forbidden" });
       const existingQuotes = book.storyData?.quotes || [];
       
       // Create new quote with AI reflection for founding members
@@ -5494,23 +5497,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Update the book
       const updatedQuotes = [...existingQuotes, newQuote];
-      const updateResponse = await fetch(`http://localhost:${process.env.PORT || 3000}/api/photo-stories/${bookId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': req.headers.cookie || ''
-        },
-        body: JSON.stringify({
-          storyData: {
-            ...book.storyData,
-            quotes: updatedQuotes
-          }
-        })
+      const saved = await storage.updatePhotoStoryIfUnchanged(Number(bookId), book.storyData, {
+        storyData: { ...book.storyData, quotes: updatedQuotes }
       });
-      
-      if (!updateResponse.ok) {
-        throw new Error('Failed to update book');
-      }
+      if (!saved) return res.status(409).json({ message: "Quotes changed; reload before adding. Your draft has not been saved." });
       
       console.log('✅ Quote added successfully via direct API');
       
@@ -5637,9 +5627,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: 'Founding membership required' });
       }
       if (existingStory.userId !== userId) {
-        if (!isFamilyBook) return res.status(403).json({ message: 'Not authorized to edit this story' });
+        if (!canContribute(existingStory, verifiedUser, "add")) return res.status(403).json({ message: 'Not authorized to edit this story' });
         let patch;
-        try { patch = familyAppendPatch(existingStory, req.body, verifiedUser!); }
+        try { patch = collaboratorStoryPatch(existingStory, req.body, verifiedUser!); }
         catch (error) { return res.status(403).json({ message: (error as Error).message }); }
         const updated = await storage.updatePhotoStoryIfUnchanged(storyId, existingStory.storyData, patch);
         if (!updated) return res.status(409).json({ message: 'Quotes changed; reload before adding. Your draft has not been saved.' });
@@ -5815,6 +5805,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // For founding members, also include collaborative books they've contributed to
       const user = await storage.getUser(userId);
+      const sharedStories = await storage.getCollaboratingPhotoStories(userId);
+      for (const story of sharedStories) {
+        if (!canContribute(story, user, "read")) continue;
+        if (template && story.template !== template) continue;
+        if (search && !`${story.title} ${story.description ?? ""}`.toLowerCase().includes(String(search).toLowerCase())) continue;
+        if (!(stories || []).some((existing: any) => existing.id === story.id)) (stories ||= []).push(story);
+      }
       const isFoundingMember = isFoundingUser(user);
       if (!isFoundingMember) stories = (stories || []).filter((story: any) => !isFamilyStory(story));
       
@@ -6979,7 +6976,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const quotes = storyData.quotes || [];
       const collaborators = storyData.collaborators || [];
       
-      const quoteIndex = quotes.findIndex((q: any) => q.id === parseInt(quoteId));
+      const quoteIndex = quotes.findIndex((q: any) => String(q.id) === String(quoteId));
       if (quoteIndex === -1) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -6992,7 +6989,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Not authorized to edit this quote book" });
       }
 
-      if (userRole !== 'owner' && userRole !== 'editor' && quote.contributor.id !== userId) {
+      if (!canContribute(book, await storage.getUser(userId), "edit", quote)) {
         return res.status(403).json({ message: "Not authorized to edit this quote" });
       }
 
@@ -7039,11 +7036,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check approval permissions
       const userRole = collaborators.find((c: any) => c.id === userId)?.role || (book.userId === userId ? 'owner' : null);
-      if (userRole !== 'owner' && userRole !== 'editor') {
+      if (!canContribute(book, await storage.getUser(userId), "moderate")) {
         return res.status(403).json({ message: "Not authorized to approve quotes" });
       }
 
-      const quoteIndex = quotes.findIndex((q: any) => q.id === parseInt(quoteId));
+      const quoteIndex = quotes.findIndex((q: any) => String(q.id) === String(quoteId));
       if (quoteIndex === -1) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -7175,7 +7172,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const storyData = book.storyData || {};
       const quotes = storyData.quotes || [];
       
-      const quoteIndex = quotes.findIndex((q: any) => q.id === parseInt(quoteId));
+      const quoteIndex = quotes.findIndex((q: any) => String(q.id) === String(quoteId));
       if (quoteIndex === -1) {
         return res.status(404).json({ message: "Quote not found" });
       }
@@ -7227,7 +7224,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const collaborators = storyData.collaborators || [];
       const userRole = collaborators.find((c: any) => c.id === userId)?.role || (book.userId === userId ? 'owner' : null);
       
-      if (userRole !== 'owner' && userRole !== 'editor') {
+      if (!canContribute(book, await storage.getUser(userId), "manage")) {
         return res.status(403).json({ message: "Not authorized to invite collaborators" });
       }
 
@@ -7463,7 +7460,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const storyData = story.storyData || {};
       const collaborators = storyData.collaborators || [];
       const isOwner = story.userId === userId;
-      const isCollaborator = collaborators.some((c: any) => c.id === userId);
+      const isCollaborator = canContribute(story, user, "read");
       const hasFoundingAccess = isFoundingMember && isFamilyBook;
       
       if (!isOwner && !isCollaborator && !hasFoundingAccess) {
@@ -7502,12 +7499,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/photo-stories/:id/quotes/:quoteId', isAuthenticated, async (req: any, res) => {
     try {
       const storyId = parseInt(req.params.id);
-      const quoteId = parseInt(req.params.quoteId);
+      const quoteId = req.params.quoteId;
       const userId = req.user.id || req.user.id;
       
       console.log('🗑️ Backend quote deletion:', { storyId, quoteId, userId });
       
-      if (isNaN(storyId) || isNaN(quoteId)) {
+      if (isNaN(storyId) || !quoteId) {
         return res.status(400).json({ message: 'Invalid story ID or quote ID' });
       }
       
@@ -7556,7 +7553,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // 2. Quote creator (exact userId match) can delete their own quotes
       // 3. Editors with explicit role can delete any quote
       // 4. No other access is allowed
-      const canDeleteQuote = isBookOwner || isQuoteCreator || (userRole === 'editor');
+      const canDeleteQuote = canContribute(existingStory, await storage.getUser(userId), "edit", targetQuote);
       
       if (!canDeleteQuote) {
         return res.status(403).json({ 
@@ -7736,7 +7733,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/photo-books/:photoBookId/pending-approvals', isAuthenticated, async (req: any, res) => {
     try {
       const { photoBookId } = req.params;
-      const pendingPhotos = await storage.getPendingPhotoApprovals(photoBookId);
+      const pendingPhotos = await storage.getPendingPhotoApprovals(Number(photoBookId));
       res.json(pendingPhotos);
     } catch (error) {
       console.error('Error fetching pending approvals:', error);
@@ -21698,7 +21695,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const isOwnBook = specifiedBook.userId === userId;
             const isFamilyBookForFoundingMember = isFoundingMember && isFamilyStory(specifiedBook);
             
-            if ((isOwnBook && !isFamilyStory(specifiedBook)) || isFamilyBookForFoundingMember) {
+            if (canContribute(specifiedBook, user, "add")) {
               targetBook = specifiedBook;
               console.log(`📚 Using specified book ID ${targetBookId}: ${specifiedBook.title}`);
             } else {

@@ -14,6 +14,7 @@ export function isPlatformOwner(user: FeatureUser): boolean {
 export function comingSoonFeature(path: string): string | null {
   const pathname = path.split(/[?#]/)[0];
   if (pathname === "/learning-center") return "Learning Center";
+  if (/^\/(?:book-collaborate|chapter-collaborate)(?:\/|$)/.test(pathname)) return "Chapter invitations and assignments";
   if (pathname === "/real-time-collaboration" || pathname.startsWith("/real-time-collaboration/")) return "Live document editing";
   if (pathname === "/voice-ai") return "Server voice and audiobooks";
   if (["/predictive-analytics", "/enhanced-predictive-analytics", "/prediction-reports"].includes(pathname)) return "Predictive analytics — paused pending real-data validation";

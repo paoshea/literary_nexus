@@ -2,7 +2,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import type { Server } from 'http';
 import { storage } from './storage';
 import { registerWebSocket } from './websocket-dispatcher';
-import { isFoundingUser, canReadBook } from './security/content-authorization';
+import { isFoundingUser, canReadBook, canContribute } from './security/content-authorization';
 
 export interface RealTimeClient {
   ws: WebSocket;
@@ -223,8 +223,7 @@ export class RealTimeManager {
     if (match[1] === 'book') return canReadBook(await storage.getBook(id), user, storage);
     const story = await storage.getPhotoStory(id);
     if (id === 12) return isFoundingUser(user);
-    return !!story && (story.userId === userId ||
-      (story.storyData?.collaborators ?? []).some((c: any) => c.id === userId));
+    return canContribute(story, user, "read");
   }
 
   private unsubscribeFromChannel(ws: WebSocket, channelName: string) {
