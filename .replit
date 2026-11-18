@@ -1,10 +1,9 @@
-modules = ["nodejs-20", "web", "python-3.11", "postgresql-16"]
+modules = ["nodejs-20", "web", "postgresql-16"]
 run = "npm run dev"
 hidden = [".config", ".git", "generated-icon.png", "node_modules", "dist"]
 
 [nix]
 channel = "stable-24_05"
-packages = ["texliveMedium"]
 
 [deployment]
 deploymentTarget = "autoscale"
@@ -15,8 +14,52 @@ run = ["npm", "run", "start"]
 localPort = 5000
 externalPort = 80
 
+[[ports]]
+localPort = 33317
+externalPort = 8080
+
+[[ports]]
+localPort = 34673
+externalPort = 4200
+
+[[ports]]
+localPort = 36073
+externalPort = 6000
+
+[[ports]]
+localPort = 36539
+externalPort = 3000
+
+[[ports]]
+localPort = 37215
+externalPort = 3003
+
+[[ports]]
+localPort = 38607
+externalPort = 8000
+
+[[ports]]
+localPort = 40213
+externalPort = 3002
+
+[[ports]]
+localPort = 43869
+externalPort = 6800
+
+[[ports]]
+localPort = 45093
+externalPort = 5173
+
+[[ports]]
+localPort = 45805
+externalPort = 3001
+
+[[ports]]
+localPort = 46397
+externalPort = 5000
+
 [workflows]
-runButton = "Project"
+runButton = "Start Dev Server"
 
 [[workflows.workflow]]
 name = "Project"
@@ -27,16 +70,9 @@ author = "agent"
 task = "workflow.run"
 args = "Start application"
 
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "sidebar-coverage"
-
 [[workflows.workflow]]
 name = "Start application"
 author = "agent"
-
-[workflows.workflow.metadata]
-outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
@@ -44,22 +80,13 @@ args = "npm run dev"
 waitForPort = 5000
 
 [[workflows.workflow]]
-name = "sidebar-coverage"
-author = "agent"
+name = "Start Dev Server"
+author = 9023199
+mode = "sequential"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "node tests/sidebar-coverage.test.mjs"
-
-[workflows.workflow.metadata]
-isValidation = true
+args = "npm run dev"
 
 [agent]
 integrations = ["javascript_stripe:1.0.0", "javascript_sendgrid:1.0.0"]
-
-[postMerge]
-path = "scripts/post-merge.sh"
-timeoutMs = 180000
-
-[objectStorage]
-defaultBucketID = "replit-objstore-01325949-9fc8-472c-b82a-20a4b3228017"
