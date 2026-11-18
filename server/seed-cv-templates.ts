@@ -1,8 +1,4 @@
-import { db } from './db';
-import { cvTemplates } from '@shared/schema';
-import { eq } from 'drizzle-orm';
-
-const literaryTemplates = [
+export const literaryTemplates = [
   {
     templateKey: 'author_professional',
     name: 'Author Professional',
@@ -16,43 +12,40 @@ const literaryTemplates = [
       fonts: ['Garamond', 'Palatino', 'Georgia'],
       layouts: ['single_column', 'two_column']
     },
-    latexTemplate: `% Author Professional CV Template
-\\\\documentclass[11pt,a4paper]{article}
-\\\\usepackage[margin=1in]{geometry}
-\\\\usepackage{titlesec}
-\\\\usepackage{enumitem}
-\\\\usepackage{hyperref}
+    latexTemplate: String.raw`% Author Professional CV Template
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
 
-\\\\titleformat{\\\\section}{\\\\large\\\\bfseries}{}{0em}{}[\\\\titlerule]
-\\\\setlist[itemize]{leftmargin=*}
+\setlength{\parindent}{0pt}
 
-\\\\begin{document}
+\begin{document}
 
-\\\\begin{center}
-  {\\\\huge\\\\bfseries {{fullName}}} \\\\\\\\[0.5em]
-  {{email}} | {{phone}} | {{location}} \\\\\\\\
+\begin{center}
+  {\huge\bfseries {{fullName}}} \\[0.5em]
+  {{email}} | {{phone}} | {{location}} \\
   {{website}} | {{linkedin}}
-\\\\end{center}
+\end{center}
 
-\\\\section*{Professional Summary}
+\section*{Professional Summary}
 {{summary}}
 
-\\\\section*{Published Works}
+\section*{Published Works}
 {{publications}}
 
-\\\\section*{Awards \\\\& Recognition}
+\section*{Awards \& Recognition}
 {{awards}}
 
-\\\\section*{Professional Experience}
+\section*{Professional Experience}
 {{experience}}
 
-\\\\section*{Education}
+\section*{Education}
 {{education}}
 
-\\\\section*{Skills}
+\section*{Skills}
 {{skills}}
 
-\\\\end{document}`,
+\end{document}`,
     thumbnailUrl: '/cv-templates/author-professional.png',
     isActive: true,
   },
@@ -69,16 +62,14 @@ const literaryTemplates = [
       fonts: ['Times New Roman', 'Palatino', 'Book Antiqua'],
       layouts: ['single_column']
     },
-    latexTemplate: `% Academic Literary CV Template
-\\\\documentclass[11pt,a4paper]{article}
-\\\\usepackage[margin=0.75in]{geometry}
-\\\\usepackage{titlesec}
-\\\\usepackage{enumitem}
+    latexTemplate: String.raw`% Academic Literary CV Template
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.75in]{geometry}
 
-\\\\begin{document}
+\begin{document}
 {{fullName}} - Academic CV
 {{content}}
-\\\\end{document}`,
+\end{document}`,
     thumbnailUrl: '/cv-templates/academic-literary.png',
     isActive: true,
   },
@@ -95,13 +86,13 @@ const literaryTemplates = [
       fonts: ['Helvetica', 'Arial', 'Calibri'],
       layouts: ['two_column', 'single_column']
     },
-    latexTemplate: `% Publisher Executive CV Template
-\\\\documentclass[11pt,a4paper]{article}
-\\\\usepackage[margin=1in]{geometry}
-\\\\begin{document}
+    latexTemplate: String.raw`% Publisher Executive CV Template
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\begin{document}
 {{fullName}} - Executive CV
 {{content}}
-\\\\end{document}`,
+\end{document}`,
     thumbnailUrl: '/cv-templates/publisher-executive.png',
     isActive: true,
   },
@@ -118,13 +109,13 @@ const literaryTemplates = [
       fonts: ['Merriweather', 'Lora', 'Playfair Display'],
       layouts: ['creative_grid', 'single_column']
     },
-    latexTemplate: `% Creative Writer CV Template
-\\\\documentclass[11pt,a4paper]{article}
-\\\\usepackage[margin=1in]{geometry}
-\\\\begin{document}
+    latexTemplate: String.raw`% Creative Writer CV Template
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\begin{document}
 {{fullName}} - Creative Portfolio
 {{content}}
-\\\\end{document}`,
+\end{document}`,
     thumbnailUrl: '/cv-templates/creative-writer.png',
     isActive: true,
   },
@@ -141,13 +132,13 @@ const literaryTemplates = [
       fonts: ['Garamond', 'Baskerville', 'Caslon'],
       layouts: ['single_column', 'two_column']
     },
-    latexTemplate: `% Literary Editor CV Template
-\\\\documentclass[11pt,a4paper]{article}
-\\\\usepackage[margin=1in]{geometry}
-\\\\begin{document}
+    latexTemplate: String.raw`% Literary Editor CV Template
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\begin{document}
 {{fullName}} - Editorial CV
 {{content}}
-\\\\end{document}`,
+\end{document}`,
     thumbnailUrl: '/cv-templates/literary-editor.png',
     isActive: true,
   },
@@ -164,19 +155,22 @@ const literaryTemplates = [
       fonts: ['Playfair Display', 'Merriweather', 'Libre Baskerville'],
       layouts: ['two_column', 'modern_grid']
     },
-    latexTemplate: `% Self-Publisher Pro CV Template
-\\\\documentclass[11pt,a4paper]{article}
-\\\\usepackage[margin=1in]{geometry}
-\\\\begin{document}
+    latexTemplate: String.raw`% Self-Publisher Pro CV Template
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\begin{document}
 {{fullName}} - Publishing Portfolio
 {{content}}
-\\\\end{document}`,
+\end{document}`,
     thumbnailUrl: '/cv-templates/self-publisher-pro.png',
     isActive: true,
   },
 ];
 
 export async function seedCVTemplates() {
+  const { db } = await import('./db');
+  const { cvTemplates } = await import('@shared/schema');
+  const { eq } = await import('drizzle-orm');
   console.log('🌱 Starting CV template seeding...');
 
   try {
