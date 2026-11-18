@@ -46,3 +46,6 @@ args = "npm run dev"
 
 [agent]
 integrations = ["javascript_stripe:1.0.0", "javascript_sendgrid:1.0.0"]
+
+[objectStorage]
+defaultBucketID = "replit-objstore-01325949-9fc8-472c-b82a-20a4b3228017"
