@@ -224,3 +224,31 @@ mtime_ms = 1794673184857
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/632c8527-ab77-447c-aa10-f84f16e9381c/86149d11-5899-48af-82ab-644128bfa6b4"
 storage_version_token = "1794673750476908"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "p8U7pr9YgTXMGPgbppo2V"
+uri = "file://.local/cv-template-repair/production-templates-before.json"
+type = "unspecified"
+title = "Production CV templates — before-change export"
+description = "All six template rows, saved before any proposed production repair. No user CV content."
+logical_id = "554e49dd-3ade-46d8-b1f3-63c73a00d869"
+content_hash = "sha256:27acfd47ebe62d9c0898e37efefcf9af48052a4e21962b05037081bf639e9191"
+size = 7559
+mtime_ms = 1795038649995
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/554e49dd-3ade-46d8-b1f3-63c73a00d869/4de08f9c-317c-4399-ae02-9846049ea04f"
+storage_version_token = "1795039212016167"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "9Cg0uyQ11FRD5NtemDA96"
+uri = "file://.local/cv-template-repair/production-dry-run.json"
+type = "unspecified"
+title = "Production CV template repair — dry run"
+description = "Exact before and after definitions for all six proposed repairs. No production changes applied."
+logical_id = "60ed0968-c6dc-4e0f-9272-f3ef7c6cbca4"
+content_hash = "sha256:9088fd3d2a35262d7bff54966abb2a385e83c0c5ce1c5157a5d92a02b47a90de"
+size = 4104
+mtime_ms = 1795038876643
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:bfd484af-88c7-4e59-ba01-e7472b0e4805/60ed0968-c6dc-4e0f-9272-f3ef7c6cbca4/bda944b0-98b2-4527-9e75-296d03840b4a"
+storage_version_token = "1795039212818772"
+content_type = "application/octet-stream"
